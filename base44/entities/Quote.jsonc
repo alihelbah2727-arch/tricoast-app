@@ -35,13 +35,14 @@
     "renovation_type": {
       "type": "string",
       "enum": [
-        "Kitchen",
-        "Bathroom",
-        "Basement",
-        "Flooring",
-        "Full Home",
-        "Commercial",
-        "Other"
+        "3PC Bathroom",
+        "4 Piece Bathroom",
+        "Powder Room",
+        "Basement Bath New Build",
+        "Full Kitchen Renovation",
+        "Miscellaneous Fees",
+        "Tub to Shower Conversion",
+        "Tile Install"
       ]
     },
     "sales_rep_name": {

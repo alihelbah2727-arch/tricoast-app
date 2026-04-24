@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 
-const RENOVATION_TYPES = ['Kitchen', 'Bathroom', 'Basement', 'Flooring', 'Full Home', 'Commercial', 'Other'];
+const RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
 const LEAD_STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
 
