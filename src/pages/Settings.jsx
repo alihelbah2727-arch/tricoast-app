@@ -1,0 +1,150 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Settings, Plus, Trash2, GripVertical, Save } from 'lucide-react';
+import { toast } from 'sonner';
+
+const DEFAULT_RENO_TYPES = [
+  '3PC Bathroom',
+  '4 Piece Bathroom',
+  'Powder Room',
+  'Basement Bath New Build',
+  'Full Kitchen Renovation',
+  'Miscellaneous Fees',
+  'Tub to Shower Conversion',
+  'Tile Install',
+];
+
+const SETTING_KEY = 'renovation_types';
+
+export default function SettingsPage() {
+  const [types, setTypes] = useState([]);
+  const [newType, setNewType] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    base44.auth.me().then(setCurrentUser);
+  }, []);
+
+  const { data: settings = [], isLoading } = useQuery({
+    queryKey: ['appSettings'],
+    queryFn: () => base44.entities.AppSettings.filter({ key: SETTING_KEY }),
+  });
+
+  useEffect(() => {
+    if (settings.length > 0) {
+      try {
+        setTypes(JSON.parse(settings[0].value));
+      } catch {
+        setTypes(DEFAULT_RENO_TYPES);
+      }
+    } else if (!isLoading) {
+      setTypes(DEFAULT_RENO_TYPES);
+    }
+  }, [settings, isLoading]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (updatedTypes) => {
+      const value = JSON.stringify(updatedTypes);
+      if (settings.length > 0) {
+        return base44.entities.AppSettings.update(settings[0].id, { value });
+      } else {
+        return base44.entities.AppSettings.create({ key: SETTING_KEY, value });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['appSettings'] });
+      toast.success('Renovation types saved');
+    },
+  });
+
+  const handleAdd = () => {
+    const trimmed = newType.trim();
+    if (!trimmed || types.includes(trimmed)) return;
+    setTypes(prev => [...prev, trimmed]);
+    setNewType('');
+  };
+
+  const handleDelete = (index) => {
+    setTypes(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') handleAdd();
+  };
+
+  if (currentUser?.role !== 'admin') {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <Settings className="w-12 h-12 text-muted-foreground/40 mb-4" />
+        <p className="text-muted-foreground">Admin access required to view settings.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl">
+      <div className="flex items-center gap-3 mb-8">
+        <div className="p-2.5 rounded-xl bg-primary/10">
+          <Settings className="w-5 h-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">Settings</h1>
+          <p className="text-sm text-muted-foreground">Manage app configuration</p>
+        </div>
+      </div>
+
+      <Card className="p-6">
+        <h2 className="text-sm font-semibold text-foreground mb-1">Renovation Types</h2>
+        <p className="text-xs text-muted-foreground mb-5">These options appear in the Quote Builder and Leads form.</p>
+
+        {isLoading ? (
+          <div className="flex justify-center py-8">
+            <div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" />
+          </div>
+        ) : (
+          <>
+            <div className="space-y-2 mb-4">
+              {types.map((type, index) => (
+                <div key={index} className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                  <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="flex-1 text-sm font-medium">{type}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => handleDelete(index)}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+
+            {/* Add new */}
+            <div className="flex gap-2 mb-6">
+              <Input
+                placeholder="New renovation type..."
+                value={newType}
+                onChange={e => setNewType(e.target.value)}
+                onKeyDown={handleKeyDown}
+              />
+              <Button variant="outline" onClick={handleAdd} disabled={!newType.trim()} className="gap-1.5 shrink-0">
+                <Plus className="w-4 h-4" /> Add
+              </Button>
+            </div>
+
+            <Button onClick={() => saveMutation.mutate(types)} disabled={saveMutation.isPending} className="gap-2 w-full">
+              <Save className="w-4 h-4" />
+              {saveMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}

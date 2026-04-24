@@ -13,6 +13,7 @@ import Approvals from '@/pages/Approvals';
 import MaterialOrder from '@/pages/MaterialOrder';
 import Customers from '@/pages/Customers';
 import Leads from '@/pages/Leads';
+import Settings from '@/pages/Settings';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -48,6 +49,7 @@ const AuthenticatedApp = () => {
         <Route path="/customers" element={<Customers />} />
         <Route path="/approvals" element={<Approvals />} />
         <Route path="/material-order/:id" element={<MaterialOrder />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

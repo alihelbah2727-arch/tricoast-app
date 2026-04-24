@@ -19,7 +19,7 @@ import CommissionPanel from '@/components/quote/CommissionPanel';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission } from '@/lib/quoteUtils';
 
-const RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
+const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
 
 export default function QuoteBuilder() {
@@ -42,6 +42,15 @@ export default function QuoteBuilder() {
   const [servicesOpen, setServicesOpen] = useState(true);
   const [materialsOpen, setMaterialsOpen] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const { data: renoSettings = [] } = useQuery({
+    queryKey: ['appSettings', 'renovation_types'],
+    queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
+  });
+
+  const RENO_TYPES = renoSettings.length > 0
+    ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
+    : DEFAULT_RENO_TYPES;
 
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote } = useQuery({
