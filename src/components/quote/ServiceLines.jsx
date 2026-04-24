@@ -32,15 +32,16 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   // Get unique service_type values from catalog filtered by renovation/region, ordered by CONSTRUCTION_ORDER
-  const availableServiceTypes = [...new Set(
-    catalog
+  const availableServiceTypes = [...new Set([
+    ...catalog
       .filter(c => {
         const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
         const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
         return matchRenovation && matchRegion && c.service_type;
       })
-      .map(c => c.service_type)
-  )].sort((a, b) => {
+      .map(c => c.service_type),
+    'Custom'
+  ])].sort((a, b) => {
     const aIdx = CONSTRUCTION_ORDER.indexOf(a);
     const bIdx = CONSTRUCTION_ORDER.indexOf(b);
     return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
