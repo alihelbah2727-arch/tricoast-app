@@ -22,12 +22,15 @@ const STATUS_COLORS = {
   Lost: 'bg-red-50 text-red-700',
 };
 
+const CANADIAN_REGIONS = ['Alberta','British Columbia','Manitoba','New Brunswick','Newfoundland and Labrador','Northwest Territories','Nova Scotia','Nunavut','Ontario','Prince Edward Island','Quebec','Saskatchewan','Yukon'];
+
 const EMPTY_FORM = {
   customer_name: '',
   email: '',
   phone: '',
   address: '',
   renovation_type: '',
+  region: '',
   store_number: '',
   store_name: '',
   assigned_to_email: '',
@@ -87,23 +90,24 @@ export default function Leads() {
 
   const salesReps = allUsers.filter(u => u.role !== 'admin');
 
-  // Auto-assign: round-robin 50/50 per store among reps assigned to that store
-  // Logic: count existing leads per rep for that store, assign to the one with fewest
-  const autoAssign = (storeNumber) => {
+  // Auto-assign: round-robin among reps in the matching region, fallback to all reps
+  const autoAssign = (region) => {
     if (!salesReps.length) return { email: '', name: '' };
 
-    // Count leads per rep for this store
-    const storeLeads = leads.filter(l => l.store_number === storeNumber);
+    // Filter reps by region, fallback to all reps if none match
+    const regionReps = salesReps.filter(r => r.region === region);
+    const eligibleReps = regionReps.length > 0 ? regionReps : salesReps;
+
+    // Count leads per eligible rep, pick the one with fewest
     const repCounts = {};
-    salesReps.forEach(r => { repCounts[r.email] = 0; });
-    storeLeads.forEach(l => {
+    eligibleReps.forEach(r => { repCounts[r.email] = 0; });
+    leads.forEach(l => {
       if (l.assigned_to_email && repCounts[l.assigned_to_email] !== undefined) {
         repCounts[l.assigned_to_email]++;
       }
     });
 
-    // Pick rep with fewest leads for this store (round-robin / 50-50)
-    const minRep = salesReps.reduce((prev, curr) =>
+    const minRep = eligibleReps.reduce((prev, curr) =>
       (repCounts[curr.email] || 0) < (repCounts[prev.email] || 0) ? curr : prev
     );
 
@@ -139,6 +143,7 @@ export default function Leads() {
       phone: lead.phone || '',
       address: lead.address || '',
       renovation_type: lead.renovation_type || '',
+      region: lead.region || '',
       store_number: lead.store_number || '',
       store_name: lead.store_name || '',
       assigned_to_email: lead.assigned_to_email || '',
@@ -154,11 +159,18 @@ export default function Leads() {
 
   const handleStoreChange = (storeNum) => {
     const store = stores.find(s => s.store_number === storeNum);
-    const assigned = autoAssign(storeNum);
     setForm(p => ({
       ...p,
       store_number: storeNum,
       store_name: store?.store_name || '',
+    }));
+  };
+
+  const handleRegionChange = (region) => {
+    const assigned = autoAssign(region);
+    setForm(p => ({
+      ...p,
+      region,
       assigned_to_email: assigned.email,
       assigned_to_name: assigned.name,
     }));
@@ -406,6 +418,15 @@ export default function Leads() {
                 </Select>
               </div>
               <div>
+                <Label>Region</Label>
+                <Select value={form.region} onValueChange={handleRegionChange}>
+                  <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+                  <SelectContent>
+                    {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label>Store</Label>
                 <Select value={form.store_number} onValueChange={handleStoreChange}>
                   <SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger>
@@ -426,7 +447,7 @@ export default function Leads() {
                   </SelectContent>
                 </Select>
                 {form.assigned_to_email && (
-                  <p className="text-xs text-muted-foreground mt-1">Auto-assigned based on 50/50 distribution</p>
+                  <p className="text-xs text-muted-foreground mt-1">Auto-assigned based on region</p>
                 )}
               </div>
               <div>

@@ -32,6 +32,10 @@
       ],
       "description": "Type of renovation interested in"
     },
+    "region": {
+      "type": "string",
+      "description": "Canadian province/territory for this lead"
+    },
     "store_number": {
       "type": "string",
       "description": "Store the lead came from"
