@@ -1,8 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Printer, HardHat } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Printer, HardHat, Plus, Trash2, Pencil } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { CATEGORY_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 
@@ -14,7 +16,8 @@ const TRADE_COLORS = {
 };
 
 export default function ScopePanel({ quote, services }) {
-  const scopeRefs = useRef({});
+  const [editTrade, setEditTrade] = useState(null); // which trade is being edited
+  const [editItems, setEditItems] = useState([]); // local editable copy
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
@@ -36,11 +39,31 @@ export default function ScopePanel({ quote, services }) {
   });
 
   const trades = Object.keys(groupedServices);
-
   const getContractor = (trade) => contractors.find(c => c.trade === trade);
 
-  const printScope = (trade) => {
-    const items = groupedServices[trade];
+  const openEdit = (trade) => {
+    setEditItems(groupedServices[trade].map(s => ({ ...s })));
+    setEditTrade(trade);
+  };
+
+  const updateItem = (idx, field, value) => {
+    setEditItems(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], [field]: value };
+      return next;
+    });
+  };
+
+  const removeItem = (idx) => {
+    setEditItems(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const addCustomItem = () => {
+    setEditItems(prev => [...prev, { _custom: true, line_item_name: '', description: '', quantity: 1 }]);
+  };
+
+  const printScope = (trade, itemsOverride) => {
+    const items = itemsOverride || groupedServices[trade];
     const contractor = getContractor(trade);
     const color = TRADE_COLORS[trade] || '#1B2A4A';
     const printWindow = window.open('', '_blank');
@@ -114,7 +137,7 @@ export default function ScopePanel({ quote, services }) {
 
           <div class="scope-title">${trade} Scope of Work</div>
           <div class="items-wrapper">
-            ${items.map((s, i) => `
+            ${items.filter(s => s.line_item_name).map((s) => `
               <div class="item">
                 <div class="item-name">${s.line_item_name}</div>
                 ${s.description ? `<div class="item-desc">${s.description}</div>` : ''}
@@ -165,9 +188,14 @@ export default function ScopePanel({ quote, services }) {
                   <div className="text-sm font-bold" style={{ color }}>{trade}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{items.length} item{items.length !== 1 ? 's' : ''}</div>
                 </div>
-                <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)}>
-                  <Printer className="w-3.5 h-3.5" /> Print Scope
-                </Button>
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="ghost" className="gap-1 text-xs h-8 px-2" onClick={() => openEdit(trade)}>
+                    <Pencil className="w-3.5 h-3.5" /> Edit
+                  </Button>
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)}>
+                    <Printer className="w-3.5 h-3.5" /> Print
+                  </Button>
+                </div>
               </div>
               <ul className="text-xs text-muted-foreground space-y-1 mb-3">
                 {items.slice(0, 4).map((s, i) => (
@@ -188,6 +216,66 @@ export default function ScopePanel({ quote, services }) {
           );
         })}
       </div>
+
+      {/* Edit Scope Dialog */}
+      <Dialog open={!!editTrade} onOpenChange={(open) => { if (!open) setEditTrade(null); }}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Scope — {editTrade}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {editItems.map((item, idx) => (
+              <div key={idx} className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
+                <div className="flex gap-2 items-start">
+                  <div className="flex-1">
+                    <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
+                    <Input
+                      value={item.line_item_name}
+                      onChange={e => updateItem(idx, 'line_item_name', e.target.value)}
+                      placeholder="Line item name"
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <div className="w-16 shrink-0">
+                    <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={item.quantity || 1}
+                      onChange={e => updateItem(idx, 'quantity', parseInt(e.target.value) || 1)}
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <button
+                    className="mt-5 text-destructive hover:text-destructive/80 transition-colors"
+                    onClick={() => removeItem(idx)}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                  <Input
+                    value={item.description || ''}
+                    onChange={e => updateItem(idx, 'description', e.target.value)}
+                    placeholder="Description (optional)"
+                    className="h-8 text-sm"
+                  />
+                </div>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" onClick={addCustomItem} className="gap-2 w-full">
+              <Plus className="w-4 h-4" /> Add Line Item
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditTrade(null)}>Cancel</Button>
+            <Button onClick={() => { printScope(editTrade, editItems); setEditTrade(null); }} className="gap-2">
+              <Printer className="w-4 h-4" /> Print Scope
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

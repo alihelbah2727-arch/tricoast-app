@@ -1,10 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { formatCurrency, CATEGORY_ORDER } from '@/lib/quoteUtils';
+import { formatCurrency, CATEGORY_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 
@@ -29,6 +31,30 @@ export default function QuotePreview() {
   });
 
   const quote = quotes[0];
+  const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
+  const [savingFee, setSavingFee] = useState(false);
+
+  useEffect(() => {
+    if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
+  }, [quote?.id]);
+
+  const toggleMgmtFee = async (val) => {
+    setMgmtFeeEnabled(val);
+    setSavingFee(true);
+    // Recalculate totals with new toggle state using already-fetched data
+    const sLines = services || [];
+    const mLines = materials || [];
+    const newTotals = calculateQuoteTotals(sLines, mLines, val, quote.materials_markup_pct, quote.tax_rate);
+    await base44.entities.Quote.update(id, {
+      management_fee_enabled: val,
+      management_fee: newTotals.managementFee,
+      subtotal: newTotals.subtotal,
+      tax_amount: newTotals.taxAmount,
+      total: newTotals.total,
+      monthly_loan_estimate: newTotals.monthlyLoan,
+    });
+    setSavingFee(false);
+  };
 
   if (!quote) {
     return (
@@ -216,6 +242,19 @@ export default function QuotePreview() {
             </table>
           </div>
         )}
+
+        {/* Management Fee Toggle */}
+        <div style={{ maxWidth: '360px', marginLeft: 'auto', marginBottom: '8px' }} className="flex items-center justify-between py-2 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={mgmtFeeEnabled ?? false}
+              onCheckedChange={toggleMgmtFee}
+              disabled={savingFee}
+            />
+            <Label className="text-sm cursor-pointer">10% Management Fee</Label>
+          </div>
+          {savingFee && <span className="text-xs text-muted-foreground">Saving...</span>}
+        </div>
 
         {/* Totals */}
         <div style={{ maxWidth: '360px', marginLeft: 'auto' }}>
