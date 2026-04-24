@@ -34,6 +34,42 @@
     "region": {
       "type": "string",
       "description": "Region this pricing applies to (e.g. GTA, Ontario)"
+    },
+    "plumbing": {
+      "type": "number",
+      "default": 0,
+      "description": "Plumbing cost component"
+    },
+    "labour": {
+      "type": "number",
+      "default": 0,
+      "description": "Labour cost component"
+    },
+    "electrical": {
+      "type": "number",
+      "default": 0,
+      "description": "Electrical cost component"
+    },
+    "hvac": {
+      "type": "number",
+      "default": 0,
+      "description": "HVAC cost component"
+    },
+    "plumbing_description": {
+      "type": "string",
+      "description": "Description of plumbing work"
+    },
+    "labour_description": {
+      "type": "string",
+      "description": "Description of labour work"
+    },
+    "electrical_description": {
+      "type": "string",
+      "description": "Description of electrical work"
+    },
+    "hvac_description": {
+      "type": "string",
+      "description": "Description of HVAC work"
     }
   },
   "required": [
