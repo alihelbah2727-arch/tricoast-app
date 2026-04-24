@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2 } from 'lucide-react';
 import ApprovalPill from '@/components/ApprovalPill';
-import { CATEGORY_ORDER } from '@/lib/quoteUtils';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region }) {
@@ -31,7 +31,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }]);
   };
 
-  // Get unique service_type values from catalog filtered by renovation/region
+  // Get unique service_type values from catalog filtered by renovation/region, ordered by CONSTRUCTION_ORDER
   const availableServiceTypes = [...new Set(
     catalog
       .filter(c => {
@@ -40,7 +40,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         return matchRenovation && matchRegion && c.service_type;
       })
       .map(c => c.service_type)
-  )];
+  )].sort((a, b) => {
+    const aIdx = CONSTRUCTION_ORDER.indexOf(a);
+    const bIdx = CONSTRUCTION_ORDER.indexOf(b);
+    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+  });
 
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
@@ -56,7 +60,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         updated[idx].category = '';
         updated[idx].is_custom = value === 'Custom';
         updated[idx].approval_status = value === 'Custom' ? 'Pending' : 'N/A';
-        updated[idx].sort_order = CATEGORY_ORDER[value] || 4;
+        updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
 
       // When category changes manually (kept for custom items)
@@ -67,7 +71,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         updated[idx].total_price = 0;
         updated[idx].is_custom = value === 'Custom';
         updated[idx].approval_status = value === 'Custom' ? 'Pending' : 'N/A';
-        updated[idx].sort_order = CATEGORY_ORDER[value] || 4;
+        updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
 
       // When line item selected from catalog — auto-set category + description + price
@@ -86,7 +90,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].category = autoCategory;
           updated[idx].is_custom = false;
           updated[idx].approval_status = 'N/A';
-          updated[idx].sort_order = CATEGORY_ORDER[autoCategory] || 4;
+          updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(autoCategory) + 1;
           updated[idx].description = catalogItem.description || '';
           if (updated[idx].approval_status !== 'Approved') {
             updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
