@@ -50,10 +50,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       // When line item selected from catalog
       if (field === 'line_item_name') {
         const catalogItem = catalog.find(c =>
-          c.line_item === value &&
-          (c.service_type === updated[idx].category || c.title === updated[idx].category) &&
-          (!c.renovation_type || c.renovation_type === 'All' || c.renovation_type === renovationType) &&
-          (!c.region || !region || c.region === 'All' || c.region === region)
+          (c.line_item === value || c.name === value) &&
+          (c.service_type === updated[idx].category || c.title === updated[idx].category)
         );
         if (catalogItem) {
           updated[idx].description = catalogItem.description || '';
@@ -62,10 +60,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
           }
         }
+        // Recalculate total after price is set
+        updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
 
-      // Recalculate total
-      if (['quantity', 'unit_price'].includes(field) || field === 'line_item_name') {
+      // Recalculate total for qty/price changes
+      if (['quantity', 'unit_price'].includes(field)) {
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
 
