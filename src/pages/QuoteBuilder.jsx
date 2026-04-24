@@ -131,6 +131,8 @@ export default function QuoteBuilder() {
 
   const commission = useMemo(() => getCommission(totals.total), [totals.total]);
 
+  const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
+
   const saveQuote = async () => {
     if (!quote.customer_name) {
       toast.error('Please select or enter a customer name');
@@ -242,7 +244,12 @@ export default function QuoteBuilder() {
         </div>
         <div className="flex gap-2">
           {!isNew && (
-            <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => hasPendingCustomItems ? toast.error('Cannot preview: custom line items are pending approval') : navigate(`/quote-preview/${id}`)}
+              className="gap-2"
+              title={hasPendingCustomItems ? 'Pending custom items must be approved first' : ''}
+            >
               <Eye className="w-4 h-4" /> Preview
             </Button>
           )}
@@ -276,10 +283,23 @@ export default function QuoteBuilder() {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
-            <Select value={quote.status} onValueChange={v => setQuote(p => ({ ...p, status: v }))}>
+            <Select
+              value={quote.status}
+              onValueChange={v => {
+                if (v === 'Sent' && hasPendingCustomItems) {
+                  toast.error('Cannot mark as Sent: custom line items are pending approval');
+                  return;
+                }
+                setQuote(p => ({ ...p, status: v }));
+              }}
+            >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                {STATUSES.map(s => (
+                  <SelectItem key={s} value={s} disabled={s === 'Sent' && hasPendingCustomItems}>
+                    {s}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -386,7 +406,11 @@ export default function QuoteBuilder() {
       <div className="flex justify-end gap-3 pb-8">
         <Button variant="outline" onClick={() => navigate('/')}>Cancel</Button>
         {!isNew && (
-          <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
+          <Button
+            variant="outline"
+            onClick={() => hasPendingCustomItems ? toast.error('Cannot preview: custom line items are pending approval') : navigate(`/quote-preview/${id}`)}
+            className="gap-2"
+          >
             <Eye className="w-4 h-4" /> Preview
           </Button>
         )}
