@@ -21,6 +21,21 @@ import { generateQuoteNumber, calculateQuoteTotals, getCommission } from '@/lib/
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+const CANADIAN_REGIONS = [
+  'Alberta',
+  'British Columbia',
+  'Manitoba',
+  'New Brunswick',
+  'Newfoundland and Labrador',
+  'Northwest Territories',
+  'Nova Scotia',
+  'Nunavut',
+  'Ontario',
+  'Prince Edward Island',
+  'Quebec',
+  'Saskatchewan',
+  'Yukon',
+];
 
 export default function QuoteBuilder() {
   const { id } = useParams();
@@ -241,7 +256,7 @@ export default function QuoteBuilder() {
       {/* Quote Details */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Quote Details</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
             <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
@@ -265,6 +280,15 @@ export default function QuoteBuilder() {
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
+            <Select value={quote.district} onValueChange={v => setQuote(p => ({ ...p, district: v }))}>
+              <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+              <SelectContent>
+                {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
