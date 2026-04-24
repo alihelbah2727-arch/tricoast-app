@@ -191,20 +191,21 @@ export default function QuotePreview() {
           </h3>
         </div>
 
-        {/* Scope of Work — grouped by service type in construction order */}
+        {/* Scope of Work — grouped by service type in construction order with descriptions */}
         {Object.keys(groupedServices).length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(key => (
-              { cat: key, items: groupedServices[key] }
-            )).map(({ cat, items }) => (
-              <div key={cat} style={{ marginBottom: '16px' }}>
+              { scope: key, items: groupedServices[key] }
+            )).map(({ scope, items }) => (
+              <div key={scope} style={{ marginBottom: '16px' }}>
                 <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                  {cat}
+                  {scope}
                 </div>
                 <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                  {/* Show scope heading with items, grouped by shared description if they exist */}
                   {items.map((s, i) => (
                     <div key={i} style={{ padding: '8px 12px', borderBottom: i < items.length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                      <div style={{ fontWeight: '600', fontSize: '12px', color: '#1B2A4A', marginBottom: s.description ? '2px' : '0' }}>
+                      <div style={{ fontWeight: '600', fontSize: '12px', color: '#1B2A4A', marginBottom: '2px' }}>
                         {s.line_item_name}{s.quantity > 1 ? ` (×${s.quantity})` : ''}
                       </div>
                       {s.description && (

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Printer, HardHat, Plus, Trash2, Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { CATEGORY_ORDER } from '@/lib/quoteUtils';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 
 const TRADE_COLORS = {
@@ -27,15 +27,17 @@ export default function ScopePanel({ quote, services }) {
   const validServices = services
     .filter(s => s.category && s.line_item_name)
     .sort((a, b) => {
-      const catDiff = (CATEGORY_ORDER[a.category] || 99) - (CATEGORY_ORDER[b.category] || 99);
-      if (catDiff !== 0) return catDiff;
-      return (a.sort_order || 0) - (b.sort_order || 0);
+      const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+      const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+      return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
 
+  // Group by service_type for display
   const groupedServices = {};
   validServices.forEach(s => {
-    if (!groupedServices[s.category]) groupedServices[s.category] = [];
-    groupedServices[s.category].push(s);
+    const key = s.service_type || s.category;
+    if (!groupedServices[key]) groupedServices[key] = [];
+    groupedServices[key].push(s);
   });
 
   const trades = Object.keys(groupedServices);
@@ -177,7 +179,7 @@ export default function ScopePanel({ quote, services }) {
         <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {trades.map(trade => {
+        {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(trade => {
           const contractor = getContractor(trade);
           const items = groupedServices[trade];
           const color = TRADE_COLORS[trade] || '#1B2A4A';
