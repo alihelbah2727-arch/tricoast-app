@@ -11,6 +11,7 @@ import QuoteBuilder from '@/pages/QuoteBuilder';
 import QuotePreview from '@/pages/QuotePreview';
 import Approvals from '@/pages/Approvals';
 import MaterialOrder from '@/pages/MaterialOrder';
+import Customers from '@/pages/Customers';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -42,6 +43,7 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Dashboard />} />
         <Route path="/quote/:id" element={<QuoteBuilder />} />
         <Route path="/quote-preview/:id" element={<QuotePreview />} />
+        <Route path="/customers" element={<Customers />} />
         <Route path="/approvals" element={<Approvals />} />
         <Route path="/material-order/:id" element={<MaterialOrder />} />
       </Route>
