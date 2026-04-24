@@ -86,6 +86,21 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     });
   };
 
+  // Derive available categories from catalog entries matching the current renovation type + region
+  const availableCategories = renovationType
+    ? [
+        ...CATEGORIES.filter(cat => {
+          if (cat === 'Custom') return true;
+          return catalog.some(c => {
+            const matchCategory = c.service_type === cat || c.title === cat;
+            const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || c.renovation_type === renovationType;
+            const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+            return matchCategory && matchRenovation && matchRegion;
+          });
+        }),
+      ]
+    : CATEGORIES;
+
   if (serviceItems.length === 0) {
     return (
       <div className="text-center py-6">
@@ -109,7 +124,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <SelectValue placeholder="Category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    {availableCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
