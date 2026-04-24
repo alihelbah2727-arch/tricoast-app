@@ -8,17 +8,11 @@
     },
     "renovation_type": {
       "type": "string",
-      "enum": [
-        "Kitchen",
-        "Bathroom",
-        "Basement",
-        "Flooring",
-        "Full Home",
-        "Commercial",
-        "Other",
-        "All"
-      ],
-      "description": "Type of renovation this service applies to"
+      "description": "Type of renovation this service applies to (e.g. Kitchen, Bathroom)"
+    },
+    "service_type": {
+      "type": "string",
+      "description": "Type of service trade (e.g. Plumbing, Electrical, HVAC, Labour, Custom)"
     },
     "title": {
       "type": "string",
