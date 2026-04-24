@@ -2,14 +2,9 @@
   "name": "ServiceCatalog",
   "type": "object",
   "properties": {
-    "category": {
-      "type": "string",
-      "enum": [
-        "Plumbing",
-        "Electrical",
-        "HVAC",
-        "Custom"
-      ]
+    "service_number": {
+      "type": "number",
+      "description": "Unique service number"
     },
     "renovation_type": {
       "type": "string",
@@ -22,21 +17,32 @@
         "Commercial",
         "Other",
         "All"
-      ]
+      ],
+      "description": "Type of renovation this service applies to"
     },
-    "name": {
-      "type": "string"
+    "title": {
+      "type": "string",
+      "description": "Service title / group heading"
     },
-    "default_unit_price": {
-      "type": "number",
-      "default": 0
+    "line_item": {
+      "type": "string",
+      "description": "Specific line item name shown on the quote"
     },
     "description": {
-      "type": "string"
+      "type": "string",
+      "description": "Detailed description of the service"
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Default unit price"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this pricing applies to (e.g. GTA, Ontario)"
     }
   },
   "required": [
-    "category",
-    "name"
+    "line_item"
   ]
 }

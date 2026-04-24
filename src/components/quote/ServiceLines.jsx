@@ -13,7 +13,7 @@ const CATEGORIES = ['Plumbing', 'Electrical', 'HVAC', 'Custom'];
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType }) {
   const { data: catalog = [] } = useQuery({
     queryKey: ['serviceCatalog'],
-    queryFn: () => base44.entities.ServiceCatalog.list('category', 500),
+    queryFn: () => base44.entities.ServiceCatalog.list('service_number', 500),
   });
 
   const addRow = () => {
@@ -49,12 +49,16 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
       // When line item selected from catalog
       if (field === 'line_item_name') {
-        const catalogItem = catalog.find(c => c.name === value && c.category === updated[idx].category);
+        // Match against new `line_item` field (or fallback to `name`)
+        const catalogItem = catalog.find(c =>
+          (c.line_item === value || c.name === value) &&
+          (c.title === updated[idx].category || c.category === updated[idx].category)
+        );
         if (catalogItem) {
           updated[idx].description = catalogItem.description || '';
           // Don't override approved unit price
           if (updated[idx].approval_status !== 'Approved') {
-            updated[idx].unit_price = catalogItem.default_unit_price || 0;
+            updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
           }
         }
       }
@@ -73,9 +77,15 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const getFilteredCatalog = (category) => {
+    // Map old category field to new title field for grouping
+    const categoryToTitle = {
+      'Plumbing': 'Plumbing',
+      'Electrical': 'Electrical',
+      'HVAC': 'HVAC',
+    };
     return catalog.filter(c =>
-      c.category === category &&
-      (c.renovation_type === renovationType || c.renovation_type === 'All')
+      (c.title === categoryToTitle[category] || c.title === category) &&
+      (c.renovation_type === renovationType || c.renovation_type === 'All' || !c.renovation_type)
     );
   };
 
@@ -123,7 +133,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     </SelectTrigger>
                     <SelectContent>
                       {getFilteredCatalog(item.category).map(c => (
-                        <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
+                        <SelectItem key={c.id} value={c.line_item || c.name}>
+                          {c.line_item || c.name}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
