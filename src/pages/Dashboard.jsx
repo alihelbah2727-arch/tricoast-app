@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import StatusPill from '@/components/StatusPill';
+import SalesRepChart from '@/components/SalesRepChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 
@@ -68,6 +69,9 @@ export default function Dashboard() {
           <Plus className="w-4 h-4" /> New Quote
         </Button>
       </div>
+
+      {/* Sales Rep Chart */}
+      {!isLoading && quotes.length > 0 && <SalesRepChart quotes={quotes} />}
 
       {/* Filters */}
       <Card className="p-4 mb-6">
