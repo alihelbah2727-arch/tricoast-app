@@ -14,10 +14,6 @@
       "type": "string",
       "description": "Type of service trade (e.g. Plumbing, Electrical, HVAC, Labour, Custom)"
     },
-    "title": {
-      "type": "string",
-      "description": "Service title / group heading"
-    },
     "line_item": {
       "type": "string",
       "description": "Specific line item name shown on the quote"
