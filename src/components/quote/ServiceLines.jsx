@@ -10,7 +10,7 @@ import { CATEGORY_ORDER } from '@/lib/quoteUtils';
 
 const CATEGORIES = ['Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region }) {
   const { data: catalog = [] } = useQuery({
     queryKey: ['serviceCatalog'],
     queryFn: () => base44.entities.ServiceCatalog.list('service_number', 500),
@@ -49,10 +49,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
       // When line item selected from catalog
       if (field === 'line_item_name') {
-        // Match against new `line_item` field (or fallback to `name`)
         const catalogItem = catalog.find(c =>
-          (c.line_item === value || c.name === value) &&
-          (c.title === updated[idx].category || c.category === updated[idx].category)
+          c.line_item === value &&
+          (c.service_type === updated[idx].category || c.title === updated[idx].category) &&
+          (!c.renovation_type || c.renovation_type === 'All' || c.renovation_type === renovationType) &&
+          (!c.region || !region || c.region === 'All' || c.region === region)
         );
         if (catalogItem) {
           updated[idx].description = catalogItem.description || '';
@@ -77,16 +78,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const getFilteredCatalog = (category) => {
-    // Map old category field to new title field for grouping
-    const categoryToTitle = {
-      'Plumbing': 'Plumbing',
-      'Electrical': 'Electrical',
-      'HVAC': 'HVAC',
-    };
-    return catalog.filter(c =>
-      (c.title === categoryToTitle[category] || c.title === category) &&
-      (c.renovation_type === renovationType || c.renovation_type === 'All' || !c.renovation_type)
-    );
+    return catalog.filter(c => {
+      const matchCategory = c.service_type === category || c.title === category;
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || c.renovation_type === renovationType;
+      const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+      return matchCategory && matchRenovation && matchRegion;
+    });
   };
 
   if (serviceItems.length === 0) {
