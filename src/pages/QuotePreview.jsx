@@ -37,10 +37,14 @@ export default function QuotePreview() {
     );
   }
 
-  // Filter blank and group by category
+  // Filter blank and sort by sort_order (catalog order), then category order as fallback
   const validServices = services
     .filter(s => s.category && s.line_item_name)
-    .sort((a, b) => (CATEGORY_ORDER[a.category] || 99) - (CATEGORY_ORDER[b.category] || 99));
+    .sort((a, b) => {
+      const catDiff = (CATEGORY_ORDER[a.category] || 99) - (CATEGORY_ORDER[b.category] || 99);
+      if (catDiff !== 0) return catDiff;
+      return (a.sort_order || 0) - (b.sort_order || 0);
+    });
 
   const groupedServices = {};
   validServices.forEach(s => {
@@ -158,40 +162,28 @@ export default function QuotePreview() {
           </h3>
         </div>
 
-        {/* Services grouped */}
+        {/* Scope of Work — grouped by category, showing descriptions */}
         {Object.keys(groupedServices).length > 0 && (
           <div style={{ marginBottom: '24px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Service</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(groupedServices).map(([cat, items]) => (
-                  <React.Fragment key={cat}>
-                    <tr>
-                      <td colSpan={5} style={{ background: '#f0f0f0', fontWeight: '700', padding: '6px 12px', fontSize: '12px', color: '#1B2A4A' }}>
-                        {cat}
-                      </td>
-                    </tr>
-                    {items.map((s, i) => (
-                      <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{s.line_item_name}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{s.description}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{s.quantity}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{formatCurrency(s.unit_price)}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(s.total_price)}</td>
-                      </tr>
-                    ))}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
+            {Object.entries(groupedServices).map(([cat, items]) => (
+              <div key={cat} style={{ marginBottom: '16px' }}>
+                <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  {cat}
+                </div>
+                <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                  {items.map((s, i) => (
+                    <div key={i} style={{ padding: '8px 12px', borderBottom: i < items.length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                      <div style={{ fontWeight: '600', fontSize: '12px', color: '#1B2A4A', marginBottom: s.description ? '2px' : '0' }}>
+                        {s.line_item_name}{s.quantity > 1 ? ` (×${s.quantity})` : ''}
+                      </div>
+                      {s.description && (
+                        <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
