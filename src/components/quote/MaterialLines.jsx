@@ -1,9 +1,17 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2 } from 'lucide-react';
 
 export default function MaterialLines({ materialItems, setMaterialItems }) {
+  const { data: materials = [] } = useQuery({
+    queryKey: ['materials'],
+    queryFn: () => base44.entities.Material.list('name', 500),
+  });
+
   const addRow = () => {
     setMaterialItems(prev => [...prev, {
       _key: Date.now(),
@@ -24,6 +32,15 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
     setMaterialItems(prev => {
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
+      // When material is selected from dropdown, auto-fill sku, store, and description
+      if (field === 'material') {
+        const selectedMaterial = materials.find(m => m.name === value);
+        if (selectedMaterial) {
+          updated[idx].sku = selectedMaterial.sku || '';
+          updated[idx].store = selectedMaterial.store || '';
+          updated[idx].description = selectedMaterial.description || '';
+        }
+      }
       // Recalculate total allowance
       updated[idx].total_allowance = (updated[idx].quantity || 0) * (updated[idx].material_allowance || 0);
       return updated;
@@ -52,7 +69,16 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-xs text-muted-foreground mb-1 block">Material</label>
-                <Input className="h-9 text-sm" value={item.material} onChange={e => updateRow(idx, 'material', e.target.value)} placeholder="Material name" />
+                <Select value={item.material} onValueChange={v => updateRow(idx, 'material', v)}>
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Select material" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {materials.map(m => (
+                      <SelectItem key={m.id} value={m.name}>{m.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">SKU</label>

@@ -1,0 +1,29 @@
+{
+  "name": "Material",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Material name"
+    },
+    "sku": {
+      "type": "string",
+      "description": "SKU or product code"
+    },
+    "store": {
+      "type": "string",
+      "description": "Store location"
+    },
+    "category": {
+      "type": "string",
+      "description": "Material category (e.g., Tiles, Fixtures, Paint)"
+    },
+    "description": {
+      "type": "string",
+      "description": "Material description"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
