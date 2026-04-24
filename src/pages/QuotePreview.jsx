@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { formatCurrency, CATEGORY_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
+import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 
@@ -64,19 +64,21 @@ export default function QuotePreview() {
     );
   }
 
-  // Filter blank and sort by sort_order (catalog order), then category order as fallback
+  // Filter blank and sort by construction order
   const validServices = services
     .filter(s => s.category && s.line_item_name)
     .sort((a, b) => {
-      const catDiff = (CATEGORY_ORDER[a.category] || 99) - (CATEGORY_ORDER[b.category] || 99);
-      if (catDiff !== 0) return catDiff;
-      return (a.sort_order || 0) - (b.sort_order || 0);
+      const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+      const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+      return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
 
+  // Group by service_type for display
   const groupedServices = {};
   validServices.forEach(s => {
-    if (!groupedServices[s.category]) groupedServices[s.category] = [];
-    groupedServices[s.category].push(s);
+    const key = s.service_type || s.category;
+    if (!groupedServices[key]) groupedServices[key] = [];
+    groupedServices[key].push(s);
   });
 
   const validMaterials = materials.filter(m => m.material);
@@ -189,10 +191,12 @@ export default function QuotePreview() {
           </h3>
         </div>
 
-        {/* Scope of Work — grouped by category, showing descriptions */}
+        {/* Scope of Work — grouped by service type in construction order */}
         {Object.keys(groupedServices).length > 0 && (
           <div style={{ marginBottom: '24px' }}>
-            {Object.entries(groupedServices).map(([cat, items]) => (
+            {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(key => (
+              { cat: key, items: groupedServices[key] }
+            )).map(({ cat, items }) => (
               <div key={cat} style={{ marginBottom: '16px' }}>
                 <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                   {cat}

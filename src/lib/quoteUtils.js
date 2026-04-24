@@ -15,6 +15,19 @@ export const APPROVAL_CONFIG = {
 
 export const CATEGORY_ORDER = { 'Plumbing': 1, 'Electrical': 2, 'HVAC': 3, 'Custom': 4 };
 
+export const CONSTRUCTION_ORDER = [
+  'Demolition (3PC)',
+  'Tub / Shower Area',
+  'Flooring and Wall Install',
+  'Plumbing',
+  'Electrical',
+  'Painting',
+  'Add ons / custom finishes',
+  'Shower Glass Options',
+  'Custom',
+  'Tub-To-Shower',
+];
+
 export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate) {
   const serviceTotal = serviceItems.reduce((sum, s) => sum + (s.total_price || 0), 0);
   const materialTotal = materialItems.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
