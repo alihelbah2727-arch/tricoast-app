@@ -15,6 +15,10 @@
         "Custom"
       ]
     },
+    "service_type": {
+      "type": "string",
+      "description": "Service type from catalog (e.g. Plumbing, Electrical, HVAC)"
+    },
     "line_item_name": {
       "type": "string"
     },
