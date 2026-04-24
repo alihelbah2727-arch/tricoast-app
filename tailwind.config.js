@@ -2,8 +2,20 @@
 module.exports = {
     darkMode: ["class"],
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
+    safelist: [
+      'bg-slate-100', 'text-slate-700', 'bg-slate-400',
+      'bg-amber-50', 'text-amber-700', 'bg-amber-400',
+      'bg-blue-50', 'text-blue-700', 'bg-blue-400',
+      'bg-emerald-50', 'text-emerald-700', 'bg-emerald-400',
+      'bg-purple-50', 'text-purple-700', 'bg-purple-400',
+      'bg-red-50', 'text-red-700',
+      'bg-slate-600', 'text-slate-600',
+    ],
   theme: {
   	extend: {
+  		fontFamily: {
+  			inter: ['var(--font-inter)']
+  		},
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',

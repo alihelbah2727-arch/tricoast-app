@@ -1,0 +1,290 @@
+import React, { useRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Printer } from 'lucide-react';
+import { formatCurrency, CATEGORY_ORDER } from '@/lib/quoteUtils';
+import { format } from 'date-fns';
+
+export default function QuotePreview() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const printRef = useRef(null);
+
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['quote', id],
+    queryFn: () => base44.entities.Quote.filter({ id }),
+  });
+
+  const { data: services = [] } = useQuery({
+    queryKey: ['serviceLines', id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
+  });
+
+  const { data: materials = [] } = useQuery({
+    queryKey: ['materialLines', id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+  });
+
+  const quote = quotes[0];
+
+  if (!quote) {
+    return (
+      <div className="flex justify-center py-20">
+        <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // Filter blank and group by category
+  const validServices = services
+    .filter(s => s.category && s.line_item_name)
+    .sort((a, b) => (CATEGORY_ORDER[a.category] || 99) - (CATEGORY_ORDER[b.category] || 99));
+
+  const groupedServices = {};
+  validServices.forEach(s => {
+    if (!groupedServices[s.category]) groupedServices[s.category] = [];
+    groupedServices[s.category].push(s);
+  });
+
+  const validMaterials = materials.filter(m => m.material);
+
+  const handlePrint = () => {
+    const content = printRef.current;
+    if (!content) return;
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Quote ${quote.quote_number}</title>
+          <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { font-family: 'Inter', -apple-system, sans-serif; color: #1a1a2e; padding: 40px; font-size: 12px; }
+            .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; border-bottom: 3px solid #F26522; padding-bottom: 20px; }
+            .logo-area h1 { font-size: 22px; font-weight: 800; color: #1B2A4A; }
+            .logo-area h1 span { color: #F26522; }
+            .logo-area p { font-size: 11px; color: #666; margin-top: 4px; }
+            .quote-info { text-align: right; }
+            .quote-info h2 { font-size: 18px; color: #1B2A4A; font-weight: 700; }
+            .quote-info p { font-size: 11px; color: #666; margin-top: 2px; }
+            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+            .box { background: #f8f9fa; border-radius: 8px; padding: 16px; }
+            .box h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 8px; font-weight: 600; }
+            .box p { font-size: 12px; margin-bottom: 3px; }
+            .box .bold { font-weight: 600; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+            th { background: #1B2A4A; color: white; text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+            td { padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 12px; }
+            tr:nth-child(even) { background: #f8f9fa; }
+            .cat-header { background: #f0f0f0; font-weight: 700; font-size: 12px; }
+            .cat-header td { padding: 6px 12px; color: #1B2A4A; }
+            .total-row { background: #1B2A4A; color: white; font-weight: 700; }
+            .total-row td { padding: 10px 12px; font-size: 13px; }
+            .summary { margin-top: 20px; }
+            .summary-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+            .summary-total { background: #F26522; color: white; padding: 12px 16px; border-radius: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; }
+            .notes { background: #fffbf0; border: 1px solid #ffd89b; border-radius: 8px; padding: 16px; margin-top: 24px; }
+            .notes h3 { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #1B2A4A; }
+            .notes p { font-size: 11px; color: #555; white-space: pre-wrap; }
+            .footer { margin-top: 40px; padding-top: 16px; border-top: 2px solid #eee; text-align: center; font-size: 10px; color: #999; }
+            .watermark { position: fixed; bottom: 20px; right: 20px; font-size: 10px; color: #ddd; }
+            @media print { body { padding: 20px; } @page { margin: 0.5in; } }
+          </style>
+        </head>
+        <body>
+          ${content.innerHTML}
+          <div class="watermark">Home Depot Authorized Contractor</div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    setTimeout(() => printWindow.print(), 250);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <Button variant="ghost" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
+          <ArrowLeft className="w-4 h-4" /> Back to Quote
+        </Button>
+        <Button onClick={handlePrint} className="gap-2">
+          <Printer className="w-4 h-4" /> Print / PDF
+        </Button>
+      </div>
+
+      <div ref={printRef} className="bg-white rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
+          <div className="logo-area">
+            <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#1B2A4A' }}>
+              <span style={{ color: '#F26522' }}>Tri Coast</span> Renovations
+            </h1>
+            <p style={{ fontSize: '11px', color: '#888', marginTop: '4px' }}>Professional Renovation Services</p>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#1B2A4A' }}>QUOTATION</h2>
+            <p style={{ fontSize: '12px', color: '#666' }}>{quote.quote_number}</p>
+            <p style={{ fontSize: '11px', color: '#888' }}>
+              {quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : ''}
+            </p>
+          </div>
+        </div>
+
+        {/* Customer & Consultant Info */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
+          <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
+            <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Customer</h3>
+            <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.customer_name}</p>
+            {quote.customer_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_email}</p>}
+            {quote.customer_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_phone}</p>}
+            {quote.customer_address && <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>{quote.customer_address}</p>}
+          </div>
+          <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
+            <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Consultant</h3>
+            <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.sales_rep_name}</p>
+            {quote.sales_rep_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_email}</p>}
+            <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>
+              Store: {quote.store_name} ({quote.store_number})
+            </p>
+            <p style={{ fontSize: '11px', color: '#555' }}>District: {quote.district}</p>
+          </div>
+        </div>
+
+        {/* Scope */}
+        <div style={{ marginBottom: '24px' }}>
+          <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A', marginBottom: '4px' }}>
+            Scope of Work: {quote.renovation_type} Renovation
+          </h3>
+        </div>
+
+        {/* Services grouped */}
+        {Object.keys(groupedServices).length > 0 && (
+          <div style={{ marginBottom: '24px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Service</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(groupedServices).map(([cat, items]) => (
+                  <React.Fragment key={cat}>
+                    <tr>
+                      <td colSpan={5} style={{ background: '#f0f0f0', fontWeight: '700', padding: '6px 12px', fontSize: '12px', color: '#1B2A4A' }}>
+                        {cat}
+                      </td>
+                    </tr>
+                    {items.map((s, i) => (
+                      <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{s.line_item_name}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{s.description}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{s.quantity}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{formatCurrency(s.unit_price)}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(s.total_price)}</td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Allowances / Materials */}
+        {validMaterials.length > 0 && (
+          <div style={{ marginBottom: '24px' }}>
+            <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#1B2A4A', marginBottom: '8px' }}>Material Allowances</h3>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Allowance</th>
+                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {validMaterials.map((m, i) => (
+                  <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                    <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
+                    <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                    <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
+                    <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{formatCurrency(m.material_allowance)}</td>
+                    <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(m.total_allowance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Totals */}
+        <div style={{ maxWidth: '360px', marginLeft: 'auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+            <span>Services Subtotal</span>
+            <span style={{ fontWeight: '600' }}>{formatCurrency(quote.service_total)}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+            <span>Materials Subtotal</span>
+            <span style={{ fontWeight: '600' }}>{formatCurrency(quote.material_total)}</span>
+          </div>
+          {quote.management_fee > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+              <span>Management Fee (10%)</span>
+              <span style={{ fontWeight: '600' }}>{formatCurrency(quote.management_fee)}</span>
+            </div>
+          )}
+          {quote.materials_markup > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+              <span>Materials Markup</span>
+              <span style={{ fontWeight: '600' }}>{formatCurrency(quote.materials_markup)}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+            <span>Subtotal</span>
+            <span style={{ fontWeight: '600' }}>{formatCurrency(quote.subtotal)}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+            <span>HST ({quote.tax_rate || 13}%)</span>
+            <span style={{ fontWeight: '600' }}>{formatCurrency(quote.tax_amount)}</span>
+          </div>
+          <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
+            <span>TOTAL</span>
+            <span>{formatCurrency(quote.total)}</span>
+          </div>
+        </div>
+
+        {/* Notes */}
+        {quote.notes && (
+          <div style={{ background: '#fffbf0', border: '1px solid #ffd89b', borderRadius: '8px', padding: '16px', marginTop: '24px' }}>
+            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>Notes</h3>
+            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.notes}</p>
+          </div>
+        )}
+
+        {quote.optional_line_items && (
+          <div style={{ background: '#f0f8ff', border: '1px solid #b3d9ff', borderRadius: '8px', padding: '16px', marginTop: '16px' }}>
+            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>Optional Line Items</h3>
+            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.optional_line_items}</p>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div style={{ marginTop: '40px', paddingTop: '16px', borderTop: '2px solid #eee', textAlign: 'center' }}>
+          <p style={{ fontSize: '10px', color: '#999' }}>
+            Prices are valid for 30 days from the quote date. Taxes may apply based on your jurisdiction.
+          </p>
+          <p style={{ fontSize: '10px', color: '#ccc', marginTop: '4px' }}>
+            Tri Coast Renovations • Home Depot Authorized Contractor
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

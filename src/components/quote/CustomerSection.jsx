@@ -1,0 +1,159 @@
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { UserPlus, User } from 'lucide-react';
+
+export default function CustomerSection({ quote, setQuote }) {
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '' });
+
+  const { data: customers = [], refetch } = useQuery({
+    queryKey: ['customers'],
+    queryFn: () => base44.entities.Customer.list('name', 500),
+  });
+
+  const { data: stores = [] } = useQuery({
+    queryKey: ['stores'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 100),
+  });
+
+  const selectCustomer = (custId) => {
+    const c = customers.find(x => x.id === custId);
+    if (c) {
+      setQuote(prev => ({
+        ...prev,
+        customer_id: c.id,
+        customer_name: c.name,
+        customer_email: c.email || '',
+        customer_phone: c.phone || '',
+        customer_address: c.address || '',
+      }));
+    }
+  };
+
+  const selectStore = (storeNum) => {
+    const s = stores.find(x => x.store_number === storeNum);
+    if (s) {
+      setQuote(prev => ({
+        ...prev,
+        store_number: s.store_number,
+        store_name: s.store_name,
+        district: s.district,
+      }));
+    }
+  };
+
+  const createCustomer = async () => {
+    const created = await base44.entities.Customer.create(newCust);
+    await refetch();
+    setQuote(prev => ({
+      ...prev,
+      customer_id: created.id,
+      customer_name: created.name,
+      customer_email: created.email || '',
+      customer_phone: created.phone || '',
+      customer_address: created.address || '',
+    }));
+    setShowNewCustomer(false);
+    setNewCust({ name: '', email: '', phone: '', address: '' });
+  };
+
+  return (
+    <>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Customer</Label>
+          <div className="flex gap-2">
+            <Select value={quote.customer_id || ''} onValueChange={selectCustomer}>
+              <SelectTrigger className="flex-1">
+                <SelectValue placeholder="Select customer" />
+              </SelectTrigger>
+              <SelectContent>
+                {customers.map(c => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
+              <UserPlus className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</Label>
+          <Input value={quote.customer_email || ''} onChange={e => setQuote(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@email.com" />
+        </div>
+
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Phone</Label>
+          <Input value={quote.customer_phone || ''} onChange={e => setQuote(p => ({ ...p, customer_phone: e.target.value }))} placeholder="(555) 555-5555" />
+        </div>
+
+        <div className="md:col-span-2 lg:col-span-3">
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Address</Label>
+          <Input value={quote.customer_address || ''} onChange={e => setQuote(p => ({ ...p, customer_address: e.target.value }))} placeholder="Full address" />
+        </div>
+
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store</Label>
+          <Select value={quote.store_number || ''} onValueChange={selectStore}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select store" />
+            </SelectTrigger>
+            <SelectContent>
+              {stores.map(s => (
+                <SelectItem key={s.id} value={s.store_number}>{s.store_number} - {s.store_name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Name</Label>
+          <Input value={quote.store_name || ''} readOnly className="bg-muted/50" />
+        </div>
+
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">District</Label>
+          <Input value={quote.district || ''} readOnly className="bg-muted/50" />
+        </div>
+      </div>
+
+      <Dialog open={showNewCustomer} onOpenChange={setShowNewCustomer}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><User className="w-5 h-5 text-primary" /> New Customer</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Name *</Label>
+              <Input value={newCust.name} onChange={e => setNewCust(p => ({ ...p, name: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Email</Label>
+              <Input value={newCust.email} onChange={e => setNewCust(p => ({ ...p, email: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Phone</Label>
+              <Input value={newCust.phone} onChange={e => setNewCust(p => ({ ...p, phone: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Address</Label>
+              <Input value={newCust.address} onChange={e => setNewCust(p => ({ ...p, address: e.target.value }))} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowNewCustomer(false)}>Cancel</Button>
+            <Button onClick={createCustomer} disabled={!newCust.name}>Create</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

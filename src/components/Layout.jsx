@@ -1,0 +1,102 @@
+import React, { useState } from 'react';
+import { Outlet, Link, useLocation } from 'react-router-dom';
+import { LayoutDashboard, FileText, ShieldCheck, Package, Menu, X, LogOut } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { base44 } from '@/api/base44Client';
+
+const navItems = [
+  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/approvals', label: 'Approvals', icon: ShieldCheck },
+];
+
+export default function Layout() {
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-background flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex flex-col w-64 bg-secondary text-secondary-foreground fixed inset-y-0 left-0 z-30">
+        <div className="p-6 border-b border-sidebar-border">
+          <h1 className="text-xl font-bold tracking-tight">
+            <span className="text-primary">Tri Coast</span> Renovations
+          </h1>
+          <p className="text-xs text-sidebar-foreground/60 mt-1">Quote Management</p>
+        </div>
+        <nav className="flex-1 p-4 space-y-1">
+          {navItems.map(item => {
+            const active = location.pathname === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                  active
+                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
+                    : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                }`}
+              >
+                <item.icon className="w-4 h-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="p-4 border-t border-sidebar-border">
+          <button
+            onClick={() => base44.auth.logout()}
+            className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all w-full"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile header */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-secondary text-secondary-foreground flex items-center px-4 z-40 shadow-lg">
+        <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2">
+          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+        <h1 className="text-lg font-bold ml-3">
+          <span className="text-primary">Tri Coast</span> Renovations
+        </h1>
+      </div>
+
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-30 bg-black/50" onClick={() => setMobileOpen(false)}>
+          <aside className="w-64 bg-secondary h-full pt-16 p-4" onClick={e => e.stopPropagation()}>
+            <nav className="space-y-1">
+              {navItems.map(item => {
+                const active = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-sidebar-foreground/70 hover:bg-sidebar-accent'
+                    }`}
+                  >
+                    <item.icon className="w-4 h-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
+        </div>
+      )}
+
+      {/* Main content */}
+      <main className="flex-1 lg:ml-64 pt-14 lg:pt-0">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}

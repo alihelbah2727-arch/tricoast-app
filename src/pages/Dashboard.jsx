@@ -1,0 +1,165 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import StatusPill from '@/components/StatusPill';
+import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
+import { format } from 'date-fns';
+
+const STATUSES = ['All', 'Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+
+export default function Dashboard() {
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const { data: quotes = [], isLoading } = useQuery({
+    queryKey: ['quotes'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 200),
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: async (quote) => {
+      const { id, created_date, updated_date, created_by, ...rest } = quote;
+      const newQuote = await base44.entities.Quote.create({
+        ...rest,
+        quote_number: generateQuoteNumber(),
+        status: 'Draft',
+        quote_date: new Date().toISOString().split('T')[0],
+      });
+      // Duplicate service lines
+      const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
+      for (const s of services) {
+        const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
+        await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
+      }
+      // Duplicate material lines
+      const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
+      for (const m of materials) {
+        const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
+        await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
+      }
+      return newQuote;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
+  });
+
+  const filtered = quotes.filter(q => {
+    const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = statusFilter === 'All' || q.status === statusFilter;
+    return matchSearch && matchStatus;
+  });
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Quotes</h1>
+          <p className="text-sm text-muted-foreground mt-1">{quotes.length} total quotes</p>
+        </div>
+        <Button onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
+          <Plus className="w-4 h-4" /> New Quote
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <Card className="p-4 mb-6">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by customer name..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {STATUSES.map(s => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  statusFilter === s
+                    ? 'bg-secondary text-secondary-foreground shadow-sm'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {/* Table */}
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="p-12 text-center">
+          <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+          <p className="text-muted-foreground">No quotes found</p>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(q => (
+                  <tr key={q.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/quote/${q.id}`)}>
+                    <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
+                    <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
+                    <td className="px-4 py-3"><StatusPill status={q.status} /></td>
+                    <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}</td>
+                    <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => navigate(`/quote/${q.id}`)}>
+                            <FileText className="w-4 h-4 mr-2" /> Open
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}>
+                            <Copy className="w-4 h-4 mr-2" /> Duplicate
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}>
+                            <Package className="w-4 h-4 mr-2" /> Material Order
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

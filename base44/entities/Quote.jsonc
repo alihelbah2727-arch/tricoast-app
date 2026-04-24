@@ -1,0 +1,130 @@
+{
+  "name": "Quote",
+  "type": "object",
+  "properties": {
+    "quote_number": {
+      "type": "string",
+      "description": "Auto-generated quote number"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "Reference to Customer entity"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name snapshot"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "customer_phone": {
+      "type": "string"
+    },
+    "customer_address": {
+      "type": "string"
+    },
+    "store_number": {
+      "type": "string"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "renovation_type": {
+      "type": "string",
+      "enum": [
+        "Kitchen",
+        "Bathroom",
+        "Basement",
+        "Flooring",
+        "Full Home",
+        "Commercial",
+        "Other"
+      ]
+    },
+    "sales_rep_name": {
+      "type": "string"
+    },
+    "sales_rep_email": {
+      "type": "string"
+    },
+    "quote_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "In-progress",
+        "Sent",
+        "Sold",
+        "Sold Paid in Full"
+      ],
+      "default": "Draft"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "optional_line_items": {
+      "type": "string"
+    },
+    "service_total": {
+      "type": "number",
+      "default": 0
+    },
+    "material_total": {
+      "type": "number",
+      "default": 0
+    },
+    "management_fee_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "management_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "materials_markup_pct": {
+      "type": "number",
+      "default": 0
+    },
+    "materials_markup": {
+      "type": "number",
+      "default": 0
+    },
+    "subtotal": {
+      "type": "number",
+      "default": 0
+    },
+    "tax_rate": {
+      "type": "number",
+      "default": 13
+    },
+    "tax_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "total": {
+      "type": "number",
+      "default": 0
+    },
+    "monthly_loan_estimate": {
+      "type": "number",
+      "default": 0
+    },
+    "commission_slab": {
+      "type": "string"
+    },
+    "commission_amount": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "customer_name",
+    "renovation_type"
+  ]
+}

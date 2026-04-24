@@ -1,0 +1,19 @@
+{
+  "name": "StoreCatalog",
+  "type": "object",
+  "properties": {
+    "store_number": {
+      "type": "string"
+    },
+    "store_name": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "store_number",
+    "store_name"
+  ]
+}

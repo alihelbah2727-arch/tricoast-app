@@ -5,7 +5,12 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-// Add page imports here
+import Layout from '@/components/Layout';
+import Dashboard from '@/pages/Dashboard';
+import QuoteBuilder from '@/pages/QuoteBuilder';
+import QuotePreview from '@/pages/QuotePreview';
+import Approvals from '@/pages/Approvals';
+import MaterialOrder from '@/pages/MaterialOrder';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -33,7 +38,13 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
-      {/* Add your page Route elements here */}
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/quote/:id" element={<QuoteBuilder />} />
+        <Route path="/quote-preview/:id" element={<QuotePreview />} />
+        <Route path="/approvals" element={<Approvals />} />
+        <Route path="/material-order/:id" element={<MaterialOrder />} />
+      </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

@@ -1,0 +1,42 @@
+{
+  "name": "ServiceCatalog",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "Custom"
+      ]
+    },
+    "renovation_type": {
+      "type": "string",
+      "enum": [
+        "Kitchen",
+        "Bathroom",
+        "Basement",
+        "Flooring",
+        "Full Home",
+        "Commercial",
+        "Other",
+        "All"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "default_unit_price": {
+      "type": "number",
+      "default": 0
+    },
+    "description": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "category",
+    "name"
+  ]
+}

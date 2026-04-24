@@ -1,0 +1,214 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Search, Check, X, ShieldCheck } from 'lucide-react';
+import ApprovalPill from '@/components/ApprovalPill';
+import { formatCurrency } from '@/lib/quoteUtils';
+import { format } from 'date-fns';
+
+const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
+
+export default function Approvals() {
+  const [filter, setFilter] = useState('All');
+  const [search, setSearch] = useState('');
+  const [approveDialog, setApproveDialog] = useState(null);
+  const [approvePrice, setApprovePrice] = useState(0);
+  const queryClient = useQueryClient();
+
+  const { data: allLines = [], isLoading } = useQuery({
+    queryKey: ['customLines'],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ is_custom: true }, '-created_date', 500),
+  });
+
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['allQuotes'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.ServiceLineItem.update(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customLines'] }),
+  });
+
+  const getQuoteInfo = (quoteId) => quotes.find(q => q.id === quoteId);
+
+  const filtered = allLines.filter(line => {
+    const matchFilter = filter === 'All' || line.approval_status === filter;
+    if (!search) return matchFilter;
+    const qInfo = getQuoteInfo(line.quote_id);
+    const searchLower = search.toLowerCase();
+    const matchSearch = (
+      line.line_item_name?.toLowerCase().includes(searchLower) ||
+      line.created_by?.toLowerCase().includes(searchLower) ||
+      qInfo?.sales_rep_name?.toLowerCase().includes(searchLower) ||
+      qInfo?.customer_name?.toLowerCase().includes(searchLower)
+    );
+    return matchFilter && matchSearch;
+  });
+
+  const handleApprove = (line) => {
+    setApprovePrice(line.unit_price);
+    setApproveDialog(line);
+  };
+
+  const confirmApprove = () => {
+    if (!approveDialog) return;
+    updateMutation.mutate({
+      id: approveDialog.id,
+      data: {
+        approval_status: 'Approved',
+        approved_unit_price: approvePrice,
+        unit_price: approvePrice,
+        total_price: (approveDialog.quantity || 1) * approvePrice,
+      },
+    });
+    setApproveDialog(null);
+  };
+
+  const handleReject = (line) => {
+    updateMutation.mutate({
+      id: line.id,
+      data: { approval_status: 'Rejected' },
+    });
+  };
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 mb-8">
+        <div className="p-2.5 rounded-xl bg-primary/10">
+          <ShieldCheck className="w-5 h-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">Custom Line Approvals</h1>
+          <p className="text-sm text-muted-foreground">{allLines.filter(l => l.approval_status === 'Pending').length} pending approvals</p>
+        </div>
+      </div>
+
+      <Card className="p-4 mb-6">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by creator, sales rep, or customer..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <div className="flex gap-1.5">
+            {FILTERS.map(f => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  filter === f
+                    ? 'bg-secondary text-secondary-foreground'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="p-12 text-center">
+          <ShieldCheck className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+          <p className="text-muted-foreground">No custom lines found</p>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Line Item</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Unit Price</th>
+                  <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(line => {
+                  const qInfo = getQuoteInfo(line.quote_id);
+                  return (
+                    <tr key={line.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="text-sm font-medium">{line.line_item_name}</div>
+                        <div className="text-xs text-muted-foreground">{line.description}</div>
+                      </td>
+                      <td className="px-4 py-3 text-sm">{qInfo?.customer_name || '—'}</td>
+                      <td className="px-4 py-3 text-sm">{qInfo?.sales_rep_name || line.created_by}</td>
+                      <td className="px-4 py-3 text-sm text-right font-medium">{formatCurrency(line.unit_price)}</td>
+                      <td className="px-4 py-3 text-center"><ApprovalPill status={line.approval_status} /></td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
+                        {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {line.approval_status === 'Pending' && (
+                          <div className="flex gap-1.5 justify-end">
+                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => handleApprove(line)}>
+                              <Check className="w-3 h-3" /> Approve
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50" onClick={() => handleReject(line)}>
+                              <X className="w-3 h-3" /> Reject
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      <Dialog open={!!approveDialog} onOpenChange={() => setApproveDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve Custom Line</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm font-medium">{approveDialog?.line_item_name}</p>
+              <p className="text-xs text-muted-foreground">{approveDialog?.description}</p>
+            </div>
+            <div>
+              <Label>Approved Unit Price</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={approvePrice}
+                onChange={e => setApprovePrice(parseFloat(e.target.value) || 0)}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Original: {formatCurrency(approveDialog?.unit_price)}</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setApproveDialog(null)}>Cancel</Button>
+            <Button onClick={confirmApprove} className="gap-2">
+              <Check className="w-4 h-4" /> Confirm Approval
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

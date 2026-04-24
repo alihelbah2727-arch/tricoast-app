@@ -1,0 +1,367 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer } from 'lucide-react';
+import { toast } from 'sonner';
+import CustomerSection from '@/components/quote/CustomerSection';
+import ServiceLines from '@/components/quote/ServiceLines';
+import MaterialLines from '@/components/quote/MaterialLines';
+import CalculationsPanel from '@/components/quote/CalculationsPanel';
+import CommissionPanel from '@/components/quote/CommissionPanel';
+import StatusPill from '@/components/StatusPill';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission } from '@/lib/quoteUtils';
+
+const RENO_TYPES = ['Kitchen', 'Bathroom', 'Basement', 'Flooring', 'Full Home', 'Commercial', 'Other'];
+const STATUSES = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+
+export default function QuoteBuilder() {
+  const { id } = useParams();
+  const isNew = id === 'new';
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [quote, setQuote] = useState({
+    quote_number: generateQuoteNumber(),
+    customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
+    store_number: '', store_name: '', district: '',
+    renovation_type: '', sales_rep_name: '', sales_rep_email: '',
+    quote_date: new Date().toISOString().split('T')[0],
+    status: 'Draft', notes: '', optional_line_items: '',
+    management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
+  });
+  const [serviceItems, setServiceItems] = useState([]);
+  const [materialItems, setMaterialItems] = useState([]);
+  const [servicesOpen, setServicesOpen] = useState(true);
+  const [materialsOpen, setMaterialsOpen] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // Load existing quote
+  const { data: existingQuote, isLoading: loadingQuote } = useQuery({
+    queryKey: ['quote', id],
+    queryFn: () => base44.entities.Quote.filter({ id }),
+    enabled: !isNew,
+  });
+
+  const { data: existingServices = [] } = useQuery({
+    queryKey: ['serviceLines', id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
+  const { data: existingMaterials = [] } = useQuery({
+    queryKey: ['materialLines', id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
+  useEffect(() => {
+    if (existingQuote && existingQuote.length > 0) {
+      const q = existingQuote[0];
+      setQuote(prev => ({ ...prev, ...q }));
+    }
+  }, [existingQuote]);
+
+  useEffect(() => {
+    if (existingServices.length > 0) {
+      setServiceItems(existingServices.map(s => ({ ...s, _key: s.id })));
+    }
+  }, [existingServices]);
+
+  useEffect(() => {
+    if (existingMaterials.length > 0) {
+      setMaterialItems(existingMaterials.map(m => ({ ...m, _key: m.id })));
+    }
+  }, [existingMaterials]);
+
+  // Set sales rep from current user
+  useEffect(() => {
+    if (isNew) {
+      base44.auth.me().then(user => {
+        if (user) {
+          setQuote(prev => ({
+            ...prev,
+            sales_rep_name: prev.sales_rep_name || user.full_name || '',
+            sales_rep_email: prev.sales_rep_email || user.email || '',
+          }));
+        }
+      });
+    }
+  }, [isNew]);
+
+  const totals = useMemo(() => {
+    return calculateQuoteTotals(
+      serviceItems, materialItems,
+      quote.management_fee_enabled,
+      quote.materials_markup_pct,
+      quote.tax_rate
+    );
+  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate]);
+
+  const commission = useMemo(() => getCommission(totals.total), [totals.total]);
+
+  const saveQuote = async () => {
+    if (!quote.customer_name) {
+      toast.error('Please select or enter a customer name');
+      return;
+    }
+    if (!quote.renovation_type) {
+      toast.error('Please select a renovation type');
+      return;
+    }
+
+    setSaving(true);
+
+    const quoteData = {
+      ...quote,
+      service_total: totals.serviceTotal,
+      material_total: totals.materialTotal,
+      management_fee: totals.managementFee,
+      materials_markup: totals.materialsMarkup,
+      subtotal: totals.subtotal,
+      tax_amount: totals.taxAmount,
+      total: totals.total,
+      monthly_loan_estimate: totals.monthlyLoan,
+      commission_slab: commission.slab,
+      commission_amount: commission.amount,
+    };
+
+    // Remove internal fields
+    delete quoteData.id;
+    delete quoteData.created_date;
+    delete quoteData.updated_date;
+    delete quoteData.created_by;
+
+    let quoteId = id;
+
+    if (isNew) {
+      const created = await base44.entities.Quote.create(quoteData);
+      quoteId = created.id;
+    } else {
+      await base44.entities.Quote.update(id, quoteData);
+    }
+
+    // Save service lines - filter blank rows
+    const validServices = serviceItems.filter(s => s.category && s.line_item_name);
+
+    // Delete old service lines
+    if (!isNew) {
+      for (const existing of existingServices) {
+        await base44.entities.ServiceLineItem.delete(existing.id);
+      }
+    }
+
+    // Create new service lines
+    for (const s of validServices) {
+      const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
+      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId });
+    }
+
+    // Save material lines - filter blank rows
+    const validMaterials = materialItems.filter(m => m.material);
+
+    // Delete old material lines
+    if (!isNew) {
+      for (const existing of existingMaterials) {
+        await base44.entities.MaterialLineItem.delete(existing.id);
+      }
+    }
+
+    // Create new material lines
+    for (const m of validMaterials) {
+      const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
+      await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
+    }
+
+    queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['serviceLines', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
+
+    setSaving(false);
+    toast.success('Quote saved successfully');
+
+    if (isNew) {
+      navigate(`/quote/${quoteId}`, { replace: true });
+    }
+  };
+
+  if (!isNew && loadingQuote) {
+    return (
+      <div className="flex justify-center py-20">
+        <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div>
+            <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `Quote ${quote.quote_number}`}</h1>
+            <div className="flex items-center gap-2 mt-1">
+              <StatusPill status={quote.status} />
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {!isNew && (
+            <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
+              <Eye className="w-4 h-4" /> Preview
+            </Button>
+          )}
+          <Button onClick={saveQuote} disabled={saving} className="gap-2">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? 'Saving...' : 'Save Quote'}
+          </Button>
+        </div>
+      </div>
+
+      {/* Quote Details */}
+      <Card className="p-6">
+        <h3 className="text-sm font-semibold text-foreground mb-4">Quote Details</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
+            <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
+            <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
+            <Select value={quote.renovation_type} onValueChange={v => setQuote(p => ({ ...p, renovation_type: v }))}>
+              <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+              <SelectContent>
+                {RENO_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
+            <Select value={quote.status} onValueChange={v => setQuote(p => ({ ...p, status: v }))}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
+            <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
+            <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} />
+          </div>
+        </div>
+
+        <h3 className="text-sm font-semibold text-foreground mb-4 pt-4 border-t">Customer Information</h3>
+        <CustomerSection quote={quote} setQuote={setQuote} />
+      </Card>
+
+      {/* Services Section */}
+      <Card className="overflow-hidden">
+        <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Wrench className="w-4 h-4 text-primary" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-sm font-semibold">Services</h3>
+                <p className="text-xs text-muted-foreground">{serviceItems.length} line items</p>
+              </div>
+            </div>
+            {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6">
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
+      {/* Materials Section */}
+      <Card className="overflow-hidden">
+        <Collapsible open={materialsOpen} onOpenChange={setMaterialsOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-secondary/10">
+                <Hammer className="w-4 h-4 text-secondary" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-sm font-semibold">Materials</h3>
+                <p className="text-xs text-muted-foreground">{materialItems.length} line items</p>
+              </div>
+            </div>
+            {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6">
+              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
+      {/* Notes */}
+      <Card className="p-6">
+        <h3 className="text-sm font-semibold text-foreground mb-4">Notes & Optional Line Items</h3>
+        <div className="space-y-4">
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
+            <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={3} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Optional Line Items</Label>
+            <Textarea value={quote.optional_line_items || ''} onChange={e => setQuote(p => ({ ...p, optional_line_items: e.target.value }))} placeholder="Optional items..." rows={3} />
+          </div>
+        </div>
+      </Card>
+
+      {/* Calculations */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="p-6">
+          <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
+          <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} />
+        </Card>
+        <Card className="p-6">
+          <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
+          <CommissionPanel total={totals.total} />
+        </Card>
+      </div>
+
+      {/* Bottom Actions */}
+      <div className="flex justify-end gap-3 pb-8">
+        <Button variant="outline" onClick={() => navigate('/')}>Cancel</Button>
+        {!isNew && (
+          <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
+            <Eye className="w-4 h-4" /> Preview
+          </Button>
+        )}
+        <Button onClick={saveQuote} disabled={saving} className="gap-2">
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {saving ? 'Saving...' : 'Save Quote'}
+        </Button>
+      </div>
+    </div>
+  );
+}
