@@ -168,8 +168,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               <div className="lg:col-span-2">
                 <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
                 {item.is_custom ? (
-                  <Input
-                    className="h-9 text-sm"
+                  <textarea
+                    className="w-full h-16 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
                     value={item.line_item_name}
                     onChange={e => updateRow(idx, 'line_item_name', e.target.value)}
                     placeholder="Custom service name"
@@ -234,8 +234,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                <Input
-                  className="h-9 text-sm"
+                <textarea
+                  className="w-full h-16 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
                   value={item.description}
                   onChange={e => updateRow(idx, 'description', e.target.value)}
                   placeholder="Description"
