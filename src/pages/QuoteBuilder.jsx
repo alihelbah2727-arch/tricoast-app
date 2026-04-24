@@ -246,9 +246,8 @@ export default function QuoteBuilder() {
           {!isNew && (
             <Button
               variant="outline"
-              onClick={() => hasPendingCustomItems ? toast.error('Cannot preview: custom line items are pending approval') : navigate(`/quote-preview/${id}`)}
+              onClick={() => navigate(`/quote-preview/${id}`)}
               className="gap-2"
-              title={hasPendingCustomItems ? 'Pending custom items must be approved first' : ''}
             >
               <Eye className="w-4 h-4" /> Preview
             </Button>
@@ -408,7 +407,7 @@ export default function QuoteBuilder() {
         {!isNew && (
           <Button
             variant="outline"
-            onClick={() => hasPendingCustomItems ? toast.error('Cannot preview: custom line items are pending approval') : navigate(`/quote-preview/${id}`)}
+            onClick={() => navigate(`/quote-preview/${id}`)}
             className="gap-2"
           >
             <Eye className="w-4 h-4" /> Preview
