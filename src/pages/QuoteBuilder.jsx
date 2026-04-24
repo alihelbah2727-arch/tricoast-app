@@ -285,7 +285,7 @@ export default function QuoteBuilder() {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
-            <Select value={quote.district} onValueChange={v => setQuote(p => ({ ...p, district: v }))}>
+            <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v }))}>
               <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
               <SelectContent>
                 {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
@@ -326,7 +326,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.district} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} />
             </div>
           </CollapsibleContent>
         </Collapsible>

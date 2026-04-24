@@ -32,6 +32,10 @@
     "district": {
       "type": "string"
     },
+    "region": {
+      "type": "string",
+      "description": "Canadian province/territory"
+    },
     "renovation_type": {
       "type": "string",
       "enum": [
