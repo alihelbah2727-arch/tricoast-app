@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Settings, Plus, Trash2, GripVertical, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import ContractorsSettings from '@/components/settings/ContractorsSettings';
 
 const DEFAULT_RENO_TYPES = [
   '3PC Bathroom',
@@ -145,6 +146,7 @@ export default function SettingsPage() {
           </>
         )}
       </Card>
+      <ContractorsSettings />
     </div>
   );
 }

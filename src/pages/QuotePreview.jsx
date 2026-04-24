@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { formatCurrency, CATEGORY_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import ScopePanel from '@/components/quote/ScopePanel';
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -276,6 +277,11 @@ export default function QuotePreview() {
             Tri Coast Renovations • Home Depot Authorized Contractor
           </p>
         </div>
+      </div>
+
+      {/* Scope Documents Panel */}
+      <div className="max-w-4xl mx-auto">
+        <ScopePanel quote={quote} services={services} />
       </div>
     </div>
   );

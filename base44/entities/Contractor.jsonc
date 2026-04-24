@@ -1,0 +1,40 @@
+{
+  "name": "Contractor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Contractor or company name"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General"
+      ],
+      "description": "Trade type this contractor covers"
+    },
+    "email": {
+      "type": "string",
+      "description": "Contractor email address"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Contractor phone number"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this contractor operates in"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "name",
+    "trade"
+  ]
+}

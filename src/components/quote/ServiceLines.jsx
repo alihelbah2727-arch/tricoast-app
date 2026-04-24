@@ -36,7 +36,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       const updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
 
-      // When category changes
+      // When category changes manually
       if (field === 'category') {
         updated[idx].line_item_name = '';
         updated[idx].description = '';
@@ -47,20 +47,26 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         updated[idx].sort_order = CATEGORY_ORDER[value] || 4;
       }
 
-      // When line item selected from catalog
+      // When line item selected from catalog — auto-set category + description + price
       if (field === 'line_item_name') {
-        const catalogItem = catalog.find(c =>
-          (c.line_item === value || c.name === value) &&
-          (c.service_type === updated[idx].category || c.title === updated[idx].category)
-        );
+        const catalogItem = catalog.find(c => {
+          const matchItem = c.line_item === value || c.name === value;
+          const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || c.renovation_type === renovationType;
+          const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+          return matchItem && matchRenovation && matchRegion;
+        });
         if (catalogItem) {
+          // Auto-assign category from catalog service_type
+          const autoCategory = catalogItem.service_type || catalogItem.title || updated[idx].category;
+          updated[idx].category = autoCategory;
+          updated[idx].is_custom = autoCategory === 'Custom';
+          updated[idx].approval_status = autoCategory === 'Custom' ? 'Pending' : 'N/A';
+          updated[idx].sort_order = CATEGORY_ORDER[autoCategory] || 4;
           updated[idx].description = catalogItem.description || '';
-          // Don't override approved unit price
           if (updated[idx].approval_status !== 'Approved') {
             updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
           }
         }
-        // Recalculate total after price is set
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
 
@@ -119,14 +125,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Category</label>
-                <Select value={item.category} onValueChange={v => updateRow(idx, 'category', v)}>
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm font-medium text-foreground">
+                  {item.category || <span className="text-muted-foreground">Auto</span>}
+                </div>
               </div>
 
               <div className="lg:col-span-2">
@@ -141,14 +142,23 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 ) : (
                   <Select value={item.line_item_name} onValueChange={v => updateRow(idx, 'line_item_name', v)}>
                     <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="Select service" />
+                      <SelectValue placeholder="Select service (category auto-sets)" />
                     </SelectTrigger>
                     <SelectContent>
-                      {getFilteredCatalog(item.category).map(c => (
-                        <SelectItem key={c.id} value={c.line_item || c.name}>
-                          {c.line_item || c.name}
-                        </SelectItem>
-                      ))}
+                      {availableCategories.filter(c => c !== 'Custom').map(cat => {
+                        const catItems = getFilteredCatalog(cat);
+                        if (!catItems.length) return null;
+                        return (
+                          <React.Fragment key={cat}>
+                            <div className="px-2 py-1 text-xs font-semibold text-muted-foreground bg-muted/50">{cat}</div>
+                            {catItems.map(c => (
+                              <SelectItem key={c.id} value={c.line_item || c.name}>
+                                {c.line_item || c.name}
+                              </SelectItem>
+                            ))}
+                          </React.Fragment>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 )}
@@ -211,9 +221,25 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         ))}
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 flex gap-2">
         <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
           <Plus className="w-4 h-4" /> Add Service Line
+        </Button>
+        <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => {
+          setServiceItems(prev => [...prev, {
+            _key: Date.now(),
+            category: 'Custom',
+            line_item_name: '',
+            description: '',
+            quantity: 1,
+            unit_price: 0,
+            total_price: 0,
+            is_custom: true,
+            approval_status: 'Pending',
+            sort_order: 4,
+          }]);
+        }}>
+          <Plus className="w-4 h-4" /> Add Custom Item
         </Button>
       </div>
     </div>
