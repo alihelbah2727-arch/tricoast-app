@@ -1,12 +1,14 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, Printer, Send, Loader2 } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 
@@ -30,9 +32,15 @@ export default function QuotePreview() {
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
   });
 
+  const { data: attachments = [] } = useQuery({
+    queryKey: ['attachments', id],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
+  });
+
   const quote = quotes[0];
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
@@ -54,6 +62,34 @@ export default function QuotePreview() {
       monthly_loan_estimate: newTotals.monthlyLoan,
     });
     setSavingFee(false);
+  };
+
+  const sendQuote = async () => {
+    if (!quote.customer_email) {
+      toast.error('No customer email on this quote');
+      return;
+    }
+    setSending(true);
+    const attachmentLinks = attachments.length > 0
+      ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
+      : '';
+
+    await base44.integrations.Core.SendEmail({
+      to: quote.customer_email,
+      subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
+      body: `
+        <p>Dear ${quote.customer_name},</p>
+        <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
+        <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
+        <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
+        <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
+        <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
+        ${attachmentLinks}
+        <p>Best regards,<br/>Tri Coast Renovations</p>
+      `,
+    });
+    setSending(false);
+    toast.success(`Quote sent to ${quote.customer_email}`);
   };
 
   if (!quote) {
@@ -141,9 +177,15 @@ export default function QuotePreview() {
         <Button variant="ghost" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
           <ArrowLeft className="w-4 h-4" /> Back to Quote
         </Button>
-        <Button onClick={handlePrint} className="gap-2">
-          <Printer className="w-4 h-4" /> Print / PDF
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={sendQuote} disabled={sending} className="gap-2">
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {sending ? 'Sending...' : 'Send to Customer'}
+          </Button>
+          <Button onClick={handlePrint} className="gap-2">
+            <Printer className="w-4 h-4" /> Print / PDF
+          </Button>
+        </div>
       </div>
 
       <div ref={printRef} className="bg-white rounded-xl shadow-lg p-8 max-w-4xl mx-auto">

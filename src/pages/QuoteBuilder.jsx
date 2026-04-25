@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
 import ServiceLines from '@/components/quote/ServiceLines';
@@ -17,6 +17,7 @@ import MaterialLines from '@/components/quote/MaterialLines';
 import CalculationsPanel from '@/components/quote/CalculationsPanel';
 import CommissionPanel from '@/components/quote/CommissionPanel';
 import ReportingPanel from '@/components/quote/ReportingPanel';
+import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES } from '@/lib/quoteUtils';
 
@@ -498,6 +499,19 @@ export default function QuoteBuilder() {
           </CollapsibleContent>
         </Collapsible>
       </Card>
+
+      {/* Attachments */}
+      {!isNew && (
+        <Card className="p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 rounded-lg bg-muted">
+              <Paperclip className="w-4 h-4 text-muted-foreground" />
+            </div>
+            <h3 className="text-sm font-semibold">Attachments</h3>
+          </div>
+          <AttachmentsPanel quoteId={id} />
+        </Card>
+      )}
 
       {/* Notes */}
       <Card className="p-6">
