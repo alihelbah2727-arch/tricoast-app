@@ -67,8 +67,8 @@ export default function ReportingPanel({ report, setReport }) {
           <Input value={report.lead_id || ''} onChange={e => set('lead_id', e.target.value)} placeholder="Lead reference ID" />
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date</Label>
-          <Input type="date" value={report.site_visit_date || ''} onChange={e => set('site_visit_date', e.target.value)} />
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
+          <Input type="date" value={report.site_visit_date || ''} onChange={e => set('site_visit_date', e.target.value)} required />
         </div>
       </div>
 

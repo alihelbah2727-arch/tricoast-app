@@ -234,6 +234,10 @@ export default function QuoteBuilder() {
       toast.error('Please select a renovation type');
       return;
     }
+    if (!report.site_visit_date) {
+      toast.error('Please enter a site visit date');
+      return;
+    }
 
     setSaving(true);
 
