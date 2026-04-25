@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
+import ContractPDF from '@/components/quote/ContractPDF';
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -37,6 +38,12 @@ export default function QuotePreview() {
     queryKey: ['attachments', id],
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
   });
+
+  const { data: reportData = [] } = useQuery({
+    queryKey: ['quoteReport', id],
+    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
+  });
+  const report = reportData[0] || {};
 
   const quote = quotes[0];
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
@@ -179,6 +186,7 @@ export default function QuotePreview() {
           <ArrowLeft className="w-4 h-4" /> Back to Quote
         </Button>
         <div className="flex gap-2 flex-wrap items-center">
+          <ContractPDF quote={quote} services={services} materials={materials} report={report} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={sendQuote} disabled={sending} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
