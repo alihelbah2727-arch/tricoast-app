@@ -155,7 +155,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
 
                return `
                <div class="item">
-                 <div class="item-name">${s.line_item_name}</div>
                  ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
                  ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
                </div>
