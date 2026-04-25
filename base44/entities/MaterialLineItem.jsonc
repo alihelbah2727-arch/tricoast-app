@@ -44,7 +44,6 @@
     }
   },
   "required": [
-    "quote_id",
     "material"
   ]
 }
