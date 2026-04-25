@@ -55,6 +55,9 @@
     "sales_rep_email": {
       "type": "string"
     },
+    "sales_rep_phone": {
+      "type": "string"
+    },
     "quote_date": {
       "type": "string",
       "format": "date"
@@ -89,6 +92,15 @@
       "default": false
     },
     "management_fee": {
+      "type": "number",
+      "default": 0
+    },
+    "condo_charge_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "10% condo surcharge on service + material total"
+    },
+    "condo_charge": {
       "type": "number",
       "default": 0
     },

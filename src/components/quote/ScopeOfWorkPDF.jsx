@@ -354,6 +354,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
                 <h4>Consultant</h4>
                 <p class="name">${quote.sales_rep_name || ''}</p>
                 ${quote.sales_rep_email ? `<p>${quote.sales_rep_email}</p>` : ''}
+                ${quote.sales_rep_phone ? `<p>${quote.sales_rep_phone}</p>` : ''}
               </div>
             </div>
 

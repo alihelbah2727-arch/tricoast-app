@@ -251,7 +251,7 @@ This Agreement is governed by the laws of the Province of ${quote.region || 'Ont
       <div class="field-row"><span class="field-label">Name:</span><span class="field-val">${quote.sales_rep_name || ''}</span></div>
       <div class="field-row"><span class="field-label">Company:</span><span class="field-val">TriCoast Renovations</span></div>
       <div class="field-row"><span class="field-label">Email:</span><span class="field-val">${quote.sales_rep_email || ''}</span></div>
-      <div class="field-row"><span class="field-label">Phone:</span><span class="field-val">1-888-510-7366</span></div>
+      <div class="field-row"><span class="field-label">Phone:</span><span class="field-val">${quote.sales_rep_phone || '1-888-510-7366'}</span></div>
       <div class="field-row"><span class="field-label">Store:</span><span class="field-val">${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</span></div>
       <div class="field-row"><span class="field-label">Region:</span><span class="field-val">${quote.region || ''}</span></div>
     </div>
