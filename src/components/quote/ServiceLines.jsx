@@ -12,7 +12,7 @@ import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region }) {
   const { data: catalog = [] } = useQuery({
     queryKey: ['serviceCatalog'],
-    queryFn: () => base44.entities.ServiceCatalog.list('service_number', 500),
+    queryFn: () => base44.entities.ServiceCatalog.list('service_number'),
   });
 
   const addRow = () => {
