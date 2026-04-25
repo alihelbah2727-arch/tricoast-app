@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
+import SendEmailDialog from '@/components/quote/SendEmailDialog';
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -50,6 +51,8 @@ export default function QuotePreview() {
   const [savingFee, setSavingFee] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendingContract, setSendingContract] = useState(false);
+  const [showQuoteDialog, setShowQuoteDialog] = useState(false);
+  const [showContractDialog, setShowContractDialog] = useState(false);
 
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
@@ -73,40 +76,36 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  const sendQuote = async () => {
-    if (!quote.customer_email) {
-      toast.error('No customer email on this quote');
-      return;
-    }
+  const sendQuote = async (recipients) => {
     setSending(true);
+    setShowQuoteDialog(false);
     const attachmentLinks = attachments.length > 0
       ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
       : '';
 
-    await base44.integrations.Core.SendEmail({
-      to: quote.customer_email,
-      subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-      body: `
-        <p>Dear ${quote.customer_name},</p>
-        <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
-        <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
-        <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
-        <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
-        <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
-        ${attachmentLinks}
-        <p>Best regards,<br/>Tri Coast Renovations</p>
-      `,
-    });
+    for (const recipient of recipients) {
+      await base44.integrations.Core.SendEmail({
+        to: recipient,
+        subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
+        body: `
+          <p>Dear ${quote.customer_name},</p>
+          <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
+          <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
+          <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
+          <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
+          <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
+          ${attachmentLinks}
+          <p>Best regards,<br/>Tri Coast Renovations</p>
+        `,
+      });
+    }
     setSending(false);
-    toast.success(`Quote sent to ${quote.customer_email}`);
+    toast.success(`Quote sent to ${recipients.join(', ')}`);
   };
 
-  const sendContract = async () => {
-    if (!quote.customer_email) {
-      toast.error('No customer email on this quote');
-      return;
-    }
+  const sendContract = async (recipients) => {
     setSendingContract(true);
+    setShowContractDialog(false);
     const total = quote.total || 0;
     const subtotal = quote.subtotal || 0;
     const taxAmount = quote.tax_amount || 0;
@@ -272,13 +271,15 @@ export default function QuotePreview() {
 </body>
 </html>`;
 
-    await base44.integrations.Core.SendEmail({
-      to: quote.customer_email,
-      subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-      body,
-    });
+    for (const recipient of recipients) {
+      await base44.integrations.Core.SendEmail({
+        to: recipient,
+        subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
+        body,
+      });
+    }
     setSendingContract(false);
-    toast.success(`Contract sent to ${quote.customer_email} for signing`);
+    toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
   };
 
   if (!quote) {
@@ -369,11 +370,11 @@ export default function QuotePreview() {
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quote} services={services} materials={materials} report={report} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
-          <Button variant="outline" onClick={sendContract} disabled={sendingContract} className="gap-2">
+          <Button variant="outline" onClick={() => setShowContractDialog(true)} disabled={sendingContract} className="gap-2">
             {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
             {sendingContract ? 'Sending...' : 'Send Contract'}
           </Button>
-          <Button variant="outline" onClick={sendQuote} disabled={sending} className="gap-2">
+          <Button variant="outline" onClick={() => setShowQuoteDialog(true)} disabled={sending} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send Quote'}
           </Button>
@@ -564,6 +565,23 @@ export default function QuotePreview() {
       <div className="max-w-4xl mx-auto">
         <ScopePanel quote={quote} services={services} />
       </div>
+
+      <SendEmailDialog
+        open={showQuoteDialog}
+        onClose={() => setShowQuoteDialog(false)}
+        onSend={sendQuote}
+        sending={sending}
+        title="Send Quote to Recipients"
+        primaryEmail={quote.customer_email}
+      />
+      <SendEmailDialog
+        open={showContractDialog}
+        onClose={() => setShowContractDialog(false)}
+        onSend={sendContract}
+        sending={sendingContract}
+        title="Send Contract for Signing"
+        primaryEmail={quote.customer_email}
+      />
     </div>
   );
 }
