@@ -9,13 +9,14 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
 import ServiceLines from '@/components/quote/ServiceLines';
 import MaterialLines from '@/components/quote/MaterialLines';
 import CalculationsPanel from '@/components/quote/CalculationsPanel';
 import CommissionPanel from '@/components/quote/CommissionPanel';
+import ReportingPanel from '@/components/quote/ReportingPanel';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES } from '@/lib/quoteUtils';
 
@@ -56,7 +57,13 @@ export default function QuoteBuilder() {
   const [materialItems, setMaterialItems] = useState([]);
   const [servicesOpen, setServicesOpen] = useState(true);
   const [materialsOpen, setMaterialsOpen] = useState(true);
+  const [reportingOpen, setReportingOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [report, setReport] = useState({
+    lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0,
+    payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
+    payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
+  });
 
   const { data: renoSettings = [] } = useQuery({
     queryKey: ['appSettings', 'renovation_types'],
@@ -86,6 +93,12 @@ export default function QuoteBuilder() {
     enabled: !isNew,
   });
 
+  const { data: existingReport = [] } = useQuery({
+    queryKey: ['quoteReport', id],
+    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
   useEffect(() => {
     if (existingQuote && existingQuote.length > 0) {
       const q = existingQuote[0];
@@ -104,6 +117,13 @@ export default function QuoteBuilder() {
       setMaterialItems(existingMaterials.map(m => ({ ...m, _key: m.id })));
     }
   }, [existingMaterials]);
+
+  useEffect(() => {
+    if (existingReport.length > 0) {
+      const { id: rid, created_date, updated_date, created_by, ...rData } = existingReport[0];
+      setReport(prev => ({ ...prev, ...rData }));
+    }
+  }, [existingReport]);
 
   // Set sales rep from current user
   useEffect(() => {
@@ -132,6 +152,69 @@ export default function QuoteBuilder() {
   const commission = useMemo(() => getCommission(totals.total), [totals.total]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
+
+  const exportCSV = () => {
+    const labourCost = report.labour_cost || 0;
+    const plumbingCost = report.plumbing_cost || 0;
+    const electricalCost = report.electrical_cost || 0;
+    const materialCost = totals.materialTotal || 0;
+    const totalLabourMaterial = labourCost + plumbingCost + electricalCost + materialCost;
+    const hdFee = totals.total * 0.131;
+    const finalProfit = totals.total - totalLabourMaterial - hdFee;
+    const finalProfitPct = totals.total > 0 ? ((finalProfit / totals.total) * 100).toFixed(2) : '0.00';
+
+    const headers = [
+      'Customer', 'Lead ID', 'Region', 'Project', 'Quote Date', 'Sales Rep', 'Sales Email',
+      'Total Cost', 'Total Cost (Tax)', 'Store', 'Store#', 'District',
+      'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'Material Cost',
+      'Total Labour & Material Cost', 'HD 13.1%', 'Final Profit', 'Final Profit Percentage',
+      'Commission', '1st Payment', 'Date Paid', '2nd Payment', 'Date Paid',
+      '3rd Payment', 'Date Paid', 'Notes', 'Site Visit Date', 'Comments'
+    ];
+
+    const row = [
+      quote.customer_name,
+      report.lead_id || '',
+      quote.region || '',
+      quote.renovation_type,
+      quote.quote_date,
+      quote.sales_rep_name,
+      quote.sales_rep_email,
+      totals.subtotal.toFixed(2),
+      totals.total.toFixed(2),
+      quote.store_name || '',
+      quote.store_number || '',
+      quote.district || '',
+      labourCost.toFixed(2),
+      plumbingCost.toFixed(2),
+      electricalCost.toFixed(2),
+      materialCost.toFixed(2),
+      totalLabourMaterial.toFixed(2),
+      hdFee.toFixed(2),
+      finalProfit.toFixed(2),
+      `${finalProfitPct}%`,
+      commission.amount.toFixed(2),
+      (report.payment_1_amount || 0).toFixed(2),
+      report.payment_1_date || '',
+      (report.payment_2_amount || 0).toFixed(2),
+      report.payment_2_date || '',
+      (report.payment_3_amount || 0).toFixed(2),
+      report.payment_3_date || '',
+      quote.notes || '',
+      report.site_visit_date || '',
+      report.comments || '',
+    ];
+
+    const escape = v => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [headers.map(escape).join(','), row.map(escape).join(',')].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quote-${quote.quote_number}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const saveQuote = async () => {
     if (!quote.customer_name) {
@@ -204,10 +287,19 @@ export default function QuoteBuilder() {
       await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
     }
 
+    // Save QuoteReport
+    const reportData = { ...report, quote_id: quoteId };
+    if (existingReport.length > 0) {
+      await base44.entities.QuoteReport.update(existingReport[0].id, reportData);
+    } else {
+      await base44.entities.QuoteReport.create(reportData);
+    }
+
     queryClient.invalidateQueries({ queryKey: ['quotes'] });
     queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['serviceLines', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
 
     setSaving(false);
     toast.success('Quote saved successfully');
@@ -240,15 +332,20 @@ export default function QuoteBuilder() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           {!isNew && (
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/quote-preview/${id}`)}
-              className="gap-2"
-            >
-              <Eye className="w-4 h-4" /> Preview
-            </Button>
+            <>
+              <Button variant="outline" onClick={exportCSV} className="gap-2">
+                <FileDown className="w-4 h-4" /> Export CSV
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/quote-preview/${id}`)}
+                className="gap-2"
+              >
+                <Eye className="w-4 h-4" /> Preview
+              </Button>
+            </>
           )}
           <Button onClick={saveQuote} disabled={saving} className="gap-2">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -372,6 +469,29 @@ export default function QuoteBuilder() {
         </Collapsible>
       </Card>
 
+      {/* Reporting Section */}
+      <Card className="overflow-hidden">
+        <Collapsible open={reportingOpen} onOpenChange={setReportingOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-500/10">
+                <ClipboardList className="w-4 h-4 text-blue-600" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-sm font-semibold">Reporting & Payments</h3>
+                <p className="text-xs text-muted-foreground">Cost breakdown, payments, site visit</p>
+              </div>
+            </div>
+            {reportingOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6">
+              <ReportingPanel report={report} setReport={setReport} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
       {/* Notes */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Notes & Optional Line Items</h3>
@@ -400,16 +520,21 @@ export default function QuoteBuilder() {
       </div>
 
       {/* Bottom Actions */}
-      <div className="flex justify-end gap-3 pb-8">
+      <div className="flex justify-end gap-3 pb-8 flex-wrap">
         <Button variant="outline" onClick={() => navigate('/')}>Cancel</Button>
         {!isNew && (
-          <Button
-            variant="outline"
-            onClick={() => navigate(`/quote-preview/${id}`)}
-            className="gap-2"
-          >
-            <Eye className="w-4 h-4" /> Preview
-          </Button>
+          <>
+            <Button variant="outline" onClick={exportCSV} className="gap-2">
+              <FileDown className="w-4 h-4" /> Export CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/quote-preview/${id}`)}
+              className="gap-2"
+            >
+              <Eye className="w-4 h-4" /> Preview
+            </Button>
+          </>
         )}
         <Button onClick={saveQuote} disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

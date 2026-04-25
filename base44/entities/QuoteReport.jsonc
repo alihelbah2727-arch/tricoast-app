@@ -1,0 +1,65 @@
+{
+  "name": "QuoteReport",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "lead_id": {
+      "type": "string",
+      "description": "Lead ID reference"
+    },
+    "labour_cost": {
+      "type": "number",
+      "default": 0
+    },
+    "plumbing_cost": {
+      "type": "number",
+      "default": 0
+    },
+    "electrical_cost": {
+      "type": "number",
+      "default": 0
+    },
+    "hd_fee_pct": {
+      "type": "number",
+      "default": 13.1,
+      "description": "HD fee percentage (default 13.1%)"
+    },
+    "payment_1_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "payment_1_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_2_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "payment_2_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "payment_3_amount": {
+      "type": "number",
+      "default": 0
+    },
+    "payment_3_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "site_visit_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "comments": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "quote_id"
+  ]
+}
