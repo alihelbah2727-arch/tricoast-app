@@ -332,7 +332,7 @@ export default function QuoteBuilder() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `Quote ${quote.quote_number}`}</h1>
+            <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
             <div className="flex items-center gap-2 mt-1">
               <StatusPill status={quote.status} />
             </div>
