@@ -99,7 +99,17 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   }
 }
 
-export function getCommission(total) {
+export function getCommission(total, slabs = []) {
+  // Use dynamic slabs if provided (sorted descending by min_total)
+  if (slabs.length > 0) {
+    const sorted = [...slabs].sort((a, b) => b.min_total - a.min_total);
+    for (const slab of sorted) {
+      if (total >= slab.min_total && total <= slab.max_total) {
+        return { slab: `${slab.rate}%`, amount: total * (slab.rate / 100) };
+      }
+    }
+  }
+  // Fallback hardcoded slabs
   if (total >= 100000) return { slab: '8%', amount: total * 0.08 };
   if (total >= 50000) return { slab: '6%', amount: total * 0.06 };
   if (total >= 25000) return { slab: '5%', amount: total * 0.05 };

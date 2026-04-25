@@ -150,7 +150,12 @@ export default function QuoteBuilder() {
     );
   }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate]);
 
-  const commission = useMemo(() => getCommission(totals.total), [totals.total]);
+  const { data: commissionSlabs = [] } = useQuery({
+    queryKey: ['commissionSlabs'],
+    queryFn: () => base44.entities.CommissionSlab.list('sort_order', 100),
+  });
+
+  const commission = useMemo(() => getCommission(totals.total, commissionSlabs), [totals.total, commissionSlabs]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
