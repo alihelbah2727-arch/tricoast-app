@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Plus } from 'lucide-react';
 import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -19,6 +19,7 @@ export default function Approvals() {
   const [approveDialog, setApproveDialog] = useState(null);
   const [approvePrice, setApprovePrice] = useState(0);
   const [approveDescription, setApproveDescription] = useState('');
+  const [approveScopes, setApproveScopes] = useState([]);
   const queryClient = useQueryClient();
 
   const { data: allLines = [], isLoading } = useQuery({
@@ -55,6 +56,7 @@ export default function Approvals() {
   const handleApprove = (line) => {
     setApprovePrice(line.unit_price);
     setApproveDescription(line.description || '');
+    setApproveScopes(line.assigned_scopes || []);
     setApproveDialog(line);
   };
 
@@ -68,6 +70,7 @@ export default function Approvals() {
         unit_price: approvePrice,
         total_price: (approveDialog.quantity || 1) * approvePrice,
         description: approveDescription,
+        assigned_scopes: approveScopes,
       },
     });
     setApproveDialog(null);
@@ -210,6 +213,28 @@ export default function Approvals() {
                 onChange={e => setApprovePrice(parseFloat(e.target.value) || 0)}
               />
               <p className="text-xs text-muted-foreground mt-1">Original: {formatCurrency(approveDialog?.unit_price)}</p>
+            </div>
+            <div>
+              <Label>Assigned Scopes</Label>
+              <div className="space-y-2">
+                {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
+                  <label key={scope} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={approveScopes.includes(scope)}
+                      onChange={e => {
+                        if (e.target.checked) {
+                          setApproveScopes(prev => [...prev, scope]);
+                        } else {
+                          setApproveScopes(prev => prev.filter(s => s !== scope));
+                        }
+                      }}
+                      className="rounded border-input"
+                    />
+                    <span className="text-sm">{scope}</span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
           <DialogFooter>
