@@ -46,7 +46,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     groupedServices[key].push(s);
   });
 
-  const trades = Object.keys(groupedServices);
+  const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
   const getContractor = (trade) => contractors.find(c => c.trade === trade);
 
   const openEdit = (trade) => {
@@ -191,8 +191,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     }
   };
 
-  if (trades.length === 0) return null;
-
   return (
     <div className="mt-8">
       <div className="flex items-center justify-between mb-4">
@@ -224,9 +222,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
         </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(trade => {
+        {TRADES.map(trade => {
           const contractor = getContractor(trade);
-          const items = groupedServices[trade];
+          const items = groupedServices[trade] || [];
           const color = TRADE_COLORS[trade] || '#1B2A4A';
           return (
             <div key={trade} className="border rounded-xl p-4 bg-white shadow-sm">
@@ -236,25 +234,31 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   <div className="text-xs text-muted-foreground mt-0.5">{items.length} item{items.length !== 1 ? 's' : ''}</div>
                 </div>
                 <div className="flex gap-1.5">
-                  <Button size="sm" variant="ghost" className="gap-1 text-xs h-8 px-2" onClick={() => openEdit(trade)}>
+                  <Button size="sm" variant="ghost" className="gap-1 text-xs h-8 px-2" onClick={() => openEdit(trade)} disabled={items.length === 0}>
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </Button>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)}>
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0}>
                     <Printer className="w-3.5 h-3.5" /> Print
                   </Button>
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => {
                     setSendScopeTrade(trade);
                     setSendScopeOpen(true);
-                  }}>
+                  }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
                   </Button>
                 </div>
               </div>
               <ul className="text-xs text-muted-foreground space-y-1 mb-3">
-                {items.slice(0, 4).map((s, i) => (
-                  <li key={i} className="truncate">• {s.line_item_name}</li>
-                ))}
-                {items.length > 4 && <li className="text-muted-foreground/60">+{items.length - 4} more</li>}
+                {items.length > 0 ? (
+                  <>
+                    {items.slice(0, 4).map((s, i) => (
+                      <li key={i} className="truncate">• {s.line_item_name}</li>
+                    ))}
+                    {items.length > 4 && <li className="text-muted-foreground/60">+{items.length - 4} more</li>}
+                  </>
+                ) : (
+                  <li className="text-muted-foreground/50 italic">No items assigned</li>
+                )}
               </ul>
               {contractor ? (
                 <div className="border-t pt-2 text-xs">
