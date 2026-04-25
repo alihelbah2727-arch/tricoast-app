@@ -42,7 +42,7 @@ export default function ServiceCatalogSettings() {
 
   const { data: catalog = [], isLoading } = useQuery({
     queryKey: ['serviceCatalog'],
-    queryFn: () => base44.entities.ServiceCatalog.list('service_number', 500),
+    queryFn: () => base44.entities.ServiceCatalog.list('service_number'),
   });
 
   const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.service_type).filter(Boolean))].sort(), [catalog]);
