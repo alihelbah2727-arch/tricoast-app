@@ -25,6 +25,22 @@
     "description": {
       "type": "string"
     },
+    "labour_description": {
+      "type": "string",
+      "description": "Labour-specific description from ServiceCatalog"
+    },
+    "plumbing_description": {
+      "type": "string",
+      "description": "Plumbing-specific description from ServiceCatalog"
+    },
+    "electrical_description": {
+      "type": "string",
+      "description": "Electrical-specific description from ServiceCatalog"
+    },
+    "hvac_description": {
+      "type": "string",
+      "description": "HVAC-specific description from ServiceCatalog"
+    },
     "quantity": {
       "type": "number",
       "default": 1

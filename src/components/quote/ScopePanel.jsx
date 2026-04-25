@@ -138,15 +138,24 @@ export default function ScopePanel({ quote, services }) {
           ` : ''}
 
           <div class="scope-title">${trade} Scope of Work</div>
-          <div class="items-wrapper">
-            ${items.filter(s => s.line_item_name).map((s) => `
-              <div class="item">
-                <div class="item-name">${s.line_item_name}</div>
-                ${s.description ? `<div class="item-desc">${s.description}</div>` : ''}
-                ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
-              </div>
-            `).join('')}
-          </div>
+           <div class="items-wrapper">
+             ${items.filter(s => s.line_item_name).map((s) => {
+               let scopeDesc = '';
+               if (trade === 'Plumbing' && s.plumbing_description) scopeDesc = s.plumbing_description;
+               else if (trade === 'Electrical' && s.electrical_description) scopeDesc = s.electrical_description;
+               else if (trade === 'HVAC' && s.hvac_description) scopeDesc = s.hvac_description;
+               else if (s.labour_description) scopeDesc = s.labour_description;
+               else scopeDesc = s.description || '';
+
+               return `
+               <div class="item">
+                 <div class="item-name">${s.line_item_name}</div>
+                 ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
+                 ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
+               </div>
+             `;
+             }).join('')}
+           </div>
 
           <div class="sig-box">
             <div>

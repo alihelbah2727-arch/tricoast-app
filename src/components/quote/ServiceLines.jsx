@@ -22,6 +22,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       service_type: '',
       line_item_name: '',
       description: '',
+      labour_description: '',
+      plumbing_description: '',
+      electrical_description: '',
+      hvac_description: '',
       quantity: 1,
       unit_price: 0,
       total_price: 0,
@@ -94,6 +98,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].approval_status = 'N/A';
           updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(autoCategory) + 1;
           updated[idx].description = catalogItem.description || '';
+          updated[idx].labour_description = catalogItem.labour_description || '';
+          updated[idx].plumbing_description = catalogItem.plumbing_description || '';
+          updated[idx].electrical_description = catalogItem.electrical_description || '';
+          updated[idx].hvac_description = catalogItem.hvac_description || '';
           if (updated[idx].approval_status !== 'Approved') {
             updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
           }
@@ -271,3 +279,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     </div>
   );
 }
+
+ServiceLines.defaultProps = {
+  serviceItems: [],
+  setServiceItems: () => {},
+  renovationType: '',
+  region: '',
+};
