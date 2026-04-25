@@ -1,0 +1,46 @@
+{
+  "name": "Receipt",
+  "type": "object",
+  "properties": {
+    "file_name": {
+      "type": "string",
+      "description": "Original receipt file name"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to the uploaded receipt file"
+    },
+    "vendor_name": {
+      "type": "string",
+      "description": "Vendor or supplier name"
+    },
+    "receipt_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the receipt"
+    },
+    "total_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Total amount on receipt"
+    },
+    "tax_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Tax amount"
+    },
+    "subtotal": {
+      "type": "number",
+      "default": 0,
+      "description": "Subtotal before tax"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the receipt"
+    }
+  },
+  "required": [
+    "file_name",
+    "file_url"
+  ]
+}

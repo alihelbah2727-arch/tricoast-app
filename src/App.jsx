@@ -15,6 +15,7 @@ import Customers from '@/pages/Customers';
 import Leads from '@/pages/Leads';
 import Settings from '@/pages/Settings';
 import Reporting from '@/pages/Reporting';
+import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
 import Users from '@/pages/Users';
 
 const AuthenticatedApp = () => {
@@ -51,6 +52,7 @@ const AuthenticatedApp = () => {
         <Route path="/customers" element={<Customers />} />
         <Route path="/approvals" element={<Approvals />} />
         <Route path="/material-order/:id" element={<MaterialOrder />} />
+        <Route path="/receipts" element={<ReceiptBreakdown />} />
         <Route path="/users" element={<Users />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/reporting" element={<Reporting />} />
