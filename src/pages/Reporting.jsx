@@ -1,11 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
-import { TrendingUp, DollarSign, FileText, Users, AlertTriangle } from 'lucide-react';
+import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download } from 'lucide-react';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ReportingTable from '@/components/reporting/ReportingTable';
 
@@ -19,6 +22,12 @@ const STATUS_COLORS = {
 
 export default function Reporting() {
   const { user } = useAuth();
+
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [filterRep, setFilterRep] = useState('all');
+  const [filterReno, setFilterReno] = useState('all');
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes'],
@@ -106,6 +115,62 @@ export default function Reporting() {
       return { ...q, labour, plumbing, electrical, material, totalCosts, hdFee, profit, profitPct };
     });
   }, [soldQuotes, reportMap]);
+
+  // All rows (not just sold) for filtered export
+  const allCombinedRows = useMemo(() => {
+    return quotes.map(q => {
+      const r = reportMap[q.id] || {};
+      const labour = r.labour_cost || 0;
+      const plumbing = r.plumbing_cost || 0;
+      const electrical = r.electrical_cost || 0;
+      const material = q.material_total || 0;
+      const totalCosts = labour + plumbing + electrical + material;
+      const hdFee = (q.total || 0) * 0.131;
+      const profit = (q.total || 0) - totalCosts - hdFee;
+      const profitPct = q.total > 0 ? ((profit / q.total) * 100).toFixed(1) : '0.0';
+      return { ...q, labour, plumbing, electrical, material, totalCosts, hdFee, profit, profitPct };
+    });
+  }, [quotes, reportMap]);
+
+  const allReps = useMemo(() => [...new Set(quotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [quotes]);
+  const allRenoTypes = useMemo(() => [...new Set(quotes.map(q => q.renovation_type).filter(Boolean))].sort(), [quotes]);
+  const allStatuses = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+
+  const filteredRows = useMemo(() => {
+    return allCombinedRows.filter(row => {
+      if (filterStatus !== 'all' && row.status !== filterStatus) return false;
+      if (filterRep !== 'all' && row.sales_rep_name !== filterRep) return false;
+      if (filterReno !== 'all' && row.renovation_type !== filterReno) return false;
+      if (filterDateFrom && row.quote_date && row.quote_date < filterDateFrom) return false;
+      if (filterDateTo && row.quote_date && row.quote_date > filterDateTo) return false;
+      return true;
+    });
+  }, [allCombinedRows, filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo]);
+
+  const exportFilteredCSV = () => {
+    const headers = [
+      'Quote #', 'Customer', 'Sales Rep', 'Renovation Type', 'Status', 'Quote Date', 'Region', 'Store',
+      'Revenue (excl tax)', 'Total (incl tax)', 'Labour Cost', 'Plumbing Cost', 'Electrical Cost',
+      'Materials', 'HD Fee (13.1%)', 'Total Costs', 'Profit', 'Profit %', 'Commission'
+    ];
+    const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredRows.map(r => [
+      r.quote_number, r.customer_name, r.sales_rep_name || '', r.renovation_type || '',
+      r.status, r.quote_date || '', r.region || '', r.store_name || '',
+      (r.subtotal || 0).toFixed(2), (r.total || 0).toFixed(2),
+      r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2),
+      r.material.toFixed(2), r.hdFee.toFixed(2), r.totalCosts.toFixed(2),
+      r.profit.toFixed(2), `${r.profitPct}%`, (r.commission_amount || 0).toFixed(2)
+    ]);
+    const csv = [headers.map(escape).join(','), ...rows.map(r => r.map(escape).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quotes-export-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (user?.role !== 'admin') {
     return (
@@ -214,10 +279,55 @@ export default function Reporting() {
         </Card>
       </div>
 
-      {/* Detailed Table */}
+      {/* Filters + Export */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold mb-4">Sold Quotes — Detailed Profitability</h3>
-        <ReportingTable rows={combinedRows} />
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
+          <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Status</label>
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  {allStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Sales Rep</label>
+              <Select value={filterRep} onValueChange={setFilterRep}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Reps</SelectItem>
+                  {allReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Renovation Type</label>
+              <Select value={filterReno} onValueChange={setFilterReno}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  {allRenoTypes.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Date From</label>
+              <Input type="date" className="h-9 text-sm" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Date To</label>
+              <Input type="date" className="h-9 text-sm" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} />
+            </div>
+          </div>
+          <Button onClick={exportFilteredCSV} className="gap-2 shrink-0 h-9">
+            <Download className="w-4 h-4" /> Export CSV ({filteredRows.length})
+          </Button>
+        </div>
+        <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
+        <ReportingTable rows={filteredRows} />
       </Card>
     </div>
   );
