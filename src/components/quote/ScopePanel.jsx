@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Printer, HardHat, Plus, Trash2, Pencil } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Printer, HardHat, Plus, Trash2, Pencil, Send } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import SendScopeDialog from '@/components/quote/SendScopeDialog';
 
 const TRADE_COLORS = {
   Plumbing: '#1B6CA8',
@@ -15,9 +17,13 @@ const TRADE_COLORS = {
   Custom: '#8B5CF6',
 };
 
-export default function ScopePanel({ quote, services }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [editTrade, setEditTrade] = useState(null); // which trade is being edited
   const [editItems, setEditItems] = useState([]); // local editable copy
+  const [sendScopeOpen, setSendScopeOpen] = useState(false);
+  const [sendScopeTrade, setSendScopeTrade] = useState(null);
+  const [showFinancials, setShowFinancials] = useState(true);
+  const [showMgmtFee, setShowMgmtFee] = useState(true);
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
@@ -179,13 +185,43 @@ export default function ScopePanel({ quote, services }) {
     setTimeout(() => printWindow.print(), 250);
   };
 
+  const handleToggleMgmtFee = async () => {
+    if (onQuoteUpdate) {
+      await onQuoteUpdate({ management_fee_enabled: !quote.management_fee_enabled });
+    }
+  };
+
   if (trades.length === 0) return null;
 
   return (
     <div className="mt-8">
-      <div className="flex items-center gap-2 mb-4">
-        <HardHat className="w-5 h-5 text-secondary" />
-        <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <HardHat className="w-5 h-5 text-secondary" />
+          <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="showFinancials"
+              checked={showFinancials}
+              onCheckedChange={setShowFinancials}
+            />
+            <label htmlFor="showFinancials" className="text-xs text-muted-foreground cursor-pointer">
+              Show financials
+            </label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="mgmtFee"
+              checked={quote.management_fee_enabled}
+              onCheckedChange={handleToggleMgmtFee}
+            />
+            <label htmlFor="mgmtFee" className="text-xs text-muted-foreground cursor-pointer">
+              Include MGMT fee
+            </label>
+          </div>
+        </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(trade => {
@@ -205,6 +241,12 @@ export default function ScopePanel({ quote, services }) {
                   </Button>
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)}>
                     <Printer className="w-3.5 h-3.5" /> Print
+                  </Button>
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => {
+                    setSendScopeTrade(trade);
+                    setSendScopeOpen(true);
+                  }}>
+                    <Send className="w-3.5 h-3.5" /> Send
                   </Button>
                 </div>
               </div>
@@ -227,6 +269,17 @@ export default function ScopePanel({ quote, services }) {
           );
         })}
       </div>
+
+      {/* Send Scope Dialog */}
+      {sendScopeTrade && (
+        <SendScopeDialog
+          open={sendScopeOpen}
+          onOpenChange={setSendScopeOpen}
+          trade={sendScopeTrade}
+          quoteId={quote.id}
+          contractors={contractors}
+        />
+      )}
 
       {/* Edit Scope Dialog */}
       <Dialog open={!!editTrade} onOpenChange={(open) => { if (!open) setEditTrade(null); }}>

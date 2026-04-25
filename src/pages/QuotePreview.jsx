@@ -561,7 +561,24 @@ export default function QuotePreview() {
 
       {/* Scope Documents Panel */}
       <div className="max-w-4xl mx-auto">
-        <ScopePanel quote={quote} services={services} />
+        <ScopePanel
+          quote={quote}
+          services={services}
+          onQuoteUpdate={async (updates) => {
+            await base44.entities.Quote.update(id, updates);
+            // Recalculate totals if management fee toggled
+            if ('management_fee_enabled' in updates) {
+              const newTotals = calculateQuoteTotals(services, materials, updates.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate);
+              await base44.entities.Quote.update(id, {
+                management_fee: newTotals.managementFee,
+                subtotal: newTotals.subtotal,
+                tax_amount: newTotals.taxAmount,
+                total: newTotals.total,
+                monthly_loan_estimate: newTotals.monthlyLoan,
+              });
+            }
+          }}
+        />
       </div>
 
       <SendEmailDialog
