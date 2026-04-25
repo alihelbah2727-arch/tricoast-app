@@ -69,8 +69,8 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
 
     // 4. Management Fee (10% applied to final pre-tax total if enabled)
     const base = serviceTotal + materialTotal + afsDifference;
-    const preTax = managementFeeEnabled ? base * 1.10 : base;
-    const managementFee = managementFeeEnabled ? base * 0.10 : 0;
+    const preTax = managementFeeEnabled ? base * 1.25 : base;
+    const managementFee = managementFeeEnabled ? base * 0.25 : 0;
 
     // 5. Tax based on region
     const rate = (taxRate || 0) / 100;

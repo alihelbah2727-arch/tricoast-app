@@ -494,7 +494,7 @@ export default function QuotePreview() {
               onCheckedChange={toggleMgmtFee}
               disabled={savingFee}
             />
-            <Label className="text-sm cursor-pointer">10% Management Fee</Label>
+            <Label className="text-sm cursor-pointer">25% Management Fee</Label>
           </div>
           {savingFee && <span className="text-xs text-muted-foreground">Saving...</span>}
         </div>
@@ -511,7 +511,7 @@ export default function QuotePreview() {
           </div>
           {quote.management_fee > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-              <span>Management Fee (10%)</span>
+              <span>Management Fee (25%)</span>
               <span style={{ fontWeight: '600' }}>{formatCurrency(quote.management_fee)}</span>
             </div>
           )}

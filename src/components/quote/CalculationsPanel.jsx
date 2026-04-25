@@ -29,7 +29,7 @@ export default function CalculationsPanel({ totals, quote, setQuote }) {
               checked={quote.management_fee_enabled || false}
               onCheckedChange={v => setQuote(p => ({ ...p, management_fee_enabled: v }))}
             />
-            <Label className="text-sm">10% Management Fee</Label>
+            <Label className="text-sm">25% Management Fee</Label>
           </div>
           <span className="text-sm font-medium">{formatCurrency(totals.managementFee)}</span>
         </div>
