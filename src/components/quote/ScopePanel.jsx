@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Printer, HardHat, Plus, Trash2, Pencil, Send } from 'lucide-react';
+import { Printer, HardHat, Plus, Trash2, Pencil, Send, Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -24,10 +24,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
   const [showFinancials, setShowFinancials] = useState(true);
   const [showMgmtFee, setShowMgmtFee] = useState(true);
+  const [tradeNotes, setTradeNotes] = useState({});
+  const [tradeImages, setTradeImages] = useState({});
+  const [uploadingTrade, setUploadingTrade] = useState(null);
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
     queryFn: () => base44.entities.Contractor.list(),
+  });
+
+  const { data: attachments = [] } = useQuery({
+    queryKey: ['attachments', quote?.id],
+    queryFn: () => quote?.id ? base44.entities.QuoteAttachment.filter({ quote_id: quote.id }) : Promise.resolve([]),
   });
 
   const validServices = services
@@ -52,6 +60,38 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const openEdit = (trade) => {
     setEditItems(groupedServices[trade].map(s => ({ ...s })));
     setEditTrade(trade);
+    // Initialize trade notes from line items
+    const notes = groupedServices[trade]
+      .filter(s => s.contractor_notes)
+      .map(s => s.contractor_notes)
+      .join('\n\n');
+    setTradeNotes(prev => ({ ...prev, [trade]: notes || '' }));
+  };
+
+  const handleImageUpload = async (trade, e) => {
+    const file = e.target.files?.[0];
+    if (!file || !quote?.id) return;
+
+    setUploadingTrade(trade);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      await base44.entities.QuoteAttachment.create({
+        quote_id: quote.id,
+        trade,
+        file_name: file.name,
+        file_url,
+        file_type: file.type,
+        file_size: file.size,
+      });
+      setTradeImages(prev => ({
+        ...prev,
+        [trade]: [...(prev[trade] || []), { file_name: file.name, file_url }],
+      }));
+    } catch (error) {
+      console.error('Upload failed:', error);
+    } finally {
+      setUploadingTrade(null);
+    }
   };
 
   const updateItem = (idx, field, value) => {
@@ -259,6 +299,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   <li className="text-muted-foreground/50 italic">No items assigned</li>
                 )}
               </ul>
+              {attachments.filter(a => a.trade === trade).length > 0 && (
+                <div className="text-xs text-muted-foreground mb-2">
+                  📎 {attachments.filter(a => a.trade === trade).length} image{attachments.filter(a => a.trade === trade).length !== 1 ? 's' : ''}
+                </div>
+              )}
               {contractor ? (
                 <div className="border-t pt-2 text-xs">
                   <div className="font-medium text-foreground">{contractor.name}</div>
@@ -290,7 +335,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           <DialogHeader>
             <DialogTitle>Edit Scope — {editTrade}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {editItems.map((item, idx) => (
               <div key={idx} className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
                 <div className="flex gap-2 items-start">
@@ -335,6 +380,55 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               <Plus className="w-4 h-4" /> Add Line Item
             </Button>
           </div>
+
+          {/* Contractor Notes Section */}
+          <div className="bg-muted/30 rounded-lg p-3 border border-border/50">
+            <label className="text-xs font-semibold text-foreground mb-2 block">Contractor Notes / Special Instructions</label>
+            <textarea
+              className="w-full h-20 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+              value={tradeNotes[editTrade] || ''}
+              onChange={e => setTradeNotes(prev => ({ ...prev, [editTrade]: e.target.value }))}
+              placeholder="Add any special instructions or notes for the contractor..."
+            />
+          </div>
+
+          {/* Trade Images Section */}
+          <div className="bg-muted/30 rounded-lg p-3 border border-border/50">
+            <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
+            <div className="space-y-2">
+              {attachments.filter(a => a.trade === editTrade).map(img => (
+                <div key={img.id} className="flex items-center justify-between bg-card rounded p-2 text-xs">
+                  <span className="truncate flex items-center gap-2">
+                    <ImageIcon className="w-3 h-3 text-muted-foreground" />
+                    {img.file_name}
+                  </span>
+                </div>
+              ))}
+              <div className="relative">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={e => handleImageUpload(editTrade, e)}
+                  disabled={uploadingTrade === editTrade}
+                  className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 w-full"
+                  disabled={uploadingTrade === editTrade}
+                >
+                  {uploadingTrade === editTrade ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  {uploadingTrade === editTrade ? 'Uploading...' : 'Add Image'}
+                </Button>
+              </div>
+            </div>
+          </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditTrade(null)}>Cancel</Button>
             <Button onClick={() => { printScope(editTrade, editItems); setEditTrade(null); }} className="gap-2">

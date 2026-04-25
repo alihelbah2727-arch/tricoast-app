@@ -6,6 +6,17 @@
       "type": "string",
       "description": "Reference to Quote"
     },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General"
+      ],
+      "description": "Trade this attachment is associated with (optional)"
+    },
     "file_name": {
       "type": "string",
       "description": "Original file name"

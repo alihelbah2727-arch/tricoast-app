@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Fetch quote and services
+    // Fetch quote, services, and attachments
     const quotes = await base44.entities.Quote.filter({ id: quoteId });
     const quote = quotes[0];
 
@@ -25,6 +25,8 @@ Deno.serve(async (req) => {
 
     const services = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
     const validServices = services.filter(s => s.line_item_name && s.assigned_scopes?.includes(trade));
+    const attachments = await base44.entities.QuoteAttachment.filter({ quote_id: quoteId });
+    const tradeAttachments = attachments.filter(a => a.trade === trade);
 
     // Generate HTML for the PDF
     const TRADE_COLORS = {
@@ -45,16 +47,31 @@ Deno.serve(async (req) => {
       else scopeDesc = s.description || '';
 
       const priceHtml = showPrices && s.unit_price > 0 ? `<div style="color:#666;font-size:11px;margin-top:2px;">Unit Price: $${(s.unit_price || 0).toFixed(2)} × ${s.quantity || 1}</div>` : '';
+      const notesHtml = s.contractor_notes ? `<div style="color:#666;font-size:11px;margin-top:2px;font-style:italic;">Note: ${s.contractor_notes}</div>` : '';
 
       return `
       <div style="padding:10px 14px;border-bottom:1px solid #f0f0f0;">
-        <div style="font-weight:600;font-size:12px;color:#1B2A4A;margin-bottom:3px;">${s.line_item_name}</div>
         ${scopeDesc ? `<div style="font-size:11px;color:#555;line-height:1.5;margin-bottom:2px;">${scopeDesc}</div>` : ''}
         ${s.quantity > 1 ? `<div style="font-size:11px;color:#888;">Quantity: ${s.quantity}</div>` : ''}
         ${priceHtml}
+        ${notesHtml}
       </div>
       `;
     }).join('');
+
+    const imagesHtml = tradeAttachments.length > 0 ? `
+      <div style="margin-top:16px;padding:12px;background:#f8f9fa;border-radius:6px;border:1px solid #e5e7eb;">
+        <div style="font-size:12px;font-weight:600;color:#1B2A4A;margin-bottom:10px;">Reference Images</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${tradeAttachments.map(img => `
+            <div style="text-align:center;">
+              <img src="${img.file_url}" style="max-width:120px;max-height:120px;border:1px solid #ddd;border-radius:4px;object-fit:cover;">
+              <div style="font-size:9px;color:#666;margin-top:4px;max-width:120px;overflow:hidden;text-overflow:ellipsis;">${img.file_name}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
 
     const mgmtFeeHtml = showMgmtFee && quote.management_fee_enabled && quote.management_fee > 0 ? `
       <div style="padding:10px 12px;font-size:12px;">
@@ -131,6 +148,7 @@ Deno.serve(async (req) => {
     ${itemsHtml}
   </div>
 
+  ${imagesHtml}
   ${subtotalHtml}
   ${mgmtFeeHtml}
   ${totalHtml}

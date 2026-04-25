@@ -41,6 +41,10 @@
       "type": "string",
       "description": "HVAC-specific description from ServiceCatalog"
     },
+    "contractor_notes": {
+      "type": "string",
+      "description": "Special instructions or notes for the contractor"
+    },
     "quantity": {
       "type": "number",
       "default": 1
