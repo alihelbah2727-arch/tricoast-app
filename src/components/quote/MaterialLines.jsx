@@ -1,12 +1,18 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Plus, Trash2 } from 'lucide-react';
 
 export default function MaterialLines({ materialItems, setMaterialItems }) {
+  const queryClient = useQueryClient();
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [newMaterialName, setNewMaterialName] = useState('');
+  const [addingFor, setAddingFor] = useState(null); // idx of the row that triggered the add
+
   const { data: materials = [] } = useQuery({
     queryKey: ['materials'],
     queryFn: () => base44.entities.Material.list('name', 500),
@@ -14,6 +20,18 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
 
   // Only show Finished materials in the quote builder
   const finishedMaterials = materials.filter(m => !m.material_type || m.material_type === 'Finished');
+
+  const handleCreateMaterial = async () => {
+    if (!newMaterialName.trim()) return;
+    const created = await base44.entities.Material.create({ name: newMaterialName.trim(), material_type: 'Finished' });
+    queryClient.invalidateQueries({ queryKey: ['materials'] });
+    if (addingFor !== null) {
+      updateRow(addingFor, 'material', created.name);
+    }
+    setNewMaterialName('');
+    setShowAddDialog(false);
+    setAddingFor(null);
+  };
 
   const addRow = () => {
     setMaterialItems(prev => [...prev, {
@@ -64,6 +82,8 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
     );
   }
 
+
+
   return (
     <div>
       <div className="space-y-3">
@@ -72,16 +92,27 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-xs text-muted-foreground mb-1 block">Material</label>
-                <Select value={item.material} onValueChange={v => updateRow(idx, 'material', v)}>
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Select material" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {finishedMaterials.map(m => (
-                      <SelectItem key={m.id} value={m.name}>{m.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-1">
+                  <Select value={item.material} onValueChange={v => updateRow(idx, 'material', v)}>
+                    <SelectTrigger className="h-9 text-sm flex-1">
+                      <SelectValue placeholder="Select material" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {finishedMaterials.map(m => (
+                        <SelectItem key={m.id} value={m.name}>{m.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    title="Add new material"
+                    onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">SKU</label>
@@ -138,6 +169,25 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
           <Plus className="w-4 h-4" /> Add Material Line
         </Button>
       </div>
+
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Add New Material</DialogTitle>
+          </DialogHeader>
+          <Input
+            placeholder="Material name"
+            value={newMaterialName}
+            onChange={e => setNewMaterialName(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleCreateMaterial()}
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
+            <Button onClick={handleCreateMaterial} disabled={!newMaterialName.trim()}>Add</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
