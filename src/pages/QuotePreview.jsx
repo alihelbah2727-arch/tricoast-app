@@ -11,6 +11,7 @@ import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
+import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -177,7 +178,8 @@ export default function QuotePreview() {
         <Button variant="ghost" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
           <ArrowLeft className="w-4 h-4" /> Back to Quote
         </Button>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap items-center">
+          <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={sendQuote} disabled={sending} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send to Customer'}
