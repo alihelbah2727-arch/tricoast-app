@@ -28,6 +28,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       is_custom: false,
       approval_status: 'N/A',
       sort_order: 0,
+      quote_id: '',
     }]);
   };
 
@@ -261,6 +262,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             is_custom: true,
             approval_status: 'Pending',
             sort_order: 4,
+            quote_id: '',
           }]);
         }}>
           <Plus className="w-4 h-4" /> Add Custom Item
