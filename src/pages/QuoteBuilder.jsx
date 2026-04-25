@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
 import ServiceLines from '@/components/quote/ServiceLines';
@@ -340,6 +340,13 @@ export default function QuoteBuilder() {
               </Button>
               <Button
                 variant="outline"
+                onClick={() => navigate(`/material-order/${id}`)}
+                className="gap-2"
+              >
+                <Package className="w-4 h-4" /> Purchase Order
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => navigate(`/quote-preview/${id}`)}
                 className="gap-2"
               >
@@ -526,6 +533,13 @@ export default function QuoteBuilder() {
           <>
             <Button variant="outline" onClick={exportCSV} className="gap-2">
               <FileDown className="w-4 h-4" /> Export CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/material-order/${id}`)}
+              className="gap-2"
+            >
+              <Package className="w-4 h-4" /> Purchase Order
             </Button>
             <Button
               variant="outline"
