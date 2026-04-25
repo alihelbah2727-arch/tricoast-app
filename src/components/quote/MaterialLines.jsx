@@ -62,8 +62,9 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
           updated[idx].description = selectedMaterial.description || '';
         }
       }
-      // Recalculate total allowance
+      // Recalculate total allowance and retail
       updated[idx].total_allowance = (updated[idx].quantity || 0) * (updated[idx].material_allowance || 0);
+      updated[idx].retail = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       return updated;
     });
   };
@@ -139,7 +140,7 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Retail</label>
-                <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.retail} onChange={e => updateRow(idx, 'retail', parseFloat(e.target.value) || 0)} />
+                <div className="h-9 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Price/Unit Sold</label>
