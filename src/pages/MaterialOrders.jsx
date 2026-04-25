@@ -1,18 +1,21 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Package, Download, Eye } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function MaterialOrders() {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
+  const [sendingEmail, setSendingEmail] = useState(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes'],
@@ -24,7 +27,20 @@ export default function MaterialOrders() {
     queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 1000),
   });
 
-  const isLoading = loadingQuotes || loadingMaterials;
+  const { data: materialOrders = [], isLoading: loadingPOs } = useQuery({
+    queryKey: ['materialOrders'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.MaterialOrder.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      toast.success('Purchase order deleted');
+    },
+  });
+
+  const isLoading = loadingQuotes || loadingMaterials || loadingPOs;
 
   // Create a map of quotes by ID for quick lookup
   const quoteMap = useMemo(() => {
@@ -61,6 +77,72 @@ export default function MaterialOrders() {
       })
       .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
   }, [quotes, groupedMaterials, search, filterStatus, quoteMap]);
+
+  const sendPO = async (po) => {
+    if (!po.customer_email) {
+      toast.error('No customer email on file');
+      return;
+    }
+    setSendingEmail(po.id);
+    try {
+      const poMaterials = materials.filter(m => m.material_order_id === po.id);
+      const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+      
+      const materialsHtml = poMaterials.map((m, i) => `
+        <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || '—'}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd"><strong>${m.material}</strong>${m.description ? `<br/><span style="color:#666;font-size:11px">${m.description}</span>` : ''}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance || 0).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      const body = `
+<p>Dear ${po.customer_name},</p>
+<p>Please find your Purchase Order details below:</p>
+<p><strong>PO Number:</strong> ${po.order_number}<br/>
+<strong>Order Date:</strong> ${po.order_date ? format(new Date(po.order_date), 'MMMM d, yyyy') : ''}<br/>
+<strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
+
+<h3 style="margin-top:20px;margin-bottom:10px;color:#1B2A4A">Materials</h3>
+<table style="width:100%;border-collapse:collapse;border:1px solid #ddd;margin-bottom:20px">
+  <thead>
+    <tr style="background:#1B2A4A;color:white">
+      <th style="padding:8px 12px;text-align:left;font-size:12px">Qty</th>
+      <th style="padding:8px 12px;text-align:left;font-size:12px">SKU</th>
+      <th style="padding:8px 12px;text-align:left;font-size:12px">Description</th>
+      <th style="padding:8px 12px;text-align:right;font-size:12px">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${materialsHtml}
+  </tbody>
+  <tfoot>
+    <tr style="background:#1B2A4A;color:white">
+      <td colspan="3" style="padding:10px 12px;font-weight:700">Total</td>
+      <td style="padding:10px 12px;text-align:right;font-weight:700">$${totalAmount.toFixed(2)}</td>
+    </tr>
+  </tfoot>
+</table>
+
+${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
+
+<p>Best regards,<br/>Tri Coast Renovations</p>
+      `;
+
+      await base44.integrations.Core.SendEmail({
+        to: po.customer_email,
+        subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`,
+        body,
+      });
+      toast.success(`PO sent to ${po.customer_email}`);
+    } catch (error) {
+      toast.error('Failed to send PO');
+      console.error(error);
+    } finally {
+      setSendingEmail(null);
+    }
+  };
 
   const exportCSV = () => {
     const headers = ['Quote #', 'Customer', 'Store', 'Material', 'SKU', 'Qty', 'Unit Price', 'Allowance', 'Total Allowance', 'Description'];
@@ -136,6 +218,9 @@ export default function MaterialOrders() {
           </Select>
           <Button onClick={exportCSV} variant="outline" className="gap-2">
             <Download className="w-4 h-4" /> Export CSV
+          </Button>
+          <Button onClick={() => navigate('/material-order-create')} className="gap-2">
+            <Plus className="w-4 h-4" /> Create PO
           </Button>
         </div>
       </Card>
@@ -227,6 +312,111 @@ export default function MaterialOrders() {
             );
           })}
         </div>
+      )}
+
+      {/* Standalone Material Orders Section */}
+      {materialOrders.length > 0 && (
+        <>
+          <h2 className="text-lg font-semibold mt-8 mb-4">Standalone Purchase Orders</h2>
+          <div className="space-y-4">
+            {materialOrders.map(po => {
+              const poMaterials = materials.filter(m => m.material_order_id === po.id);
+              const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+
+              return (
+                <Card key={po.id} className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="text-lg font-semibold">{po.order_number}</h3>
+                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                          {po.status}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-muted-foreground">
+                        <div>
+                          <span className="text-foreground font-medium">{po.customer_name}</span>
+                        </div>
+                        <div>
+                          {po.customer_email}
+                        </div>
+                        <div>
+                          {po.order_date && format(new Date(po.order_date), 'MMM d, yyyy')}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate(`/material-order-edit/${po.id}`)}
+                        className="gap-2"
+                      >
+                        <Edit className="w-4 h-4" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => sendPO(po)}
+                        disabled={sendingEmail === po.id}
+                        className="gap-2"
+                      >
+                        {sendingEmail === po.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                        Send
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => deleteMutation.mutate(po.id)}
+                        className="gap-2 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {poMaterials.length > 0 && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b bg-muted/50">
+                            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
+                            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
+                            <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
+                            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
+                            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
+                            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
+                            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {poMaterials.map((m, idx) => (
+                            <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                              <td className="px-3 py-2 font-medium">{m.material}</td>
+                              <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
+                              <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
+                              <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
+                              <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
+                              <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
+                              <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex justify-end">
+                    <div className="text-sm">
+                      <span className="text-muted-foreground">Total: </span>
+                      <span className="font-semibold text-lg">${totalAllowance.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );

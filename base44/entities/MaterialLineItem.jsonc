@@ -4,7 +4,11 @@
   "properties": {
     "quote_id": {
       "type": "string",
-      "description": "Reference to Quote"
+      "description": "Reference to Quote (optional if linked to MaterialOrder)"
+    },
+    "material_order_id": {
+      "type": "string",
+      "description": "Reference to MaterialOrder (optional if linked to Quote)"
     },
     "material": {
       "type": "string"
@@ -44,7 +48,6 @@
     }
   },
   "required": [
-    "quote_id",
     "material"
   ]
 }
