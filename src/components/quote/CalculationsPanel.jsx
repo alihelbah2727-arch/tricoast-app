@@ -35,6 +35,16 @@ export default function CalculationsPanel({ totals, quote, setQuote }) {
         </div>
       </div>
 
+      <div className="border-t pt-3 flex justify-between text-sm">
+        <span className="text-muted-foreground">Subtotal</span>
+        <span className="font-semibold">{formatCurrency(totals.subtotal)}</span>
+      </div>
+
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Tax ({quote.tax_rate || 0}%)</span>
+        <span className="font-medium">{formatCurrency(totals.taxAmount)}</span>
+      </div>
+
       <div className="border-t pt-3 flex justify-between">
         <span className="text-lg font-bold">Total</span>
         <span className="text-lg font-bold text-primary">{formatCurrency(totals.total)}</span>

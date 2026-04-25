@@ -15,6 +15,22 @@ export const APPROVAL_CONFIG = {
 
 export const CATEGORY_ORDER = { 'Plumbing': 1, 'Electrical': 2, 'HVAC': 3, 'Custom': 4 };
 
+export const REGION_TAX_RATES = {
+  'Alberta': 5,
+  'British Columbia': 12,
+  'Manitoba': 12,
+  'New Brunswick': 15,
+  'Newfoundland and Labrador': 15,
+  'Northwest Territories': 5,
+  'Nova Scotia': 15,
+  'Nunavut': 5,
+  'Ontario': 13,
+  'Prince Edward Island': 15,
+  'Quebec': 14.975,
+  'Saskatchewan': 11,
+  'Yukon': 5,
+};
+
 export const CONSTRUCTION_ORDER = [
   'Demolition (3PC)',
   'Tub / Shower Area',
@@ -51,14 +67,15 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       return sum;
     }, 0);
 
-    // 4. Management Fee (10% of pre-AFS base if enabled)
-    const base = serviceTotal + materialTotal;
+    // 4. Management Fee (10% applied to final pre-tax total if enabled)
+    const base = serviceTotal + materialTotal + afsDifference;
+    const preTax = managementFeeEnabled ? base * 1.10 : base;
     const managementFee = managementFeeEnabled ? base * 0.10 : 0;
 
-    // Final total
-    const total = managementFeeEnabled
-      ? (base + afsDifference) * 1.10
-      : base + afsDifference;
+    // 5. Tax based on region
+    const rate = (taxRate || 0) / 100;
+    const taxAmount = preTax * rate;
+    const total = preTax + taxAmount;
 
     const monthlyLoan = total > 0 ? total * 0.0233 : 0;
 
@@ -69,8 +86,8 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       afsDifference,
       managementFee,
       materialsMarkup: 0,
-      subtotal: total,
-      taxAmount: 0,
+      subtotal: preTax,
+      taxAmount,
       total,
       monthlyLoan,
     };
