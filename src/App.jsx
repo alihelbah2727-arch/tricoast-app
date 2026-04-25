@@ -11,6 +11,7 @@ import QuoteBuilder from '@/pages/QuoteBuilder';
 import QuotePreview from '@/pages/QuotePreview';
 import Approvals from '@/pages/Approvals';
 import MaterialOrder from '@/pages/MaterialOrder';
+import MaterialOrders from '@/pages/MaterialOrders';
 import Customers from '@/pages/Customers';
 import Leads from '@/pages/Leads';
 import Settings from '@/pages/Settings';
@@ -52,6 +53,7 @@ const AuthenticatedApp = () => {
         <Route path="/customers" element={<Customers />} />
         <Route path="/approvals" element={<Approvals />} />
         <Route path="/material-order/:id" element={<MaterialOrder />} />
+        <Route path="/material-orders" element={<MaterialOrders />} />
         <Route path="/receipts" element={<ReceiptBreakdown />} />
         <Route path="/users" element={<Users />} />
         <Route path="/settings" element={<Settings />} />

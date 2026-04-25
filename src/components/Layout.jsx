@@ -9,6 +9,7 @@ const allNavItems = [
   { path: '/leads', label: 'Leads', icon: UserCheck },
   { path: '/customers', label: 'Customers', icon: Users },
   { path: '/approvals', label: 'Approvals', icon: ShieldCheck },
+  { path: '/material-orders', label: 'Material Orders', icon: FileText },
   { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
   { path: '/users', label: 'Users', icon: Users, adminOnly: true },
   { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
