@@ -2,30 +2,35 @@ import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function ReportingPanel({ report, setReport }) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const set = (field, value) => setReport(prev => ({ ...prev, [field]: value }));
 
   return (
     <div className="space-y-6">
-      {/* Cost Breakdown */}
-      <div>
-        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Cost Breakdown</h4>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Labour Cost</Label>
-            <Input type="number" min="0" step="0.01" value={report.labour_cost || ''} onChange={e => set('labour_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Plumbing Cost</Label>
-            <Input type="number" min="0" step="0.01" value={report.plumbing_cost || ''} onChange={e => set('plumbing_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Electrical Cost</Label>
-            <Input type="number" min="0" step="0.01" value={report.electrical_cost || ''} onChange={e => set('electrical_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+      {/* Cost Breakdown — Admin Only */}
+      {isAdmin && (
+        <div>
+          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Cost Breakdown</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Labour Cost</Label>
+              <Input type="number" min="0" step="0.01" value={report.labour_cost || ''} onChange={e => set('labour_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Plumbing Cost</Label>
+              <Input type="number" min="0" step="0.01" value={report.plumbing_cost || ''} onChange={e => set('plumbing_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Electrical Cost</Label>
+              <Input type="number" min="0" step="0.01" value={report.electrical_cost || ''} onChange={e => set('electrical_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Payments */}
       <div>

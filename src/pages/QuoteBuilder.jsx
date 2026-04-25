@@ -20,6 +20,7 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES } from '@/lib/quoteUtils';
+import { useAuth } from '@/lib/AuthContext';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
@@ -43,6 +44,8 @@ export default function QuoteBuilder() {
   const { id } = useParams();
   const isNew = id === 'new';
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const queryClient = useQueryClient();
 
   const [quote, setQuote] = useState({
@@ -412,8 +415,8 @@ export default function QuoteBuilder() {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
-            <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))}>
-                    <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+            <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))} disabled={!isAdmin}>
+              <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
               <SelectContent>
                 {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
