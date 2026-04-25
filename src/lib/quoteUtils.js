@@ -29,16 +29,57 @@ export const CONSTRUCTION_ORDER = [
 ];
 
 export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate) {
-  const serviceTotal = serviceItems.reduce((sum, s) => sum + (s.total_price || 0), 0);
-  const materialTotal = materialItems.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
-  const managementFee = managementFeeEnabled ? (serviceTotal + materialTotal) * 0.10 : 0;
-  const materialsMarkup = markupPct > 0 ? materialTotal * (markupPct / 100) : 0;
-  const subtotal = serviceTotal + materialTotal + managementFee + materialsMarkup;
-  const taxAmount = subtotal * ((taxRate || 13) / 100);
-  const total = subtotal + taxAmount;
-  const monthlyLoan = total > 0 ? (total * 0.0233) : 0;
+  try {
+    // 1. Service Total
+    const serviceTotal = serviceItems.reduce((sum, s) => sum + (s.total_price || 0), 0);
 
-  return { serviceTotal, materialTotal, managementFee, materialsMarkup, subtotal, taxAmount, total, monthlyLoan };
+    // 2. Material Total: use unit_price if > 0, otherwise use material_allowance, then multiply by 1.55 (55% markup)
+    const rawMaterialTotal = materialItems.reduce((sum, m) => {
+      const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
+      return sum + unitVal * (m.quantity || 1);
+    }, 0);
+    const materialTotal = rawMaterialTotal * 1.55;
+
+    // 3. AFS Difference (Price After Signing = price_per_unit_sold)
+    const afsDifference = materialItems.reduce((sum, m) => {
+      const pas = m.price_per_unit_sold || 0;
+      if (pas > 0) {
+        const pasTotal = pas * (m.quantity || 1);
+        const originalVal = (m.retail || 0) > 0 ? m.retail : (m.total_allowance || 0);
+        return sum + Math.abs(pasTotal - originalVal);
+      }
+      return sum;
+    }, 0);
+
+    // 4. Management Fee (10% of pre-AFS base if enabled)
+    const base = serviceTotal + materialTotal;
+    const managementFee = managementFeeEnabled ? base * 0.10 : 0;
+
+    // Final total
+    const total = managementFeeEnabled
+      ? (base + afsDifference) * 1.10
+      : base + afsDifference;
+
+    const monthlyLoan = total > 0 ? total * 0.0233 : 0;
+
+    return {
+      serviceTotal,
+      materialTotal,
+      rawMaterialTotal,
+      afsDifference,
+      managementFee,
+      materialsMarkup: 0,
+      subtotal: total,
+      taxAmount: 0,
+      total,
+      monthlyLoan,
+    };
+  } catch {
+    return {
+      serviceTotal: 0, materialTotal: 0, rawMaterialTotal: 0, afsDifference: 0,
+      managementFee: 0, materialsMarkup: 0, subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0,
+    };
+  }
 }
 
 export function getCommission(total) {

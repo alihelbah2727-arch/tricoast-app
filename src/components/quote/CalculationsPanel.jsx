@@ -12,9 +12,15 @@ export default function CalculationsPanel({ totals, quote, setQuote }) {
         <span className="font-medium">{formatCurrency(totals.serviceTotal)}</span>
       </div>
       <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Materials Total</span>
+        <span className="text-muted-foreground">Materials (×1.55 markup)</span>
         <span className="font-medium">{formatCurrency(totals.materialTotal)}</span>
       </div>
+      {totals.afsDifference > 0 && (
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">AFS Difference</span>
+          <span className="font-medium">{formatCurrency(totals.afsDifference)}</span>
+        </div>
+      )}
 
       <div className="border-t pt-3">
         <div className="flex items-center justify-between mb-2">
@@ -27,42 +33,6 @@ export default function CalculationsPanel({ totals, quote, setQuote }) {
           </div>
           <span className="text-sm font-medium">{formatCurrency(totals.managementFee)}</span>
         </div>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Label className="text-sm">Materials Markup %</Label>
-          <Input
-            type="number"
-            min="0"
-            max="100"
-            className="w-20 h-8 text-sm"
-            value={quote.materials_markup_pct || 0}
-            onChange={e => setQuote(p => ({ ...p, materials_markup_pct: parseFloat(e.target.value) || 0 }))}
-          />
-        </div>
-        <span className="text-sm font-medium">{formatCurrency(totals.materialsMarkup)}</span>
-      </div>
-
-      <div className="border-t pt-3 flex justify-between text-sm">
-        <span className="text-muted-foreground">Subtotal</span>
-        <span className="font-semibold">{formatCurrency(totals.subtotal)}</span>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Label className="text-sm text-muted-foreground">HST</Label>
-          <Input
-            type="number"
-            min="0"
-            max="100"
-            className="w-16 h-8 text-sm"
-            value={quote.tax_rate || 13}
-            onChange={e => setQuote(p => ({ ...p, tax_rate: parseFloat(e.target.value) || 13 }))}
-          />
-          <span className="text-xs text-muted-foreground">%</span>
-        </div>
-        <span className="text-sm font-medium">{formatCurrency(totals.taxAmount)}</span>
       </div>
 
       <div className="border-t pt-3 flex justify-between">
