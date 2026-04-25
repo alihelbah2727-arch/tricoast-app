@@ -67,12 +67,18 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       return sum;
     }, 0);
 
-    // 4. Management Fee (10% applied to final pre-tax total if enabled)
-    const base = serviceTotal + materialTotal + afsDifference;
-    const preTax = managementFeeEnabled ? base * 1.25 : base;
-    const managementFee = managementFeeEnabled ? base * 0.25 : 0;
+    // 4. Management Fee (25% of total labour if enabled)
+    const totalLabour = serviceItems.reduce((sum, s) => {
+      const hasLabour = (s.assigned_scopes || []).includes('Labour');
+      return sum + (hasLabour ? (s.total_price || 0) : 0);
+    }, 0);
+    const managementFee = managementFeeEnabled ? totalLabour * 0.25 : 0;
 
-    // 5. Tax based on region
+    // 5. Base and subtotal
+    const base = serviceTotal + materialTotal + afsDifference;
+    const preTax = base + managementFee;
+
+    // 6. Tax based on region
     const rate = (taxRate || 0) / 100;
     const taxAmount = preTax * rate;
     const total = preTax + taxAmount;
