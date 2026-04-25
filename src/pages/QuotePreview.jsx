@@ -390,11 +390,8 @@ export default function QuotePreview() {
       <div ref={printRef} className="bg-white rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
         {/* Header */}
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
-          <div className="logo-area">
-            <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#1B2A4A' }}>
-              <span style={{ color: '#F26522' }}>Tri Coast</span> Renovations
-            </h1>
-            <p style={{ fontSize: '11px', color: '#888', marginTop: '4px' }}>Professional Renovation Services</p>
+          <div className="logo-area" style={{ textAlign: 'center' }}>
+            <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '200px', height: 'auto' }}/>
           </div>
           <div style={{ textAlign: 'right' }}>
             <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#1B2A4A' }}>QUOTATION</h2>
