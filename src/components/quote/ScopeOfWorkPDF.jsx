@@ -116,6 +116,17 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             }
             .content { position: relative; z-index: 1; }
 
+            /* Logo */
+            .logo-section {
+              text-align: center;
+              margin-bottom: 18px;
+            }
+            .logo-img {
+              max-width: 280px;
+              height: auto;
+              display: inline-block;
+            }
+
             /* Header */
             .header {
               display: flex;
@@ -313,6 +324,11 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
         <body>
           <div class="watermark">HOME DEPOT</div>
           <div class="content">
+            <!-- Logo -->
+            <div class="logo-section">
+              <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" class="logo-img"/>
+            </div>
+
             <!-- Header -->
             <div class="header">
               <div class="header-left">

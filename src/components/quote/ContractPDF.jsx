@@ -61,6 +61,9 @@ export default function ContractPDF({ quote, services, materials, report }) {
     }).join('');
 
     const headerHtml = `
+      <div class="logo-container">
+        <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" class="logo-img"/>
+      </div>
       <div class="doc-header">
         <div class="brand-left">
           <div class="brand-name"><span class="brand-orange">TriCoast</span> Renovations</div>
@@ -145,6 +148,10 @@ This Agreement is governed by the laws of the Province of ${quote.region || 'Ont
     body { font-family: Arial, Helvetica, sans-serif; font-size:11px; color:#1a1a1a; background:white; }
     .page { padding:36px 44px; page-break-after:always; min-height:100vh; position:relative; }
     .page:last-child { page-break-after:auto; }
+
+    /* Logo */
+    .logo-container { text-align:center; margin-bottom:16px; }
+    .logo-img { max-width:280px; height:auto; display:inline-block; }
 
     /* Header */
     .doc-header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #F47920; padding-bottom:12px; margin-bottom:16px; }
