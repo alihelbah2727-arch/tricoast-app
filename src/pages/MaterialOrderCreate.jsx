@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Plus, Trash2, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 
@@ -17,10 +17,16 @@ const generatePONumber = () => {
   return `${prefix}-${timestamp}`;
 };
 
+const PO_TYPES = [
+  { key: 'finished', label: 'Finished Materials', description: 'Customer-facing materials with allowances' },
+  { key: 'rough', label: 'Rough Materials', description: 'Trade materials for plumbing, electrical, HVAC' },
+];
+
 export default function MaterialOrderCreate() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [poType, setPoType] = useState(null); // null = selection screen
 
   const [po, setPO] = useState({
     order_number: generatePONumber(),
@@ -118,14 +124,50 @@ export default function MaterialOrderCreate() {
 
   const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
 
+  // Type selection screen
+  if (!poType) {
+    return (
+      <div>
+        <div className="flex items-center gap-3 mb-8">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/material-orders')}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div>
+            <h1 className="text-xl font-bold">Create Purchase Order</h1>
+            <p className="text-sm text-muted-foreground">Select PO type</p>
+          </div>
+        </div>
+
+        <div className="max-w-xl mx-auto mt-12">
+          <p className="text-center text-muted-foreground mb-8 text-sm">Choose the type of purchase order:</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {PO_TYPES.map(pt => (
+              <button
+                key={pt.key}
+                onClick={() => setPoType(pt.key)}
+                className="p-6 rounded-xl border-2 border-border hover:border-primary hover:bg-primary/5 transition-all text-left group"
+              >
+                <div className="p-3 rounded-lg bg-muted inline-block mb-4 group-hover:bg-primary/10 transition-colors">
+                  <Package className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
+                </div>
+                <h3 className="font-semibold text-sm mb-1">{pt.label}</h3>
+                <p className="text-xs text-muted-foreground">{pt.description}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 mb-8">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/material-orders')}>
+        <Button variant="ghost" size="icon" onClick={() => setPoType(null)}>
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">Create Purchase Order</h1>
+          <h1 className="text-2xl font-bold">Create {poType === 'finished' ? 'Finished' : 'Rough'} Materials PO</h1>
           <p className="text-sm text-muted-foreground">New standalone material order</p>
         </div>
       </div>
