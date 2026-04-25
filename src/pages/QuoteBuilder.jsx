@@ -61,7 +61,7 @@ export default function QuoteBuilder() {
   const [materialItems, setMaterialItems] = useState([]);
   const [servicesOpen, setServicesOpen] = useState(true);
   const [materialsOpen, setMaterialsOpen] = useState(true);
-  const [reportingOpen, setReportingOpen] = useState(false);
+  const [reportingOpen, setReportingOpen] = useState(true);
   const [saving, setSaving] = useState(false);
   const [report, setReport] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0,
