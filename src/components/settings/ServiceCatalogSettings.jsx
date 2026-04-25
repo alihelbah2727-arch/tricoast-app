@@ -33,6 +33,7 @@ const EMPTY_FORM = {
 export default function ServiceCatalogSettings() {
   const [filterServiceType, setFilterServiceType] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
+  const [filterRegion, setFilterRegion] = useState('all');
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -46,15 +47,17 @@ export default function ServiceCatalogSettings() {
 
   const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.service_type).filter(Boolean))].sort(), [catalog]);
   const renoTypes = useMemo(() => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(), [catalog]);
+  const regions = useMemo(() => [...new Set(catalog.map(c => c.region).filter(Boolean))].sort(), [catalog]);
 
   const filtered = useMemo(() => {
     return catalog.filter(c => {
       const matchType = filterServiceType === 'all' || c.service_type === filterServiceType;
       const matchReno = filterReno === 'all' || c.renovation_type === filterReno;
       const matchSearch = !search || c.line_item?.toLowerCase().includes(search.toLowerCase()) || c.description?.toLowerCase().includes(search.toLowerCase());
-      return matchType && matchReno && matchSearch;
+      const matchRegion = filterRegion === 'all' || c.region === filterRegion;
+      return matchType && matchReno && matchSearch && matchRegion;
     });
-  }, [catalog, filterServiceType, filterReno, search]);
+  }, [catalog, filterServiceType, filterReno, filterRegion, search]);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.ServiceCatalog.create(data),
@@ -136,7 +139,7 @@ export default function ServiceCatalogSettings() {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
@@ -158,6 +161,13 @@ export default function ServiceCatalogSettings() {
           <SelectContent>
             <SelectItem value="all">All Renovation Types</SelectItem>
             {renoTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterRegion} onValueChange={setFilterRegion}>
+          <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Region" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Regions</SelectItem>
+            {regions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
