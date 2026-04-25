@@ -352,9 +352,12 @@ export default function QuotePreview() {
           </style>
         </head>
         <body>
-          ${content.innerHTML}
-          <div class="watermark">Home Depot Authorized Contractor</div>
-        </body>
+           <div style="text-align: center; margin-bottom: 24px;">
+             <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style="max-width: 280px; height: auto;"/>
+           </div>
+           ${content.innerHTML}
+           <div class="watermark">Home Depot Authorized Contractor</div>
+         </body>
       </html>
     `);
     printWindow.document.close();
