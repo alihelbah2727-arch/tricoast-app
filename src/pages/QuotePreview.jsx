@@ -443,9 +443,6 @@ export default function QuotePreview() {
                   {/* Show scope heading with items, grouped by shared description if they exist */}
                   {items.map((s, i) => (
                     <div key={i} style={{ padding: '8px 12px', borderBottom: i < items.length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                      <div style={{ fontWeight: '600', fontSize: '12px', color: '#1B2A4A', marginBottom: '2px' }}>
-                        {s.line_item_name}{s.quantity > 1 ? ` (×${s.quantity})` : ''}
-                      </div>
                       {s.description && (
                         <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>
                       )}
