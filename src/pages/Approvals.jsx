@@ -18,6 +18,7 @@ export default function Approvals() {
   const [search, setSearch] = useState('');
   const [approveDialog, setApproveDialog] = useState(null);
   const [approvePrice, setApprovePrice] = useState(0);
+  const [approveDescription, setApproveDescription] = useState('');
   const queryClient = useQueryClient();
 
   const { data: allLines = [], isLoading } = useQuery({
@@ -53,6 +54,7 @@ export default function Approvals() {
 
   const handleApprove = (line) => {
     setApprovePrice(line.unit_price);
+    setApproveDescription(line.description || '');
     setApproveDialog(line);
   };
 
@@ -65,6 +67,7 @@ export default function Approvals() {
         approved_unit_price: approvePrice,
         unit_price: approvePrice,
         total_price: (approveDialog.quantity || 1) * approvePrice,
+        description: approveDescription,
       },
     });
     setApproveDialog(null);
@@ -186,8 +189,16 @@ export default function Approvals() {
           </DialogHeader>
           <div className="space-y-4">
             <div>
+              <Label>Line Item Name</Label>
               <p className="text-sm font-medium">{approveDialog?.line_item_name}</p>
-              <p className="text-xs text-muted-foreground">{approveDialog?.description}</p>
+            </div>
+            <div>
+              <Label>Description</Label>
+              <Input
+                value={approveDescription}
+                onChange={e => setApproveDescription(e.target.value)}
+                placeholder="Enter description"
+              />
             </div>
             <div>
               <Label>Approved Unit Price</Label>
