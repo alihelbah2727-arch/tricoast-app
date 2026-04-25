@@ -18,6 +18,7 @@ export default function UsersPage() {
   const [filterRegion, setFilterRegion] = useState('All');
   const [inviteDialog, setInviteDialog] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
+  const [invitePhone, setInvitePhone] = useState('');
   const [inviteRegion, setInviteRegion] = useState('');
   const [inviteRole, setInviteRole] = useState('user');
   const [inviting, setInviting] = useState(false);
@@ -51,19 +52,20 @@ export default function UsersPage() {
     setInviting(true);
     try {
       await base44.users.inviteUser(inviteEmail, inviteRole);
-      // Update region after invite
+      // Update region and phone after invite
       setTimeout(async () => {
         const invitedUsers = await base44.entities.User.filter({ email: inviteEmail });
         if (invitedUsers.length > 0) {
           await updateMutation.mutateAsync({
             id: invitedUsers[0].id,
-            data: { region: inviteRegion }
+            data: { region: inviteRegion, phone: invitePhone }
           });
         }
         queryClient.invalidateQueries({ queryKey: ['users'] });
       }, 1000);
 
       setInviteEmail('');
+      setInvitePhone('');
       setInviteRegion('');
       setInviteRole('user');
       setInviteDialog(false);
@@ -140,6 +142,7 @@ export default function UsersPage() {
                 <tr className="border-b bg-muted/50">
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Name</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Email</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
@@ -150,6 +153,7 @@ export default function UsersPage() {
                   <tr key={user.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 text-sm font-medium">{user.full_name || '—'}</td>
                     <td className="px-4 py-3 text-sm">{user.email}</td>
+                    <td className="px-4 py-3 text-sm">{user.phone || '—'}</td>
                     <td className="px-4 py-3">
                       <Select value={user.region || ''} onValueChange={v => handleUpdateRegion(user.id, v)}>
                         <SelectTrigger className="w-32 h-8 text-xs">
@@ -192,6 +196,16 @@ export default function UsersPage() {
                 placeholder="user@example.com"
                 value={inviteEmail}
                 onChange={e => setInviteEmail(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="phone">Phone</Label>
+              <Input
+                id="phone"
+                type="tel"
+                placeholder="(555) 123-4567"
+                value={invitePhone}
+                onChange={e => setInvitePhone(e.target.value)}
               />
             </div>
             <div>
