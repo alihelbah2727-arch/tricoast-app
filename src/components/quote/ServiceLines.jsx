@@ -158,13 +158,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 )}
               </div>
 
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Category</label>
-                <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm font-medium text-foreground">
-                  {item.category || <span className="text-muted-foreground">Auto</span>}
-                </div>
-              </div>
-
               <div className="lg:col-span-2">
                 <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
                 {item.is_custom ? (
