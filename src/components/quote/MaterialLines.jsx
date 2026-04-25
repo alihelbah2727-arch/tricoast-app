@@ -12,6 +12,9 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
     queryFn: () => base44.entities.Material.list('name', 500),
   });
 
+  // Only show Finished materials in the quote builder
+  const finishedMaterials = materials.filter(m => !m.material_type || m.material_type === 'Finished');
+
   const addRow = () => {
     setMaterialItems(prev => [...prev, {
       _key: Date.now(),
@@ -34,7 +37,7 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
       updated[idx] = { ...updated[idx], [field]: value };
       // When material is selected from dropdown, auto-fill sku, store, and description
       if (field === 'material') {
-        const selectedMaterial = materials.find(m => m.name === value);
+        const selectedMaterial = finishedMaterials.find(m => m.name === value);
         if (selectedMaterial) {
           updated[idx].sku = selectedMaterial.sku || '';
           updated[idx].store = selectedMaterial.store || '';
@@ -74,7 +77,7 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
                     <SelectValue placeholder="Select material" />
                   </SelectTrigger>
                   <SelectContent>
-                    {materials.map(m => (
+                    {finishedMaterials.map(m => (
                       <SelectItem key={m.id} value={m.name}>{m.name}</SelectItem>
                     ))}
                   </SelectContent>

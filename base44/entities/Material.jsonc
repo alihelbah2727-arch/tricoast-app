@@ -18,6 +18,15 @@
       "type": "string",
       "description": "Material category (e.g., Tiles, Fixtures, Paint)"
     },
+    "material_type": {
+      "type": "string",
+      "enum": [
+        "Finished",
+        "Rough"
+      ],
+      "default": "Finished",
+      "description": "Whether this is a finished (customer-facing) or rough (trade/sub-contractor) material"
+    },
     "description": {
       "type": "string",
       "description": "Material description"
