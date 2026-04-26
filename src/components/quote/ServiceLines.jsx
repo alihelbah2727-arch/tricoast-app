@@ -123,6 +123,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].plumbing_description = catalogItem.plumbing_description || '';
           updated[idx].electrical_description = catalogItem.electrical_description || '';
           updated[idx].hvac_description = catalogItem.hvac_description || '';
+          updated[idx].labour = catalogItem.labour || 0;
+          updated[idx].plumbing = catalogItem.plumbing || 0;
+          updated[idx].electrical = catalogItem.electrical || 0;
+          updated[idx].hvac = catalogItem.hvac || 0;
           if (updated[idx].approval_status !== 'Approved') {
             updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
           }
