@@ -15,6 +15,7 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
+import { useCompanyLogo } from '@/hooks/useCompanyLogo';
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -22,6 +23,7 @@ export default function QuotePreview() {
   const { user } = useAuth();
   const isSalesRep = user?.role === 'user';
   const printRef = useRef(null);
+  const logoUrl = useCompanyLogo();
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -355,9 +357,7 @@ export default function QuotePreview() {
           </style>
         </head>
         <body>
-           <div style="text-align: center; margin-bottom: 24px;">
-             <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style="max-width: 280px; height: auto;"/>
-           </div>
+           ${logoUrl ? `<div style="text-align: center; margin-bottom: 24px;"><img src="${logoUrl}" alt="Company Logo" style="max-width: 280px; height: auto;"/></div>` : ''}
            ${content.innerHTML}
            <div class="watermark">Home Depot Authorized Contractor</div>
          </body>
@@ -394,7 +394,10 @@ export default function QuotePreview() {
         {/* Header */}
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
           <div className="logo-area" style={{ textAlign: 'center' }}>
-            <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '200px', height: 'auto' }}/>
+            {logoUrl
+              ? <img src={logoUrl} alt="Company Logo" style={{ maxHeight: '60px', maxWidth: '200px', objectFit: 'contain' }} />
+              : <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#1B2A4A' }}><span style={{ color: '#F26522' }}>Tri Coast</span> Renovations</h1>
+            }
           </div>
           <div style={{ textAlign: 'right' }}>
             <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#1B2A4A' }}>QUOTATION</h2>

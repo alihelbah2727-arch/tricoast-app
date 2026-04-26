@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
+import { useCompanyLogo } from '@/hooks/useCompanyLogo';
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -21,6 +22,7 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEstimator, setIsEstimator] = useState(false);
+  const logoUrl = useCompanyLogo();
 
   useEffect(() => {
     base44.auth.me().then(u => {
@@ -43,9 +45,13 @@ export default function Layout() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 bg-secondary text-secondary-foreground fixed inset-y-0 left-0 z-30">
         <div className="p-6 border-b border-sidebar-border">
-          <h1 className="text-xl font-bold tracking-tight">
-            <span className="text-primary">Tri Coast</span> Renovations
-          </h1>
+          {logoUrl ? (
+            <img src={logoUrl} alt="Company Logo" className="max-h-12 max-w-full object-contain mb-1" />
+          ) : (
+            <h1 className="text-xl font-bold tracking-tight">
+              <span className="text-primary">Tri Coast</span> Renovations
+            </h1>
+          )}
           <p className="text-xs text-sidebar-foreground/60 mt-1">Quote Management</p>
         </div>
         <nav className="flex-1 p-4 space-y-1">
@@ -83,9 +89,13 @@ export default function Layout() {
         <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2">
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
-        <h1 className="text-lg font-bold ml-3">
-          <span className="text-primary">Tri Coast</span> Renovations
-        </h1>
+        {logoUrl ? (
+          <img src={logoUrl} alt="Company Logo" className="ml-3 max-h-8 max-w-[160px] object-contain" />
+        ) : (
+          <h1 className="text-lg font-bold ml-3">
+            <span className="text-primary">Tri Coast</span> Renovations
+          </h1>
+        )}
       </div>
 
       {/* Mobile overlay */}
