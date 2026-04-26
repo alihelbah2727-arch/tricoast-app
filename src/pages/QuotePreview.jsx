@@ -100,24 +100,29 @@ export default function QuotePreview() {
       ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
       : '';
 
-    for (const recipient of recipients) {
-      await base44.integrations.Core.SendEmail({
-        to: recipient,
+    const body = `
+      <p>Dear ${quote.customer_name},</p>
+      <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
+      <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
+      <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
+      <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
+      <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
+      ${attachmentLinks}
+      <p>Best regards,<br/>Tri Coast Renovations</p>
+    `;
+
+    try {
+      await base44.functions.invoke('sendQuoteEmail', {
+        recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-        body: `
-          <p>Dear ${quote.customer_name},</p>
-          <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
-          <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
-          <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
-          <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
-          <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
-          ${attachmentLinks}
-          <p>Best regards,<br/>Tri Coast Renovations</p>
-        `,
+        body,
       });
+      toast.success(`Quote sent to ${recipients.join(', ')}`);
+    } catch (error) {
+      toast.error('Failed to send quote');
+    } finally {
+      setSending(false);
     }
-    setSending(false);
-    toast.success(`Quote sent to ${recipients.join(', ')}`);
   };
 
   const sendContract = async (recipients) => {
@@ -288,15 +293,18 @@ export default function QuotePreview() {
 </body>
 </html>`;
 
-    for (const recipient of recipients) {
-      await base44.integrations.Core.SendEmail({
-        to: recipient,
+    try {
+      await base44.functions.invoke('sendQuoteEmail', {
+        recipients,
         subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
         body,
       });
+      toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
+    } catch (error) {
+      toast.error('Failed to send contract');
+    } finally {
+      setSendingContract(false);
     }
-    setSendingContract(false);
-    toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
   };
 
   if (!quote) {
