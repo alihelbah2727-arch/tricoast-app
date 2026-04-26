@@ -428,7 +428,7 @@ export default function QuoteBuilder() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
             <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} />
@@ -436,6 +436,10 @@ export default function QuoteBuilder() {
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
             <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
+            <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} required />
           </div>
         </div>
 
