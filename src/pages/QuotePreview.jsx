@@ -6,7 +6,8 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, Copy } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -15,6 +16,7 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -56,6 +58,9 @@ export default function QuotePreview() {
   const [sendingContract, setSendingContract] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const [showContractDialog, setShowContractDialog] = useState(false);
+  const [generatingPDF, setGeneratingPDF] = useState(false);
+  const [showPDFDialog, setShowPDFDialog] = useState(false);
+  const [pdfLink, setPdfLink] = useState('');
 
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
@@ -367,6 +372,24 @@ export default function QuotePreview() {
     setTimeout(() => printWindow.print(), 250);
   };
 
+  const handleGeneratePDFLink = async () => {
+    setGeneratingPDF(true);
+    try {
+      const res = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
+      setPdfLink(res.data.file_url);
+      setShowPDFDialog(true);
+    } catch (error) {
+      toast.error('Failed to generate PDF');
+    } finally {
+      setGeneratingPDF(false);
+    }
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(pdfLink);
+    toast.success('Link copied to clipboard');
+  };
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -376,6 +399,10 @@ export default function QuotePreview() {
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quote} services={services} materials={materials} report={report} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
+          <Button variant="outline" onClick={handleGeneratePDFLink} disabled={generatingPDF} className="gap-2">
+            {generatingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            {generatingPDF ? 'Generating...' : 'PDF Link'}
+          </Button>
           <Button variant="outline" onClick={() => setShowContractDialog(true)} disabled={sendingContract} className="gap-2">
             {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
             {sendingContract ? 'Sending...' : 'Send Contract'}
@@ -600,6 +627,44 @@ export default function QuotePreview() {
         title="Send Contract for Signing"
         primaryEmail={quote.customer_email}
       />
+
+      <Dialog open={showPDFDialog} onOpenChange={setShowPDFDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Share PDF Link</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Share this link with your client:
+            </p>
+            <div className="flex gap-2">
+              <Input
+                value={pdfLink}
+                readOnly
+                className="text-xs"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopyLink}
+                className="gap-1"
+              >
+                <Copy className="w-3 h-3" /> Copy
+              </Button>
+            </div>
+            <a href={pdfLink} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" className="w-full gap-2">
+                <Download className="w-4 h-4" /> Download PDF
+              </Button>
+            </a>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPDFDialog(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
