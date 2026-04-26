@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, Cloud } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 
@@ -13,7 +13,6 @@ const allNavItems = [
   { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
   { path: '/users', label: 'Users', icon: Users, adminOnly: true },
   { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
-  { path: '/sharepoint', label: 'SharePoint Files', icon: Cloud },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
