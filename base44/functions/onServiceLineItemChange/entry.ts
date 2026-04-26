@@ -13,10 +13,16 @@ Deno.serve(async (req) => {
 
   const newStatus = data?.approval_status;
   const oldStatus = old_data?.approval_status;
+  const eventType = event?.type; // 'create' or 'update'
 
-  // Only act when approval_status actually changed
-  if (newStatus === oldStatus) {
+  // For create events: only notify if status is Pending
+  // For update events: only notify if status actually changed
+  if (eventType === 'update' && newStatus === oldStatus) {
     return Response.json({ ok: true, skipped: 'status unchanged' });
+  }
+  // For create, only act on Pending status
+  if (eventType === 'create' && newStatus !== 'Pending') {
+    return Response.json({ ok: true, skipped: 'not pending on create' });
   }
 
   const quoteId = data.quote_id;
