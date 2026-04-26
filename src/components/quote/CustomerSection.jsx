@@ -116,7 +116,7 @@ export default function CustomerSection({ quote, setQuote }) {
             </SelectTrigger>
             <SelectContent>
               {stores.map(s => (
-                <SelectItem key={s.id} value={s.store_number}>{s.store_number} - {s.store_name}</SelectItem>
+                <SelectItem key={s.store_number} value={s.store_number}>{s.store_number} - {s.store_name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
