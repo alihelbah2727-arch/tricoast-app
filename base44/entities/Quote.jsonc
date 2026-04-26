@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Auto-generated quote number"
     },
+    "parent_quote_id": {
+      "type": "string",
+      "description": "Reference to parent quote if this is an add-on contract"
+    },
     "customer_id": {
       "type": "string",
       "description": "Reference to Customer entity"

@@ -64,6 +64,31 @@ export default function Dashboard() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
   });
 
+  const addOnMutation = useMutation({
+    mutationFn: async (quote) => {
+      const { id, created_date, updated_date, created_by, status, ...rest } = quote;
+      const newQuote = await base44.entities.Quote.create({
+        ...rest,
+        quote_number: generateQuoteNumber(),
+        parent_quote_id: id,
+        status: 'Draft',
+        quote_date: new Date().toISOString().split('T')[0],
+        service_total: 0,
+        material_total: 0,
+        management_fee: 0,
+        subtotal: 0,
+        total: 0,
+        monthly_loan_estimate: 0,
+        commission_amount: 0,
+      });
+      return newQuote;
+    },
+    onSuccess: (newQuote) => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      navigate(`/quote/${newQuote.id}`);
+    },
+  });
+
   const filtered = quotes.filter(q => {
     const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || q.status === statusFilter;
@@ -169,6 +194,9 @@ export default function Dashboard() {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}>
                             <Copy className="w-4 h-4 mr-2" /> Duplicate
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => addOnMutation.mutate(q)}>
+                            <FileText className="w-4 h-4 mr-2" /> Add-on Contract
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}>
                             <Package className="w-4 h-4 mr-2" /> Material Order
