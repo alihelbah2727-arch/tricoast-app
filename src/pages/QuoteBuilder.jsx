@@ -130,16 +130,21 @@ export default function QuoteBuilder() {
     }
   }, [existingReport]);
 
-  // Set sales rep from current user
+  // Set sales rep from current user, and lock region for sales reps
   useEffect(() => {
     if (isNew) {
-      base44.auth.me().then(user => {
-        if (user) {
-          setQuote(prev => ({
-            ...prev,
-            sales_rep_name: prev.sales_rep_name || user.full_name || '',
-            sales_rep_email: prev.sales_rep_email || user.email || '',
-          }));
+      base44.auth.me().then(async (me) => {
+        if (me) {
+          const updates = {
+            sales_rep_name: me.full_name || '',
+            sales_rep_email: me.email || '',
+          };
+          // For sales reps, prefill region from their user profile
+          if (me.role === 'user' && me.region) {
+            updates.region = me.region;
+            updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13;
+          }
+          setQuote(prev => ({ ...prev, ...updates }));
         }
       });
     }
@@ -420,7 +425,7 @@ export default function QuoteBuilder() {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
-            <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))} disabled={!isAdmin}>
+            <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))} disabled={!isAdmin && !isEstimator}>
               <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
               <SelectContent>
                 {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
