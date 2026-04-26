@@ -238,9 +238,20 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                <div className="h-9 flex items-center text-sm font-semibold">
-                  ${(item.unit_price || 0).toFixed(2)}
-                </div>
+                {item.is_custom ? (
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="h-9 text-sm"
+                    value={item.unit_price || 0}
+                    onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
+                  />
+                ) : (
+                  <div className="h-9 flex items-center text-sm font-semibold">
+                    ${(item.unit_price || 0).toFixed(2)}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-end gap-2">
