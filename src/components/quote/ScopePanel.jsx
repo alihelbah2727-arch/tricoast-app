@@ -310,6 +310,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     {items.slice(0, 4).map((s, i) => (
                       <li key={i} className="flex justify-between gap-2">
                         <span className="truncate">• {s.line_item_name}</span>
+                        {showFinancials && showLineAmounts && (
+                          <span className="shrink-0 font-medium text-foreground">${(s.total_price || 0).toFixed(2)}</span>
+                        )}
                       </li>
                     ))}
                     {items.length > 4 && <li className="text-muted-foreground/60">+{items.length - 4} more</li>}
