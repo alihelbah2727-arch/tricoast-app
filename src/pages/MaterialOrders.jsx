@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -16,10 +17,17 @@ export default function MaterialOrders() {
   const [sendingEmail, setSendingEmail] = useState(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isSalesRep = user?.role === 'user';
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
-    queryKey: ['allQuotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+    queryKey: ['allQuotes', user?.email],
+    queryFn: () => {
+      if (!user) return [];
+      if (isSalesRep) return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 500);
+      return base44.entities.Quote.list('-created_date', 500);
+    },
+    enabled: !!user,
   });
 
   const { data: materials = [], isLoading: loadingMaterials } = useQuery({
@@ -219,9 +227,11 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
           <Button onClick={exportCSV} variant="outline" className="gap-2">
             <Download className="w-4 h-4" /> Export CSV
           </Button>
-          <Button onClick={() => navigate('/material-order-create')} className="gap-2">
-            <Plus className="w-4 h-4" /> Create PO
-          </Button>
+          {!isSalesRep && (
+            <Button onClick={() => navigate('/material-order-create')} className="gap-2">
+              <Plus className="w-4 h-4" /> Create PO
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -314,8 +324,8 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
         </div>
       )}
 
-      {/* Standalone Material Orders Section */}
-      {materialOrders.length > 0 && (
+      {/* Standalone Material Orders Section — admin only */}
+      {!isSalesRep && materialOrders.length > 0 && (
         <>
           <h2 className="text-lg font-semibold mt-8 mb-4">Standalone Purchase Orders</h2>
           <div className="space-y-4">

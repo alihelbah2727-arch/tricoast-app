@@ -8,12 +8,12 @@ const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/leads', label: 'Leads', icon: UserCheck },
   { path: '/customers', label: 'Customers', icon: Users },
-  { path: '/approvals', label: 'Approvals', icon: ShieldCheck },
+  { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
   { path: '/material-orders', label: 'Material Orders', icon: FileText },
   { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
   { path: '/users', label: 'Users', icon: Users, adminOnly: true },
   { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
-  { path: '/settings', label: 'Settings', icon: Settings },
+  { path: '/settings', label: 'Settings', icon: Settings, adminOnly: true },
 ];
 
 export default function Layout() {
@@ -29,9 +29,12 @@ export default function Layout() {
     });
   }, []);
 
+  const isUser = !isAdmin && !isEstimator; // sales rep role
+
   const navItems = allNavItems.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.hideFromEstimator && isEstimator) return false;
+    if (item.adminOrEstimator && isUser) return false;
     return true;
   });
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText, Copy, Package, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,10 +22,20 @@ export default function Dashboard() {
   const [statusFilter, setStatusFilter] = useState('All');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const isEstimator = user?.role === 'estimator';
+  const isSalesRep = user?.role === 'user';
 
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['quotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 200),
+    queryKey: ['quotes', user?.email],
+    queryFn: () => {
+      if (!user) return [];
+      if (isAdmin || isEstimator) return base44.entities.Quote.list('-created_date', 200);
+      // Sales rep: only their own quotes
+      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
+    },
+    enabled: !!user,
   });
 
   const duplicateMutation = useMutation({
@@ -75,11 +86,11 @@ export default function Dashboard() {
       {/* Quote Progress Summary */}
       {!isLoading && quotes.length > 0 && <QuoteProgressSummary quotes={quotes} />}
 
-      {/* Sales Rep Chart */}
-      {!isLoading && quotes.length > 0 && <SalesRepChart quotes={quotes} />}
+      {/* Sales Rep Chart — admin/estimator only */}
+      {!isSalesRep && !isLoading && quotes.length > 0 && <SalesRepChart quotes={quotes} />}
 
-      {/* Leads by Renovation Type */}
-      <LeadsByRenoTypeChart />
+      {/* Leads by Renovation Type — admin/estimator only */}
+      {!isSalesRep && <LeadsByRenoTypeChart />}
 
       {/* Filters */}
       <Card className="p-4 mb-6">
@@ -131,7 +142,7 @@ export default function Dashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
+                  {!isSalesRep && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
                 </tr>
@@ -143,7 +154,7 @@ export default function Dashboard() {
                     <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3"><StatusPill status={q.status} /></td>
-                    <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>
+                    {!isSalesRep && <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}</td>
                     <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
