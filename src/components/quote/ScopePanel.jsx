@@ -194,10 +194,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                else if (s.labour_description) scopeDesc = s.labour_description;
                else scopeDesc = s.description || '';
 
+               const tradePrice = s.scope_labour_prices?.[trade] || 0;
+
                return `
                <div class="item">
-                 ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
-                 ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
+                 <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+                   <div>
+                     ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
+                     ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
+                   </div>
+                   <div style="font-weight:600;white-space:nowrap;">$${tradePrice.toFixed(2)}</div>
+                 </div>
                </div>
              `;
              }).join('')}
@@ -303,14 +310,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               <ul className="text-xs text-muted-foreground space-y-1 mb-3">
                 {items.length > 0 ? (
                   <>
-                    {items.slice(0, 4).map((s, i) => (
-                      <li key={i} className="flex justify-between gap-2">
-                        <span className="truncate">• {s.line_item_name}</span>
-                        {showFinancials && showLineAmounts && (
-                          <span className="shrink-0 font-medium text-foreground">${(s.total_price || 0).toFixed(2)}</span>
-                        )}
-                      </li>
-                    ))}
+                    {items.slice(0, 4).map((s, i) => {
+                      const tradePrice = s.scope_labour_prices?.[trade] || 0;
+                      return (
+                        <li key={i} className="flex justify-between gap-2">
+                          <span className="truncate">• {s.line_item_name}</span>
+                          {showFinancials && showLineAmounts && (
+                            <span className="shrink-0 font-medium text-foreground">${tradePrice.toFixed(2)}</span>
+                          )}
+                        </li>
+                      );
+                    })}
                     {items.length > 4 && <li className="text-muted-foreground/60">+{items.length - 4} more</li>}
                   </>
                 ) : (
@@ -319,7 +329,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               </ul>
               {showFinancials && items.length > 0 && (
                 <div className="text-xs font-semibold text-foreground mb-2">
-                  Total: ${items.reduce((sum, s) => sum + (s.total_price || 0), 0).toFixed(2)}
+                  Total: ${items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0), 0).toFixed(2)}
                 </div>
               )}
               {attachments.filter(a => a.trade === trade).length > 0 && (
