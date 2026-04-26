@@ -102,35 +102,12 @@ export default function QuotePreview() {
     setSending(true);
     setShowQuoteDialog(false);
     setShowQuoteVerbiageDialog(false);
-    
-    // Generate PDF link if not already generated
-    let pdfUrl = pdfLink;
-    if (!pdfUrl) {
-      try {
-        const res = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
-        pdfUrl = res.data.file_url;
-      } catch (error) {
-        toast.error('Failed to generate PDF');
-        setSending(false);
-        return;
-      }
-    }
-
-    const attachmentLinks = attachments.length > 0
-      ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
-      : '';
-
-    const pdfButton = pdfUrl ? `<br/><br/><a href="${pdfUrl}" style="display:inline-block;padding:10px 16px;background:#F47920;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Quote PDF</a>` : '';
 
     for (const recipient of recipients) {
       await base44.integrations.Core.SendEmail({
         to: recipient,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-        body: `
-          <p>${verbiage.replace(/\n/g, '</p><p>')}</p>
-          ${pdfButton}
-          ${attachmentLinks}
-        `,
+        body: verbiage,
       });
     }
     setSending(false);
@@ -141,194 +118,12 @@ export default function QuotePreview() {
     setSendingContract(true);
     setShowContractDialog(false);
     setShowContractVerbiageDialog(false);
-    
-    // Generate PDF link if not already generated
-    let pdfUrl = pdfLink;
-    if (!pdfUrl) {
-      try {
-        const res = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
-        pdfUrl = res.data.file_url;
-      } catch (error) {
-        toast.error('Failed to generate PDF');
-        setSendingContract(false);
-        return;
-      }
-    }
-
-    const total = quote.total || 0;
-    const subtotal = quote.subtotal || 0;
-    const taxAmount = quote.tax_amount || 0;
-    const taxRate = quote.tax_rate || 13;
-    const payment1 = total * 0.40;
-    const payment2 = total * 0.40;
-    const payment3 = total * 0.20;
-    const leadId = report.lead_id || '';
-
-    const validServices = services.filter(s => s.line_item_name);
-    const validMaterials = materials.filter(m => m.material);
-
-    const servicesHtml = validServices.map(s => {
-      const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-      const desc = s.description ? `<br/><span style="color:#666;font-size:11px">${s.description}</span>` : '';
-      return `<li style="padding:5px 0;border-bottom:1px solid #f0f0f0"><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
-    }).join('');
-
-    const materialsHtml = validMaterials.map((m, i) => {
-      const qty = m.quantity || 1;
-      const unitPrice = m.unit_price || 0;
-      const allowance = m.material_allowance || 0;
-      const priceLabel = unitPrice > 0 ? 'Unit Price' : 'Allowance';
-      const priceVal = unitPrice > 0 ? formatCurrency(unitPrice * qty) : formatCurrency(allowance * qty);
-      return `<tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
-        <td style="padding:7px 10px;border:1px solid #ddd">${qty}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd">${m.sku || '—'}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd"><strong>${m.material}</strong>${m.description ? `<br/><span style="color:#666;font-size:11px">${m.description}</span>` : ''}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd;text-align:right">${priceVal}<br/><span style="font-size:10px;color:#888">${priceLabel}</span></td>
-      </tr>`;
-    }).join('');
-
-    const body = `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"/></head>
-<body style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#1a1a1a;max-width:700px;margin:0 auto;padding:20px">
-
-  <!-- Header -->
-  <div style="border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-start">
-    <div>
-      <div style="font-size:20px;font-weight:900;color:#1B2A4A"><span style="color:#F47920">TriCoast</span> Renovations</div>
-      <div style="font-size:10px;color:#666;margin-top:3px">The Home Depot's Trusted National Renovator • 1-888-510-7366</div>
-    </div>
-    <div style="background:#F47920;color:white;font-weight:900;font-size:16px;padding:6px 12px;border-radius:4px">HD</div>
-  </div>
-
-  <!-- Intro -->
-  <p style="margin-bottom:16px">${verbiage.split('\n').map(line => `<p style="margin-bottom:16px">${line}</p>`).join('')}</p>
-
-  <!-- Page 1: Proposal -->
-  <div style="border:2px solid #1B2A4A;border-radius:6px;padding:16px;margin-bottom:20px">
-    <div style="font-size:14px;font-weight:900;color:#1B2A4A;text-align:center;text-transform:uppercase;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px">Proposal and Agreement for Interior Renovations</div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-      <div style="border:1px solid #ddd;border-radius:4px;padding:10px">
-        <div style="font-size:9px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:6px">Customer</div>
-        <div><strong>${quote.customer_name || ''}</strong></div>
-        ${quote.customer_address ? `<div style="color:#555;font-size:11px">${quote.customer_address}</div>` : ''}
-        ${quote.customer_phone ? `<div style="color:#555;font-size:11px">${quote.customer_phone}</div>` : ''}
-        ${quote.customer_email ? `<div style="color:#555;font-size:11px">${quote.customer_email}</div>` : ''}
-        ${leadId ? `<div style="color:#555;font-size:11px">HD Lead ID: ${leadId}</div>` : ''}
-        <div style="color:#555;font-size:11px">Quote #: ${quote.quote_number || ''}</div>
-      </div>
-      <div style="border:1px solid #ddd;border-radius:4px;padding:10px">
-        <div style="font-size:9px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:6px">Consultant</div>
-        <div><strong>${quote.sales_rep_name || ''}</strong></div>
-        <div style="color:#555;font-size:11px">TriCoast Renovations</div>
-        ${quote.sales_rep_email ? `<div style="color:#555;font-size:11px">${quote.sales_rep_email}</div>` : ''}
-        ${quote.store_name ? `<div style="color:#555;font-size:11px">Store: ${quote.store_name}${quote.store_number ? ' #' + quote.store_number : ''}</div>` : ''}
-      </div>
-    </div>
-
-    ${validServices.length > 0 ? `
-    <div style="margin-bottom:14px">
-      <div style="font-size:11px;font-weight:700;color:#1B2A4A;border-left:3px solid #F47920;padding-left:8px;margin-bottom:8px">Services – ${quote.renovation_type || ''}</div>
-      <ul style="list-style:none;padding:0;border:1px solid #ddd;border-radius:4px">${servicesHtml}</ul>
-    </div>` : ''}
-
-    ${validMaterials.length > 0 ? `
-    <div style="margin-bottom:14px">
-      <div style="font-size:11px;font-weight:700;color:#1B2A4A;border-left:3px solid #F47920;padding-left:8px;margin-bottom:8px">Materials</div>
-      <table style="width:100%;border-collapse:collapse">
-        <thead>
-          <tr>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">Qty</th>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">SKU</th>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">Description</th>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:right">Price</th>
-          </tr>
-        </thead>
-        <tbody>${materialsHtml}</tbody>
-      </table>
-    </div>` : ''}
-
-    <!-- Totals -->
-    <table style="width:240px;margin-left:auto;border-collapse:collapse">
-      <tr><td style="padding:5px 10px;border:1px solid #ddd;background:#f4f4f4;font-weight:600">Subtotal</td><td style="padding:5px 10px;border:1px solid #ddd;text-align:right">${formatCurrency(subtotal)}</td></tr>
-      <tr><td style="padding:5px 10px;border:1px solid #ddd;background:#f4f4f4;font-weight:600">HST/GST (${taxRate}%)</td><td style="padding:5px 10px;border:1px solid #ddd;text-align:right">${formatCurrency(taxAmount)}</td></tr>
-      <tr><td style="padding:5px 10px;border:1px solid #ddd;background:#1B2A4A;color:white;font-weight:800">TOTAL PAYABLE</td><td style="padding:5px 10px;border:1px solid #ddd;background:#1B2A4A;color:white;font-weight:800;text-align:right">${formatCurrency(total)}</td></tr>
-    </table>
-
-    <!-- Payment Schedule -->
-    <div style="margin-top:14px">
-      <div style="font-size:11px;font-weight:700;color:#1B2A4A;border-left:3px solid #F47920;padding-left:8px;margin-bottom:8px">Payment Schedule</div>
-      <table style="width:100%;border-collapse:collapse">
-        <thead><tr>
-          <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">Payment</th>
-          <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">When Due</th>
-          <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:right">Amount</th>
-        </tr></thead>
-        <tbody>
-          <tr><td style="padding:6px 10px;border:1px solid #ddd">1st Payment (40%)</td><td style="padding:6px 10px;border:1px solid #ddd">Upon Signing</td><td style="padding:6px 10px;border:1px solid #ddd;text-align:right;font-weight:600">${formatCurrency(payment1)}</td></tr>
-          <tr style="background:#f8f9fa"><td style="padding:6px 10px;border:1px solid #ddd">2nd Payment (40%)</td><td style="padding:6px 10px;border:1px solid #ddd">Upon Job Start</td><td style="padding:6px 10px;border:1px solid #ddd;text-align:right;font-weight:600">${formatCurrency(payment2)}</td></tr>
-          <tr><td style="padding:6px 10px;border:1px solid #ddd">3rd Payment (20%)</td><td style="padding:6px 10px;border:1px solid #ddd">Upon Completion</td><td style="padding:6px 10px;border:1px solid #ddd;text-align:right;font-weight:600">${formatCurrency(payment3)}</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Signature area -->
-    <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:30px">
-      <div>
-        <div style="border-bottom:1px solid #333;height:36px;margin-bottom:4px"></div>
-        <div style="font-size:10px;color:#666">Customer Signature &amp; Date</div>
-      </div>
-      <div>
-        <div style="border-bottom:1px solid #333;height:36px;margin-bottom:4px"></div>
-        <div style="font-size:10px;color:#666">Service Provider Signature &amp; Date</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Signing instructions callout -->
-  <div style="background:#fff8e1;border:1px solid #F47920;border-radius:6px;padding:14px;margin-bottom:20px">
-    <div style="font-weight:700;color:#1B2A4A;margin-bottom:6px">📝 How to Sign</div>
-    <p style="margin:0;color:#555;font-size:11px">To accept this contract, reply to this email with the following statement:<br/><br/>
-    <em style="background:#fff;display:inline-block;padding:6px 10px;border:1px dashed #ccc;border-radius:4px">
-    "I, [Your Full Name], agree to the terms and conditions of Proposal ${quote.quote_number} dated ${quote.quote_date || ''} with TriCoast Renovations."
-    </em><br/><br/>
-    Alternatively, contact your consultant <strong>${quote.sales_rep_name}</strong> at <a href="mailto:${quote.sales_rep_email}">${quote.sales_rep_email}</a> to arrange an in-person signature.</p>
-  </div>
-
-  <!-- Key terms summary -->
-  <div style="border:1px solid #ddd;border-radius:6px;padding:14px;margin-bottom:20px">
-    <div style="font-size:12px;font-weight:700;color:#1B2A4A;margin-bottom:10px">Key Terms Summary</div>
-    <ul style="margin:0;padding-left:18px;color:#444;font-size:11px;line-height:1.8">
-      <li>All workmanship is warranted for <strong>1 year</strong> from project completion.</li>
-      <li>You have the right to cancel within <strong>10 days</strong> of signing (Consumer Protection Act).</li>
-      <li>Any changes to scope must be agreed in writing via a change order.</li>
-      <li>Disputes are subject to mediation before litigation.</li>
-      <li>This Agreement is governed by the laws of <strong>${quote.region || 'Ontario'}</strong>, Canada.</li>
-    </ul>
-  </div>
-
-  <p style="color:#555;font-size:11px">If you have any questions, please don't hesitate to contact your consultant or call us at 1-888-510-7366.</p>
-  
-  <div style="margin:20px 0;text-align:center">
-    <a href="${pdfUrl}" style="display:inline-block;padding:12px 24px;background:#F47920;color:white;text-decoration:none;border-radius:4px;font-weight:600;font-size:13px">Download Contract PDF</a>
-  </div>
-
-  <p style="color:#555;font-size:11px;margin-top:10px">Best regards,<br/><strong>${quote.sales_rep_name}</strong><br/>TriCoast Renovations<br/>${quote.sales_rep_email || ''}</p>
-
-  <div style="margin-top:24px;padding-top:12px;border-top:1px solid #eee;text-align:center;font-size:10px;color:#aaa">
-    TriCoast Renovations • Home Depot Authorized Contractor • 1-888-510-7366<br/>
-    This email contains a legally binding contract proposal. Please review all terms carefully before signing.
-  </div>
-</body>
-</html>`;
 
     for (const recipient of recipients) {
       await base44.integrations.Core.SendEmail({
         to: recipient,
         subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-        body,
+        body: verbiage,
       });
     }
     setSendingContract(false);
