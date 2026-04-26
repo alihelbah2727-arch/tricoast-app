@@ -32,6 +32,18 @@ export default function ReportingPanel({ report, setReport }) {
         </div>
       )}
 
+      {/* Site Visit Date */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Lead ID</Label>
+          <Input value={report.lead_id || ''} onChange={e => set('lead_id', e.target.value)} placeholder="Lead reference ID" />
+        </div>
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
+          <Input type="date" value={report.site_visit_date || ''} onChange={e => set('site_visit_date', e.target.value)} required />
+        </div>
+      </div>
+
       {/* Payments */}
       <div>
         <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Payment Schedule</h4>
@@ -57,18 +69,6 @@ export default function ReportingPanel({ report, setReport }) {
               </div>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* Site Visit & Lead ID */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Lead ID</Label>
-          <Input value={report.lead_id || ''} onChange={e => set('lead_id', e.target.value)} placeholder="Lead reference ID" />
-        </div>
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
-          <Input type="date" value={report.site_visit_date || ''} onChange={e => set('site_visit_date', e.target.value)} required />
         </div>
       </div>
 
