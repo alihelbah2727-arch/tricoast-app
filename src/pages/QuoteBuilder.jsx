@@ -18,6 +18,7 @@ import CalculationsPanel from '@/components/quote/CalculationsPanel';
 import CommissionPanel from '@/components/quote/CommissionPanel';
 import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
+import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
@@ -573,7 +574,7 @@ export default function QuoteBuilder() {
         </div>
       </Card>
 
-      {/* Calculations — hidden from estimators and sales reps */}
+      {/* Calculations — admins/estimators see full breakdown, sales reps see summary only */}
       {!isEstimator && !isSalesRep && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="p-6">
@@ -585,6 +586,14 @@ export default function QuoteBuilder() {
             <CommissionPanel total={totals.total} />
           </Card>
         </div>
+      )}
+
+      {/* Sales Rep Quote Summary */}
+      {isSalesRep && (
+        <Card className="p-6">
+          <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
+          <SalesRepQuoteSummary totals={totals} />
+        </Card>
       )}
 
       {/* Bottom Actions */}
