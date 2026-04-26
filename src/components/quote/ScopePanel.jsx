@@ -279,7 +279,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           const items = trade === 'Labour' ? validServices : groupedServices[trade] || [];
           const color = TRADE_COLORS[trade] || '#1B2A4A';
           return (
-            <div key={trade} className="border rounded-xl p-4 bg-white shadow-sm">
+            <div key={trade} className="border rounded-2xl p-4 bg-white shadow-md hover:shadow-lg transition-shadow duration-200">
               <div className="flex items-start justify-between mb-3">
                 <div>
                   <div className="text-sm font-bold" style={{ color }}>{trade}</div>
