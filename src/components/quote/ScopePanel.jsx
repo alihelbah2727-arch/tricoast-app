@@ -304,7 +304,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                 {items.length > 0 ? (
                   <>
                     {items.slice(0, 4).map((s, i) => {
-                      const tradePrice = s.scope_labour_prices?.[trade] || (s.quantity * (s.unit_price || 0));
+                      const priceMap = { Labour: 'labour', Plumbing: 'plumbing', Electrical: 'electrical', HVAC: 'hvac' };
+                      const tradeKey = priceMap[trade];
+                      const tradePrice = (s[tradeKey] || 0) * (s.quantity || 1);
                       return (
                         <li key={i} className="flex justify-between gap-2">
                           <span className="truncate">• {s.line_item_name}</span>
@@ -322,7 +324,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               </ul>
               {showFinancials && items.length > 0 && (
                 <div className="text-xs font-semibold text-foreground mb-2">
-                  Total: ${items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || (s.quantity * (s.unit_price || 0))), 0).toFixed(2)}
+                  {(() => {
+                    const priceMap = { Labour: 'labour', Plumbing: 'plumbing', Electrical: 'electrical', HVAC: 'hvac' };
+                    const tradeKey = priceMap[trade];
+                    const total = items.reduce((sum, s) => sum + ((s[tradeKey] || 0) * (s.quantity || 1)), 0);
+                    return `Total: $${total.toFixed(2)}`;
+                  })()}
                 </div>
               )}
               {attachments.filter(a => a.trade === trade).length > 0 && (
