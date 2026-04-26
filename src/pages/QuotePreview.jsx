@@ -96,24 +96,78 @@ export default function QuotePreview() {
   const sendQuote = async (recipients) => {
     setSending(true);
     setShowQuoteDialog(false);
-    const attachmentLinks = attachments.length > 0
-      ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
-      : '';
+
+    // Determine WCB vs WSIB based on region
+    const wcbRegions = ['alberta', 'british columbia'];
+    const insuranceType = wcbRegions.includes((quote.region || '').toLowerCase()) ? 'WCB' : 'WSIB';
+
+    const body = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"/></head>
+<body style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333;line-height:1.6">
+
+<p>Dear ${quote.customer_name},</p>
+
+<p>Thank you again for taking the time to meet with me regarding your renovation project.</p>
+
+<p>Attached is your detailed quote for review. It outlines the scope of work, estimated materials, timelines, and total project cost.</p>
+
+<p>Please take your time reviewing everything and let me know if you have any questions. I'd be happy to schedule a quick call to walk through the proposal, discuss options, or adjust the scope if needed.</p>
+
+<p><strong>About the Quote</strong><br/>
+Where noted, I have included allowances for finishing materials. These are budget estimates built into the project total:</p>
+
+<ul>
+<li>If your final selections exceed the allowance, you simply pay the difference.</li>
+<li>If selections come in under allowance, you receive a credit.</li>
+</ul>
+
+<p>Materials can be sourced through Home Depot or other suppliers depending on your preferences and project requirements.</p>
+
+<p><strong>Why Work With Us?</strong></p>
+<ul>
+<li>Renovations backed by Home Depot's warranty program</li>
+<li>Work completed by licensed and experienced trades</li>
+<li>Insurance and covered by ${insuranceType}</li>
+</ul>
+
+<p>If helpful, I'd also be glad to assist with material selection and showroom visits to help finalize the design details.</p>
+
+<p><strong>Financing Options Available Through Home Depot</strong></p>
+<p><strong>Credit Card</strong> – No interest if paid in full within 12 months<br/>
+<a href="https://www.homedepot.ca/en/home/credit-services.html">Home Depot Credit Services</a></p>
+
+<p><strong>Project Loan</strong> – 0% interest for 3 months, up to $50,000 on approved credit<br/>
+<a href="https://www.homedepot.ca/en/home/credit-services/project-loan.html">Home Depot Project Loan</a></p>
+
+<p>Once you're ready to move forward, I'll guide you through the next steps to get your project scheduled.</p>
+
+<p>I look forward to hearing your feedback on the proposal.</p>
+
+<br/><br/>
+
+<p style="font-family:Segoe UI;font-size:12px;color:#333">
+<strong>TRICOAST RENOVATIONS</strong><br/><br/>
+${quote.sales_rep_name || user?.full_name || ''}<br/>
+Sales Representative<br/><br/>
+<strong>T:</strong> ${quote.sales_rep_phone || '888-510-7366'}<br/>
+<strong>E:</strong> ${(quote.sales_rep_email || '').toLowerCase()}<br/><br/>
+<a href="https://www.tricoastrenos.com">www.tricoastrenos.com</a><br/><br/>
+<strong>THE HOME DEPOT'S TRUSTED NATIONAL RENOVATOR</strong><br/><br/>
+<span style="font-size:10px;color:#777">
+<strong>PRIVILEGE AND CONFIDENTIALITY NOTICE:</strong> This email and any attached files are intended for the named addressee only. It contains information which may be confidential and legally privileged and protected by copyright. Unless you are authorized by the addressee, you may not copy this email or any attached files, use them or disclose them to anyone else. If you received this in error, please notify the sender by replying to this email immediately and delete this message.
+</span>
+</p>
+
+</body>
+</html>`;
 
     for (const recipient of recipients) {
       await base44.integrations.Core.SendEmail({
         to: recipient,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-        body: `
-          <p>Dear ${quote.customer_name},</p>
-          <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
-          <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
-          <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
-          <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
-          <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
-          ${attachmentLinks}
-          <p>Best regards,<br/>Tri Coast Renovations</p>
-        `,
+        body,
       });
     }
     setSending(false);
