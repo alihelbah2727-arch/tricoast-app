@@ -17,6 +17,14 @@
     "address": {
       "type": "string",
       "description": "Customer address"
+    },
+    "assigned_to_email": {
+      "type": "string",
+      "description": "Email of the sales rep assigned to this customer"
+    },
+    "assigned_to_name": {
+      "type": "string",
+      "description": "Name of the sales rep assigned to this customer"
     }
   },
   "required": [

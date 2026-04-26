@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, User, Phone, Mail, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Search, User, Phone, Mail, MapPin, Pencil, Trash2, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
@@ -14,6 +15,9 @@ export default function Customers() {
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '' });
+  const [showAssignDialog, setShowAssignDialog] = useState(false);
+  const [assigningCustomer, setAssigningCustomer] = useState(null);
+  const [selectedRep, setSelectedRep] = useState('');
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -33,6 +37,12 @@ export default function Customers() {
       return base44.entities.Customer.filter({ created_by: currentUser.email }, 'name', 500);
     },
     enabled: !!currentUser,
+  });
+
+  const { data: salesReps = [] } = useQuery({
+    queryKey: ['salesReps'],
+    queryFn: () => base44.entities.User.list('-created_date', 200),
+    select: (users) => users.filter(u => u.role === 'user'),
   });
 
   const createMutation = useMutation({
@@ -56,6 +66,20 @@ export default function Customers() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customers'] }),
   });
 
+  const assignMutation = useMutation({
+    mutationFn: ({ customerId, repEmail, repName }) =>
+      base44.entities.Customer.update(customerId, {
+        assigned_to_email: repEmail,
+        assigned_to_name: repName,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      setShowAssignDialog(false);
+      setAssigningCustomer(null);
+      setSelectedRep('');
+    },
+  });
+
   const openCreate = () => {
     setEditingCustomer(null);
     setForm({ name: '', email: '', phone: '', address: '' });
@@ -66,6 +90,22 @@ export default function Customers() {
     setEditingCustomer(customer);
     setForm({ name: customer.name, email: customer.email || '', phone: customer.phone || '', address: customer.address || '' });
     setShowForm(true);
+  };
+
+  const openAssign = (customer) => {
+    setAssigningCustomer(customer);
+    setSelectedRep(customer.assigned_to_email || '');
+    setShowAssignDialog(true);
+  };
+
+  const handleAssignSubmit = () => {
+    if (!selectedRep || !assigningCustomer) return;
+    const rep = salesReps.find(r => r.email === selectedRep);
+    assignMutation.mutate({
+      customerId: assigningCustomer.id,
+      repEmail: selectedRep,
+      repName: rep?.full_name || '',
+    });
   };
 
   const closeForm = () => {
@@ -146,8 +186,11 @@ export default function Customers() {
                   </div>
                   <div>
                     <p className="font-semibold text-sm">{c.name}</p>
-                    {isAdmin && c.created_by && (
-                      <p className="text-xs text-muted-foreground">Added by {c.created_by}</p>
+                    {isAdmin && c.assigned_to_name && (
+                      <p className="text-xs text-primary font-medium">→ {c.assigned_to_name}</p>
+                    )}
+                    {isAdmin && !c.assigned_to_name && (
+                      <p className="text-xs text-muted-foreground italic">Unassigned</p>
                     )}
                   </div>
                 </div>
@@ -155,6 +198,11 @@ export default function Customers() {
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(c)}>
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
+                  {isAdmin && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openAssign(c)}>
+                      <UserCheck className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
                   {(isAdmin || c.created_by === currentUser.email) && (
                     <Button
                       variant="ghost"
@@ -223,6 +271,47 @@ export default function Customers() {
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
             <Button onClick={handleSubmit} disabled={!form.name.trim() || createMutation.isPending || updateMutation.isPending}>
               {editingCustomer ? 'Save Changes' : 'Create Customer'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Assign Sales Rep Dialog */}
+      <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserCheck className="w-5 h-5 text-primary" />
+              Assign to Sales Rep
+            </DialogTitle>
+          </DialogHeader>
+          {assigningCustomer && (
+            <div className="space-y-4">
+              <div className="bg-muted/50 rounded-lg p-3 text-sm">
+                <p className="font-semibold">{assigningCustomer.name}</p>
+              </div>
+              <div>
+                <Label>Sales Rep</Label>
+                <Select value={selectedRep} onValueChange={setSelectedRep}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a sales rep..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={null}>Unassigned</SelectItem>
+                    {salesReps.map(rep => (
+                      <SelectItem key={rep.email} value={rep.email}>
+                        {rep.full_name} ({rep.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAssignDialog(false)}>Cancel</Button>
+            <Button onClick={handleAssignSubmit} disabled={assignMutation.isPending}>
+              Assign
             </Button>
           </DialogFooter>
         </DialogContent>
