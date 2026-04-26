@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { FileText } from 'lucide-react';
+import { FileText, Loader2 } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
-import { useCompanyLogo } from '@/hooks/useCompanyLogo';
 
 export default function ScopeOfWorkPDF({ quote, services, materials }) {
-  const logoUrl = useCompanyLogo();
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
 
   const generatePDF = () => {
@@ -327,7 +325,9 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
           <div class="watermark">HOME DEPOT</div>
           <div class="content">
             <!-- Logo -->
-            ${logoUrl ? `<div class="logo-section"><img src="${logoUrl}" alt="Company Logo" class="logo-img"/></div>` : ''}
+            <div class="logo-section">
+              <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" class="logo-img"/>
+            </div>
 
             <!-- Header -->
             <div class="header">
