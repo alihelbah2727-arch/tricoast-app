@@ -324,7 +324,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   <li className="text-muted-foreground/50 italic">No items assigned</li>
                 )}
               </ul>
-
+              {showFinancials && items.length > 0 && (
+                <div className="text-xs font-semibold text-foreground mb-2">
+                  Scope Total: {formatCurrency(items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0), 0))}
+                </div>
+              )}
               {attachments.filter(a => a.trade === trade).length > 0 && (
                 <div className="text-xs text-muted-foreground mb-2">
                   📎 {attachments.filter(a => a.trade === trade).length} image{attachments.filter(a => a.trade === trade).length !== 1 ? 's' : ''}
