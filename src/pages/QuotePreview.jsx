@@ -61,6 +61,8 @@ export default function QuotePreview() {
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [showPDFDialog, setShowPDFDialog] = useState(false);
   const [pdfLink, setPdfLink] = useState('');
+  const [sendingPDFLink, setSendingPDFLink] = useState(false);
+  const [pdfRecipient, setPdfRecipient] = useState('');
 
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
@@ -390,6 +392,34 @@ export default function QuotePreview() {
     toast.success('Link copied to clipboard');
   };
 
+  const handleSendPDFLink = async () => {
+    if (!pdfRecipient) {
+      toast.error('Please enter an email address');
+      return;
+    }
+    setSendingPDFLink(true);
+    try {
+      await base44.integrations.Core.SendEmail({
+        to: pdfRecipient,
+        subject: `Your Quote PDF – ${quote.quote_number}`,
+        body: `
+          <p>Dear ${quote.customer_name},</p>
+          <p>Please find your quote PDF attached below. You can download it using the link:</p>
+          <p><a href="${pdfLink}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Quote PDF</a></p>
+          <p>If you have any questions, please don't hesitate to reach out.</p>
+          <p>Best regards,<br/>${quote.sales_rep_name}<br/>Tri Coast Renovations</p>
+        `,
+      });
+      toast.success(`Quote link sent to ${pdfRecipient}`);
+      setPdfRecipient('');
+      setShowPDFDialog(false);
+    } catch (error) {
+      toast.error('Failed to send email');
+    } finally {
+      setSendingPDFLink(false);
+    }
+  };
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -657,10 +687,25 @@ export default function QuotePreview() {
                 <Download className="w-4 h-4" /> Download PDF
               </Button>
             </a>
+
+            <div className="border-t pt-3">
+              <p className="text-sm text-muted-foreground mb-2">Or send it directly:</p>
+              <Input
+                placeholder="Client email address"
+                value={pdfRecipient}
+                onChange={(e) => setPdfRecipient(e.target.value)}
+                type="email"
+                className="text-sm"
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowPDFDialog(false)}>
               Close
+            </Button>
+            <Button onClick={handleSendPDFLink} disabled={sendingPDFLink || !pdfRecipient} className="gap-2">
+              {sendingPDFLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {sendingPDFLink ? 'Sending...' : 'Send'}
             </Button>
           </DialogFooter>
         </DialogContent>
