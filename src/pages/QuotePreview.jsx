@@ -16,6 +16,7 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
+import VerbageDialog from '@/components/quote/VerbageDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
@@ -59,6 +60,10 @@ export default function QuotePreview() {
   const [sendingContract, setSendingContract] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const [showContractDialog, setShowContractDialog] = useState(false);
+  const [showQuoteVerbiageDialog, setShowQuoteVerbiageDialog] = useState(false);
+  const [showContractVerbiageDialog, setShowContractVerbiageDialog] = useState(false);
+  const [pendingQuoteRecipients, setPendingQuoteRecipients] = useState([]);
+  const [pendingContractRecipients, setPendingContractRecipients] = useState([]);
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [showPDFDialog, setShowPDFDialog] = useState(false);
   const [pdfLink, setPdfLink] = useState('');
@@ -93,9 +98,10 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  const sendQuote = async (recipients) => {
+  const sendQuote = async (recipients, verbiage) => {
     setSending(true);
     setShowQuoteDialog(false);
+    setShowQuoteVerbiageDialog(false);
     const attachmentLinks = attachments.length > 0
       ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
       : '';
@@ -105,14 +111,8 @@ export default function QuotePreview() {
         to: recipient,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: `
-          <p>Dear ${quote.customer_name},</p>
-          <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
-          <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
-          <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
-          <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
-          <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
+          <p>${verbiage.replace(/\n/g, '</p><p>')}</p>
           ${attachmentLinks}
-          <p>Best regards,<br/>Tri Coast Renovations</p>
         `,
       });
     }
@@ -120,9 +120,10 @@ export default function QuotePreview() {
     toast.success(`Quote sent to ${recipients.join(', ')}`);
   };
 
-  const sendContract = async (recipients) => {
+  const sendContract = async (recipients, verbiage) => {
     setSendingContract(true);
     setShowContractDialog(false);
+    setShowContractVerbiageDialog(false);
     const total = quote.total || 0;
     const subtotal = quote.subtotal || 0;
     const taxAmount = quote.tax_amount || 0;
@@ -171,8 +172,7 @@ export default function QuotePreview() {
   </div>
 
   <!-- Intro -->
-  <p style="margin-bottom:16px">Dear <strong>${quote.customer_name}</strong>,</p>
-  <p style="margin-bottom:16px">Please review and sign your renovation contract below. To sign, reply to this email with <strong>"I agree to the terms and conditions of Quote ${quote.quote_number}"</strong> along with your full name and date, or contact your consultant to arrange an in-person signature.</p>
+  <p style="margin-bottom:16px">${verbiage.split('\n').map(line => `<p style="margin-bottom:16px">${line}</p>`).join('')}</p>
 
   <!-- Page 1: Proposal -->
   <div style="border:2px solid #1B2A4A;border-radius:6px;padding:16px;margin-bottom:20px">
@@ -683,18 +683,46 @@ export default function QuotePreview() {
       <SendEmailDialog
         open={showQuoteDialog}
         onClose={() => setShowQuoteDialog(false)}
-        onSend={sendQuote}
-        sending={sending}
+        onSend={(recipients) => {
+          setPendingQuoteRecipients(recipients);
+          setShowQuoteVerbiageDialog(true);
+        }}
+        sending={false}
         title="Send Quote to Recipients"
         primaryEmail={quote.customer_email}
       />
       <SendEmailDialog
         open={showContractDialog}
         onClose={() => setShowContractDialog(false)}
-        onSend={sendContract}
-        sending={sendingContract}
+        onSend={(recipients) => {
+          setPendingContractRecipients(recipients);
+          setShowContractVerbiageDialog(true);
+        }}
+        sending={false}
         title="Send Contract for Signing"
         primaryEmail={quote.customer_email}
+      />
+
+      <VerbageDialog
+        open={showQuoteVerbiageDialog}
+        onClose={() => {
+          setShowQuoteVerbiageDialog(false);
+          setPendingQuoteRecipients([]);
+        }}
+        onProceed={(verbiage) => sendQuote(pendingQuoteRecipients, verbiage)}
+        type="quote"
+        loading={sending}
+      />
+
+      <VerbageDialog
+        open={showContractVerbiageDialog}
+        onClose={() => {
+          setShowContractVerbiageDialog(false);
+          setPendingContractRecipients([]);
+        }}
+        onProceed={(verbiage) => sendContract(pendingContractRecipients, verbiage)}
+        type="contract"
+        loading={sendingContract}
       />
 
       <Dialog open={showPDFDialog} onOpenChange={setShowPDFDialog}>
