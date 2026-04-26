@@ -1,0 +1,45 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the user who should receive this notification"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "service_line_item_id": {
+      "type": "string",
+      "description": "Reference to the ServiceLineItem"
+    },
+    "line_item_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "pending_approval",
+        "approved",
+        "rejected"
+      ],
+      "description": "Type of notification"
+    },
+    "message": {
+      "type": "string"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "user_email",
+    "type",
+    "message"
+  ]
+}

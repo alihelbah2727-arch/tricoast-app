@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
+import NotificationBell from '@/components/NotificationBell';
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -21,11 +22,13 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEstimator, setIsEstimator] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
 
   useEffect(() => {
     base44.auth.me().then(u => {
       setIsAdmin(u?.role === 'admin');
       setIsEstimator(u?.role === 'estimator');
+      setUserEmail(u?.email || '');
     });
   }, []);
 
@@ -67,7 +70,10 @@ export default function Layout() {
             );
           })}
         </nav>
-        <div className="p-4 border-t border-sidebar-border">
+        <div className="p-4 border-t border-sidebar-border space-y-1">
+          <div className="flex items-center justify-between px-2 pb-1">
+            <NotificationBell userEmail={userEmail} />
+          </div>
           <button
             onClick={() => base44.auth.logout()}
             className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all w-full"
@@ -86,6 +92,9 @@ export default function Layout() {
         <h1 className="text-lg font-bold ml-3">
           <span className="text-primary">Tri Coast</span> Renovations
         </h1>
+        <div className="ml-auto">
+          <NotificationBell userEmail={userEmail} />
+        </div>
       </div>
 
       {/* Mobile overlay */}
