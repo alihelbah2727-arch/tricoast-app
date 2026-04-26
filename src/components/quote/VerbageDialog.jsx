@@ -8,16 +8,42 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 const GENERIC_VERBIAGE = {
   quote: `Dear {customer_name},
 
-Thank you for considering Tri Coast Renovations. Please find your quote details below.
+Thank you again for taking the time to meet with me regarding your renovation project.
 
-Quote Number: {quote_number}
-Renovation Type: {renovation_type}
-Total: {total}
+Attached is your detailed quote for review. It outlines the scope of work, estimated materials, timelines, and total project cost.
 
-Please reach out to your consultant {sales_rep_name} ({sales_rep_email}) if you have any questions.
+Please take your time reviewing everything and let me know if you have any questions. I'd be happy to schedule a quick call to walk through the proposal, discuss options, or adjust the scope if needed.
+
+About the Quote
+
+Where noted, I have included allowances for finishing materials. These are budget estimates built into the project total:
+
+• If your final selections exceed the allowance, you simply pay the difference.
+• If selections come in under allowance, you receive a credit.
+• Materials can be sourced through Home Depot or other suppliers depending on your preferences and project requirements.
+
+Why Work With Us?
+
+• Renovations backed by Home Depot's warranty program
+• Work completed by licensed and experienced trades
+• Insurance and covered by WCB
+
+If helpful, I'd also be glad to assist with material selection and showroom visits to help finalize the design details.
+
+Financing Options Available Through Home Depot
+
+Credit Card – No interest if paid in full within 12 months (Home Depot Credit Services)
+
+Project Loan – 0% interest for 3 months, up to $50,000 on approved credit (Home Depot Project Loan)
+
+Once you're ready to move forward, I'll guide you through the next steps to get your project scheduled.
+
+I look forward to hearing your feedback on the proposal.
 
 Best regards,
-Tri Coast Renovations`,
+{sales_rep_name}
+TRICOAST RENOVATIONS
+{sales_rep_email}`,
   contract: `Dear {customer_name},
 
 Please review and sign your renovation contract below. To sign, reply to this email with "I agree to the terms and conditions of Quote {quote_number}" along with your full name and date, or contact your consultant to arrange an in-person signature.
