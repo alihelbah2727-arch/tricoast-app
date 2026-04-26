@@ -112,27 +112,35 @@ export default function CustomerSection({ quote, setQuote }) {
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store</Label>
-          <Select value={quote.store_number || ''} onValueChange={selectStore}>
-            <SelectTrigger>
-              <SelectValue placeholder={storesLoading ? "Loading stores..." : "Select store"} />
-            </SelectTrigger>
-            <SelectContent>
-              {stores.map(s => (
-                <SelectItem key={s.store_number} value={s.store_number}>{s.store_number} - {s.store_name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Number</Label>
+          <Input
+            value={quote.store_number || ''}
+            onChange={e => {
+              const val = e.target.value;
+              setQuote(p => ({ ...p, store_number: val }));
+              const match = stores.find(s => s.store_number === val);
+              if (match) {
+                setQuote(p => ({ ...p, store_number: match.store_number, store_name: match.store_name, district: match.district }));
+              }
+            }}
+            placeholder="e.g. 7002"
+            list="store-list"
+          />
+          <datalist id="store-list">
+            {stores.map(s => (
+              <option key={s.store_number} value={s.store_number}>{s.store_number} - {s.store_name}</option>
+            ))}
+          </datalist>
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Name</Label>
-          <Input value={quote.store_name || ''} readOnly className="bg-muted/50" />
+          <Input value={quote.store_name || ''} onChange={e => setQuote(p => ({ ...p, store_name: e.target.value }))} placeholder="Store name" />
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">District</Label>
-          <Input value={quote.district || ''} readOnly className="bg-muted/50" />
+          <Input value={quote.district || ''} onChange={e => setQuote(p => ({ ...p, district: e.target.value }))} placeholder="District" />
         </div>
       </div>
 
