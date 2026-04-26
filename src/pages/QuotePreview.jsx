@@ -171,18 +171,38 @@ Sales Representative<br/><br/>
     setShowQuoteDialog(false);
     setShowQuoteTemplateChoice(false);
 
-    const body = bodyOverride || getDefaultQuoteBody();
+    try {
+      // Generate PDF link
+      const pdfRes = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
+      const pdfUrl = pdfRes.data.file_url;
 
-    for (const recipient of recipients) {
-      await base44.integrations.Core.SendEmail({
-        to: recipient,
-        subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-        body,
-      });
+      const body = bodyOverride || getDefaultQuoteBody();
+      
+      // Add PDF link to email body
+      const emailBody = `
+        ${body}
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+        <p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333;">
+          <strong>Download Your Quote:</strong><br/>
+          <a href="${pdfUrl}" style="display:inline-block;margin-top:10px;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download PDF</a>
+        </p>
+      `;
+
+      for (const recipient of recipients) {
+        await base44.integrations.Core.SendEmail({
+          to: recipient,
+          subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
+          body: emailBody,
+        });
+      }
+      toast.success(`Quote sent to ${recipients.join(', ')}`);
+    } catch (error) {
+      toast.error('Failed to send quote');
+      console.error(error);
+    } finally {
+      setSending(false);
+      setCustomQuoteBody('');
     }
-    setSending(false);
-    setCustomQuoteBody('');
-    toast.success(`Quote sent to ${recipients.join(', ')}`);
   };
 
   const getDefaultContractBody = () => {
@@ -220,61 +240,62 @@ Sales Representative<br/><br/>
     setSendingContract(true);
     setShowContractDialog(false);
     setShowContractTemplateChoice(false);
-    if (bodyOverride) {
-      // Send custom body with full HTML wrapper
-      const fullBody = `<!DOCTYPE html>
+    
+    try {
+      if (bodyOverride) {
+        // Send custom body with full HTML wrapper
+        const fullBody = `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"/></head>
 <body style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333;line-height:1.6">
 ${bodyOverride}
 </body>
 </html>`;
-      for (const recipient of recipients) {
-        await base44.integrations.Core.SendEmail({
-          to: recipient,
-          subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-          body: fullBody,
-        });
+        for (const recipient of recipients) {
+          await base44.integrations.Core.SendEmail({
+            to: recipient,
+            subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
+            body: fullBody,
+          });
+        }
+        setCustomContractBody('');
+        toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
+        return;
       }
-      setSendingContract(false);
-      setCustomContractBody('');
-      toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
-      return;
-    }
 
-    const total = quote.total || 0;
-    const subtotal = quote.subtotal || 0;
-    const taxAmount = quote.tax_amount || 0;
-    const taxRate = quote.tax_rate || 13;
-    const payment1 = total * 0.40;
-    const payment2 = total * 0.40;
-    const payment3 = total * 0.20;
-    const leadId = report.lead_id || '';
+      const total = quote.total || 0;
+      const subtotal = quote.subtotal || 0;
+      const taxAmount = quote.tax_amount || 0;
+      const taxRate = quote.tax_rate || 13;
+      const payment1 = total * 0.40;
+      const payment2 = total * 0.40;
+      const payment3 = total * 0.20;
+      const leadId = report.lead_id || '';
 
-    const validServices = services.filter(s => s.line_item_name);
-    const validMaterials = materials.filter(m => m.material);
+      const validServices = services.filter(s => s.line_item_name);
+      const validMaterials = materials.filter(m => m.material);
 
-    const servicesHtml = validServices.map(s => {
-      const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-      const desc = s.description ? `<br/><span style="color:#666;font-size:11px">${s.description}</span>` : '';
-      return `<li style="padding:5px 0;border-bottom:1px solid #f0f0f0"><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
-    }).join('');
+      const servicesHtml = validServices.map(s => {
+        const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
+        const desc = s.description ? `<br/><span style="color:#666;font-size:11px">${s.description}</span>` : '';
+        return `<li style="padding:5px 0;border-bottom:1px solid #f0f0f0"><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
+      }).join('');
 
-    const materialsHtml = validMaterials.map((m, i) => {
-      const qty = m.quantity || 1;
-      const unitPrice = m.unit_price || 0;
-      const allowance = m.material_allowance || 0;
-      const priceLabel = unitPrice > 0 ? 'Unit Price' : 'Allowance';
-      const priceVal = unitPrice > 0 ? formatCurrency(unitPrice * qty) : formatCurrency(allowance * qty);
-      return `<tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
-        <td style="padding:7px 10px;border:1px solid #ddd">${qty}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd">${m.sku || '—'}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd"><strong>${m.material}</strong>${m.description ? `<br/><span style="color:#666;font-size:11px">${m.description}</span>` : ''}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd;text-align:right">${priceVal}<br/><span style="font-size:10px;color:#888">${priceLabel}</span></td>
-      </tr>`;
-    }).join('');
+      const materialsHtml = validMaterials.map((m, i) => {
+        const qty = m.quantity || 1;
+        const unitPrice = m.unit_price || 0;
+        const allowance = m.material_allowance || 0;
+        const priceLabel = unitPrice > 0 ? 'Unit Price' : 'Allowance';
+        const priceVal = unitPrice > 0 ? formatCurrency(unitPrice * qty) : formatCurrency(allowance * qty);
+        return `<tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
+          <td style="padding:7px 10px;border:1px solid #ddd">${qty}</td>
+          <td style="padding:7px 10px;border:1px solid #ddd">${m.sku || '—'}</td>
+          <td style="padding:7px 10px;border:1px solid #ddd"><strong>${m.material}</strong>${m.description ? `<br/><span style="color:#666;font-size:11px">${m.description}</span>` : ''}</td>
+          <td style="padding:7px 10px;border:1px solid #ddd;text-align:right">${priceVal}<br/><span style="font-size:10px;color:#888">${priceLabel}</span></td>
+        </tr>`;
+      }).join('');
 
-    const body = `
+      const body = `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"/></head>
@@ -407,15 +428,20 @@ ${bodyOverride}
 </body>
 </html>`;
 
-    for (const recipient of recipients) {
-      await base44.integrations.Core.SendEmail({
-        to: recipient,
-        subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-        body,
-      });
+      for (const recipient of recipients) {
+        await base44.integrations.Core.SendEmail({
+          to: recipient,
+          subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
+          body,
+        });
+      }
+      toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
+    } catch (error) {
+      toast.error('Failed to send contract');
+      console.error(error);
+    } finally {
+      setSendingContract(false);
     }
-    setSendingContract(false);
-    toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
   };
 
   if (!quote) {
