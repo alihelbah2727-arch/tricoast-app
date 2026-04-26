@@ -26,7 +26,15 @@ export default function MaterialOrder() {
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materialLines', id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+    queryFn: async () => {
+      const items = await base44.entities.MaterialLineItem.filter({ quote_id: id });
+      // Populate store from quote if not already set
+      return items.map(m => ({
+        ...m,
+        store: m.store || quote?.store_name || ''
+      }));
+    },
+    enabled: !!quote,
   });
 
   const { data: services = [] } = useQuery({
