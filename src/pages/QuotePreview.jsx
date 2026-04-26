@@ -102,9 +102,25 @@ export default function QuotePreview() {
     setSending(true);
     setShowQuoteDialog(false);
     setShowQuoteVerbiageDialog(false);
+    
+    // Generate PDF link if not already generated
+    let pdfUrl = pdfLink;
+    if (!pdfUrl) {
+      try {
+        const res = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
+        pdfUrl = res.data.file_url;
+      } catch (error) {
+        toast.error('Failed to generate PDF');
+        setSending(false);
+        return;
+      }
+    }
+
     const attachmentLinks = attachments.length > 0
       ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
       : '';
+
+    const pdfLink = pdfUrl ? `<br/><br/><a href="${pdfUrl}" style="display:inline-block;padding:10px 16px;background:#F47920;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Quote PDF</a>` : '';
 
     for (const recipient of recipients) {
       await base44.integrations.Core.SendEmail({
@@ -112,6 +128,7 @@ export default function QuotePreview() {
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: `
           <p>${verbiage.replace(/\n/g, '</p><p>')}</p>
+          ${pdfLink}
           ${attachmentLinks}
         `,
       });
@@ -124,6 +141,20 @@ export default function QuotePreview() {
     setSendingContract(true);
     setShowContractDialog(false);
     setShowContractVerbiageDialog(false);
+    
+    // Generate PDF link if not already generated
+    let pdfUrl = pdfLink;
+    if (!pdfUrl) {
+      try {
+        const res = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
+        pdfUrl = res.data.file_url;
+      } catch (error) {
+        toast.error('Failed to generate PDF');
+        setSendingContract(false);
+        return;
+      }
+    }
+
     const total = quote.total || 0;
     const subtotal = quote.subtotal || 0;
     const taxAmount = quote.tax_amount || 0;
@@ -279,6 +310,11 @@ export default function QuotePreview() {
   </div>
 
   <p style="color:#555;font-size:11px">If you have any questions, please don't hesitate to contact your consultant or call us at 1-888-510-7366.</p>
+  
+  <div style="margin:20px 0;text-align:center">
+    <a href="${pdfUrl}" style="display:inline-block;padding:12px 24px;background:#F47920;color:white;text-decoration:none;border-radius:4px;font-weight:600;font-size:13px">Download Contract PDF</a>
+  </div>
+
   <p style="color:#555;font-size:11px;margin-top:10px">Best regards,<br/><strong>${quote.sales_rep_name}</strong><br/>TriCoast Renovations<br/>${quote.sales_rep_email || ''}</p>
 
   <div style="margin-top:24px;padding-top:12px;border-top:1px solid #eee;text-align:center;font-size:10px;color:#aaa">
