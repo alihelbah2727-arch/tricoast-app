@@ -194,10 +194,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                else if (s.labour_description) scopeDesc = s.labour_description;
                else scopeDesc = s.description || '';
 
+               const scopePrice = s.scope_labour_prices?.[trade] || 0;
+
                return `
                <div class="item">
                  ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
                  ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
+                 ${scopePrice > 0 ? `<div class="item-qty" style="font-weight:600;color:#1B2A4A;">$${scopePrice.toFixed(2)}</div>` : ''}
                </div>
              `;
              }).join('')}
