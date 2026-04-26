@@ -54,6 +54,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       approval_status: 'N/A',
       sort_order: 0,
       quote_id: '',
+      scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
     }]);
   };
 
@@ -230,15 +231,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className="h-9 text-sm"
-                  value={item.unit_price}
-                  onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
-                  readOnly={item.approval_status === 'Approved'}
-                />
+                <div className="h-9 flex items-center text-sm font-semibold">
+                  ${(item.unit_price || 0).toFixed(2)}
+                </div>
               </div>
 
               <div className="flex items-end gap-2">
@@ -270,6 +265,34 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 </div>
               )}
             </div>
+
+            <div className="mt-3 pt-3 border-t border-border/30">
+              <label className="text-xs text-muted-foreground mb-2 block font-semibold">Scope Prices</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
+                  <div key={scope}>
+                    <label className="text-xs text-muted-foreground mb-1 block">{scope}</label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="h-9 text-sm"
+                      value={item.scope_labour_prices?.[scope] || 0}
+                      onChange={e => {
+                        const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
+                        const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
+                        setServiceItems(prev => {
+                          const updated = [...prev];
+                          updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) };
+                          return updated;
+                        });
+                      }}
+                      placeholder="0.00"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         ))}
       </div>
@@ -292,6 +315,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             approval_status: 'Pending',
             sort_order: 4,
             quote_id: '',
+            scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
           }]);
         }}>
           <Plus className="w-4 h-4" /> Add Custom Item
