@@ -127,6 +127,18 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           if (updated[idx].approval_status !== 'Approved') {
             updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
           }
+          // Populate scope_labour_prices from catalog
+          updated[idx].scope_labour_prices = {
+            Labour: catalogItem.labour || 0,
+            Plumbing: catalogItem.plumbing || 0,
+            Electrical: catalogItem.electrical || 0,
+            HVAC: catalogItem.hvac || 0,
+          };
+          // Recalculate unit_price as sum of all scopes
+          const totalUnitPrice = (catalogItem.labour || 0) + (catalogItem.plumbing || 0) + (catalogItem.electrical || 0) + (catalogItem.hvac || 0);
+          if (updated[idx].approval_status !== 'Approved' && totalUnitPrice > 0) {
+            updated[idx].unit_price = totalUnitPrice;
+          }
         }
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
