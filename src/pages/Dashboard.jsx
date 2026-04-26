@@ -119,7 +119,7 @@ export default function Dashboard() {
       </div>
 
       {/* Quote Progress Summary */}
-      {!isLoading && quotes.length > 0 && <QuoteProgressSummary quotes={quotes} />}
+      {!isLoading && quotes.length > 0 && (isSalesRep || !isSalesRep) && <QuoteProgressSummary quotes={quotes} />}
 
       {/* Sales Rep Chart — admin/estimator only */}
       {!isSalesRep && !isLoading && quotes.length > 0 && <SalesRepChart quotes={quotes} />}
