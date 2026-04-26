@@ -33,10 +33,7 @@ export default function QuotePreview() {
 
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('getQuotationLinesFromSharePoint', { quoteId: id });
-      return res.data?.lines || [];
-    },
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
   });
 
   const { data: materials = [] } = useQuery({

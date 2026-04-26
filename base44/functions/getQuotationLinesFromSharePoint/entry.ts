@@ -72,12 +72,6 @@ Deno.serve(async (req) => {
       is_custom: item.fields.IsCustom || false,
       approval_status: item.fields.ApprovalStatus || 'N/A',
       approved_unit_price: item.fields.ApprovedUnitPrice,
-      scope_labour_prices: {
-        Labour: item.fields.Labour || 0,
-        Plumbing: item.fields.Plumbing || 0,
-        Electrical: item.fields.Electrical || 0,
-        HVAC: item.fields.HVAC || 0,
-      }
     })) || [];
 
     return Response.json({ lines, count: lines.length });
