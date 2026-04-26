@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, Copy } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, Copy, ChevronDown } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -17,6 +17,7 @@ import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -63,6 +64,12 @@ export default function QuotePreview() {
   const [pdfLink, setPdfLink] = useState('');
   const [sendingPDFLink, setSendingPDFLink] = useState(false);
   const [pdfRecipient, setPdfRecipient] = useState('');
+  const [openSections, setOpenSections] = useState({
+    customer: true,
+    scope: true,
+    materials: true,
+    totals: true,
+  });
 
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
@@ -463,102 +470,132 @@ export default function QuotePreview() {
         </div>
 
         {/* Customer & Consultant Info */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
-          <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
-            <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Customer</h3>
-            <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.customer_name}</p>
-            {quote.customer_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_email}</p>}
-            {quote.customer_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_phone}</p>}
-            {quote.customer_address && <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>{quote.customer_address}</p>}
-          </div>
-          <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
-            <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Consultant</h3>
-            <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.sales_rep_name}</p>
-            {quote.sales_rep_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_email}</p>}
-            {quote.sales_rep_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_phone}</p>}
-            <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>
-              Store: {quote.store_name} ({quote.store_number})
-            </p>
-            <p style={{ fontSize: '11px', color: '#555' }}>District: {quote.district}</p>
-          </div>
-        </div>
+        <Collapsible open={openSections.customer} onOpenChange={(val) => setOpenSections(p => ({ ...p, customer: val }))}>
+          <CollapsibleTrigger asChild>
+            <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Customer & Consultant Info</span>
+              <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.customer ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
+              <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
+                <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Customer</h3>
+                <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.customer_name}</p>
+                {quote.customer_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_email}</p>}
+                {quote.customer_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.customer_phone}</p>}
+                {quote.customer_address && <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>{quote.customer_address}</p>}
+              </div>
+              <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '16px' }}>
+                <h3 style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#888', marginBottom: '8px', fontWeight: '600' }}>Consultant</h3>
+                <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '4px' }}>{quote.sales_rep_name}</p>
+                {quote.sales_rep_email && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_email}</p>}
+                {quote.sales_rep_phone && <p style={{ fontSize: '11px', color: '#555' }}>{quote.sales_rep_phone}</p>}
+                <p style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>
+                  Store: {quote.store_name} ({quote.store_number})
+                </p>
+                <p style={{ fontSize: '11px', color: '#555' }}>District: {quote.district}</p>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
 
         {/* Scope */}
-        <div style={{ marginBottom: '24px' }}>
-          <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A', marginBottom: '4px' }}>
-            Scope of Work: {quote.renovation_type} Renovation
-          </h3>
-        </div>
-
-        {/* Scope of Work — grouped by service type in construction order with descriptions */}
-        {Object.keys(groupedServices).length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(key => (
-              { scope: key, items: groupedServices[key] }
-            )).map(({ scope, items }) => (
-              <div key={scope} style={{ marginBottom: '16px' }}>
-                <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                  {scope}
-                </div>
-                <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
-                  {/* Show scope heading with items, grouped by shared description if they exist */}
-                  {items.map((s, i) => (
-                    <div key={i} style={{ padding: '8px 12px', borderBottom: i < items.length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                      {s.description && (
-                        <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>
-                      )}
+        <Collapsible open={openSections.scope} onOpenChange={(val) => setOpenSections(p => ({ ...p, scope: val }))}>
+          <CollapsibleTrigger asChild>
+            <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Scope of Work: {quote.renovation_type} Renovation</span>
+              <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.scope ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            {Object.keys(groupedServices).length > 0 && (
+              <div style={{ marginBottom: '24px' }}>
+                {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(key => (
+                  { scope: key, items: groupedServices[key] }
+                )).map(({ scope, items }) => (
+                  <div key={scope} style={{ marginBottom: '16px' }}>
+                    <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                      {scope}
                     </div>
-                  ))}
-                </div>
+                    <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                      {items.map((s, i) => (
+                        <div key={i} style={{ padding: '8px 12px', borderBottom: i < items.length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                          {s.description && (
+                            <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
+          </CollapsibleContent>
+        </Collapsible>
 
         {/* Allowances / Materials */}
         {validMaterials.length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#1B2A4A', marginBottom: '8px' }}>Material Allowances</h3>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Allowance</th>
-                  <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {validMaterials.map((m, i) => (
-                  <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                    <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
-                    <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
-                    <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
-                    <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{formatCurrency(m.material_allowance)}</td>
-                    <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(m.total_allowance)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Collapsible open={openSections.materials} onOpenChange={(val) => setOpenSections(p => ({ ...p, materials: val }))}>
+            <CollapsibleTrigger asChild>
+              <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
+                <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Material Allowances</span>
+                <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.materials ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div style={{ marginBottom: '24px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
+                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
+                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Allowance</th>
+                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {validMaterials.map((m, i) => (
+                      <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{formatCurrency(m.material_allowance)}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(m.total_allowance)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         )}
 
-        {/* Management Fee Toggle */}
-        <div style={{ maxWidth: '360px', marginLeft: 'auto', marginBottom: '8px' }} className="flex items-center justify-between py-2 border-b border-gray-100">
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={mgmtFeeEnabled ?? false}
-              onCheckedChange={toggleMgmtFee}
-              disabled={savingFee}
-            />
-            <Label className="text-sm cursor-pointer">25% Management Fee</Label>
-          </div>
-          {savingFee && <span className="text-xs text-muted-foreground">Saving...</span>}
-        </div>
+        {/* Totals Section */}
+        <Collapsible open={openSections.totals} onOpenChange={(val) => setOpenSections(p => ({ ...p, totals: val }))}>
+          <CollapsibleTrigger asChild>
+            <button className="w-full flex items-center justify-between py-3 px-4 bg-muted/50 rounded-lg hover:bg-muted transition-colors mb-4">
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Quote Totals</span>
+              <ChevronDown className="w-4 h-4 transition-transform" style={{ transform: openSections.totals ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            {/* Management Fee Toggle */}
+            <div style={{ maxWidth: '360px', marginLeft: 'auto', marginBottom: '8px' }} className="flex items-center justify-between py-2 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={mgmtFeeEnabled ?? false}
+                  onCheckedChange={toggleMgmtFee}
+                  disabled={savingFee}
+                />
+                <Label className="text-sm cursor-pointer">25% Management Fee</Label>
+              </div>
+              {savingFee && <span className="text-xs text-muted-foreground">Saving...</span>}
+            </div>
 
-        {/* Totals */}
-        <div style={{ maxWidth: '360px', marginLeft: 'auto' }}>
+            {/* Totals */}
+            <div style={{ maxWidth: '360px', marginLeft: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
             <span>Services Subtotal</span>
             <span style={{ fontWeight: '600' }}>{formatCurrency(quote.service_total)}</span>
@@ -587,11 +624,13 @@ export default function QuotePreview() {
             <span>HST ({quote.tax_rate || 13}%)</span>
             <span style={{ fontWeight: '600' }}>{formatCurrency(quote.tax_amount)}</span>
           </div>
-          <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
-            <span>TOTAL</span>
-            <span>{formatCurrency(quote.total)}</span>
-          </div>
-        </div>
+            <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
+              <span>TOTAL</span>
+              <span>{formatCurrency(quote.total)}</span>
+            </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
 
         {/* Notes */}
         {quote.notes && (
