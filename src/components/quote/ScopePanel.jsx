@@ -63,7 +63,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     setEditItems(itemsToEdit.map(s => ({ ...s })));
     setEditTrade(trade);
     // Initialize trade notes from line items
-    const notes = groupedServices[trade]
+    const notes = itemsToEdit
       .filter(s => s.contractor_notes)
       .map(s => s.contractor_notes)
       .join('\n\n');
