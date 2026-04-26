@@ -93,7 +93,7 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  const sendQuote = async (recipients) => {
+  const sendQuote = async (recipients, verbiage) => {
     setSending(true);
     setShowQuoteDialog(false);
     const attachmentLinks = attachments.length > 0
@@ -101,14 +101,8 @@ export default function QuotePreview() {
       : '';
 
     const body = `
-      <p>Dear ${quote.customer_name},</p>
-      <p>Thank you for considering Tri Coast Renovations. Please find your quote details below.</p>
-      <p><strong>Quote Number:</strong> ${quote.quote_number}<br/>
-      <strong>Renovation Type:</strong> ${quote.renovation_type}<br/>
-      <strong>Total:</strong> ${formatCurrency(quote.total)}</p>
-      <p>Please reach out to your consultant ${quote.sales_rep_name} (${quote.sales_rep_email}) if you have any questions.</p>
+      ${verbiage.replace(/\n/g, '<br/>')}
       ${attachmentLinks}
-      <p>Best regards,<br/>Tri Coast Renovations</p>
     `;
 
     try {
@@ -125,7 +119,7 @@ export default function QuotePreview() {
     }
   };
 
-  const sendContract = async (recipients) => {
+  const sendContract = async (recipients, verbiage) => {
     setSendingContract(true);
     setShowContractDialog(false);
     const total = quote.total || 0;
@@ -160,6 +154,7 @@ export default function QuotePreview() {
       </tr>`;
     }).join('');
 
+    const contractPreamble = verbiage;
     const body = `
 <!DOCTYPE html>
 <html>
@@ -176,8 +171,7 @@ export default function QuotePreview() {
   </div>
 
   <!-- Intro -->
-  <p style="margin-bottom:16px">Dear <strong>${quote.customer_name}</strong>,</p>
-  <p style="margin-bottom:16px">Please review and sign your renovation contract below. To sign, reply to this email with <strong>"I agree to the terms and conditions of Quote ${quote.quote_number}"</strong> along with your full name and date, or contact your consultant to arrange an in-person signature.</p>
+  <div style="margin-bottom:16px">${contractPreamble.replace(/\n/g, '<br/>')}</div>
 
   <!-- Page 1: Proposal -->
   <div style="border:2px solid #1B2A4A;border-radius:6px;padding:16px;margin-bottom:20px">
@@ -695,6 +689,8 @@ export default function QuotePreview() {
         sending={sending}
         title="Send Quote to Recipients"
         primaryEmail={quote.customer_email}
+        type="quote"
+        quoteData={quote}
       />
       <SendEmailDialog
         open={showContractDialog}
@@ -703,6 +699,8 @@ export default function QuotePreview() {
         sending={sendingContract}
         title="Send Contract for Signing"
         primaryEmail={quote.customer_email}
+        type="contract"
+        quoteData={quote}
       />
 
       <Dialog open={showPDFDialog} onOpenChange={setShowPDFDialog}>
