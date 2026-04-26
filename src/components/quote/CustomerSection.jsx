@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
@@ -11,10 +11,25 @@ import { UserPlus, User } from 'lucide-react';
 export default function CustomerSection({ quote, setQuote }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '' });
+  const [currentUser, setCurrentUser] = useState(null);
+
+  useEffect(() => {
+    base44.auth.me().then(setCurrentUser);
+  }, []);
 
   const { data: customers = [], refetch } = useQuery({
-    queryKey: ['customers'],
-    queryFn: () => base44.entities.Customer.list('name', 500),
+    queryKey: ['customers', currentUser?.email],
+    queryFn: async () => {
+      if (!currentUser) return [];
+      const allCustomers = await base44.entities.Customer.list('name', 500);
+      // Sales reps only see customers assigned to them
+      if (currentUser.role === 'user') {
+        return allCustomers.filter(c => c.assigned_to_email === currentUser.email);
+      }
+      // Admins and estimators see all customers
+      return allCustomers;
+    },
+    enabled: !!currentUser,
   });
 
   const { data: stores = [], isLoading: storesLoading } = useQuery({
