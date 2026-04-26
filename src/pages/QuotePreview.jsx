@@ -120,7 +120,7 @@ export default function QuotePreview() {
       ? `<br/><br/><strong>Attachments:</strong><ul>${attachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
       : '';
 
-    const pdfLink = pdfUrl ? `<br/><br/><a href="${pdfUrl}" style="display:inline-block;padding:10px 16px;background:#F47920;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Quote PDF</a>` : '';
+    const pdfButton = pdfUrl ? `<br/><br/><a href="${pdfUrl}" style="display:inline-block;padding:10px 16px;background:#F47920;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Quote PDF</a>` : '';
 
     for (const recipient of recipients) {
       await base44.integrations.Core.SendEmail({
@@ -128,7 +128,7 @@ export default function QuotePreview() {
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: `
           <p>${verbiage.replace(/\n/g, '</p><p>')}</p>
-          ${pdfLink}
+          ${pdfButton}
           ${attachmentLinks}
         `,
       });
