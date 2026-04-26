@@ -59,6 +59,8 @@ export default function QuotePreview() {
   const [sendingContract, setSendingContract] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const [showContractDialog, setShowContractDialog] = useState(false);
+  const [showQuoteTemplateChoice, setShowQuoteTemplateChoice] = useState(false);
+  const [customQuoteBody, setCustomQuoteBody] = useState('');
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [showPDFDialog, setShowPDFDialog] = useState(false);
   const [pdfLink, setPdfLink] = useState('');
@@ -93,15 +95,12 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  const sendQuote = async (recipients) => {
-    setSending(true);
-    setShowQuoteDialog(false);
-
+  const getDefaultQuoteBody = () => {
     // Determine WCB vs WSIB based on region
     const wcbRegions = ['alberta', 'british columbia'];
     const insuranceType = wcbRegions.includes((quote.region || '').toLowerCase()) ? 'WCB' : 'WSIB';
 
-    const body = `
+    return `
 <!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"/></head>
@@ -162,6 +161,14 @@ Sales Representative<br/><br/>
 
 </body>
 </html>`;
+  };
+
+  const sendQuote = async (recipients, bodyOverride = null) => {
+    setSending(true);
+    setShowQuoteDialog(false);
+    setShowQuoteTemplateChoice(false);
+
+    const body = bodyOverride || getDefaultQuoteBody();
 
     for (const recipient of recipients) {
       await base44.integrations.Core.SendEmail({
@@ -171,6 +178,7 @@ Sales Representative<br/><br/>
       });
     }
     setSending(false);
+    setCustomQuoteBody('');
     toast.success(`Quote sent to ${recipients.join(', ')}`);
   };
 
@@ -498,7 +506,7 @@ Sales Representative<br/><br/>
             {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
             {sendingContract ? 'Sending...' : 'Send Contract'}
           </Button>
-          <Button variant="outline" onClick={() => setShowQuoteDialog(true)} disabled={sending} className="gap-2">
+          <Button variant="outline" onClick={() => setShowQuoteTemplateChoice(true)} disabled={sending} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send Quote'}
           </Button>
@@ -734,10 +742,57 @@ Sales Representative<br/><br/>
         />
       </div>}
 
+      <Dialog open={showQuoteTemplateChoice} onOpenChange={setShowQuoteTemplateChoice}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Choose Quote Email Template</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
+              setCustomQuoteBody('');
+              setShowQuoteTemplateChoice(false);
+              setShowQuoteDialog(true);
+            }}>
+              <div className="font-semibold text-sm mb-2">📋 Use Generic Template</div>
+              <p className="text-xs text-muted-foreground">Send the professional TriCoast Renovations template with standard messaging about the quote, allowances, financing options, and warranty information.</p>
+            </div>
+            <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
+              setShowQuoteTemplateChoice(false);
+            }}>
+              <div className="font-semibold text-sm mb-2">✏️ Custom Verbiage</div>
+              <p className="text-xs text-muted-foreground mb-3">Write your own message to send with the quote.</p>
+              <textarea
+                className="w-full h-48 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+                placeholder="Enter your custom email message here..."
+                value={customQuoteBody}
+                onChange={(e) => setCustomQuoteBody(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+              />
+              <div className="flex gap-2 mt-3 justify-end">
+                <Button variant="outline" onClick={() => setShowQuoteTemplateChoice(true)}>Cancel</Button>
+                <Button 
+                  onClick={() => {
+                    if (customQuoteBody.trim()) {
+                      setShowQuoteTemplateChoice(false);
+                      setShowQuoteDialog(true);
+                    } else {
+                      toast.error('Please enter a message');
+                    }
+                  }}
+                  disabled={!customQuoteBody.trim()}
+                >
+                  Continue
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <SendEmailDialog
         open={showQuoteDialog}
         onClose={() => setShowQuoteDialog(false)}
-        onSend={sendQuote}
+        onSend={(recipients) => sendQuote(recipients, customQuoteBody || null)}
         sending={sending}
         title="Send Quote to Recipients"
         primaryEmail={quote.customer_email}
