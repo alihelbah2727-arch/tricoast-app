@@ -18,8 +18,16 @@ export default function CustomerSection({ quote, setQuote }) {
   });
 
   const { data: stores = [] } = useQuery({
-    queryKey: ['stores'],
-    queryFn: () => base44.entities.StoreCatalog.list('store_number', 100),
+    queryKey: ['sharepointStores'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getSharePointStores', {});
+      return (res.data.items || []).map(item => ({
+        store_number: item.StoreNumber,
+        store_name: item.StoreName,
+        district: String(item.District || ''),
+      })).sort((a, b) => a.store_number.localeCompare(b.store_number));
+    },
+    staleTime: 5 * 60 * 1000,
   });
 
   const selectCustomer = (custId) => {
