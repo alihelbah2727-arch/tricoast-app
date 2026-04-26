@@ -46,11 +46,32 @@ TRICOAST RENOVATIONS
 {sales_rep_email}`,
   contract: `Dear {customer_name},
 
-Please review and sign your renovation contract below. To sign, reply to this email with "I agree to the terms and conditions of Quote {quote_number}" along with your full name and date, or contact your consultant to arrange an in-person signature.
+Great speaking with you about your renovation project.
+
+I've attached your Home Depot contract, which reflects the details from your approved quote.
+
+To move forward and secure your place in our upcoming schedule, please complete the following:
+
+Review the contract
+Page 1: Sign and date
+Page 2: Initial and date
+Email the signed copy back to me
+
+Payment Schedule
+
+40% deposit at contract signing
+40% payment at project start
+20% final payment upon completion
+
+Once I receive the signed contract, I'll reach out to process the deposit and confirm your project start window.
+
+If you'd like to review anything together before signing, feel free to call me anytime.
+
+Looking forward to getting your renovation underway.
 
 Best regards,
 {sales_rep_name}
-Tri Coast Renovations
+TRICOAST RENOVATIONS
 {sales_rep_email}`
 };
 
