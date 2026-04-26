@@ -25,6 +25,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [showFinancials, setShowFinancials] = useState(true);
   const [showLineAmounts, setShowLineAmounts] = useState(true);
   const [showMgmtFee, setShowMgmtFee] = useState(true);
+  const [showTotals, setShowTotals] = useState(true);
   const [tradeNotes, setTradeNotes] = useState({});
   const [tradeImages, setTradeImages] = useState({});
   const [uploadingTrade, setUploadingTrade] = useState(null);
@@ -254,16 +255,28 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
             </label>
           </div>
           {showFinancials && (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="showLineAmounts"
-                checked={showLineAmounts}
-                onCheckedChange={setShowLineAmounts}
-              />
-              <label htmlFor="showLineAmounts" className="text-xs text-muted-foreground cursor-pointer">
-                Show line amounts
-              </label>
-            </div>
+            <>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="showLineAmounts"
+                  checked={showLineAmounts}
+                  onCheckedChange={setShowLineAmounts}
+                />
+                <label htmlFor="showLineAmounts" className="text-xs text-muted-foreground cursor-pointer">
+                  Show line amounts
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="showTotals"
+                  checked={showTotals}
+                  onCheckedChange={setShowTotals}
+                />
+                <label htmlFor="showTotals" className="text-xs text-muted-foreground cursor-pointer">
+                  Show totals
+                </label>
+              </div>
+            </>
           )}
           <div className="flex items-center gap-2">
             <Checkbox
@@ -324,7 +337,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   <li className="text-muted-foreground/50 italic">No items assigned</li>
                 )}
               </ul>
-              {showFinancials && items.length > 0 && (
+              {showFinancials && showTotals && items.length > 0 && (
                 <div className="text-xs font-semibold text-foreground mb-2">
                   Scope Total: {formatCurrency(items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0), 0))}
                 </div>
