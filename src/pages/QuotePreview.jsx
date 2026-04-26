@@ -10,6 +10,7 @@ import { ArrowLeft, Printer, Send, FileSignature, Loader2 } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { useAuth } from '@/lib/AuthContext';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
@@ -18,6 +19,8 @@ import SendEmailDialog from '@/components/quote/SendEmailDialog';
 export default function QuotePreview() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isSalesRep = user?.role === 'user';
   const printRef = useRef(null);
 
   const { data: quotes = [] } = useQuery({
@@ -559,8 +562,8 @@ export default function QuotePreview() {
         </div>
       </div>
 
-      {/* Scope Documents Panel */}
-      <div className="max-w-4xl mx-auto">
+      {/* Scope Documents Panel — hidden from sales reps */}
+      {!isSalesRep && <div className="max-w-4xl mx-auto">
         <ScopePanel
           quote={quote}
           services={services}
@@ -579,7 +582,7 @@ export default function QuotePreview() {
             }
           }}
         />
-      </div>
+      </div>}
 
       <SendEmailDialog
         open={showQuoteDialog}
