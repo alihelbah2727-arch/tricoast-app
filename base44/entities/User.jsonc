@@ -10,6 +10,16 @@
         "estimator"
       ],
       "default": "user"
+    },
+    "commission_rate": {
+      "type": "number",
+      "default": 9,
+      "description": "Commission rate percentage for this sales rep"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this user is assigned to"
     }
-  }
+  },
+  "required": []
 }

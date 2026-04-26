@@ -86,6 +86,14 @@ export default function UsersPage() {
     updateMutation.mutate({ id: userId, data: { role: newRole } });
   };
 
+  const handleUpdateCommissionRate = (userId, newRate) => {
+    if (newRate === '' || newRate === null) return;
+    const rate = parseFloat(newRate);
+    if (rate > 0) {
+      updateMutation.mutate({ id: userId, data: { commission_rate: rate } });
+    }
+  };
+
   return (
     <div>
       <div className="flex items-center gap-3 mb-8">
@@ -145,8 +153,9 @@ export default function UsersPage() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Email</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
                 </tr>
               </thead>
               <tbody>
@@ -178,6 +187,18 @@ export default function UsersPage() {
                           <SelectItem value="admin">Admin</SelectItem>
                         </SelectContent>
                       </Select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        placeholder="9"
+                        value={user.commission_rate || 9}
+                        onChange={e => handleUpdateCommissionRate(user.id, e.target.value)}
+                        className="w-20 h-8 text-xs"
+                      />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                       {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}

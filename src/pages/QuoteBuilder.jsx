@@ -165,7 +165,17 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.CommissionSlab.list('sort_order', 100),
   });
 
-  const commission = useMemo(() => getCommission(totals.total, commissionSlabs), [totals.total, commissionSlabs]);
+  const { data: salesRepUser = null } = useQuery({
+    queryKey: ['user', quote.sales_rep_email],
+    queryFn: async () => {
+      if (!quote.sales_rep_email) return null;
+      const users = await base44.entities.User.filter({ email: quote.sales_rep_email });
+      return users.length > 0 ? users[0] : null;
+    },
+    enabled: !!quote.sales_rep_email,
+  });
+
+  const commission = useMemo(() => getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate), [totals.total, commissionSlabs, salesRepUser?.commission_rate]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 

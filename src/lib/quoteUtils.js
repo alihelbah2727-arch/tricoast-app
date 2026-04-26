@@ -105,7 +105,11 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   }
 }
 
-export function getCommission(total, slabs = []) {
+export function getCommission(total, slabs = [], salesRepRate = null) {
+  // If sales rep has a custom rate, use it
+  if (salesRepRate !== null && salesRepRate > 0) {
+    return { slab: `${salesRepRate}%`, amount: total * (salesRepRate / 100) };
+  }
   // Use dynamic slabs if provided (sorted descending by min_total)
   if (slabs.length > 0) {
     const sorted = [...slabs].sort((a, b) => b.min_total - a.min_total);
