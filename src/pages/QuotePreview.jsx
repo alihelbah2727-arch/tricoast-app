@@ -61,6 +61,8 @@ export default function QuotePreview() {
   const [showContractDialog, setShowContractDialog] = useState(false);
   const [showQuoteTemplateChoice, setShowQuoteTemplateChoice] = useState(false);
   const [customQuoteBody, setCustomQuoteBody] = useState('');
+  const [showContractTemplateChoice, setShowContractTemplateChoice] = useState(false);
+  const [customContractBody, setCustomContractBody] = useState('');
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [showPDFDialog, setShowPDFDialog] = useState(false);
   const [pdfLink, setPdfLink] = useState('');
@@ -182,9 +184,63 @@ Sales Representative<br/><br/>
     toast.success(`Quote sent to ${recipients.join(', ')}`);
   };
 
-  const sendContract = async (recipients) => {
+  const getDefaultContractBody = async () => {
+    const salesRepPhone = quote.sales_rep_phone || '(888) 510-7366';
+    const salesRepEmail = quote.sales_rep_email || 'info@tricoastrenovations.com';
+    
+    return `
+<p>Dear ${quote.customer_name},</p>
+<p>Great speaking with you about your renovation project.</p>
+<p>I've attached your Home Depot contract, which reflects the details from your approved quote.</p>
+<p>To move forward and secure your place in our upcoming schedule, please complete the following:</p>
+<ol>
+<li>Review the contract</li>
+<li>Page 1: Sign and date</li>
+<li>Page 2: Initial and date</li>
+<li>Email the signed copy back to me</li>
+</ol>
+<p><strong>Payment Schedule</strong></p>
+<ul>
+<li>40% deposit at contract signing</li>
+<li>40% payment at project start</li>
+<li>20% final payment upon completion</li>
+</ul>
+<p>Once I receive the signed contract, I'll reach out to process the deposit and confirm your project start window.</p>
+<p>If you'd like to review anything together before signing, feel free to call me anytime.</p>
+<p>Looking forward to getting your renovation underway.</p>
+<p>Best regards,</p>
+<p>${quote.sales_rep_name || user?.full_name}<br/>
+<strong>TriCoast Renovations</strong><br/>
+📞 ${salesRepPhone}<br/>
+📧 ${salesRepEmail.toLowerCase()}</p>`;
+  };
+
+  const sendContract = async (recipients, bodyOverride = null) => {
     setSendingContract(true);
     setShowContractDialog(false);
+    setShowContractTemplateChoice(false);
+    if (bodyOverride) {
+      // Send custom body with full HTML wrapper
+      const fullBody = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"/></head>
+<body style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333;line-height:1.6">
+${bodyOverride}
+</body>
+</html>`;
+      for (const recipient of recipients) {
+        await base44.integrations.Core.SendEmail({
+          to: recipient,
+          subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
+          body: fullBody,
+        });
+      }
+      setSendingContract(false);
+      setCustomContractBody('');
+      toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
+      return;
+    }
+
     const total = quote.total || 0;
     const subtotal = quote.subtotal || 0;
     const taxAmount = quote.tax_amount || 0;
@@ -502,7 +558,7 @@ Sales Representative<br/><br/>
             {generatingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             {generatingPDF ? 'Generating...' : 'PDF Link'}
           </Button>
-          <Button variant="outline" onClick={() => setShowContractDialog(true)} disabled={sendingContract} className="gap-2">
+          <Button variant="outline" onClick={() => setShowContractTemplateChoice(true)} disabled={sendingContract} className="gap-2">
             {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
             {sendingContract ? 'Sending...' : 'Send Contract'}
           </Button>
@@ -797,10 +853,57 @@ Sales Representative<br/><br/>
         title="Send Quote to Recipients"
         primaryEmail={quote.customer_email}
       />
+      <Dialog open={showContractTemplateChoice} onOpenChange={setShowContractTemplateChoice}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Choose Contract Email Template</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
+              setCustomContractBody('');
+              setShowContractTemplateChoice(false);
+              setShowContractDialog(true);
+            }}>
+              <div className="font-semibold text-sm mb-2">📋 Use Generic Template</div>
+              <p className="text-xs text-muted-foreground">Send the professional TriCoast Renovations contract template with detailed project information, payment schedule, and signature instructions.</p>
+            </div>
+            <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
+              setShowContractTemplateChoice(false);
+            }}>
+              <div className="font-semibold text-sm mb-2">✏️ Custom Verbiage</div>
+              <p className="text-xs text-muted-foreground mb-3">Write your own message to send with the contract.</p>
+              <textarea
+                className="w-full h-48 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+                placeholder="Enter your custom email message here..."
+                value={customContractBody}
+                onChange={(e) => setCustomContractBody(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+              />
+              <div className="flex gap-2 mt-3 justify-end">
+                <Button variant="outline" onClick={() => setShowContractTemplateChoice(true)}>Cancel</Button>
+                <Button 
+                  onClick={() => {
+                    if (customContractBody.trim()) {
+                      setShowContractTemplateChoice(false);
+                      setShowContractDialog(true);
+                    } else {
+                      toast.error('Please enter a message');
+                    }
+                  }}
+                  disabled={!customContractBody.trim()}
+                >
+                  Continue
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <SendEmailDialog
         open={showContractDialog}
         onClose={() => setShowContractDialog(false)}
-        onSend={sendContract}
+        onSend={(recipients) => sendContract(recipients, customContractBody || null)}
         sending={sendingContract}
         title="Send Contract for Signing"
         primaryEmail={quote.customer_email}
