@@ -242,6 +242,10 @@ Sales Representative<br/><br/>
     setShowContractTemplateChoice(false);
     
     try {
+      // Generate PDF link
+      const pdfRes = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
+      const pdfUrl = pdfRes.data.file_url;
+
       if (bodyOverride) {
         // Send custom body with full HTML wrapper
         const fullBody = `<!DOCTYPE html>
@@ -249,6 +253,9 @@ Sales Representative<br/><br/>
 <head><meta charset="utf-8"/></head>
 <body style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333;line-height:1.6">
 ${bodyOverride}
+<hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+<p style="margin:0;"><strong>Contract Document:</strong><br/>
+<a href="${pdfUrl}" style="display:inline-block;margin-top:10px;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Contract PDF</a></p>
 </body>
 </html>`;
         for (const recipient of recipients) {
@@ -313,6 +320,12 @@ ${bodyOverride}
   <!-- Intro -->
   <p style="margin-bottom:16px">Dear <strong>${quote.customer_name}</strong>,</p>
   <p style="margin-bottom:16px">Please review and sign your renovation contract below. To sign, reply to this email with <strong>"I agree to the terms and conditions of Quote ${quote.quote_number}"</strong> along with your full name and date, or contact your consultant to arrange an in-person signature.</p>
+  
+  <!-- Download Contract Link -->
+  <div style="background:#fff8e1;border:1px solid #F47920;border-radius:6px;padding:14px;margin-bottom:20px">
+    <p style="margin:0;margin-bottom:10px;color:#1B2A4A;font-weight:700">📄 Download Your Contract</p>
+    <a href="${pdfUrl}" style="display:inline-block;padding:10px 16px;background:#F47920;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Contract PDF</a>
+  </div>
 
   <!-- Page 1: Proposal -->
   <div style="border:2px solid #1B2A4A;border-radius:6px;padding:16px;margin-bottom:20px">
