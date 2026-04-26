@@ -17,17 +17,20 @@ export default function CustomerSection({ quote, setQuote }) {
     queryFn: () => base44.entities.Customer.list('name', 500),
   });
 
-  const { data: stores = [] } = useQuery({
+  const { data: stores = [], isLoading: storesLoading } = useQuery({
     queryKey: ['sharepointStores'],
     queryFn: async () => {
       const res = await base44.functions.invoke('getSharePointStores', {});
-      return (res.data.items || []).map(item => ({
-        store_number: item.StoreNumber,
-        store_name: item.StoreName,
-        district: String(item.District || ''),
-      })).sort((a, b) => a.store_number.localeCompare(b.store_number));
+      return (res.data.items || [])
+        .filter(item => item.StoreNumber && item.StoreName)
+        .map(item => ({
+          store_number: String(item.StoreNumber),
+          store_name: String(item.StoreName),
+          district: String(item.District || ''),
+        }))
+        .sort((a, b) => a.store_number.localeCompare(b.store_number));
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   });
 
   const selectCustomer = (custId) => {
@@ -112,7 +115,7 @@ export default function CustomerSection({ quote, setQuote }) {
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store</Label>
           <Select value={quote.store_number || ''} onValueChange={selectStore}>
             <SelectTrigger>
-              <SelectValue placeholder="Select store" />
+              <SelectValue placeholder={storesLoading ? "Loading stores..." : "Select store"} />
             </SelectTrigger>
             <SelectContent>
               {stores.map(s => (
