@@ -333,7 +333,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     const priceMap = { Labour: 'labour', Plumbing: 'plumbing', Electrical: 'electrical', HVAC: 'hvac' };
                     const tradeKey = priceMap[trade];
                     const total = items.reduce((sum, s) => sum + ((s[tradeKey] || 0) * (s.quantity || 1)), 0);
-                    return `Total: $${total.toFixed(2)}`;
+                    return total > 0 ? `Total: $${total.toFixed(2)}` : '';
                   })()}
                 </div>
               )}
