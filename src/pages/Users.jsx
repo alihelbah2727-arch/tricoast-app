@@ -79,10 +79,11 @@ export default function UsersPage() {
   };
 
   const handleUpdateRegion = (userId, newRegion) => {
-    updateMutation.mutate({
-      id: userId,
-      data: { region: newRegion }
-    });
+    updateMutation.mutate({ id: userId, data: { region: newRegion } });
+  };
+
+  const handleUpdateRole = (userId, newRole) => {
+    updateMutation.mutate({ id: userId, data: { role: newRole } });
   };
 
   return (
@@ -166,10 +167,17 @@ export default function UsersPage() {
                         </SelectContent>
                       </Select>
                     </td>
-                    <td className="px-4 py-3 text-sm">
-                      <span className="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                        {user.role}
-                      </span>
+                    <td className="px-4 py-3">
+                      <Select value={user.role || 'user'} onValueChange={v => handleUpdateRole(user.id, v)}>
+                        <SelectTrigger className="w-32 h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="user">Sales Rep</SelectItem>
+                          <SelectItem value="estimator">Estimator</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                       {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
@@ -228,7 +236,8 @@ export default function UsersPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="user">User</SelectItem>
+                  <SelectItem value="user">Sales Rep</SelectItem>
+                  <SelectItem value="estimator">Estimator</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
                 </SelectContent>
               </Select>
