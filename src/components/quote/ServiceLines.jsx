@@ -11,8 +11,29 @@ import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region }) {
   const { data: catalog = [] } = useQuery({
-    queryKey: ['serviceCatalog'],
-    queryFn: () => base44.entities.ServiceCatalog.list('service_number'),
+    queryKey: ['sharepointServices'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getSharePointServices', {});
+      return (res.data.items || []).map(item => ({
+        id: item.id,
+        service_type: item.Title,
+        line_item: item.Lineitem,
+        renovation_type: item.Renovationtype,
+        region: item.Region,
+        service_number: item.ServiceNumber,
+        unit_price: item.UnitPrice || 0,
+        description: item.Description || '',
+        labour_description: item.LaborDescription || '',
+        plumbing_description: item.PlumbingDescription || '',
+        electrical_description: item.ElectricalDescription || '',
+        hvac_description: item.HVACDescription || '',
+        plumbing: item.Plumbing || 0,
+        labour: item.Labour || 0,
+        electrical: item.Electrical || 0,
+        hvac: item.HVAC || 0,
+      }));
+    },
+    staleTime: 5 * 60 * 1000, // cache for 5 minutes
   });
 
   const addRow = () => {
