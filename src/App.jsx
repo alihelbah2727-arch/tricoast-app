@@ -20,6 +20,7 @@ import Settings from '@/pages/Settings';
 import Reporting from '@/pages/Reporting';
 import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
 import Users from '@/pages/Users';
+import SharePoint from '@/pages/SharePoint';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -62,6 +63,7 @@ const AuthenticatedApp = () => {
         <Route path="/users" element={<Users />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/reporting" element={<Reporting />} />
+        <Route path="/sharepoint" element={<SharePoint />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
