@@ -23,16 +23,16 @@ Deno.serve(async (req) => {
 
     const siteId = siteData.id;
 
-    // Get the Services list
+    // Get the Quotations Line list
     const listRes = await fetch(
-      `https://graph.microsoft.com/v1.0/sites/${siteId}/lists?$filter=displayName eq 'Services'`,
+      `https://graph.microsoft.com/v1.0/sites/${siteId}/lists?$filter=displayName eq 'Quotations Line'`,
       { headers: { Authorization: `Bearer ${accessToken}` } }
     );
     const listData = await listRes.json();
     const list = listData.value?.[0];
 
     if (!list) {
-      return Response.json({ error: 'Services list not found', details: listData }, { status: 404 });
+      return Response.json({ error: 'Quotations Line list not found', details: listData }, { status: 404 });
     }
 
     // Fetch all items with field values
