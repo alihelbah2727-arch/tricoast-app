@@ -60,6 +60,7 @@ export default function QuoteBuilder() {
   });
   const [serviceItems, setServiceItems] = useState([]);
   const [materialItems, setMaterialItems] = useState([]);
+  const [detailsOpen, setDetailsOpen] = useState(true);
   const [servicesOpen, setServicesOpen] = useState(true);
   const [materialsOpen, setMaterialsOpen] = useState(true);
   const [reportingOpen, setReportingOpen] = useState(true);
@@ -381,76 +382,87 @@ export default function QuoteBuilder() {
       </div>
 
       {/* Quote Details */}
-      <Card className="p-6">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Quote Details</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
-            <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
-            <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
-            <Select value={quote.renovation_type} onValueChange={v => setQuote(p => ({ ...p, renovation_type: v }))}>
-              <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-              <SelectContent>
-                {RENO_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
-            <Select
-              value={quote.status}
-              onValueChange={v => {
-                if (v === 'Sent' && hasPendingCustomItems) {
-                  toast.error('Cannot mark as Sent: custom line items are pending approval');
-                  return;
-                }
-                setQuote(p => ({ ...p, status: v }));
-              }}
-            >
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {STATUSES.map(s => (
-                  <SelectItem key={s} value={s} disabled={s === 'Sent' && hasPendingCustomItems}>
-                    {s}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
-            <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))} disabled={!isAdmin && !isEstimator}>
-              <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
-              <SelectContent>
-                {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+      <Card className="overflow-hidden">
+        <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
+          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+            <h3 className="text-sm font-semibold text-foreground">Quote Details</h3>
+            {detailsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-6 pb-6 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
+                  <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
+                  <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
+                  <Select value={quote.renovation_type} onValueChange={v => setQuote(p => ({ ...p, renovation_type: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                    <SelectContent>
+                      {RENO_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
+                  <Select
+                    value={quote.status}
+                    onValueChange={v => {
+                      if (v === 'Sent' && hasPendingCustomItems) {
+                        toast.error('Cannot mark as Sent: custom line items are pending approval');
+                        return;
+                      }
+                      setQuote(p => ({ ...p, status: v }));
+                    }}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {STATUSES.map(s => (
+                        <SelectItem key={s} value={s} disabled={s === 'Sent' && hasPendingCustomItems}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
+                  <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))} disabled={!isAdmin && !isEstimator}>
+                    <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+                    <SelectContent>
+                      {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
-            <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
-            <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
-            <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} required />
-          </div>
-        </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
+                  <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
+                  <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
+                  <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} required />
+                </div>
+              </div>
 
-        <h3 className="text-sm font-semibold text-foreground mb-4 pt-4 border-t">Customer Information</h3>
-        <CustomerSection quote={quote} setQuote={setQuote} />
+              <div className="border-t pt-6">
+                <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
+                <CustomerSection quote={quote} setQuote={setQuote} />
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </Card>
 
       {/* Services Section */}
