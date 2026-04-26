@@ -307,17 +307,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               <ul className="text-xs text-muted-foreground space-y-1 mb-3">
                 {items.length > 0 ? (
                   <>
-                    {items.slice(0, 4).map((s, i) => {
-                      const scopePrice = s.scope_labour_prices?.[trade] || 0;
-                      return (
-                        <li key={i} className="flex justify-between gap-2">
-                          <span className="truncate">• {s.line_item_name}</span>
-                          {showFinancials && showLineAmounts && scopePrice > 0 && (
-                            <span className="shrink-0 font-medium text-foreground">${scopePrice.toFixed(2)}</span>
-                          )}
-                        </li>
-                      );
-                    })}
+                    {items.slice(0, 4).map((s, i) => (
+                      <li key={i}>• {s.line_item_name}</li>
+                    ))}
                     {items.length > 4 && <li className="text-muted-foreground/60">+{items.length - 4} more</li>}
                   </>
                 ) : (
