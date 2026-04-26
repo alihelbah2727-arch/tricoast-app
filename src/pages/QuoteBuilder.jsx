@@ -89,16 +89,7 @@ export default function QuoteBuilder() {
 
   const { data: existingServices = [] } = useQuery({
     queryKey: ['serviceLines', id],
-    queryFn: async () => {
-      if (isNew) return [];
-      // Fetch from SharePoint first
-      const res = await base44.functions.invoke('getQuotationLinesFromSharePoint', { quoteId: id });
-      if (res.data?.lines) {
-        return res.data.lines;
-      }
-      // Fallback to local ServiceLineItem if SharePoint fails
-      return base44.entities.ServiceLineItem.filter({ quote_id: id });
-    },
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
     enabled: !isNew,
   });
 
@@ -297,28 +288,17 @@ export default function QuoteBuilder() {
     // Save service lines - filter blank rows
     const validServices = serviceItems.filter(s => s.category && s.line_item_name);
 
-    // Sync to SharePoint
-    await base44.functions.invoke('syncQuotationLinesToSharePoint', {
-      quoteId,
-      lines: validServices
-    });
-
-    // Also keep local copy for fallback
+    // Delete old service lines
     if (!isNew) {
       for (const existing of existingServices) {
-        // Only delete if it's from local DB (has 'id' but no 'sharepoint_id')
-        if (existing.id && !existing.sharepoint_id) {
-          await base44.entities.ServiceLineItem.delete(existing.id);
-        }
+        await base44.entities.ServiceLineItem.delete(existing.id);
       }
     }
 
-    // Create new service lines locally
+    // Create new service lines
     for (const s of validServices) {
-      const { _key, id: sid, created_date, updated_date, created_by, sharepoint_id, ...sData } = s;
-      if (!sharepoint_id) { // Only create if not from SharePoint
-        await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId });
-      }
+      const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
+      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId });
     }
 
     // Save material lines - filter blank rows
