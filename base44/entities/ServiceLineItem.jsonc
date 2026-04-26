@@ -91,6 +91,11 @@
       },
       "default": [],
       "description": "Trade scopes assigned to this line item"
+    },
+    "scope_labour_prices": {
+      "type": "object",
+      "description": "Labour price per assigned scope (e.g. {Labour: 100, Plumbing: 200})",
+      "default": {}
     }
   },
   "required": [

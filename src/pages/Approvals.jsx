@@ -20,6 +20,7 @@ export default function Approvals() {
   const [approvePrice, setApprovePrice] = useState(0);
   const [approveDescription, setApproveDescription] = useState('');
   const [approveScopes, setApproveScopes] = useState([]);
+  const [scopeLabourPrices, setScopeLabourPrices] = useState({});
   const queryClient = useQueryClient();
 
   const { data: allLines = [], isLoading } = useQuery({
@@ -57,6 +58,7 @@ export default function Approvals() {
     setApprovePrice(line.unit_price);
     setApproveDescription(line.description || '');
     setApproveScopes(line.assigned_scopes || []);
+    setScopeLabourPrices(line.scope_labour_prices || {});
     setApproveDialog(line);
   };
 
@@ -71,6 +73,7 @@ export default function Approvals() {
         total_price: (approveDialog.quantity || 1) * approvePrice,
         description: approveDescription,
         assigned_scopes: approveScopes,
+        scope_labour_prices: scopeLabourPrices,
       },
     });
     setApproveDialog(null);
@@ -216,23 +219,40 @@ export default function Approvals() {
             </div>
             <div>
               <Label>Assigned Scopes</Label>
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
-                  <label key={scope} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={approveScopes.includes(scope)}
-                      onChange={e => {
-                        if (e.target.checked) {
-                          setApproveScopes(prev => [...prev, scope]);
-                        } else {
-                          setApproveScopes(prev => prev.filter(s => s !== scope));
-                        }
-                      }}
-                      className="rounded border-input"
-                    />
-                    <span className="text-sm">{scope}</span>
-                  </label>
+                  <div key={scope} className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 cursor-pointer w-28 shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={approveScopes.includes(scope)}
+                        onChange={e => {
+                          if (e.target.checked) {
+                            setApproveScopes(prev => [...prev, scope]);
+                          } else {
+                            setApproveScopes(prev => prev.filter(s => s !== scope));
+                            setScopeLabourPrices(prev => { const next = { ...prev }; delete next[scope]; return next; });
+                          }
+                        }}
+                        className="rounded border-input"
+                      />
+                      <span className="text-sm">{scope}</span>
+                    </label>
+                    {approveScopes.includes(scope) && (
+                      <div className="flex items-center gap-1.5 flex-1">
+                        <span className="text-xs text-muted-foreground shrink-0">Labour $</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          className="h-7 text-xs"
+                          placeholder="0.00"
+                          value={scopeLabourPrices[scope] || ''}
+                          onChange={e => setScopeLabourPrices(prev => ({ ...prev, [scope]: parseFloat(e.target.value) || 0 }))}
+                        />
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             </div>
