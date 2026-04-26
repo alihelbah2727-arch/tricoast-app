@@ -75,12 +75,7 @@ export default function CustomerSection({ quote, setQuote }) {
   };
 
   const createCustomer = async () => {
-    const customerData = {
-      ...newCust,
-      assigned_to_email: currentUser?.email,
-      assigned_to_name: currentUser?.full_name,
-    };
-    const created = await base44.entities.Customer.create(customerData);
+    const created = await base44.entities.Customer.create(newCust);
     await refetch();
     setQuote(prev => ({
       ...prev,
