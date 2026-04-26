@@ -5,21 +5,25 @@
     "role": {
       "type": "string",
       "enum": [
-        "admin",
         "user",
-        "estimator"
+        "estimator",
+        "admin"
       ],
-      "default": "user"
+      "default": "user",
+      "description": "User role in the system"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region assigned to this user"
+    },
+    "phone": {
+      "type": "string",
+      "description": "User phone number"
     },
     "commission_rate": {
       "type": "number",
       "default": 9,
-      "description": "Commission rate percentage for this sales rep"
-    },
-    "region": {
-      "type": "string",
-      "description": "Region this user is assigned to"
+      "description": "Commission rate percentage for this user"
     }
-  },
-  "required": []
+  }
 }
