@@ -263,7 +263,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {TRADES.map(trade => {
           const contractor = getContractor(trade);
-          const items = groupedServices[trade] || [];
+          const items = trade === 'Labour' ? validServices : groupedServices[trade] || [];
           const color = TRADE_COLORS[trade] || '#1B2A4A';
           return (
             <div key={trade} className="border rounded-xl p-4 bg-white shadow-sm">
