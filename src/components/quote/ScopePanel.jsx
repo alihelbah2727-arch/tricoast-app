@@ -23,6 +23,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
   const [showFinancials, setShowFinancials] = useState(true);
+  const [showLineAmounts, setShowLineAmounts] = useState(true);
   const [showMgmtFee, setShowMgmtFee] = useState(true);
   const [tradeNotes, setTradeNotes] = useState({});
   const [tradeImages, setTradeImages] = useState({});
@@ -248,6 +249,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               Show financials
             </label>
           </div>
+          {showFinancials && (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="showLineAmounts"
+                checked={showLineAmounts}
+                onCheckedChange={setShowLineAmounts}
+              />
+              <label htmlFor="showLineAmounts" className="text-xs text-muted-foreground cursor-pointer">
+                Show line amounts
+              </label>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <Checkbox
               id="mgmtFee"
@@ -291,7 +304,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                 {items.length > 0 ? (
                   <>
                     {items.slice(0, 4).map((s, i) => (
-                      <li key={i} className="truncate">• {s.line_item_name}</li>
+                      <li key={i} className="flex justify-between gap-2">
+                        <span className="truncate">• {s.line_item_name}</span>
+                        {showFinancials && showLineAmounts && (
+                          <span className="shrink-0 font-medium text-foreground">${(s.total_price || 0).toFixed(2)}</span>
+                        )}
+                      </li>
                     ))}
                     {items.length > 4 && <li className="text-muted-foreground/60">+{items.length - 4} more</li>}
                   </>
