@@ -63,6 +63,7 @@ export default function QuotePreview() {
   const [customQuoteBody, setCustomQuoteBody] = useState('');
   const [showContractTemplateChoice, setShowContractTemplateChoice] = useState(false);
   const [customContractBody, setCustomContractBody] = useState('');
+  const [previewTemplate, setPreviewTemplate] = useState(null);
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [showPDFDialog, setShowPDFDialog] = useState(false);
   const [pdfLink, setPdfLink] = useState('');
@@ -184,7 +185,7 @@ Sales Representative<br/><br/>
     toast.success(`Quote sent to ${recipients.join(', ')}`);
   };
 
-  const getDefaultContractBody = async () => {
+  const getDefaultContractBody = () => {
     const salesRepPhone = quote.sales_rep_phone || '(888) 510-7366';
     const salesRepEmail = quote.sales_rep_email || 'info@tricoastrenovations.com';
     
@@ -798,19 +799,43 @@ ${bodyOverride}
         />
       </div>}
 
+      <Dialog open={previewTemplate !== null} onOpenChange={(open) => !open && setPreviewTemplate(null)}>
+        <DialogContent className="max-w-2xl max-h-96 overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{previewTemplate === 'quote' ? 'Quote Email Preview' : 'Contract Email Preview'}</DialogTitle>
+          </DialogHeader>
+          {previewTemplate && (
+            <div className="text-sm border rounded-lg p-4 bg-muted/30 max-h-64 overflow-y-auto">
+              <div dangerouslySetInnerHTML={{ 
+                __html: previewTemplate === 'quote' 
+                  ? getDefaultQuoteBody() 
+                  : getDefaultContractBody()
+              }} />
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setPreviewTemplate(null)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={showQuoteTemplateChoice} onOpenChange={setShowQuoteTemplateChoice}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Choose Quote Email Template</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
-              setCustomQuoteBody('');
-              setShowQuoteTemplateChoice(false);
-              setShowQuoteDialog(true);
-            }}>
-              <div className="font-semibold text-sm mb-2">📋 Use Generic Template</div>
+            <div className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+              <div className="flex items-start justify-between mb-2">
+                <div className="font-semibold text-sm">📋 Use Generic Template</div>
+                <Button variant="ghost" size="sm" onClick={() => setPreviewTemplate('quote')} className="text-xs">Preview</Button>
+              </div>
               <p className="text-xs text-muted-foreground">Send the professional TriCoast Renovations template with standard messaging about the quote, allowances, financing options, and warranty information.</p>
+              <Button className="mt-3 w-full" onClick={() => {
+                setCustomQuoteBody('');
+                setShowQuoteTemplateChoice(false);
+                setShowQuoteDialog(true);
+              }}>Use Generic Template</Button>
             </div>
             <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
               setShowQuoteTemplateChoice(false);
@@ -859,13 +884,17 @@ ${bodyOverride}
             <DialogTitle>Choose Contract Email Template</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
-              setCustomContractBody('');
-              setShowContractTemplateChoice(false);
-              setShowContractDialog(true);
-            }}>
-              <div className="font-semibold text-sm mb-2">📋 Use Generic Template</div>
+            <div className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+              <div className="flex items-start justify-between mb-2">
+                <div className="font-semibold text-sm">📋 Use Generic Template</div>
+                <Button variant="ghost" size="sm" onClick={() => setPreviewTemplate('contract')} className="text-xs">Preview</Button>
+              </div>
               <p className="text-xs text-muted-foreground">Send the professional TriCoast Renovations contract template with detailed project information, payment schedule, and signature instructions.</p>
+              <Button className="mt-3 w-full" onClick={() => {
+                setCustomContractBody('');
+                setShowContractTemplateChoice(false);
+                setShowContractDialog(true);
+              }}>Use Generic Template</Button>
             </div>
             <div className="border rounded-lg p-4 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => {
               setShowContractTemplateChoice(false);
