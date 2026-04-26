@@ -20,12 +20,20 @@ export default function Layout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isEstimator, setIsEstimator] = useState(false);
 
   useEffect(() => {
-    base44.auth.me().then(u => setIsAdmin(u?.role === 'admin'));
+    base44.auth.me().then(u => {
+      setIsAdmin(u?.role === 'admin');
+      setIsEstimator(u?.role === 'estimator');
+    });
   }, []);
 
-  const navItems = allNavItems.filter(item => !item.adminOnly || isAdmin);
+  const navItems = allNavItems.filter(item => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.hideFromEstimator && isEstimator) return false;
+    return true;
+  });
 
   return (
     <div className="min-h-screen bg-background flex">

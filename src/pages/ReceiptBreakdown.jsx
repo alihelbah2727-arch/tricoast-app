@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 export default function ReceiptBreakdown() {
+  const { user } = useAuth();
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const queryClient = useQueryClient();
@@ -73,6 +75,16 @@ export default function ReceiptBreakdown() {
     toast.success(`${files.length} receipt(s) processed`);
     e.target.value = '';
   };
+
+  if (user && user.role === 'estimator') {
+    return (
+      <div className="flex flex-col items-center justify-center py-32 gap-4">
+        <FileText className="w-12 h-12 text-muted-foreground" />
+        <h2 className="text-lg font-semibold">Access Restricted</h2>
+        <p className="text-muted-foreground text-sm">This page is not available for your role.</p>
+      </div>
+    );
+  }
 
   const exportCSV = () => {
     const headers = ['Vendor', 'Date', 'Subtotal', 'Tax', 'Total'];

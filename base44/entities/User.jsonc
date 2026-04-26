@@ -6,17 +6,10 @@
       "type": "string",
       "enum": [
         "admin",
-        "user"
+        "user",
+        "estimator"
       ],
       "default": "user"
-    },
-    "region": {
-      "type": "string",
-      "description": "Region assigned to user (e.g. GTA, Ontario)"
-    },
-    "phone": {
-      "type": "string",
-      "description": "User phone number"
     }
   }
 }

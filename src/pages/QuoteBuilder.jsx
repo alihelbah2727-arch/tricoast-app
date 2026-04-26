@@ -46,6 +46,7 @@ export default function QuoteBuilder() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isEstimator = user?.role === 'estimator';
   const queryClient = useQueryClient();
 
   const [quote, setQuote] = useState({
@@ -493,8 +494,8 @@ export default function QuoteBuilder() {
         </Collapsible>
       </Card>
 
-      {/* Reporting Section */}
-      <Card className="overflow-hidden">
+      {/* Reporting Section — hidden from estimators */}
+      {!isEstimator && <Card className="overflow-hidden">
         <Collapsible open={reportingOpen} onOpenChange={setReportingOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-3">
@@ -514,7 +515,7 @@ export default function QuoteBuilder() {
             </div>
           </CollapsibleContent>
         </Collapsible>
-      </Card>
+      </Card>}
 
       {/* Attachments */}
       {!isNew && (
@@ -544,17 +545,19 @@ export default function QuoteBuilder() {
         </div>
       </Card>
 
-      {/* Calculations */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-6">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-          <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} />
-        </Card>
-        <Card className="p-6">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
-          <CommissionPanel total={totals.total} />
-        </Card>
-      </div>
+      {/* Calculations — hidden from estimators */}
+      {!isEstimator && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="p-6">
+            <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} />
+          </Card>
+          <Card className="p-6">
+            <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
+            <CommissionPanel total={totals.total} />
+          </Card>
+        </div>
+      )}
 
       {/* Bottom Actions */}
       <div className="flex justify-end gap-3 pb-8 flex-wrap">
