@@ -59,10 +59,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const getContractor = (trade) => contractors.find(c => c.trade === trade);
 
   const openEdit = (trade) => {
-    setEditItems(groupedServices[trade].map(s => ({ ...s })));
+    const items = trade === 'Labour' ? validServices : groupedServices[trade] || [];
+    setEditItems(items.map(s => ({ ...s })));
     setEditTrade(trade);
     // Initialize trade notes from line items
-    const notes = groupedServices[trade]
+    const notes = items
       .filter(s => s.contractor_notes)
       .map(s => s.contractor_notes)
       .join('\n\n');
