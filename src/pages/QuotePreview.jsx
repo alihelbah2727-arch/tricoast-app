@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, Copy, ChevronDown } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -488,11 +489,90 @@ export default function QuotePreview() {
   const handleGeneratePDFLink = async () => {
     setGeneratingPDF(true);
     try {
-      const res = await base44.functions.invoke('generateQuotePDF', { quoteId: id });
-      setPdfLink(res.data.file_url);
+      // Generate PDF client-side using jsPDF
+      const doc = new jsPDF();
+      let yPosition = 20;
+
+      doc.setFontSize(20);
+      doc.setTextColor(31, 102, 168);
+      doc.text('Tri Coast Renovations', 20, yPosition);
+      doc.setFontSize(10);
+      doc.setTextColor(100, 100, 100);
+      doc.text('Quote', 20, yPosition + 8);
+      yPosition += 20;
+
+      doc.setFontSize(10);
+      doc.setTextColor(50, 50, 50);
+      doc.text(`Quote #: ${quote.quote_number}`, 20, yPosition);
+      doc.text(`Date: ${quote.quote_date || ''}`, 20, yPosition + 6);
+      yPosition += 14;
+
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.text('Customer Information', 20, yPosition);
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(10);
+      yPosition += 6;
+      doc.text(`Name: ${quote.customer_name}`, 20, yPosition);
+      doc.text(`Email: ${quote.customer_email || ''}`, 20, yPosition + 5);
+      doc.text(`Phone: ${quote.customer_phone || ''}`, 20, yPosition + 10);
+      yPosition += 18;
+
+      if (services.length > 0) {
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'bold');
+        doc.text('Services', 20, yPosition);
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(9);
+        yPosition += 6;
+        services.filter(s => s.line_item_name).forEach((service) => {
+          if (yPosition > 250) { doc.addPage(); yPosition = 20; }
+          doc.text(`• ${service.line_item_name}`, 20, yPosition);
+          doc.text(`  Qty: ${service.quantity || 1}  Price: $${(service.total_price || 0).toFixed(2)}`, 20, yPosition + 4);
+          yPosition += 9;
+        });
+        yPosition += 4;
+      }
+
+      if (materials.length > 0) {
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'bold');
+        doc.text('Materials', 20, yPosition);
+        doc.setFont(undefined, 'normal');
+        doc.setFontSize(9);
+        yPosition += 6;
+        materials.filter(m => m.material).forEach((material) => {
+          if (yPosition > 250) { doc.addPage(); yPosition = 20; }
+          doc.text(`• ${material.material}`, 20, yPosition);
+          doc.text(`  Qty: ${material.quantity || 1}  Allowance: $${(material.total_allowance || 0).toFixed(2)}`, 20, yPosition + 4);
+          yPosition += 9;
+        });
+      }
+
+      if (yPosition > 230) { doc.addPage(); yPosition = 20; } else { yPosition += 10; }
+
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(10);
+      doc.text('Summary', 20, yPosition);
+      yPosition += 6;
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(9);
+      doc.text(`Subtotal: $${(quote.subtotal || 0).toFixed(2)}`, 20, yPosition);
+      doc.text(`Tax (${quote.tax_rate || 0}%): $${(quote.tax_amount || 0).toFixed(2)}`, 20, yPosition + 5);
+      yPosition += 12;
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(11);
+      doc.text(`Total: $${(quote.total || 0).toFixed(2)}`, 20, yPosition);
+
+      // Convert to blob and upload via frontend SDK
+      const pdfBlob = doc.output('blob');
+      const pdfFile = new File([pdfBlob], `quote-${quote.quote_number}.pdf`, { type: 'application/pdf' });
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: pdfFile });
+
+      setPdfLink(file_url);
       setShowPDFDialog(true);
     } catch (error) {
-      toast.error('Failed to generate PDF');
+      toast.error('Failed to generate PDF: ' + error.message);
     } finally {
       setGeneratingPDF(false);
     }

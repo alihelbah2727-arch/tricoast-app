@@ -124,13 +124,28 @@ Deno.serve(async (req) => {
     doc.setFontSize(11);
     doc.text(`Total: $${(quote.total || 0).toFixed(2)}`, 20, yPosition);
 
-    // Get PDF as buffer
-    const pdfBuffer = new Uint8Array(doc.output('arraybuffer'));
+    // Get PDF as Blob and upload via multipart form
+    const pdfBytes = new Uint8Array(doc.output('arraybuffer'));
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
 
-    // Upload to file storage
-    const { file_url } = await base44.integrations.Core.UploadFile({
-      file: pdfBuffer,
+    const formData = new FormData();
+    formData.append('file', blob, `quote-${quote.quote_number}.pdf`);
+
+    const appId = Deno.env.get('BASE44_APP_ID');
+    const uploadRes = await fetch(`https://api.base44.com/api/apps/${appId}/integrations/Core/UploadFile`, {
+      method: 'POST',
+      headers: {
+        'Authorization': req.headers.get('Authorization'),
+      },
+      body: formData,
     });
+
+    if (!uploadRes.ok) {
+      const err = await uploadRes.text();
+      throw new Error(`Upload failed: ${err}`);
+    }
+
+    const { file_url } = await uploadRes.json();
 
     return Response.json({
       success: true,
