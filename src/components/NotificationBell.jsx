@@ -50,10 +50,13 @@ export default function NotificationBell({ userEmail }) {
   const handleOpen = async () => {
     if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownPos({
-        top: rect.bottom + 8,
-        left: Math.max(8, rect.right - 320),
-      });
+      const dropdownHeight = 340;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const top = spaceBelow < dropdownHeight
+        ? rect.top - dropdownHeight - 8
+        : rect.bottom + 8;
+      const left = rect.right + 8; // open to the right of the button
+      setDropdownPos({ top, left });
     }
     const next = !open;
     setOpen(next);
