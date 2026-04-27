@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
@@ -15,6 +15,7 @@ const allNavItems = [
   { path: '/users', label: 'Users', icon: Users, adminOnly: true },
   { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
   { path: '/settings', label: 'Settings', icon: Settings, adminOnly: true },
+  { path: '/profile', label: 'My Profile', icon: UserCircle },
 ];
 
 export default function Layout() {
@@ -90,7 +91,7 @@ export default function Layout() {
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
         <h1 className="text-lg font-bold ml-3">
-          <span className="text-primary">Tri Coast</span> Renovations
+          <span className="text-primary">Tri Coast</span> OS
         </h1>
         <div className="ml-auto">
           <NotificationBell userEmail={userEmail} />

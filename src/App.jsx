@@ -20,6 +20,7 @@ import Settings from '@/pages/Settings';
 import Reporting from '@/pages/Reporting';
 import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
 import Users from '@/pages/Users';
+import Profile from '@/pages/Profile';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -61,6 +62,7 @@ const AuthenticatedApp = () => {
         <Route path="/receipts" element={<ReceiptBreakdown />} />
         <Route path="/users" element={<Users />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/reporting" element={<Reporting />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />

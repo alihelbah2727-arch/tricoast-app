@@ -24,6 +24,11 @@
       "type": "number",
       "default": 9,
       "description": "Commission rate percentage for this user"
+    },
+    "email_signature": {
+      "type": "string",
+      "description": "Email signature used in outgoing quote/contract emails"
     }
-  }
+  },
+  "required": []
 }
