@@ -20,8 +20,9 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const updateCc = (idx, val) => setCcEmails(prev => prev.map((e, i) => i === idx ? val : e));
   const removeCc = (idx) => setCcEmails(prev => prev.filter((_, i) => i !== idx));
 
-  const handleSend = () => {
-    const validCcs = ccEmails.filter(e => e.trim());
+  const handleSend = (e) => {
+    e.preventDefault();
+    const validCcs = ccEmails.filter(cc => cc.trim());
     onSend(toEmail.trim(), validCcs);
   };
 
@@ -72,7 +73,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={!toEmail.trim() || sending} className="gap-2">
+          <Button onClick={handleSend} disabled={!toEmail.trim()} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send PO'}
           </Button>

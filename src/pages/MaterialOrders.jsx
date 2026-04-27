@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -229,6 +229,7 @@ export default function MaterialOrders() {
   const [deletingId, setDeletingId] = useState(null);
   const [batchSending, setBatchSending] = useState(false);
   const [sendDialogPO, setSendDialogPO] = useState(null);
+  const sendDialogPORef = useRef(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -344,10 +345,10 @@ export default function MaterialOrders() {
   };
 
   const sendPOEmail = async (toEmail, ccEmails) => {
-    const po = sendDialogPO;
+    const po = sendDialogPORef.current;
     if (!po) return;
-    setSendingEmail(po.id);
     setSendDialogPO(null);
+    setSendingEmail(po.id);
     try {
       const poMaterials = materials.filter(m => m.material_order_id === po.id);
       const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -561,7 +562,7 @@ export default function MaterialOrders() {
                 key={po.id}
                 po={po}
                 poMaterials={materials.filter(m => m.material_order_id === po.id)}
-                onSend={(po) => setSendDialogPO(po)}
+                onSend={(po) => { sendDialogPORef.current = po; setSendDialogPO(po); }}
                 onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
                 onStatusChange={updatePOStatus}
                 sendingEmail={sendingEmail}
