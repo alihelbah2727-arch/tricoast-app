@@ -421,13 +421,28 @@ export default function MaterialOrders() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-2.5 rounded-xl bg-primary/10">
-          <Package className="w-5 h-5 text-primary" />
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-primary/10">
+            <Package className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">Material Orders</h1>
+            <p className="text-sm text-muted-foreground">Manage all material orders across quotes</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold">Material Orders</h1>
-          <p className="text-sm text-muted-foreground">Manage all material orders across quotes</p>
+        <div className="flex items-center gap-1.5 border rounded-lg px-3 py-1.5 bg-muted/50">
+          <span className="text-xs text-muted-foreground font-medium">Shop:</span>
+          {[
+            { label: 'Home Depot', url: 'https://www.homedepot.com/' },
+            { label: 'Rona', url: 'https://www.rona.ca/en' },
+            { label: 'Amazon', url: 'https://www.amazon.ca' },
+            { label: 'Wayfair', url: 'https://www.wayfair.ca' },
+          ].map(link => (
+            <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline font-medium px-1">
+              {link.label}
+            </a>
+          ))}
         </div>
       </div>
 
