@@ -356,7 +356,7 @@ export default function MaterialOrders() {
         </tr>
       `).join('');
       const body = `<p>Dear ${po.customer_name},</p><p>Please find your Purchase Order details below:</p><p><strong>PO Number:</strong> ${po.order_number}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${materialsHtml}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
-      await base44.integrations.Core.SendEmail({ to: po.customer_email, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body });
+      await base44.functions.invoke('sendEmail', { to: po.customer_email, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body });
       toast.success(`PO sent to ${po.customer_email}`);
     } catch {
       toast.error('Failed to send PO');
@@ -375,7 +375,7 @@ export default function MaterialOrders() {
       const total = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
       const rows = mats.map((m, i) => `<tr style="background:${i%2===0?'#fff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
       const body = `<p>Dear ${q.customer_name},</p><p>Your material order for quote ${q.quote_number} — Total: $${total.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${rows}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
-      await base44.integrations.Core.SendEmail({ to: q.customer_email, subject: `Material Order for Quote ${q.quote_number}`, body });
+      await base44.functions.invoke('sendEmail', { to: q.customer_email, subject: `Material Order for Quote ${q.quote_number}`, body });
       sent++;
     }
     setBatchSending(false);
