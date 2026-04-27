@@ -59,7 +59,11 @@ export default function Approvals() {
   const handleBulkDelete = async () => {
     if (!window.confirm(`Delete ${selectedIds.size} selected item(s)?`)) return;
     for (const id of selectedIds) {
-      await base44.entities.ServiceLineItem.delete(id);
+      try {
+        await base44.entities.ServiceLineItem.delete(id);
+      } catch {
+        // item may have already been deleted — skip
+      }
     }
     queryClient.invalidateQueries({ queryKey: ['customLines'] });
     setSelectedIds(new Set());
