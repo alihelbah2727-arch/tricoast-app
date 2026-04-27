@@ -4,9 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Printer, Package, Wrench, Hammer } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -18,6 +23,10 @@ export default function MaterialOrder() {
   const navigate = useNavigate();
   const printRef = useRef(null);
   const [poType, setPoType] = useState(null); // null = selection screen
+  const [showMessageDialog, setShowMessageDialog] = useState(false);
+  const [messageSubject, setMessageSubject] = useState('');
+  const [messageBody, setMessageBody] = useState('');
+  const [sending, setSending] = useState(false);
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -37,6 +46,29 @@ export default function MaterialOrder() {
   const quote = quotes[0];
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name);
+
+  const handleSendMessage = async () => {
+    if (!messageSubject.trim() || !messageBody.trim()) {
+      toast.error('Please fill in subject and message');
+      return;
+    }
+    setSending(true);
+    try {
+      await base44.functions.invoke('sendEmail', {
+        to: quote.created_by,
+        subject: messageSubject,
+        body: messageBody.replace(/\n/g, '<br/>'),
+      });
+      toast.success(`Message sent to ${quote.created_by}`);
+      setShowMessageDialog(false);
+      setMessageSubject('');
+      setMessageBody('');
+    } catch {
+      toast.error('Failed to send message');
+    } finally {
+      setSending(false);
+    }
+  };
 
   const handlePrint = () => {
     const content = printRef.current;
@@ -157,6 +189,11 @@ export default function MaterialOrder() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
+          {quote.created_by && (
+            <Button variant="outline" onClick={() => setShowMessageDialog(true)} className="gap-2">
+              <MessageSquare className="w-4 h-4" /> Message Creator
+            </Button>
+          )}
           <Button onClick={handlePrint} className="gap-2">
             <Printer className="w-4 h-4" /> Print / PDF
           </Button>
@@ -335,6 +372,44 @@ export default function MaterialOrder() {
           )}
         </Card>
       )}
+
+      <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Message PO Creator</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">To</Label>
+              <Input value={quote?.created_by || ''} readOnly className="bg-muted/50 text-sm" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Subject</Label>
+              <Input
+                placeholder="Subject"
+                value={messageSubject}
+                onChange={e => setMessageSubject(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Message</Label>
+              <Textarea
+                placeholder="Write your message..."
+                value={messageBody}
+                onChange={e => setMessageBody(e.target.value)}
+                rows={5}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowMessageDialog(false)}>Cancel</Button>
+            <Button onClick={handleSendMessage} disabled={sending} className="gap-2">
+              {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
+              {sending ? 'Sending...' : 'Send'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
