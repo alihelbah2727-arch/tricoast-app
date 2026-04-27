@@ -24,21 +24,22 @@ Deno.serve(async (req) => {
           <p>Log in to your admin panel to view and manage this lead.</p>
         `,
       });
-    } else if (event.type === 'update' && event.entity_name === 'Quote') {
-      // Sold quote notification
-      await base44.integrations.Core.SendEmail({
-        to: notifyEmail,
-        subject: `Quote Sold: ${data.quote_number}`,
-        body: `
-          <p>A quote has been marked as sold.</p>
-          <p><strong>Quote Number:</strong> ${data.quote_number}<br/>
-          <strong>Customer:</strong> ${data.customer_name}<br/>
-          <strong>Total Amount:</strong> $${(data.total || 0).toFixed(2)}<br/>
-          <strong>Sales Rep:</strong> ${data.sales_rep_name}<br/>
-          <strong>Renovation Type:</strong> ${data.renovation_type}</p>
-          <p>Congratulations on the sale!</p>
-        `,
-      });
+    } else if (event.type === 'update' && event.entity_name === 'Quote' && (data.status === 'Sold' || data.status === 'Sold Paid in Full')) {
+      // Sold quote notification — send to sales rep if they are an app user
+      if (data.sales_rep_email) {
+        await base44.integrations.Core.SendEmail({
+          to: data.sales_rep_email,
+          subject: `Quote Sold: ${data.quote_number}`,
+          body: `
+            <p>A quote has been marked as sold.</p>
+            <p><strong>Quote Number:</strong> ${data.quote_number}<br/>
+            <strong>Customer:</strong> ${data.customer_name}<br/>
+            <strong>Total Amount:</strong> $${(data.total || 0).toFixed(2)}<br/>
+            <strong>Renovation Type:</strong> ${data.renovation_type}</p>
+            <p>Congratulations on the sale!</p>
+          `,
+        });
+      }
     }
 
     return Response.json({ success: true });
