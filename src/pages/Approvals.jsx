@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Plus } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2 } from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
 import { Textarea } from '@/components/ui/textarea';
 import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -24,6 +25,8 @@ export default function Approvals() {
   const [scopeLabourPrices, setScopeLabourPrices] = useState({});
   const [scopeDescription, setScopeDescription] = useState('');
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   const { data: allLines = [], isLoading } = useQuery({
     queryKey: ['customLines'],
@@ -39,6 +42,17 @@ export default function Approvals() {
     mutationFn: ({ id, data }) => base44.entities.ServiceLineItem.update(id, data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customLines'] }),
   });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.ServiceLineItem.delete(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['customLines'] }),
+  });
+
+  const handleDelete = (line) => {
+    if (window.confirm(`Delete "${line.line_item_name}"?`)) {
+      deleteMutation.mutate(line.id);
+    }
+  };
 
   const getQuoteInfo = (quoteId) => quotes.find(q => q.id === quoteId);
 
@@ -172,16 +186,23 @@ export default function Approvals() {
                         {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {line.approval_status === 'Pending' && (
-                          <div className="flex gap-1.5 justify-end">
-                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => handleApprove(line)}>
-                              <Check className="w-3 h-3" /> Approve
+                        <div className="flex gap-1.5 justify-end">
+                          {line.approval_status === 'Pending' && (
+                            <>
+                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => handleApprove(line)}>
+                                <Check className="w-3 h-3" /> Approve
+                              </Button>
+                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50" onClick={() => handleReject(line)}>
+                                <X className="w-3 h-3" /> Reject
+                              </Button>
+                            </>
+                          )}
+                          {isAdmin && (
+                            <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDelete(line)}>
+                              <Trash2 className="w-3 h-3" />
                             </Button>
-                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50" onClick={() => handleReject(line)}>
-                              <X className="w-3 h-3" /> Reject
-                            </Button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
