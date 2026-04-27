@@ -281,6 +281,10 @@ export default function QuoteBuilder() {
     let quoteId = id;
 
     if (isNew) {
+      // Automatically move status from Draft to In-progress on first save
+      if (quoteData.status === 'Draft') {
+        quoteData.status = 'In-progress';
+      }
       const created = await base44.entities.Quote.create(quoteData);
       quoteId = created.id;
     } else {
