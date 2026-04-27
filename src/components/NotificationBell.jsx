@@ -52,7 +52,11 @@ export default function NotificationBell({ userEmail }) {
 
   const handleClick = (n) => {
     if (n.quote_id) {
-      navigate(`/quote/${n.quote_id}`);
+      if (n.type === 'po_message') {
+        navigate(`/material-order/${n.quote_id}`);
+      } else {
+        navigate(`/quote/${n.quote_id}`);
+      }
     }
     setOpen(false);
   };
@@ -61,12 +65,14 @@ export default function NotificationBell({ userEmail }) {
     pending_approval: 'bg-amber-50 text-amber-700',
     approved: 'bg-emerald-50 text-emerald-700',
     rejected: 'bg-red-50 text-red-700',
+    po_message: 'bg-blue-50 text-blue-700',
   };
 
   const typeLabel = {
     pending_approval: 'Pending',
     approved: 'Approved',
     rejected: 'Rejected',
+    po_message: 'Message',
   };
 
   return (

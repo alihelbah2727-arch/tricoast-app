@@ -25,7 +25,8 @@
       "enum": [
         "pending_approval",
         "approved",
-        "rejected"
+        "rejected",
+        "po_message"
       ],
       "description": "Type of notification"
     },

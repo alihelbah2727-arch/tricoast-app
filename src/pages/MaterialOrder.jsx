@@ -54,10 +54,13 @@ export default function MaterialOrder() {
     }
     setSending(true);
     try {
-      await base44.functions.invoke('sendEmail', {
-        to: quote.created_by,
-        subject: messageSubject,
-        body: messageBody.replace(/\n/g, '<br/>'),
+      await base44.entities.Notification.create({
+        user_email: quote.created_by,
+        quote_id: id,
+        quote_number: quote.quote_number,
+        type: 'po_message',
+        message: `${messageSubject}: ${messageBody}`,
+        read: false,
       });
       toast.success(`Message sent to ${quote.created_by}`);
       setShowMessageDialog(false);
