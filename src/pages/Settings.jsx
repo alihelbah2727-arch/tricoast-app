@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import ContractorsSettings from '@/components/settings/ContractorsSettings';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
+import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
 
 const DEFAULT_RENO_TYPES = [
   '3PC Bathroom',
@@ -150,6 +151,7 @@ export default function SettingsPage() {
       </Card>
       <ContractorsSettings />
       <FinancialSettings />
+      <ServiceCatalogSettings />
       <SoftwareUpdatePanel />
     </div>
   );
