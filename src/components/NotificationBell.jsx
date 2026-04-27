@@ -1,13 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Bell } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
+import { createPortal } from 'react-dom';
 
 export default function NotificationBell({ userEmail }) {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
   const ref = useRef(null);
+  const buttonRef = useRef(null);
   const navigate = useNavigate();
 
   const unread = notifications.filter(n => !n.read);
@@ -40,6 +43,10 @@ export default function NotificationBell({ userEmail }) {
   }, []);
 
   const handleOpen = async () => {
+    if (!open && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownPos({ top: rect.bottom + 8, left: Math.max(8, rect.right - 320) });
+    }
     setOpen(prev => !prev);
     // Mark all as read
     if (unread.length > 0) {
@@ -78,6 +85,7 @@ export default function NotificationBell({ userEmail }) {
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={buttonRef}
         onClick={handleOpen}
         className="relative p-2 rounded-lg text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all"
       >
@@ -87,8 +95,11 @@ export default function NotificationBell({ userEmail }) {
         )}
       </button>
 
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden">
+      {open && createPortal(
+        <div
+          style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, zIndex: 9999, width: 320 }}
+          className="bg-popover border border-border rounded-xl shadow-xl overflow-hidden"
+        >
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
             <span className="text-sm font-semibold">Notifications</span>
             {unread.length === 0 && (
@@ -126,7 +137,8 @@ export default function NotificationBell({ userEmail }) {
               ))
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
