@@ -130,8 +130,9 @@ export default function MaterialOrder() {
       <div style={{ textAlign: 'right' }}>
         <p style={{ fontSize: '12px', fontWeight: '600' }}>{quote.quote_number}</p>
         <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_name}</p>
+        {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
         <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
-        {quote.store_name && <p style={{ fontSize: '11px', color: '#888' }}>Store: {quote.store_name}</p>}
+        {quote.store_number && <p style={{ fontSize: '11px', color: '#888' }}>Store #: {quote.store_number}</p>}
       </div>
     </div>
   );
