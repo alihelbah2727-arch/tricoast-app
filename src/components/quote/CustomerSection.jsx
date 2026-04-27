@@ -22,9 +22,12 @@ export default function CustomerSection({ quote, setQuote }) {
     queryFn: async () => {
       if (!currentUser) return [];
       const allCustomers = await base44.entities.Customer.list('name', 500);
-      // Sales reps only see customers assigned to them
+      // Sales reps only see customers assigned to them or created by them
       if (currentUser.role === 'user') {
-        return allCustomers.filter(c => c.assigned_to_email === currentUser.email);
+        return allCustomers.filter(c =>
+          c.assigned_to_email === currentUser.email ||
+          c.created_by === currentUser.email
+        );
       }
       return allCustomers;
     },
