@@ -12,8 +12,13 @@ Deno.serve(async (req) => {
     const approvalStatus = data.approval_status;
     const oldApprovalStatus = old_data?.approval_status;
 
-    // Only notify if approval_status changed
-    if (approvalStatus === oldApprovalStatus) {
+    // For create events: notify if status is Pending
+    // For update events: notify only if approval_status changed
+    if (event.type === 'update' && approvalStatus === oldApprovalStatus) {
+      return Response.json({ success: true });
+    }
+
+    if (event.type === 'create' && approvalStatus !== 'Pending') {
       return Response.json({ success: true });
     }
 
