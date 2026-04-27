@@ -21,8 +21,12 @@ export default function CustomerSection({ quote, setQuote }) {
     queryKey: ['customers', currentUser?.email],
     queryFn: async () => {
       if (!currentUser) return [];
-      // All users see all customers
-      return await base44.entities.Customer.list('name', 500);
+      const allCustomers = await base44.entities.Customer.list('name', 500);
+      // Sales reps only see customers assigned to them
+      if (currentUser.role === 'user') {
+        return allCustomers.filter(c => c.assigned_to_email === currentUser.email);
+      }
+      return allCustomers;
     },
     enabled: !!currentUser,
   });
@@ -70,7 +74,12 @@ export default function CustomerSection({ quote, setQuote }) {
   };
 
   const createCustomer = async () => {
-    const created = await base44.entities.Customer.create(newCust);
+    const custData = { ...newCust };
+    if (currentUser?.role === 'user') {
+      custData.assigned_to_email = currentUser.email;
+      custData.assigned_to_name = currentUser.full_name || '';
+    }
+    const created = await base44.entities.Customer.create(custData);
     await refetch();
     setQuote(prev => ({
       ...prev,
