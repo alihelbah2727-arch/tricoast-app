@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Plus, Trash2 } from 'lucide-react';
 
-export default function MaterialLines({ materialItems, setMaterialItems }) {
+export default function MaterialLines({ materialItems, setMaterialItems, hidePrices }) {
   const queryClient = useQueryClient();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
@@ -127,29 +127,35 @@ export default function MaterialLines({ materialItems, setMaterialItems }) {
                 <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
                 <Input type="number" min="1" className="h-9 text-sm" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} />
               </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
-              </div>
+              {!hidePrices && (
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
+                  <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-3">
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
-                <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} />
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Retail</label>
-                <div className="h-9 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Price/Unit Sold</label>
-                <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} />
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Total Allow.</label>
-                <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
-              </div>
+              {!hidePrices && (
+                <>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
+                    <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Retail</label>
+                    <div className="h-9 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Price/Unit Sold</label>
+                    <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Total Allow.</label>
+                    <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
+                  </div>
+                </>
+              )}
               <div className="flex items-end">
                 <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
                   <Trash2 className="w-4 h-4" />

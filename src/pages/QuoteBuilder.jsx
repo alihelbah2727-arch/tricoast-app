@@ -9,7 +9,8 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
 import ServiceLines from '@/components/quote/ServiceLines';
@@ -67,6 +68,7 @@ export default function QuoteBuilder() {
   const [materialsOpen, setMaterialsOpen] = useState(true);
   const [reportingOpen, setReportingOpen] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [hideprices, setHideprices] = useState(false);
   const [report, setReport] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0,
     payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
@@ -368,7 +370,12 @@ export default function QuoteBuilder() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap items-center">
+          <div className="flex items-center gap-2 border rounded-lg px-3 py-1.5 bg-muted/50">
+            <EyeOff className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">Client View</span>
+            <Switch checked={hideprices} onCheckedChange={setHideprices} />
+          </div>
           {!isNew && (
             <>
               <Button variant="outline" onClick={exportCSV} className="gap-2">
@@ -498,7 +505,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} hidePrices={hideprices} />
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -521,7 +528,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} />
+              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} />
             </div>
           </CollapsibleContent>
         </Collapsible>

@@ -9,7 +9,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, hidePrices }) {
   const { data: catalog = [] } = useQuery({
     queryKey: ['sharepointServices'],
     queryFn: async () => {
@@ -236,30 +236,36 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 />
               </div>
 
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                {item.is_custom ? (
-                  <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="h-9 text-sm"
-                    value={item.unit_price || 0}
-                    onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
-                  />
-                ) : (
-                  <div className="h-9 flex items-center text-sm font-semibold">
-                    ${(item.unit_price || 0).toFixed(2)}
-                  </div>
-                )}
-              </div>
+              {!hidePrices && (
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
+                  {item.is_custom ? (
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="h-9 text-sm"
+                      value={item.unit_price || 0}
+                      onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
+                    />
+                  ) : (
+                    <div className="h-9 flex items-center text-sm font-semibold">
+                      ${(item.unit_price || 0).toFixed(2)}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <label className="text-xs text-muted-foreground mb-1 block">Total</label>
-                  <div className="h-9 flex items-center text-sm font-semibold">
-                    ${(item.total_price || 0).toFixed(2)}
-                  </div>
+                  {!hidePrices && (
+                    <>
+                      <label className="text-xs text-muted-foreground mb-1 block">Total</label>
+                      <div className="h-9 flex items-center text-sm font-semibold">
+                        ${(item.total_price || 0).toFixed(2)}
+                      </div>
+                    </>
+                  )}
                 </div>
                 <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
                   <Trash2 className="w-4 h-4" />
