@@ -106,11 +106,13 @@ export default function QuotePreview() {
     `;
 
     try {
-      await base44.functions.invoke('sendQuoteEmail', {
-        recipients,
-        subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-        body,
-      });
+      for (const recipient of recipients) {
+        await base44.integrations.Core.SendEmail({
+          to: recipient,
+          subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
+          body,
+        });
+      }
       toast.success(`Quote sent to ${recipients.join(', ')}`);
     } catch (error) {
       toast.error('Failed to send quote');
@@ -288,11 +290,13 @@ export default function QuotePreview() {
 </html>`;
 
     try {
-      await base44.functions.invoke('sendQuoteEmail', {
-        recipients,
-        subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-        body,
-      });
+      for (const recipient of recipients) {
+        await base44.integrations.Core.SendEmail({
+          to: recipient,
+          subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
+          body,
+        });
+      }
       toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
     } catch (error) {
       toast.error('Failed to send contract');
