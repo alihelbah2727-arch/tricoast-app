@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown } from 'lucide-react';
+import SendPODialog from '@/components/materialorders/SendPODialog';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -227,6 +228,7 @@ export default function MaterialOrders() {
   const [sendingEmail, setSendingEmail] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [batchSending, setBatchSending] = useState(false);
+  const [sendDialogPO, setSendDialogPO] = useState(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -341,9 +343,11 @@ export default function MaterialOrders() {
     }
   };
 
-  const sendPOEmail = async (po) => {
-    if (!po.customer_email) { toast.error('No customer email on file'); return; }
+  const sendPOEmail = async (toEmail, ccEmails) => {
+    const po = sendDialogPO;
+    if (!po) return;
     setSendingEmail(po.id);
+    setSendDialogPO(null);
     try {
       const poMaterials = materials.filter(m => m.material_order_id === po.id);
       const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -356,8 +360,9 @@ export default function MaterialOrders() {
         </tr>
       `).join('');
       const body = `<p>Dear ${po.customer_name},</p><p>Please find your Purchase Order details below:</p><p><strong>PO Number:</strong> ${po.order_number}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${materialsHtml}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
-      await base44.functions.invoke('sendEmail', { to: po.customer_email, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body });
-      toast.success(`PO sent to ${po.customer_email}`);
+      const recipients = [toEmail, ...ccEmails].filter(Boolean);
+      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body });
+      toast.success(`PO sent to ${recipients.join(', ')}`);
     } catch {
       toast.error('Failed to send PO');
     } finally {
@@ -556,7 +561,7 @@ export default function MaterialOrders() {
                 key={po.id}
                 po={po}
                 poMaterials={materials.filter(m => m.material_order_id === po.id)}
-                onSend={sendPOEmail}
+                onSend={(po) => setSendDialogPO(po)}
                 onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
                 onStatusChange={updatePOStatus}
                 sendingEmail={sendingEmail}
@@ -566,6 +571,14 @@ export default function MaterialOrders() {
           </div>
         </>
       )}
+      <SendPODialog
+        open={!!sendDialogPO}
+        onClose={() => setSendDialogPO(null)}
+        onSend={sendPOEmail}
+        sending={!!sendingEmail}
+        defaultEmail={sendDialogPO?.customer_email || ''}
+        poNumber={sendDialogPO?.order_number || ''}
+      />
     </div>
   );
 }
