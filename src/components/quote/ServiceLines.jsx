@@ -9,7 +9,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep }) {
   const { data: catalog = [] } = useQuery({
     queryKey: ['sharepointServices'],
     queryFn: async () => {
@@ -284,33 +284,35 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               )}
             </div>
 
-            <div className="mt-3 pt-3 border-t border-border/30">
-              <label className="text-xs text-muted-foreground mb-2 block font-semibold">Scope Prices</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
-                  <div key={scope}>
-                    <label className="text-xs text-muted-foreground mb-1 block">{scope}</label>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      className="h-9 text-sm"
-                      value={item.scope_labour_prices?.[scope] || 0}
-                      onChange={e => {
-                        const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
-                        const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
-                        setServiceItems(prev => {
-                          const updated = [...prev];
-                          updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) };
-                          return updated;
-                        });
-                      }}
-                      placeholder="0.00"
-                    />
-                  </div>
-                ))}
+            {!isSalesRep && (
+              <div className="mt-3 pt-3 border-t border-border/30">
+                <label className="text-xs text-muted-foreground mb-2 block font-semibold">Scope Prices</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
+                    <div key={scope}>
+                      <label className="text-xs text-muted-foreground mb-1 block">{scope}</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        className="h-9 text-sm"
+                        value={item.scope_labour_prices?.[scope] || 0}
+                        onChange={e => {
+                          const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
+                          const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
+                          setServiceItems(prev => {
+                            const updated = [...prev];
+                            updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) };
+                            return updated;
+                          });
+                        }}
+                        placeholder="0.00"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         ))}
       </div>
