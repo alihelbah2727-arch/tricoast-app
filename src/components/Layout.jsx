@@ -47,7 +47,7 @@ export default function Layout() {
       <aside className="hidden lg:flex flex-col w-64 bg-secondary text-secondary-foreground fixed inset-y-0 left-0 z-30">
         <div className="p-6 border-b border-sidebar-border">
           <h1 className="text-xl font-bold tracking-tight">
-            <span className="text-primary">Tri Coast</span> Renovations
+            <span className="text-primary">Tri Coast</span> OS
           </h1>
           <p className="text-xs text-sidebar-foreground/60 mt-1">Quote Management</p>
         </div>
