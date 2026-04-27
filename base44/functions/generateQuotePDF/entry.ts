@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
     doc.text(`Total: $${(quote.total || 0).toFixed(2)}`, 20, yPosition);
 
     // Get PDF as buffer
-    const pdfBuffer = Buffer.from(doc.output('arraybuffer'));
+    const pdfBuffer = new Uint8Array(doc.output('arraybuffer'));
 
     // Upload to file storage
     const { file_url } = await base44.integrations.Core.UploadFile({
