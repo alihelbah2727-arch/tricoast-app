@@ -4,21 +4,34 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Upload, FileText, Trash2, Loader2, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import ReceiptSummaryCards from '@/components/receipts/ReceiptSummaryCards';
+import ReceiptFilters from '@/components/receipts/ReceiptFilters';
+
+const CATEGORIES = ['Materials', 'Tools', 'Labour', 'Travel', 'Office', 'Other'];
+
+const CATEGORY_COLORS = {
+  Materials: 'bg-blue-100 text-blue-700',
+  Tools:     'bg-amber-100 text-amber-700',
+  Labour:    'bg-emerald-100 text-emerald-700',
+  Travel:    'bg-purple-100 text-purple-700',
+  Office:    'bg-slate-100 text-slate-700',
+  Other:     'bg-gray-100 text-gray-600',
+};
 
 export default function ReceiptBreakdown() {
   const { user } = useAuth();
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const queryClient = useQueryClient();
+  const [filters, setFilters] = useState({ search: '', category: 'All', sortBy: 'date_desc', dateFrom: '', dateTo: '' });
 
   const { data: receipts = [], isLoading } = useQuery({
     queryKey: ['receipts'],
-    queryFn: () => base44.entities.Receipt.list('-created_date', 100),
+    queryFn: () => base44.entities.Receipt.list('-created_date', 200),
   });
 
   const deleteMutation = useMutation({
@@ -29,16 +42,18 @@ export default function ReceiptBreakdown() {
     },
   });
 
+  const updateCategoryMutation = useMutation({
+    mutationFn: ({ id, category }) => base44.entities.Receipt.update(id, { category }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['receipts'] }),
+  });
+
   const handleFileChange = async (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
-
     setUploading(true);
     for (const file of files) {
       try {
         const { file_url } = await base44.integrations.Core.UploadFile({ file });
-
-        // Extract data from receipt
         const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
           file_url,
           json_schema: {
@@ -52,9 +67,7 @@ export default function ReceiptBreakdown() {
             },
           },
         });
-
         const extractedData = extractResult.status === 'success' ? extractResult.output : {};
-
         await base44.entities.Receipt.create({
           file_name: file.name,
           file_url,
@@ -63,18 +76,55 @@ export default function ReceiptBreakdown() {
           subtotal: extractedData.subtotal || 0,
           tax_amount: extractedData.tax_amount || 0,
           total_amount: extractedData.total_amount || 0,
+          category: 'Other',
         });
       } catch (error) {
-        console.error('Failed to process receipt:', error);
         toast.error(`Failed to process ${file.name}`);
       }
     }
-
     queryClient.invalidateQueries({ queryKey: ['receipts'] });
     setUploading(false);
     toast.success(`${files.length} receipt(s) processed`);
     e.target.value = '';
   };
+
+  const exportCSV = () => {
+    const headers = ['Vendor', 'Date', 'Category', 'Subtotal', 'Tax', 'Total'];
+    const rows = filtered.map(r => [
+      r.vendor_name || '—',
+      r.receipt_date || '—',
+      r.category || 'Other',
+      (r.subtotal || 0).toFixed(2),
+      (r.tax_amount || 0).toFixed(2),
+      (r.total_amount || 0).toFixed(2),
+    ]);
+    const csv = [headers.map(h => `"${h}"`).join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `receipts-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Filter & sort
+  const filtered = receipts
+    .filter(r => {
+      if (filters.search && !(r.vendor_name || '').toLowerCase().includes(filters.search.toLowerCase())) return false;
+      if (filters.category !== 'All' && (r.category || 'Other') !== filters.category) return false;
+      if (filters.dateFrom && r.receipt_date && r.receipt_date < filters.dateFrom) return false;
+      if (filters.dateTo && r.receipt_date && r.receipt_date > filters.dateTo) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (filters.sortBy === 'date_desc') return (b.receipt_date || '') > (a.receipt_date || '') ? 1 : -1;
+      if (filters.sortBy === 'date_asc') return (a.receipt_date || '') > (b.receipt_date || '') ? 1 : -1;
+      if (filters.sortBy === 'total_desc') return (b.total_amount || 0) - (a.total_amount || 0);
+      if (filters.sortBy === 'total_asc') return (a.total_amount || 0) - (b.total_amount || 0);
+      if (filters.sortBy === 'vendor') return (a.vendor_name || '').localeCompare(b.vendor_name || '');
+      return 0;
+    });
 
   if (user && user.role === 'estimator') {
     return (
@@ -86,29 +136,9 @@ export default function ReceiptBreakdown() {
     );
   }
 
-  const exportCSV = () => {
-    const headers = ['Vendor', 'Date', 'Subtotal', 'Tax', 'Total'];
-    const rows = receipts.map(r => [
-      r.vendor_name || '—',
-      r.receipt_date || '—',
-      (r.subtotal || 0).toFixed(2),
-      (r.tax_amount || 0).toFixed(2),
-      (r.total_amount || 0).toFixed(2),
-    ]);
-
-    const csv = [headers.map(h => `"${h}"`).join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `receipts-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div>
-      <div className="flex items-center gap-3 mb-8">
+      <div className="flex items-center gap-3 mb-6">
         <div className="p-2.5 rounded-xl bg-primary/10">
           <FileText className="w-5 h-5 text-primary" />
         </div>
@@ -118,33 +148,18 @@ export default function ReceiptBreakdown() {
         </div>
       </div>
 
+      {/* Summary Stats */}
+      {receipts.length > 0 && <ReceiptSummaryCards receipts={receipts} />}
+
+      {/* Upload Card */}
       <Card className="p-6 mb-6">
-        <div className="flex flex-col gap-4">
-          <div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="image/*,.pdf"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            <Button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="gap-2"
-            >
-              {uploading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Upload className="w-4 h-4" />
-              )}
-              {uploading ? 'Processing...' : 'Upload Receipt'}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Supported formats: JPG, PNG, PDF. Data is automatically extracted (vendor, date, amounts).
-          </p>
+        <div className="flex items-center gap-4">
+          <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf" className="hidden" onChange={handleFileChange} />
+          <Button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="gap-2">
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+            {uploading ? 'Processing...' : 'Upload Receipt'}
+          </Button>
+          <p className="text-xs text-muted-foreground">Supported: JPG, PNG, PDF. Data is automatically extracted.</p>
         </div>
       </Card>
 
@@ -159,11 +174,16 @@ export default function ReceiptBreakdown() {
         </Card>
       ) : (
         <>
-          <div className="mb-4 flex justify-end">
+          {/* Filters */}
+          <ReceiptFilters filters={filters} setFilters={setFilters} />
+
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{filtered.length} of {receipts.length} receipts</p>
             <Button variant="outline" onClick={exportCSV} className="gap-2">
               <Download className="w-4 h-4" /> Export CSV
             </Button>
           </div>
+
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -172,6 +192,7 @@ export default function ReceiptBreakdown() {
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">File</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Vendor</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Category</th>
                     <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Subtotal</th>
                     <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Tax</th>
                     <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
@@ -179,14 +200,14 @@ export default function ReceiptBreakdown() {
                   </tr>
                 </thead>
                 <tbody>
-                  {receipts.map(receipt => (
+                  {filtered.map(receipt => (
                     <tr key={receipt.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                       <td className="px-4 py-3">
                         <a
                           href={receipt.file_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm text-primary hover:underline truncate block"
+                          className="text-sm text-primary hover:underline truncate block max-w-[160px]"
                           title={receipt.file_name}
                         >
                           {receipt.file_name}
@@ -194,7 +215,26 @@ export default function ReceiptBreakdown() {
                       </td>
                       <td className="px-4 py-3 text-sm">{receipt.vendor_name || '—'}</td>
                       <td className="px-4 py-3 text-sm">
-                        {receipt.receipt_date ? format(new Date(receipt.receipt_date), 'MMM d, yyyy') : '—'}
+                        {receipt.receipt_date ? (() => { try { return format(new Date(receipt.receipt_date), 'MMM d, yyyy'); } catch { return receipt.receipt_date; } })() : '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Select
+                          value={receipt.category || 'Other'}
+                          onValueChange={val => updateCategoryMutation.mutate({ id: receipt.id, category: val })}
+                        >
+                          <SelectTrigger className="h-7 text-xs w-28 border-0 shadow-none p-0 focus:ring-0">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${CATEGORY_COLORS[receipt.category] || CATEGORY_COLORS['Other']}`}>
+                              {receipt.category || 'Other'}
+                            </span>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CATEGORIES.map(c => (
+                              <SelectItem key={c} value={c}>
+                                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${CATEGORY_COLORS[c]}`}>{c}</span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </td>
                       <td className="px-4 py-3 text-sm text-right">${(receipt.subtotal || 0).toFixed(2)}</td>
                       <td className="px-4 py-3 text-sm text-right">${(receipt.tax_amount || 0).toFixed(2)}</td>
@@ -213,6 +253,9 @@ export default function ReceiptBreakdown() {
                   ))}
                 </tbody>
               </table>
+              {filtered.length === 0 && (
+                <div className="py-10 text-center text-sm text-muted-foreground">No receipts match your filters.</div>
+              )}
             </div>
           </Card>
         </>

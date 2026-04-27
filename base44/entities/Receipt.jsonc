@@ -34,6 +34,19 @@
       "default": 0,
       "description": "Subtotal before tax"
     },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Materials",
+        "Tools",
+        "Labour",
+        "Travel",
+        "Office",
+        "Other"
+      ],
+      "default": "Other",
+      "description": "Receipt category"
+    },
     "notes": {
       "type": "string",
       "description": "Additional notes about the receipt"
