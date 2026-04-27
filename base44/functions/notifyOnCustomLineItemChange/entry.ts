@@ -1,0 +1,78 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const { event, data, old_data } = await req.json();
+
+    if (event.entity_name !== 'ServiceLineItem' || !data.is_custom) {
+      return Response.json({ success: true });
+    }
+
+    const approvalStatus = data.approval_status;
+    const oldApprovalStatus = old_data?.approval_status;
+
+    // Only notify if approval_status changed
+    if (approvalStatus === oldApprovalStatus) {
+      return Response.json({ success: true });
+    }
+
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('microsoft_teams');
+
+    if (approvalStatus === 'Pending') {
+      // Notify admins
+      const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+
+      for (const admin of admins) {
+        const userRes = await fetch('https://graph.microsoft.com/v1.0/me', {
+          headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        const user = await userRes.json();
+
+        if (user.id) {
+          await fetch(`https://graph.microsoft.com/v1.0/chats/${user.id}/messages`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              contentType: 'html',
+              content: `<p><strong>Custom Line Item Pending Approval</strong></p><p>Line Item: ${data.line_item_name}<br/>Created By: ${data.created_by}<br/>Unit Price: $${(data.unit_price || 0).toFixed(2)}</p>`
+            })
+          });
+        }
+      }
+    } else if (approvalStatus === 'Approved') {
+      // Notify sales rep/creator
+      if (data.created_by) {
+        const creators = await base44.asServiceRole.entities.User.filter({ email: data.created_by });
+        
+        if (creators.length > 0) {
+          const userRes = await fetch('https://graph.microsoft.com/v1.0/me', {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+          });
+          const user = await userRes.json();
+
+          if (user.id) {
+            await fetch(`https://graph.microsoft.com/v1.0/chats/${user.id}/messages`, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                contentType: 'html',
+                content: `<p><strong>Custom Line Item Approved</strong></p><p>Line Item: ${data.line_item_name}<br/>Approved Unit Price: $${(data.approved_unit_price || data.unit_price || 0).toFixed(2)}</p>`
+              })
+            });
+          }
+        }
+      }
+    }
+
+    return Response.json({ success: true });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
