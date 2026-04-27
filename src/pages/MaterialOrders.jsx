@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown } from 'lucide-react';
 import SendPODialog from '@/components/materialorders/SendPODialog';
+import SourceBadge from '@/components/materialorders/SourceBadge';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -83,6 +84,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep })
               <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
               <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
               <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
+              <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
               <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
             </tr>
           </thead>
@@ -95,6 +97,9 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep })
                 <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
+                <td className="px-3 py-2 text-center">
+                  <SourceBadge source={m.source} itemId={m.id} />
+                </td>
                 <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
               </tr>
             ))}
@@ -177,6 +182,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                   <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
                   <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
                   <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
+                  <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
                   <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
                 </tr>
               </thead>
@@ -189,6 +195,9 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                     <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
                     <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
                     <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
+                    <td className="px-3 py-2 text-center">
+                      <SourceBadge source={m.source} itemId={m.id} />
+                    </td>
                     <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
                   </tr>
                 ))}

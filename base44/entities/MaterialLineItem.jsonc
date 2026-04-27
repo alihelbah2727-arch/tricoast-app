@@ -19,6 +19,16 @@
     "store": {
       "type": "string"
     },
+    "source": {
+      "type": "string",
+      "enum": [
+        "Stock",
+        "Online",
+        "N/A"
+      ],
+      "default": "N/A",
+      "description": "Where the material will be sourced from"
+    },
     "quantity": {
       "type": "number",
       "default": 1
