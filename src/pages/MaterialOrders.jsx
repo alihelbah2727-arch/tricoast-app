@@ -6,15 +6,227 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown } from 'lucide-react';
 import { format } from 'date-fns';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
+
+const STATUS_STYLES = {
+  Draft:              { bg: 'bg-slate-100',   text: 'text-slate-700',   dot: 'bg-slate-400' },
+  'In-progress':      { bg: 'bg-amber-50',    text: 'text-amber-700',   dot: 'bg-amber-400' },
+  Sent:               { bg: 'bg-blue-50',     text: 'text-blue-700',    dot: 'bg-blue-400' },
+  Sold:               { bg: 'bg-emerald-50',  text: 'text-emerald-700', dot: 'bg-emerald-400' },
+  'Sold Paid in Full':{ bg: 'bg-purple-50',   text: 'text-purple-700',  dot: 'bg-purple-400' },
+  Pending:            { bg: 'bg-amber-50',    text: 'text-amber-700',   dot: 'bg-amber-400' },
+  Ordered:            { bg: 'bg-blue-50',     text: 'text-blue-700',    dot: 'bg-blue-400' },
+  Delivered:          { bg: 'bg-emerald-50',  text: 'text-emerald-700', dot: 'bg-emerald-400' },
+  Cancelled:          { bg: 'bg-red-50',      text: 'text-red-700',     dot: 'bg-red-400' },
+};
+
+function StatusPill({ status }) {
+  const s = STATUS_STYLES[status] || { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400' };
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+      {status}
+    </span>
+  );
+}
+
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep }) {
+  const [expanded, setExpanded] = useState(false);
+  const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+  const preview = expanded ? materials : materials.slice(0, 3);
+
+  return (
+    <Card className="p-5">
+      <div className="flex items-start gap-3 mb-3">
+        {!isSalesRep && (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={onSelect}
+            className="mt-1"
+          />
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <Link to={`/quote/${quote.id}`} className="text-base font-semibold hover:text-primary transition-colors">
+              {quote.quote_number}
+            </Link>
+            <StatusPill status={quote.status} />
+            {quote.renovation_type && (
+              <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">{quote.renovation_type}</span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{quote.customer_name}</span>
+            {quote.store_name && <span>{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
+            {quote.quote_date && <span>{format(new Date(quote.quote_date), 'MMM d, yyyy')}</span>}
+          </div>
+        </div>
+        <Link to={`/material-order/${quote.id}`}>
+          <Button variant="outline" size="sm" className="gap-1.5 shrink-0">
+            <Eye className="w-3.5 h-3.5" /> View PO
+          </Button>
+        </Link>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b bg-muted/50">
+              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
+              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
+              <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
+              <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
+              <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
+              <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
+              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {preview.map((m, idx) => (
+              <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                <td className="px-3 py-2 font-medium">{m.material}</td>
+                <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
+                <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
+                <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
+                <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
+                <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
+                <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between">
+        {materials.length > 3 && (
+          <button
+            className="text-xs text-primary hover:underline flex items-center gap-1"
+            onClick={() => setExpanded(e => !e)}
+          >
+            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {expanded ? 'Show less' : `Show ${materials.length - 3} more`}
+          </button>
+        )}
+        <div className="ml-auto text-sm">
+          <span className="text-muted-foreground">Total Allowance: </span>
+          <span className="font-semibold text-base">${totalAllowance.toFixed(2)}</span>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId }) {
+  const [expanded, setExpanded] = useState(false);
+  const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+  const preview = expanded ? poMaterials : poMaterials.slice(0, 3);
+
+  return (
+    <Card className="p-5">
+      <div className="flex items-start justify-between mb-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <Link to={`/material-order-edit/${po.id}`} className="text-base font-semibold hover:text-primary transition-colors">
+              {po.order_number}
+            </Link>
+            <Select value={po.status} onValueChange={val => onStatusChange(po.id, val)}>
+              <SelectTrigger className="h-6 text-xs px-2 w-auto border-none shadow-none p-0 focus:ring-0">
+                <StatusPill status={po.status} />
+              </SelectTrigger>
+              <SelectContent>
+                {['Draft', 'Pending', 'Ordered', 'Delivered', 'Cancelled'].map(s => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{po.customer_name}</span>
+            {po.customer_email && <span>{po.customer_email}</span>}
+            {po.order_date && <span>{format(new Date(po.order_date), 'MMM d, yyyy')}</span>}
+          </div>
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <Link to={`/material-order-edit/${po.id}`}>
+            <Button variant="outline" size="sm" className="gap-1.5"><Edit className="w-3.5 h-3.5" /> Edit</Button>
+          </Link>
+          <Button variant="outline" size="sm" onClick={() => onSend(po)} disabled={sendingEmail === po.id} className="gap-1.5">
+            {sendingEmail === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            Send
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => onDelete(po.id)} disabled={deletingId === po.id} className="text-destructive hover:text-destructive">
+            {deletingId === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+          </Button>
+        </div>
+      </div>
+
+      {poMaterials.length > 0 && (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
+                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
+                  <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
+                  <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
+                  <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
+                  <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
+                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.map((m, idx) => (
+                  <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                    <td className="px-3 py-2 font-medium">{m.material}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
+                    <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
+                    <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
+                    <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
+                    <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
+                    <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            {poMaterials.length > 3 && (
+              <button
+                className="text-xs text-primary hover:underline flex items-center gap-1"
+                onClick={() => setExpanded(e => !e)}
+              >
+                {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                {expanded ? 'Show less' : `Show ${poMaterials.length - 3} more`}
+              </button>
+            )}
+            <div className="ml-auto text-sm">
+              <span className="text-muted-foreground">Total: </span>
+              <span className="font-semibold text-base">${totalAllowance.toFixed(2)}</span>
+            </div>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+const PAGE_SIZE = 20;
 
 export default function MaterialOrders() {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
+  const [filterRenoType, setFilterRenoType] = useState('All');
+  const [sortBy, setSortBy] = useState('date_desc');
+  const [page, setPage] = useState(1);
+  const [selectedIds, setSelectedIds] = useState(new Set());
   const [sendingEmail, setSendingEmail] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [batchSending, setBatchSending] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -48,54 +260,93 @@ export default function MaterialOrders() {
     },
   });
 
+  const updatePOStatus = async (poId, status) => {
+    await base44.entities.MaterialOrder.update(poId, { status });
+    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+    toast.success('Status updated');
+  };
+
   const isLoading = loadingQuotes || loadingMaterials || loadingPOs;
 
-  // Create a map of quotes by ID for quick lookup
-  const quoteMap = useMemo(() => {
-    return quotes.reduce((acc, q) => {
-      acc[q.id] = q;
-      return acc;
-    }, {});
-  }, [quotes]);
-
-  // Group materials by quote
   const groupedMaterials = useMemo(() => {
     const groups = {};
     materials.forEach(m => {
-      if (!groups[m.quote_id]) {
-        groups[m.quote_id] = [];
-      }
+      if (!groups[m.quote_id]) groups[m.quote_id] = [];
       groups[m.quote_id].push(m);
     });
     return groups;
   }, [materials]);
 
-  // Filter and search
+  const renoTypes = useMemo(() => {
+    const types = new Set(quotes.map(q => q.renovation_type).filter(Boolean));
+    return Array.from(types).sort();
+  }, [quotes]);
+
   const filteredQuotes = useMemo(() => {
-    return quotes
+    let list = quotes
       .filter(q => groupedMaterials[q.id]?.length > 0)
       .filter(q => {
         const matchSearch = !search ||
           q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
           q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
           q.store_name?.toLowerCase().includes(search.toLowerCase());
-        
         const matchStatus = filterStatus === 'All' || q.status === filterStatus;
-        return matchSearch && matchStatus;
-      })
-      .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
-  }, [quotes, groupedMaterials, search, filterStatus, quoteMap]);
+        const matchReno = filterRenoType === 'All' || q.renovation_type === filterRenoType;
+        return matchSearch && matchStatus && matchReno;
+      });
 
-  const sendPO = async (po) => {
-    if (!po.customer_email) {
-      toast.error('No customer email on file');
-      return;
+    list.sort((a, b) => {
+      if (sortBy === 'date_desc') return new Date(b.created_date) - new Date(a.created_date);
+      if (sortBy === 'date_asc') return new Date(a.created_date) - new Date(b.created_date);
+      if (sortBy === 'customer_asc') return (a.customer_name || '').localeCompare(b.customer_name || '');
+      if (sortBy === 'customer_desc') return (b.customer_name || '').localeCompare(a.customer_name || '');
+      if (sortBy === 'total_desc') {
+        const aT = (groupedMaterials[a.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+        const bT = (groupedMaterials[b.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+        return bT - aT;
+      }
+      if (sortBy === 'total_asc') {
+        const aT = (groupedMaterials[a.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+        const bT = (groupedMaterials[b.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+        return aT - bT;
+      }
+      return 0;
+    });
+
+    return list;
+  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
+
+  const grandTotal = useMemo(() => {
+    return filteredQuotes.reduce((sum, q) => {
+      return sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+    }, 0);
+  }, [filteredQuotes, groupedMaterials]);
+
+  const paginatedQuotes = useMemo(() => filteredQuotes.slice(0, page * PAGE_SIZE), [filteredQuotes, page]);
+  const hasMore = filteredQuotes.length > page * PAGE_SIZE;
+
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === paginatedQuotes.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(paginatedQuotes.map(q => q.id)));
     }
+  };
+
+  const sendPOEmail = async (po) => {
+    if (!po.customer_email) { toast.error('No customer email on file'); return; }
     setSendingEmail(po.id);
     try {
       const poMaterials = materials.filter(m => m.material_order_id === po.id);
       const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
-      
       const materialsHtml = poMaterials.map((m, i) => `
         <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
           <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td>
@@ -104,81 +355,43 @@ export default function MaterialOrders() {
           <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance || 0).toFixed(2)}</td>
         </tr>
       `).join('');
-
-      const body = `
-<p>Dear ${po.customer_name},</p>
-<p>Please find your Purchase Order details below:</p>
-<p><strong>PO Number:</strong> ${po.order_number}<br/>
-<strong>Order Date:</strong> ${po.order_date ? format(new Date(po.order_date), 'MMMM d, yyyy') : ''}<br/>
-<strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
-
-<h3 style="margin-top:20px;margin-bottom:10px;color:#1B2A4A">Materials</h3>
-<table style="width:100%;border-collapse:collapse;border:1px solid #ddd;margin-bottom:20px">
-  <thead>
-    <tr style="background:#1B2A4A;color:white">
-      <th style="padding:8px 12px;text-align:left;font-size:12px">Qty</th>
-      <th style="padding:8px 12px;text-align:left;font-size:12px">SKU</th>
-      <th style="padding:8px 12px;text-align:left;font-size:12px">Description</th>
-      <th style="padding:8px 12px;text-align:right;font-size:12px">Amount</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${materialsHtml}
-  </tbody>
-  <tfoot>
-    <tr style="background:#1B2A4A;color:white">
-      <td colspan="3" style="padding:10px 12px;font-weight:700">Total</td>
-      <td style="padding:10px 12px;text-align:right;font-weight:700">$${totalAmount.toFixed(2)}</td>
-    </tr>
-  </tfoot>
-</table>
-
-${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
-
-<p>Best regards,<br/>Tri Coast Renovations</p>
-      `;
-
-      await base44.integrations.Core.SendEmail({
-        to: po.customer_email,
-        subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`,
-        body,
-      });
+      const body = `<p>Dear ${po.customer_name},</p><p>Please find your Purchase Order details below:</p><p><strong>PO Number:</strong> ${po.order_number}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${materialsHtml}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
+      await base44.integrations.Core.SendEmail({ to: po.customer_email, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body });
       toast.success(`PO sent to ${po.customer_email}`);
-    } catch (error) {
+    } catch {
       toast.error('Failed to send PO');
-      console.error(error);
     } finally {
       setSendingEmail(null);
     }
   };
 
-  const exportCSV = () => {
-    const headers = ['Quote #', 'Customer', 'Store', 'Material', 'SKU', 'Qty', 'Unit Price', 'Allowance', 'Total Allowance', 'Description'];
-    const rows = [];
-
-    filteredQuotes.forEach(q => {
+  const handleBatchSend = async () => {
+    const selectedQuotes = paginatedQuotes.filter(q => selectedIds.has(q.id) && q.customer_email);
+    if (selectedQuotes.length === 0) { toast.error('No valid recipients selected'); return; }
+    setBatchSending(true);
+    let sent = 0;
+    for (const q of selectedQuotes) {
       const mats = groupedMaterials[q.id] || [];
-      mats.forEach(m => {
-        rows.push([
-          q.quote_number || '',
-          q.customer_name || '',
-          q.store_name || '',
-          m.material || '',
-          m.sku || '',
-          m.quantity || 1,
-          (m.unit_price || 0).toFixed(2),
-          (m.material_allowance || 0).toFixed(2),
-          (m.total_allowance || 0).toFixed(2),
-          m.description || '',
-        ]);
+      const total = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
+      const rows = mats.map((m, i) => `<tr style="background:${i%2===0?'#fff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
+      const body = `<p>Dear ${q.customer_name},</p><p>Your material order for quote ${q.quote_number} — Total: $${total.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${rows}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
+      await base44.integrations.Core.SendEmail({ to: q.customer_email, subject: `Material Order for Quote ${q.quote_number}`, body });
+      sent++;
+    }
+    setBatchSending(false);
+    setSelectedIds(new Set());
+    toast.success(`Sent ${sent} PO${sent !== 1 ? 's' : ''}`);
+  };
+
+  const exportCSV = () => {
+    const headers = ['Quote #', 'Customer', 'Store', 'Reno Type', 'Status', 'Material', 'SKU', 'Qty', 'Unit Price', 'Allowance', 'Total Allowance', 'Description'];
+    const rows = [];
+    filteredQuotes.forEach(q => {
+      (groupedMaterials[q.id] || []).forEach(m => {
+        rows.push([q.quote_number, q.customer_name, q.store_name, q.renovation_type, q.status, m.material, m.sku, m.quantity || 1, (m.unit_price || 0).toFixed(2), (m.material_allowance || 0).toFixed(2), (m.total_allowance || 0).toFixed(2), m.description]);
       });
     });
-
-    const csv = [
-      headers.map(h => `"${h}"`).join(','),
-      ...rows.map(r => r.map(v => `"${v}"`).join(','))
-    ].join('\n');
-
+    const csv = [headers.map(h => `"${h}"`).join(','), ...rows.map(r => r.map(v => `"${v ?? ''}"`).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -190,7 +403,8 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-8">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
         <div className="p-2.5 rounded-xl bg-primary/10">
           <Package className="w-5 h-5 text-primary" />
         </div>
@@ -200,6 +414,25 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
         </div>
       </div>
 
+      {/* Summary Bar */}
+      {!isLoading && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+          <Card className="p-4">
+            <div className="text-xs text-muted-foreground mb-1">Filtered Orders</div>
+            <div className="text-2xl font-bold">{filteredQuotes.length}</div>
+          </Card>
+          <Card className="p-4">
+            <div className="text-xs text-muted-foreground mb-1">Total Allowance</div>
+            <div className="text-2xl font-bold text-primary">${grandTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+          </Card>
+          <Card className="p-4 hidden sm:block">
+            <div className="text-xs text-muted-foreground mb-1">Standalone POs</div>
+            <div className="text-2xl font-bold">{materialOrders.length}</div>
+          </Card>
+        </div>
+      )}
+
+      {/* Filters */}
       <Card className="p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
@@ -207,14 +440,12 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
             <Input
               placeholder="Search by quote, customer, or store..."
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => { setSearch(e.target.value); setPage(1); }}
               className="pl-9"
             />
           </div>
-          <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-full sm:w-40">
-              <SelectValue />
-            </SelectTrigger>
+          <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(1); }}>
+            <SelectTrigger className="w-full sm:w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="All">All Status</SelectItem>
               <SelectItem value="Draft">Draft</SelectItem>
@@ -222,6 +453,27 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
               <SelectItem value="Sent">Sent</SelectItem>
               <SelectItem value="Sold">Sold</SelectItem>
               <SelectItem value="Sold Paid in Full">Sold Paid in Full</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterRenoType} onValueChange={v => { setFilterRenoType(v); setPage(1); }}>
+            <SelectTrigger className="w-full sm:w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Reno Types</SelectItem>
+              {renoTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-full sm:w-48">
+              <ArrowUpDown className="w-3.5 h-3.5 mr-1.5 opacity-50" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="date_desc">Newest First</SelectItem>
+              <SelectItem value="date_asc">Oldest First</SelectItem>
+              <SelectItem value="customer_asc">Customer A–Z</SelectItem>
+              <SelectItem value="customer_desc">Customer Z–A</SelectItem>
+              <SelectItem value="total_desc">Highest Total</SelectItem>
+              <SelectItem value="total_asc">Lowest Total</SelectItem>
             </SelectContent>
           </Select>
           <Button onClick={exportCSV} variant="outline" className="gap-2">
@@ -235,6 +487,20 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
         </div>
       </Card>
 
+      {/* Batch Actions */}
+      {!isSalesRep && selectedIds.size > 0 && (
+        <div className="flex items-center gap-3 mb-4 p-3 bg-primary/5 border border-primary/20 rounded-lg">
+          <span className="text-sm font-medium">{selectedIds.size} selected</span>
+          <Button size="sm" variant="outline" onClick={handleBatchSend} disabled={batchSending} className="gap-1.5">
+            {batchSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            {batchSending ? 'Sending...' : 'Send Selected POs'}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())} className="text-muted-foreground">
+            Clear
+          </Button>
+        </div>
+      )}
+
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -245,186 +511,58 @@ ${po.notes ? `<p><strong>Notes:</strong><br/>${po.notes}</p>` : ''}
           <p className="text-muted-foreground">No material orders found</p>
         </Card>
       ) : (
-        <div className="space-y-4">
-          {filteredQuotes.map(quote => {
-            const materials = groupedMaterials[quote.id] || [];
-            const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+        <>
+          {/* Select All */}
+          {!isSalesRep && paginatedQuotes.length > 0 && (
+            <div className="flex items-center gap-2 mb-3 px-1">
+              <Checkbox
+                checked={selectedIds.size === paginatedQuotes.length && paginatedQuotes.length > 0}
+                onCheckedChange={toggleSelectAll}
+              />
+              <span className="text-sm text-muted-foreground">Select all visible ({paginatedQuotes.length})</span>
+            </div>
+          )}
 
-            return (
-              <Card key={quote.id} className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-lg font-semibold">{quote.quote_number}</h3>
-                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
-                        {quote.status}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-muted-foreground">
-                      <div>
-                        <span className="text-foreground font-medium">{quote.customer_name}</span>
-                      </div>
-                      <div>
-                        <span className="text-foreground font-medium">{quote.store_name}</span>
-                        {quote.store_number && <span className="text-muted-foreground text-xs"> (#{quote.store_number})</span>}
-                      </div>
-                      <div>
-                        {quote.quote_date && format(new Date(quote.quote_date), 'MMM d, yyyy')}
-                      </div>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(`/material-order/${quote.id}`)}
-                    className="gap-2"
-                  >
-                    <Eye className="w-4 h-4" /> View PO
-                  </Button>
-                </div>
+          <div className="space-y-4">
+            {paginatedQuotes.map(quote => (
+              <QuoteMaterialCard
+                key={quote.id}
+                quote={quote}
+                materials={groupedMaterials[quote.id] || []}
+                selected={selectedIds.has(quote.id)}
+                onSelect={() => toggleSelect(quote.id)}
+                isSalesRep={isSalesRep}
+              />
+            ))}
+          </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b bg-muted/50">
-                        <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
-                        <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
-                        <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
-                        <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
-                        <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
-                        <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
-                        <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {materials.map((m, idx) => (
-                        <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                          <td className="px-3 py-2 font-medium">{m.material}</td>
-                          <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
-                          <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
-                          <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
-                          <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="mt-4 flex justify-end">
-                  <div className="text-sm">
-                    <span className="text-muted-foreground">Total Allowance: </span>
-                    <span className="font-semibold text-lg">${totalAllowance.toFixed(2)}</span>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+          {hasMore && (
+            <div className="flex justify-center mt-6">
+              <Button variant="outline" onClick={() => setPage(p => p + 1)}>
+                Load More ({filteredQuotes.length - paginatedQuotes.length} remaining)
+              </Button>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Standalone Material Orders Section — admin only */}
+      {/* Standalone POs */}
       {!isSalesRep && materialOrders.length > 0 && (
         <>
-          <h2 className="text-lg font-semibold mt-8 mb-4">Standalone Purchase Orders</h2>
+          <h2 className="text-lg font-semibold mt-10 mb-4">Standalone Purchase Orders</h2>
           <div className="space-y-4">
-            {materialOrders.map(po => {
-              const poMaterials = materials.filter(m => m.material_order_id === po.id);
-              const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
-
-              return (
-                <Card key={po.id} className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg font-semibold">{po.order_number}</h3>
-                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
-                          {po.status}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-muted-foreground">
-                        <div>
-                          <span className="text-foreground font-medium">{po.customer_name}</span>
-                        </div>
-                        <div>
-                          {po.customer_email}
-                        </div>
-                        <div>
-                          {po.order_date && format(new Date(po.order_date), 'MMM d, yyyy')}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(`/material-order-edit/${po.id}`)}
-                        className="gap-2"
-                      >
-                        <Edit className="w-4 h-4" /> Edit
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => sendPO(po)}
-                        disabled={sendingEmail === po.id}
-                        className="gap-2"
-                      >
-                        {sendingEmail === po.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                        Send
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => deleteMutation.mutate(po.id)}
-                        className="gap-2 text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  {poMaterials.length > 0 && (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b bg-muted/50">
-                            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
-                            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
-                            <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
-                            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
-                            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
-                            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
-                            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {poMaterials.map((m, idx) => (
-                            <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                              <td className="px-3 py-2 font-medium">{m.material}</td>
-                              <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
-                              <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
-                              <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
-                              <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
-                              <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
-                              <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-
-                  <div className="mt-4 flex justify-end">
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">Total: </span>
-                      <span className="font-semibold text-lg">${totalAllowance.toFixed(2)}</span>
-                    </div>
-                  </div>
-                </Card>
-              );
-            })}
+            {materialOrders.map(po => (
+              <StandalonePOCard
+                key={po.id}
+                po={po}
+                poMaterials={materials.filter(m => m.material_order_id === po.id)}
+                onSend={sendPOEmail}
+                onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
+                onStatusChange={updatePOStatus}
+                sendingEmail={sendingEmail}
+                deletingId={deletingId}
+              />
+            ))}
           </div>
         </>
       )}
