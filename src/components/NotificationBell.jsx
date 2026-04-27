@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Bell } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
@@ -9,8 +9,8 @@ export default function NotificationBell({ userEmail }) {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
-  const ref = useRef(null);
   const buttonRef = useRef(null);
+  const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
   const unread = notifications.filter(n => !n.read);
@@ -31,25 +31,34 @@ export default function NotificationBell({ userEmail }) {
     return () => clearInterval(interval);
   }, [userEmail]);
 
-  // Close on outside click
+  // Close on outside click — must check both button and dropdown
   useEffect(() => {
+    if (!open) return;
     const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setOpen(false);
-      }
+      if (
+        buttonRef.current && buttonRef.current.contains(e.target)
+      ) return;
+      if (
+        dropdownRef.current && dropdownRef.current.contains(e.target)
+      ) return;
+      setOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  }, [open]);
 
   const handleOpen = async () => {
-    if (!open && buttonRef.current) {
+    if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownPos({ top: rect.bottom + 8, left: Math.max(8, rect.right - 320) });
+      setDropdownPos({
+        top: rect.bottom + 8,
+        left: Math.max(8, rect.right - 320),
+      });
     }
-    setOpen(prev => !prev);
-    // Mark all as read
-    if (unread.length > 0) {
+    const next = !open;
+    setOpen(next);
+
+    if (next && unread.length > 0) {
       for (const n of unread) {
         await base44.entities.Notification.update(n.id, { read: true });
       }
@@ -58,6 +67,7 @@ export default function NotificationBell({ userEmail }) {
   };
 
   const handleClick = (n) => {
+    setOpen(false);
     if (n.quote_id) {
       if (n.type === 'po_message') {
         navigate(`/material-order/${n.quote_id}`);
@@ -65,7 +75,6 @@ export default function NotificationBell({ userEmail }) {
         navigate(`/quote/${n.quote_id}`);
       }
     }
-    setOpen(false);
   };
 
   const typeStyles = {
@@ -83,7 +92,7 @@ export default function NotificationBell({ userEmail }) {
   };
 
   return (
-    <div className="relative" ref={ref}>
+    <>
       <button
         ref={buttonRef}
         onClick={handleOpen}
@@ -97,19 +106,26 @@ export default function NotificationBell({ userEmail }) {
 
       {open && createPortal(
         <div
-          style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, zIndex: 9999, width: 320 }}
-          className="bg-popover border border-border rounded-xl shadow-xl overflow-hidden"
+          ref={dropdownRef}
+          style={{
+            position: 'fixed',
+            top: dropdownPos.top,
+            left: dropdownPos.left,
+            zIndex: 99999,
+            width: 320,
+          }}
+          className="bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden"
         >
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-            <span className="text-sm font-semibold">Notifications</span>
+          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-white">
+            <span className="text-sm font-semibold text-gray-900">Notifications</span>
             {unread.length === 0 && (
-              <span className="text-xs text-muted-foreground">All caught up</span>
+              <span className="text-xs text-gray-400">All caught up</span>
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto">
+          <div className="max-h-80 overflow-y-auto bg-white">
             {notifications.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+              <div className="px-4 py-6 text-center text-sm text-gray-400">
                 No notifications yet
               </div>
             ) : (
@@ -117,20 +133,20 @@ export default function NotificationBell({ userEmail }) {
                 <button
                   key={n.id}
                   onClick={() => handleClick(n)}
-                  className={`w-full text-left px-4 py-3 border-b border-border/50 hover:bg-muted/30 transition-colors ${!n.read ? 'bg-muted/20' : ''}`}
+                  className={`w-full text-left px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors ${!n.read ? 'bg-gray-50' : 'bg-white'}`}
                 >
                   <div className="flex items-start gap-2">
-                    <span className={`text-xs font-medium px-1.5 py-0.5 rounded shrink-0 mt-0.5 ${typeStyles[n.type]}`}>
-                      {typeLabel[n.type]}
+                    <span className={`text-xs font-medium px-1.5 py-0.5 rounded shrink-0 mt-0.5 ${typeStyles[n.type] || 'bg-gray-100 text-gray-600'}`}>
+                      {typeLabel[n.type] || n.type}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs text-foreground leading-snug">{n.message}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-xs text-gray-800 leading-snug">{n.message}</p>
+                      <p className="text-xs text-gray-400 mt-1">
                         {n.created_date ? format(new Date(n.created_date), 'MMM d, h:mm a') : ''}
                       </p>
                     </div>
                     {!n.read && (
-                      <span className="w-2 h-2 bg-red-500 rounded-full shrink-0 mt-1" />
+                      <span className="w-2 h-2 bg-red-500 rounded-full shrink-0 mt-1 flex-shrink-0" />
                     )}
                   </div>
                 </button>
@@ -140,6 +156,6 @@ export default function NotificationBell({ userEmail }) {
         </div>,
         document.body
       )}
-    </div>
+    </>
   );
 }
