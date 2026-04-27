@@ -21,13 +21,8 @@ export default function CustomerSection({ quote, setQuote }) {
     queryKey: ['customers', currentUser?.email],
     queryFn: async () => {
       if (!currentUser) return [];
-      const allCustomers = await base44.entities.Customer.list('name', 500);
-      // Sales reps only see customers assigned to them
-      if (currentUser.role === 'user') {
-        return allCustomers.filter(c => c.assigned_to_email === currentUser.email);
-      }
-      // Admins and estimators see all customers
-      return allCustomers;
+      // All users see all customers
+      return await base44.entities.Customer.list('name', 500);
     },
     enabled: !!currentUser,
   });
