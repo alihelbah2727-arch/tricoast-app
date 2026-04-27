@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
+import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog as ConfirmDialog, DialogContent as ConfirmContent, DialogHeader as ConfirmHeader, DialogTitle as ConfirmTitle, DialogFooter as ConfirmFooter } from '@/components/ui/dialog';
 
@@ -35,6 +35,7 @@ export default function ServiceCatalogSettings() {
   const [bulkOp, setBulkOp] = useState('add');
   const [showBulkConfirm, setShowBulkConfirm] = useState(false);
   const [bulkUpdating, setBulkUpdating] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
   const { data: catalog = [], isLoading } = useQuery({
     queryKey: ['sharepointServices'],
@@ -160,8 +161,12 @@ export default function ServiceCatalogSettings() {
   };
 
   return (
-    <Card className="p-6 mt-6">
-      <div className="flex items-center justify-between mb-4">
+    <Card className="mt-6 overflow-hidden">
+      {/* Collapsible Header */}
+      <button
+        onClick={() => setCollapsed(p => !p)}
+        className="w-full flex items-center justify-between p-6 hover:bg-muted/30 transition-colors text-left"
+      >
         <div className="flex items-center gap-3">
           <BookOpen className="w-4 h-4 text-primary" />
           <div>
@@ -169,10 +174,17 @@ export default function ServiceCatalogSettings() {
             <p className="text-xs text-muted-foreground mt-0.5">{catalog.length} items in catalog</p>
           </div>
         </div>
-        <Button size="sm" onClick={openAdd} className="gap-1.5">
-          <Plus className="w-4 h-4" /> Add Service
-        </Button>
-      </div>
+        <div className="flex items-center gap-2">
+          {!collapsed && (
+            <Button size="sm" onClick={e => { e.stopPropagation(); openAdd(); }} className="gap-1.5">
+              <Plus className="w-4 h-4" /> Add Service
+            </Button>
+          )}
+          {collapsed ? <ChevronRight className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        </div>
+      </button>
+
+      {collapsed ? null : <div className="px-6 pb-6">
 
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
@@ -322,6 +334,8 @@ export default function ServiceCatalogSettings() {
           </table>
         </div>
       )}
+
+      </div>}
 
       {/* Bulk Confirm Dialog */}
       <ConfirmDialog open={showBulkConfirm} onOpenChange={setShowBulkConfirm}>
