@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, Copy, ChevronDown } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
-import { buildScopeOfWorkHtml } from '@/lib/scopeOfWorkHtml';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
@@ -95,10 +94,100 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Generates the Scope of Work HTML and uploads it, returns the file_url
+  // Generates the same HTML as Print/PDF and uploads it, returns the file_url
   const generateAndUploadScopeHTML = async () => {
-    const html = buildScopeOfWorkHtml(quote, services, materials);
-    const htmlFile = new File([new Blob([html], { type: 'text/html' })], `scope-of-work-${quote.quote_number}.html`, { type: 'text/html' });
+    const sortedServices = services
+      .filter(s => s.category && s.line_item_name)
+      .sort((a, b) => {
+        const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+        const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+        return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+      });
+
+    const grouped = {};
+    sortedServices.forEach(s => {
+      const key = s.service_type || s.category;
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(s);
+    });
+
+    const validMats = materials.filter(m => m.material);
+
+    const serviceGroupsHtml = CONSTRUCTION_ORDER
+      .filter(key => grouped[key])
+      .map(key => {
+        const items = grouped[key];
+        const itemsHtml = items.map(s => {
+          const desc = s.description || s.line_item_name;
+          return `<li>${desc}</li>`;
+        }).join('');
+        return `<div style="font-weight:700; margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
+      }).join('');
+
+    const allowancesHtml = validMats.length > 0 ? `
+      <div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div>
+      <ul style="margin:0 0 10px 18px; padding:0;">
+        ${validMats.map(m => {
+          const unitPrice = m.unit_price || 0;
+          const allowance = m.material_allowance || 0;
+          const label = unitPrice > 0
+            ? `(unit price $${(unitPrice * (m.quantity || 1)).toFixed(2)})`
+            : `(allowance $${(allowance * (m.quantity || 1)).toFixed(2)})`;
+          return `<li>${m.material}${m.description ? ' – ' + m.description : ''} ${label}</li>`;
+        }).join('')}
+      </ul>` : '';
+
+    const notesHtml = quote.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>` : '';
+    const optionalHtml = quote.optional_line_items ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Optional Line Items:</strong><br>${quote.optional_line_items.replace(/\n/g, '<br>')}</div>` : '';
+
+    const taxRate = quote.tax_rate || 13;
+    const subtotal = quote.subtotal || 0;
+    const taxAmount = quote.tax_amount || 0;
+    const total = quote.total || 0;
+    const monthly = quote.monthly_loan_estimate || 0;
+    const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quote ${quote.quote_number}</title>
+</head>
+<body style="font-family: Arial, sans-serif; margin: 20px 42px; color:#111; font-size:12px; line-height:1.35;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <div style="width:250px;">
+      <div style="font-size:13px; font-weight:700; color:#f96302;">The Home Depot's<br>Trusted National Renovator</div>
+      <div style="font-size:12px; margin-top:4px;">1-888-510-RENO (7366)</div>
+    </div>
+    <div style="flex:1; text-align:center;">
+      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:160px; max-width:200px;" />
+    </div>
+    <div style="width:250px; text-align:right;">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/TheHomeDepot.svg/320px-TheHomeDepot.svg.png" alt="Home Depot Logo" style="height:55px; max-width:100px;" />
+    </div>
+  </div>
+  <div style="display:flex; justify-content:space-between; gap:18px; margin-bottom:14px;">
+    <table style="width:50%;"><tr><td style="color:#666; width:110px;">Customer:</td><td>${quote.customer_name || ''}</td></tr><tr><td style="color:#666;">Address:</td><td>${quote.customer_address || ''}</td></tr><tr><td style="color:#666;">Email:</td><td>${quote.customer_email || ''}</td></tr></table>
+    <table style="width:50%;"><tr><td style="color:#666; width:110px;">Consultant:</td><td>${quote.sales_rep_name || ''}</td></tr><tr><td style="color:#666;">Phone:</td><td>${quote.sales_rep_phone || ''}</td></tr><tr><td style="color:#666;">Email:</td><td>${quote.sales_rep_email || ''}</td></tr></table>
+  </div>
+  <div style="text-align:center; font-weight:700; margin:10px 0 14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9;">SCOPE OF WORK – ${quote.renovation_type || ''} – ${quoteDate}</div>
+  ${serviceGroupsHtml}
+  ${allowancesHtml}
+  <div style="margin-top:10px; border-top:1px solid #d9d9d9; padding-top:10px;">
+    <table style="width:100%;">
+      <tr><td style="color:#666;">SUBTOTAL:</td><td style="text-align:right; font-weight:700;">$${subtotal.toFixed(2)}</td></tr>
+      <tr><td style="color:#666;">HST (${taxRate}%):</td><td style="text-align:right; font-weight:700;">$${taxAmount.toFixed(2)}</td></tr>
+      <tr><td style="color:#666;">TOTAL:</td><td style="text-align:right; font-weight:700;">$${total.toFixed(2)}</td></tr>
+    </table>
+  </div>
+  <div style="color:#666; font-size:11px; margin-top:6px;">Low monthly cost on The Home Depot Project Loan: $${monthly.toFixed(2)} /month</div>
+  ${notesHtml}
+  ${optionalHtml}
+  <div style="margin-top:18px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10.5px; color:#666; text-align:center;">Prices valid for 30 days • Home Services</div>
+</body>
+</html>`;
+
+    const htmlFile = new File([new Blob([html], { type: 'text/html' })], `quote-${quote.quote_number}.html`, { type: 'text/html' });
     const { file_url } = await base44.integrations.Core.UploadFile({ file: htmlFile });
     return file_url;
   };
