@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { BookOpen, Search, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { Dialog as ConfirmDialog, DialogContent as ConfirmContent, DialogHeader as ConfirmHeader, DialogTitle as ConfirmTitle, DialogFooter as ConfirmFooter } from '@/components/ui/dialog';
 
 const EMPTY_FORM = {
   Title: '', Lineitem: '', Renovationtype: '', Region: '', ServiceNumber: '',
@@ -29,6 +30,11 @@ export default function ServiceCatalogSettings() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [bulkPct, setBulkPct] = useState('');
+  const [bulkOp, setBulkOp] = useState('add');
+  const [showBulkConfirm, setShowBulkConfirm] = useState(false);
+  const [bulkUpdating, setBulkUpdating] = useState(false);
 
   const { data: catalog = [], isLoading } = useQuery({
     queryKey: ['sharepointServices'],
@@ -113,6 +119,46 @@ export default function ServiceCatalogSettings() {
 
   const set = (field, value) => setForm(p => ({ ...p, [field]: value }));
 
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filtered.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filtered.map(item => item.id)));
+    }
+  };
+
+  const handleBulkUpdate = async () => {
+    setBulkUpdating(true);
+    setShowBulkConfirm(false);
+    try {
+      const res = await base44.functions.invoke('bulkUpdateSharePointServices', {
+        itemIds: [...selectedIds],
+        percentage: parseFloat(bulkPct),
+        operation: bulkOp,
+      });
+      if (res.data.success) {
+        toast.success(`Updated ${res.data.updated} service${res.data.updated !== 1 ? 's' : ''}`);
+        setSelectedIds(new Set());
+        setBulkPct('');
+        queryClient.invalidateQueries({ queryKey: ['sharepointServices'] });
+      } else {
+        toast.error(res.data.error || 'Bulk update failed');
+      }
+    } catch {
+      toast.error('Bulk update failed');
+    } finally {
+      setBulkUpdating(false);
+    }
+  };
+
   return (
     <Card className="p-6 mt-6">
       <div className="flex items-center justify-between mb-4">
@@ -162,6 +208,51 @@ export default function ServiceCatalogSettings() {
         </Select>
       </div>
 
+      {/* Bulk Update Bar */}
+      <div className="flex flex-wrap items-center gap-3 mb-4 p-3 bg-muted/40 rounded-lg border border-border/50">
+        <span className="text-xs font-medium text-muted-foreground shrink-0">Bulk Price Update:</span>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setBulkOp('add')}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${bulkOp === 'add' ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+          >
+            <TrendingUp className="w-3 h-3" /> Increase
+          </button>
+          <button
+            onClick={() => setBulkOp('subtract')}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${bulkOp === 'subtract' ? 'bg-red-100 text-red-700' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+          >
+            <TrendingDown className="w-3 h-3" /> Decrease
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          <Input
+            type="number"
+            min="0.01"
+            step="0.01"
+            max="100"
+            placeholder="% e.g. 5"
+            value={bulkPct}
+            onChange={e => setBulkPct(e.target.value)}
+            className="h-8 w-24 text-sm"
+          />
+          <span className="text-xs text-muted-foreground">%</span>
+        </div>
+        <Button
+          size="sm"
+          disabled={!bulkPct || parseFloat(bulkPct) <= 0 || selectedIds.size === 0 || bulkUpdating}
+          onClick={() => setShowBulkConfirm(true)}
+          className="gap-1.5 h-8"
+          variant={bulkOp === 'subtract' ? 'destructive' : 'default'}
+        >
+          {bulkUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+          Apply to {selectedIds.size > 0 ? selectedIds.size : 0} selected
+        </Button>
+        {selectedIds.size > 0 && (
+          <button onClick={() => setSelectedIds(new Set())} className="text-xs text-muted-foreground underline">Clear selection</button>
+        )}
+      </div>
+
       {isLoading ? (
         <div className="flex justify-center py-8">
           <div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -173,6 +264,14 @@ export default function ServiceCatalogSettings() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
+                <th className="py-2 pr-2 w-8">
+                  <input
+                    type="checkbox"
+                    className="rounded"
+                    checked={filtered.length > 0 && selectedIds.size === filtered.length}
+                    onChange={toggleSelectAll}
+                  />
+                </th>
                 <th className="text-left py-2 pr-3 font-medium">#</th>
                 <th className="text-left py-2 pr-3 font-medium">Service Type</th>
                 <th className="text-left py-2 pr-3 font-medium">Line Item</th>
@@ -184,7 +283,15 @@ export default function ServiceCatalogSettings() {
             </thead>
             <tbody>
               {filtered.map((item, i) => (
-                <tr key={item.id || i} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                <tr key={item.id || i} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${selectedIds.has(item.id) ? 'bg-primary/5' : ''}`}>
+                  <td className="py-2 pr-2">
+                    <input
+                      type="checkbox"
+                      className="rounded"
+                      checked={selectedIds.has(item.id)}
+                      onChange={() => toggleSelect(item.id)}
+                    />
+                  </td>
                   <td className="py-2 pr-3 text-muted-foreground font-mono text-xs">{item.ServiceNumber || '—'}</td>
                   <td className="py-2 pr-3">
                     <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-secondary/10 text-secondary">{item.Title || '—'}</span>
@@ -215,6 +322,27 @@ export default function ServiceCatalogSettings() {
           </table>
         </div>
       )}
+
+      {/* Bulk Confirm Dialog */}
+      <ConfirmDialog open={showBulkConfirm} onOpenChange={setShowBulkConfirm}>
+        <ConfirmContent className="max-w-sm">
+          <ConfirmHeader>
+            <ConfirmTitle>Confirm Bulk Price Update</ConfirmTitle>
+          </ConfirmHeader>
+          <p className="text-sm text-muted-foreground">
+            This will <strong>{bulkOp === 'add' ? 'increase' : 'decrease'}</strong> all price fields
+            (Unit Price, Labour, Plumbing, Electrical, HVAC) by <strong>{bulkPct}%</strong> for{' '}
+            <strong>{selectedIds.size}</strong> selected service{selectedIds.size !== 1 ? 's' : ''}.
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">This cannot be undone.</p>
+          <ConfirmFooter>
+            <Button variant="outline" onClick={() => setShowBulkConfirm(false)}>Cancel</Button>
+            <Button variant={bulkOp === 'subtract' ? 'destructive' : 'default'} onClick={handleBulkUpdate}>
+              Confirm
+            </Button>
+          </ConfirmFooter>
+        </ConfirmContent>
+      </ConfirmDialog>
 
       {/* Add / Edit Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
