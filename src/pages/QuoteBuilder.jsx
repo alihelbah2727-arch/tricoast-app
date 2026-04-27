@@ -558,17 +558,15 @@ export default function QuoteBuilder() {
       </Card>}
 
       {/* Attachments */}
-      {!isNew && (
-        <Card className="p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-lg bg-muted">
-              <Paperclip className="w-4 h-4 text-muted-foreground" />
-            </div>
-            <h3 className="text-sm font-semibold">Attachments</h3>
+      <Card className="p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 rounded-lg bg-muted">
+            <Paperclip className="w-4 h-4 text-muted-foreground" />
           </div>
-          <AttachmentsPanel quoteId={id} />
-        </Card>
-      )}
+          <h3 className="text-sm font-semibold">Attachments</h3>
+        </div>
+        <AttachmentsPanel quoteId={id} />
+      </Card>
 
       {/* Notes */}
       <Card className="p-6">
