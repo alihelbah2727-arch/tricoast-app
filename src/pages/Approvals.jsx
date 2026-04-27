@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import { Search, Check, X, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -27,6 +28,7 @@ export default function Approvals() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const [selectedIds, setSelectedIds] = useState(new Set());
 
   const { data: allLines = [], isLoading } = useQuery({
     queryKey: ['customLines'],
@@ -51,6 +53,31 @@ export default function Approvals() {
   const handleDelete = (line) => {
     if (window.confirm(`Delete "${line.line_item_name}"?`)) {
       deleteMutation.mutate(line.id);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Delete ${selectedIds.size} selected item(s)?`)) return;
+    for (const id of selectedIds) {
+      await base44.entities.ServiceLineItem.delete(id);
+    }
+    queryClient.invalidateQueries({ queryKey: ['customLines'] });
+    setSelectedIds(new Set());
+  };
+
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filtered.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filtered.map(l => l.id)));
     }
   };
 
@@ -155,11 +182,30 @@ export default function Approvals() {
           <p className="text-muted-foreground">No custom lines found</p>
         </Card>
       ) : (
+        <>
+        {isAdmin && selectedIds.size > 0 && (
+          <div className="flex items-center gap-3 mb-4 p-3 bg-destructive/5 border border-destructive/20 rounded-lg">
+            <span className="text-sm font-medium">{selectedIds.size} selected</span>
+            <Button size="sm" variant="outline" onClick={handleBulkDelete} className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10">
+              <Trash2 className="w-3.5 h-3.5" /> Delete Selected
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())} className="text-muted-foreground">Clear</Button>
+          </div>
+        )}
+
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">
+                  {isAdmin && (
+                    <th className="px-4 py-3 w-8">
+                      <Checkbox
+                        checked={filtered.length > 0 && selectedIds.size === filtered.length}
+                        onCheckedChange={toggleSelectAll}
+                      />
+                    </th>
+                  )}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Line Item</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
@@ -174,6 +220,11 @@ export default function Approvals() {
                   const qInfo = getQuoteInfo(line.quote_id);
                   return (
                     <tr key={line.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                      {isAdmin && (
+                        <td className="px-4 py-3 w-8">
+                          <Checkbox checked={selectedIds.has(line.id)} onCheckedChange={() => toggleSelect(line.id)} />
+                        </td>
+                      )}
                       <td className="px-4 py-3">
                         <div className="text-sm font-medium">{line.line_item_name}</div>
                         <div className="text-xs text-muted-foreground">{line.description}</div>
@@ -211,6 +262,7 @@ export default function Approvals() {
             </table>
           </div>
         </Card>
+        </>
       )}
 
       <Dialog open={!!approveDialog} onOpenChange={() => setApproveDialog(null)}>
