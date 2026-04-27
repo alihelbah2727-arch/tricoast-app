@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 
 const SOURCE_STYLES = {
@@ -9,32 +9,112 @@ const SOURCE_STYLES = {
 
 const OPTIONS = ['Stock', 'Online', 'N/A'];
 
-export default function SourceBadge({ source, itemId }) {
-  const current = source || 'N/A';
-  const [value, setValue] = useState(current);
+export default function SourceBadge({ source, itemId, eta: initialEta }) {
+  const [value, setValue] = useState(source || 'N/A');
+  const [eta, setEta] = useState(initialEta || '');
+  const [showEtaInput, setShowEtaInput] = useState(false);
   const [saving, setSaving] = useState(false);
+  const etaInputRef = useRef(null);
   const s = SOURCE_STYLES[value] || SOURCE_STYLES['N/A'];
 
-  const handleChange = async (e) => {
+  useEffect(() => {
+    if (showEtaInput && etaInputRef.current) {
+      etaInputRef.current.focus();
+    }
+  }, [showEtaInput]);
+
+  const handleSourceChange = async (e) => {
     const next = e.target.value;
     setValue(next);
+    if (next === 'Online') {
+      setShowEtaInput(true);
+    } else {
+      setShowEtaInput(false);
+      setSaving(true);
+      await base44.entities.MaterialLineItem.update(itemId, { source: next, eta: '' });
+      setEta('');
+      setSaving(false);
+    }
+  };
+
+  const handleEtaSubmit = async () => {
+    if (!eta.trim()) return;
     setSaving(true);
-    await base44.entities.MaterialLineItem.update(itemId, { source: next });
+    await base44.entities.MaterialLineItem.update(itemId, { source: 'Online', eta: eta.trim() });
+    setShowEtaInput(false);
     setSaving(false);
   };
 
+  const handleEtaKeyDown = (e) => {
+    if (e.key === 'Enter') handleEtaSubmit();
+    if (e.key === 'Escape') {
+      setShowEtaInput(false);
+      setValue(source || 'N/A');
+    }
+  };
+
+  if (showEtaInput) {
+    return (
+      <div className="flex flex-col items-center gap-1 min-w-[140px]">
+        <input
+          ref={etaInputRef}
+          type="text"
+          value={eta}
+          onChange={e => setEta(e.target.value)}
+          onKeyDown={handleEtaKeyDown}
+          placeholder="e.g. 2-3 weeks"
+          className="w-full text-xs border border-blue-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-400"
+        />
+        <div className="flex gap-1">
+          <button
+            onClick={handleEtaSubmit}
+            disabled={!eta.trim()}
+            className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded hover:bg-blue-700 disabled:opacity-50"
+          >
+            Save
+          </button>
+          <button
+            onClick={() => { setShowEtaInput(false); setValue(source || 'N/A'); }}
+            className="text-xs text-muted-foreground hover:text-foreground px-1"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${s.dot} ${saving ? 'animate-pulse' : ''}`} />
-      <select
-        value={value}
-        onChange={handleChange}
-        className={`bg-transparent border-none outline-none cursor-pointer text-xs font-medium ${s.text} pr-1`}
-      >
-        {OPTIONS.map(o => (
-          <option key={o} value={o}>{o}</option>
-        ))}
-      </select>
+    <div className="flex flex-col items-center gap-0.5">
+      <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${s.dot} ${saving ? 'animate-pulse' : ''}`} />
+        <select
+          value={value}
+          onChange={handleSourceChange}
+          className={`bg-transparent border-none outline-none cursor-pointer text-xs font-medium ${s.text} pr-1`}
+        >
+          {OPTIONS.map(o => (
+            <option key={o} value={o}>{o}</option>
+          ))}
+        </select>
+      </div>
+      {value === 'Online' && eta && (
+        <button
+          onClick={() => setShowEtaInput(true)}
+          className="text-xs text-blue-600 hover:underline"
+          title="Click to edit ETA"
+        >
+          ETA: {eta}
+        </button>
+      )}
+      {value === 'Online' && !eta && (
+        <button
+          onClick={() => setShowEtaInput(true)}
+          className="text-xs text-blue-500 hover:underline italic"
+        >
+          + Add ETA
+        </button>
+      )}
     </div>
   );
 }

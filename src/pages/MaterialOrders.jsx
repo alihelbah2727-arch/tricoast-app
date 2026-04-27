@@ -98,7 +98,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep })
                 <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-center">
-                  <SourceBadge source={m.source} itemId={m.id} />
+                  <SourceBadge source={m.source} itemId={m.id} eta={m.eta} />
                 </td>
                 <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
               </tr>
@@ -196,7 +196,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                     <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
                     <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
                     <td className="px-3 py-2 text-center">
-                      <SourceBadge source={m.source} itemId={m.id} />
+                      <SourceBadge source={m.source} itemId={m.id} eta={m.eta} />
                     </td>
                     <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
                   </tr>

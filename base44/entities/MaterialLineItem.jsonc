@@ -29,6 +29,10 @@
       "default": "N/A",
       "description": "Where the material will be sourced from"
     },
+    "eta": {
+      "type": "string",
+      "description": "Estimated time of arrival (required when source is Online)"
+    },
     "quantity": {
       "type": "number",
       "default": 1
