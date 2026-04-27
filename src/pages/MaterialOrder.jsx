@@ -129,23 +129,7 @@ export default function MaterialOrder() {
           </div>
         </div>
 
-        <div className="flex justify-center mb-6">
-          <div className="flex items-center gap-1.5 border rounded-lg px-3 py-1.5 bg-muted/50">
-            <span className="text-xs text-muted-foreground font-medium">Shop:</span>
-            {[
-              { label: 'Home Depot', url: 'https://www.homedepot.com/' },
-              { label: 'Rona', url: 'https://www.rona.ca/en' },
-              { label: 'Amazon', url: 'https://www.amazon.ca' },
-              { label: 'Wayfair', url: 'https://www.wayfair.ca' },
-            ].map(link => (
-              <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline font-medium px-1">
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </div>
-
-        <div className="max-w-xl mx-auto mt-4">
+        <div className="max-w-xl mx-auto mt-12">
           <p className="text-center text-muted-foreground mb-8 text-sm">Select the type of purchase order to generate:</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {PO_TYPES.map(pt => (
@@ -207,26 +191,7 @@ export default function MaterialOrder() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap items-center">
-          <div className="flex items-center gap-1.5 border rounded-lg px-3 py-1.5 bg-muted/50">
-            <span className="text-xs text-muted-foreground font-medium">Shop:</span>
-            {[
-              { label: 'Home Depot', url: 'https://www.homedepot.com/' },
-              { label: 'Rona', url: 'https://www.rona.ca/en' },
-              { label: 'Amazon', url: 'https://www.amazon.ca' },
-              { label: 'Wayfair', url: 'https://www.wayfair.ca' },
-            ].map(link => (
-              <a
-                key={link.label}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-primary hover:underline font-medium px-1"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-          <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
+        <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
           {quote.created_by && (
             <Button variant="outline" onClick={() => setShowMessageDialog(true)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Message Creator
