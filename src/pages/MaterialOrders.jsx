@@ -230,6 +230,7 @@ export default function MaterialOrders() {
   const [batchSending, setBatchSending] = useState(false);
   const [sendDialogPO, setSendDialogPO] = useState(null);
   const sendDialogPORef = useRef(null);
+  const [showBatchDialog, setShowBatchDialog] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -371,17 +372,18 @@ export default function MaterialOrders() {
     }
   };
 
-  const handleBatchSend = async () => {
-    const selectedQuotes = paginatedQuotes.filter(q => selectedIds.has(q.id) && q.customer_email);
-    if (selectedQuotes.length === 0) { toast.error('No valid recipients selected'); return; }
+  const handleBatchSend = async (toEmail, ccEmails) => {
+    setShowBatchDialog(false);
     setBatchSending(true);
+    const selectedQuotes = paginatedQuotes.filter(q => selectedIds.has(q.id));
     let sent = 0;
     for (const q of selectedQuotes) {
       const mats = groupedMaterials[q.id] || [];
       const total = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
       const rows = mats.map((m, i) => `<tr style="background:${i%2===0?'#fff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
-      const body = `<p>Dear ${q.customer_name},</p><p>Your material order for quote ${q.quote_number} — Total: $${total.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${rows}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
-      await base44.functions.invoke('sendEmail', { to: q.customer_email, subject: `Material Order for Quote ${q.quote_number}`, body });
+      const body = `<p>Please find the material order for quote ${q.quote_number} — Customer: ${q.customer_name} — Total: $${total.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${rows}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
+      const recipients = [toEmail, ...ccEmails].filter(Boolean);
+      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Material Order for Quote ${q.quote_number}`, body });
       sent++;
     }
     setBatchSending(false);
@@ -497,7 +499,7 @@ export default function MaterialOrders() {
       {!isSalesRep && selectedIds.size > 0 && (
         <div className="flex items-center gap-3 mb-4 p-3 bg-primary/5 border border-primary/20 rounded-lg">
           <span className="text-sm font-medium">{selectedIds.size} selected</span>
-          <Button size="sm" variant="outline" onClick={handleBatchSend} disabled={batchSending} className="gap-1.5">
+          <Button size="sm" variant="outline" onClick={() => setShowBatchDialog(true)} disabled={batchSending} className="gap-1.5">
             {batchSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {batchSending ? 'Sending...' : 'Send Selected POs'}
           </Button>
@@ -579,6 +581,14 @@ export default function MaterialOrders() {
         sending={!!sendingEmail}
         defaultEmail={sendDialogPO?.customer_email || ''}
         poNumber={sendDialogPO?.order_number || ''}
+      />
+      <SendPODialog
+        open={showBatchDialog}
+        onClose={() => setShowBatchDialog(false)}
+        onSend={handleBatchSend}
+        sending={batchSending}
+        defaultEmail=""
+        poNumber={`${selectedIds.size} selected PO${selectedIds.size !== 1 ? 's' : ''}`}
       />
     </div>
   );
