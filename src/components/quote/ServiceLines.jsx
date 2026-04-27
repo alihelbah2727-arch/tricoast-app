@@ -9,7 +9,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, hidePrices }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, hidePrices, salesRepPriceAdjustment = 0 }) {
   const { data: catalog = [] } = useQuery({
     queryKey: ['sharepointServices'],
     queryFn: async () => {
@@ -125,7 +125,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].electrical_description = catalogItem.electrical_description || '';
           updated[idx].hvac_description = catalogItem.hvac_description || '';
           if (updated[idx].approval_status !== 'Approved') {
-            updated[idx].unit_price = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
+            const basePrice = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
+            updated[idx].unit_price = basePrice * (1 + salesRepPriceAdjustment / 100);
           }
           // Populate scope_labour_prices from catalog
           updated[idx].scope_labour_prices = {

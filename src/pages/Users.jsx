@@ -94,6 +94,11 @@ export default function UsersPage() {
     }
   };
 
+  const handleUpdatePriceAdjustment = (userId, value) => {
+    if (value === '' || value === null) return;
+    updateMutation.mutate({ id: userId, data: { service_price_adjustment_pct: parseFloat(value) || 0 } });
+  };
+
   return (
     <div>
       <div className="flex items-center gap-3 mb-8">
@@ -155,6 +160,7 @@ export default function UsersPage() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
                 </tr>
               </thead>
@@ -197,6 +203,16 @@ export default function UsersPage() {
                         placeholder="9"
                         value={user.commission_rate || 9}
                         onChange={e => handleUpdateCommissionRate(user.id, e.target.value)}
+                        className="w-20 h-8 text-xs"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <Input
+                        type="number"
+                        step="0.5"
+                        placeholder="0"
+                        value={user.service_price_adjustment_pct ?? 0}
+                        onChange={e => handleUpdatePriceAdjustment(user.id, e.target.value)}
                         className="w-20 h-8 text-xs"
                       />
                     </td>

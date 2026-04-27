@@ -9,12 +9,11 @@
         "estimator",
         "admin"
       ],
-      "default": "user",
-      "description": "User role in the system"
+      "default": "user"
     },
     "region": {
       "type": "string",
-      "description": "Region assigned to this user"
+      "description": "Region this user operates in"
     },
     "phone": {
       "type": "string",
@@ -25,10 +24,10 @@
       "default": 9,
       "description": "Commission rate percentage for this user"
     },
-    "email_signature": {
-      "type": "string",
-      "description": "Email signature used in outgoing quote/contract emails"
+    "service_price_adjustment_pct": {
+      "type": "number",
+      "default": 0,
+      "description": "Percentage adjustment applied to service line item unit prices for this sales rep (e.g. 5 for +5%, -3 for -3%)"
     }
-  },
-  "required": []
+  }
 }
