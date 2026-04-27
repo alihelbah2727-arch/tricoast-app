@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Search, Check, X, ShieldCheck, Plus } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -21,6 +22,7 @@ export default function Approvals() {
   const [approveDescription, setApproveDescription] = useState('');
   const [approveScopes, setApproveScopes] = useState([]);
   const [scopeLabourPrices, setScopeLabourPrices] = useState({});
+  const [scopeDescription, setScopeDescription] = useState('');
   const queryClient = useQueryClient();
 
   const { data: allLines = [], isLoading } = useQuery({
@@ -59,6 +61,7 @@ export default function Approvals() {
     setApproveDescription(line.description || '');
     setApproveScopes(line.assigned_scopes || []);
     setScopeLabourPrices(line.scope_labour_prices || {});
+    setScopeDescription(line.scope_description || '');
     setApproveDialog(line);
   };
 
@@ -74,6 +77,7 @@ export default function Approvals() {
         description: approveDescription,
         assigned_scopes: approveScopes,
         scope_labour_prices: scopeLabourPrices,
+        scope_description: scopeDescription,
       },
     });
     setApproveDialog(null);
@@ -255,6 +259,15 @@ export default function Approvals() {
                   </div>
                 ))}
               </div>
+            </div>
+            <div>
+              <Label>Scope Description</Label>
+              <Textarea
+                value={scopeDescription}
+                onChange={e => setScopeDescription(e.target.value)}
+                placeholder="Enter scope description"
+                rows={3}
+              />
             </div>
           </div>
           <DialogFooter>
