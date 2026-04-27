@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, Copy, ChevronDown } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
+import { buildScopeOfWorkHtml } from '@/lib/scopeOfWorkHtml';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
@@ -94,83 +95,11 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Generates the quote PDF and uploads it, returns the file_url
-  const generateAndUploadQuotePDF = async () => {
-    const doc = new jsPDF();
-    let y = 20;
-
-    doc.setFontSize(20);
-    doc.setTextColor(31, 102, 168);
-    doc.text('Tri Coast Renovations', 20, y);
-    doc.setFontSize(10);
-    doc.setTextColor(100, 100, 100);
-    doc.text('Quote', 20, y + 8);
-    y += 20;
-
-    doc.setFontSize(10);
-    doc.setTextColor(50, 50, 50);
-    doc.text(`Quote #: ${quote.quote_number}`, 20, y);
-    doc.text(`Date: ${quote.quote_date || ''}`, 20, y + 6);
-    y += 14;
-
-    doc.setFontSize(11);
-    doc.setFont(undefined, 'bold');
-    doc.text('Customer Information', 20, y);
-    doc.setFont(undefined, 'normal');
-    doc.setFontSize(10);
-    y += 6;
-    doc.text(`Name: ${quote.customer_name}`, 20, y);
-    doc.text(`Email: ${quote.customer_email || ''}`, 20, y + 5);
-    doc.text(`Phone: ${quote.customer_phone || ''}`, 20, y + 10);
-    y += 18;
-
-    if (services.length > 0) {
-      doc.setFontSize(11);
-      doc.setFont(undefined, 'bold');
-      doc.text('Services', 20, y);
-      doc.setFont(undefined, 'normal');
-      doc.setFontSize(9);
-      y += 6;
-      services.filter(s => s.line_item_name).forEach((service) => {
-        if (y > 250) { doc.addPage(); y = 20; }
-        doc.text(`• ${service.line_item_name}`, 20, y);
-        doc.text(`  Qty: ${service.quantity || 1}  Price: $${(service.total_price || 0).toFixed(2)}`, 20, y + 4);
-        y += 9;
-      });
-      y += 4;
-    }
-
-    if (materials.length > 0) {
-      doc.setFontSize(11);
-      doc.setFont(undefined, 'bold');
-      doc.text('Materials', 20, y);
-      doc.setFont(undefined, 'normal');
-      doc.setFontSize(9);
-      y += 6;
-      materials.filter(m => m.material).forEach((material) => {
-        if (y > 250) { doc.addPage(); y = 20; }
-        doc.text(`• ${material.material}`, 20, y);
-        doc.text(`  Qty: ${material.quantity || 1}  Allowance: $${(material.total_allowance || 0).toFixed(2)}`, 20, y + 4);
-        y += 9;
-      });
-    }
-
-    if (y > 230) { doc.addPage(); y = 20; } else { y += 10; }
-    doc.setFont(undefined, 'bold');
-    doc.setFontSize(10);
-    doc.text('Summary', 20, y);
-    y += 6;
-    doc.setFont(undefined, 'normal');
-    doc.setFontSize(9);
-    doc.text(`Subtotal: $${(quote.subtotal || 0).toFixed(2)}`, 20, y);
-    doc.text(`Tax (${quote.tax_rate || 0}%): $${(quote.tax_amount || 0).toFixed(2)}`, 20, y + 5);
-    y += 12;
-    doc.setFont(undefined, 'bold');
-    doc.setFontSize(11);
-    doc.text(`Total: $${(quote.total || 0).toFixed(2)}`, 20, y);
-
-    const pdfFile = new File([doc.output('blob')], `quote-${quote.quote_number}.pdf`, { type: 'application/pdf' });
-    const { file_url } = await base44.integrations.Core.UploadFile({ file: pdfFile });
+  // Generates the Scope of Work HTML and uploads it, returns the file_url
+  const generateAndUploadScopeHTML = async () => {
+    const html = buildScopeOfWorkHtml(quote, services, materials);
+    const htmlFile = new File([new Blob([html], { type: 'text/html' })], `scope-of-work-${quote.quote_number}.html`, { type: 'text/html' });
+    const { file_url } = await base44.integrations.Core.UploadFile({ file: htmlFile });
     return file_url;
   };
 
@@ -187,13 +116,13 @@ export default function QuotePreview() {
     `;
 
     try {
-      const pdfUrl = await generateAndUploadQuotePDF();
+      const scopeUrl = await generateAndUploadScopeHTML();
       await base44.functions.invoke('sendEmail', {
         to: recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body,
-        attachment_url: pdfUrl,
-        attachment_name: `quote-${quote.quote_number}.pdf`,
+        attachment_url: scopeUrl,
+        attachment_name: `scope-of-work-${quote.quote_number}.html`,
       });
       toast.success(`Quote sent to ${recipients.join(', ')}`);
     } catch (error) {
@@ -372,13 +301,13 @@ export default function QuotePreview() {
 </html>`;
 
     try {
-      const pdfUrl = await generateAndUploadQuotePDF();
+      const scopeUrl = await generateAndUploadScopeHTML();
       await base44.functions.invoke('sendEmail', {
         to: recipients,
         subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
         body,
-        attachment_url: pdfUrl,
-        attachment_name: `contract-${quote.quote_number}.pdf`,
+        attachment_url: scopeUrl,
+        attachment_name: `scope-of-work-${quote.quote_number}.html`,
       });
       toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
     } catch (error) {
