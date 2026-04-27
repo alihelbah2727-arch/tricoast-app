@@ -329,56 +329,158 @@ export default function QuotePreview() {
   const validMaterials = materials.filter(m => m.material);
 
   const handlePrint = () => {
-    const content = printRef.current;
-    if (!content) return;
+    const sortedServices = services
+      .filter(s => s.category && s.line_item_name)
+      .sort((a, b) => {
+        const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+        const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+        return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+      });
+
+    // Group by service_type
+    const grouped = {};
+    sortedServices.forEach(s => {
+      const key = s.service_type || s.category;
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(s);
+    });
+
+    const validMats = materials.filter(m => m.material);
+
+    const serviceGroupsHtml = CONSTRUCTION_ORDER
+      .filter(key => grouped[key])
+      .map(key => {
+        const items = grouped[key];
+        const itemsHtml = items.map(s => {
+          const desc = s.description || s.line_item_name;
+          return `<li>${desc}</li>`;
+        }).join('');
+        return `
+          <div style="font-weight:700; margin:12px 0 6px 0;">${key}</div>
+          <ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>
+        `;
+      }).join('');
+
+    const allowancesHtml = validMats.length > 0 ? `
+      <div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div>
+      <ul style="margin:0 0 10px 18px; padding:0;">
+        ${validMats.map(m => {
+          const unitPrice = m.unit_price || 0;
+          const allowance = m.material_allowance || 0;
+          const label = unitPrice > 0
+            ? `(unit price $${(unitPrice * (m.quantity || 1)).toFixed(2)})`
+            : `(allowance $${(allowance * (m.quantity || 1)).toFixed(2)})`;
+          return `<li>${m.material}${m.description ? ' – ' + m.description : ''} ${label}</li>`;
+        }).join('')}
+      </ul>
+    ` : '';
+
+    const notesHtml = quote.notes ? `
+      <div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;">
+        <strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}
+      </div>
+    ` : '';
+
+    const optionalHtml = quote.optional_line_items ? `
+      <div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;">
+        <strong>Optional Line Items:</strong><br>${quote.optional_line_items.replace(/\n/g, '<br>')}
+      </div>
+    ` : '';
+
+    const taxRate = quote.tax_rate || 13;
+    const subtotal = quote.subtotal || 0;
+    const taxAmount = quote.tax_amount || 0;
+    const total = quote.total || 0;
+    const monthly = quote.monthly_loan_estimate || 0;
+    const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+
     const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>Quote ${quote.quote_number}</title>
-          <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Inter', -apple-system, sans-serif; color: #1a1a2e; padding: 40px; font-size: 12px; }
-            .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; border-bottom: 3px solid #F26522; padding-bottom: 20px; }
-            .logo-area h1 { font-size: 22px; font-weight: 800; color: #1B2A4A; }
-            .logo-area h1 span { color: #F26522; }
-            .logo-area p { font-size: 11px; color: #666; margin-top: 4px; }
-            .quote-info { text-align: right; }
-            .quote-info h2 { font-size: 18px; color: #1B2A4A; font-weight: 700; }
-            .quote-info p { font-size: 11px; color: #666; margin-top: 2px; }
-            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
-            .box { background: #f8f9fa; border-radius: 8px; padding: 16px; }
-            .box h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 8px; font-weight: 600; }
-            .box p { font-size: 12px; margin-bottom: 3px; }
-            .box .bold { font-weight: 600; }
-            table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-            th { background: #1B2A4A; color: white; text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
-            td { padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 12px; }
-            tr:nth-child(even) { background: #f8f9fa; }
-            .cat-header { background: #f0f0f0; font-weight: 700; font-size: 12px; }
-            .cat-header td { padding: 6px 12px; color: #1B2A4A; }
-            .total-row { background: #1B2A4A; color: white; font-weight: 700; }
-            .total-row td { padding: 10px 12px; font-size: 13px; }
-            .summary { margin-top: 20px; }
-            .summary-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
-            .summary-total { background: #F26522; color: white; padding: 12px 16px; border-radius: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; }
-            .notes { background: #fffbf0; border: 1px solid #ffd89b; border-radius: 8px; padding: 16px; margin-top: 24px; }
-            .notes h3 { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #1B2A4A; }
-            .notes p { font-size: 11px; color: #555; white-space: pre-wrap; }
-            .footer { margin-top: 40px; padding-top: 16px; border-top: 2px solid #eee; text-align: center; font-size: 10px; color: #999; }
-            .watermark { position: fixed; bottom: 20px; right: 20px; font-size: 10px; color: #ddd; }
-            @media print { body { padding: 20px; } @page { margin: 0.5in; } }
-          </style>
-        </head>
-        <body>
-           <div style="text-align: center; margin-bottom: 24px;">
-             <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style="max-width: 280px; height: auto;"/>
-           </div>
-           ${content.innerHTML}
-           <div class="watermark">Home Depot Authorized Contractor</div>
-         </body>
-      </html>
-    `);
+    printWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quote ${quote.quote_number}</title>
+  <style>
+    @media print { @page { margin: 0.5in; } }
+  </style>
+</head>
+<body style="font-family: Arial, sans-serif; margin: 20px 42px; color:#111; font-size:12px; line-height:1.35;">
+
+  <!-- HEADER -->
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <div style="width:250px;">
+      <div style="font-size:13px; font-weight:700; color:#f96302;">
+        The Home Depot's<br>Trusted National Renovator
+      </div>
+      <div style="font-size:12px; margin-top:4px;">1-888-510-RENO (7366)</div>
+    </div>
+    <div style="flex:1; text-align:center;">
+      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:160px; max-width:200px;" />
+    </div>
+    <div style="width:250px; text-align:right;">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/TheHomeDepot.svg/320px-TheHomeDepot.svg.png" alt="Home Depot Logo" style="height:55px; max-width:100px;" />
+    </div>
+  </div>
+
+  <!-- CUSTOMER / CONSULTANT INFO -->
+  <div style="display:flex; justify-content:space-between; gap:18px; margin-bottom:14px;">
+    <table style="width:50%;">
+      <tr><td style="color:#666; width:110px;">Customer:</td><td>${quote.customer_name || ''}</td></tr>
+      <tr><td style="color:#666;">Address:</td><td>${quote.customer_address || ''}</td></tr>
+      <tr><td style="color:#666;">Email:</td><td>${quote.customer_email || ''}</td></tr>
+    </table>
+    <table style="width:50%;">
+      <tr><td style="color:#666; width:110px;">Consultant:</td><td>${quote.sales_rep_name || ''}</td></tr>
+      <tr><td style="color:#666;">Phone:</td><td>${quote.sales_rep_phone || ''}</td></tr>
+      <tr><td style="color:#666;">Email:</td><td>${quote.sales_rep_email || ''}</td></tr>
+    </table>
+  </div>
+
+  <!-- TITLE -->
+  <div style="text-align:center; font-weight:700; margin:10px 0 14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9;">
+    SCOPE OF WORK – ${quote.renovation_type || ''} – ${quoteDate}
+  </div>
+
+  <!-- SERVICE GROUPS -->
+  ${serviceGroupsHtml}
+
+  <!-- ALLOWANCES -->
+  ${allowancesHtml}
+
+  <!-- TOTALS -->
+  <div style="margin-top:10px; border-top:1px solid #d9d9d9; padding-top:10px;">
+    <table style="width:100%;">
+      <tr>
+        <td style="color:#666;">SUBTOTAL:</td>
+        <td style="text-align:right; font-weight:700;">$${subtotal.toFixed(2)}</td>
+      </tr>
+      <tr>
+        <td style="color:#666;">HST (${taxRate}%):</td>
+        <td style="text-align:right; font-weight:700;">$${taxAmount.toFixed(2)}</td>
+      </tr>
+      <tr>
+        <td style="color:#666;">TOTAL:</td>
+        <td style="text-align:right; font-weight:700;">$${total.toFixed(2)}</td>
+      </tr>
+    </table>
+  </div>
+
+  <div style="color:#666; font-size:11px; margin-top:6px;">
+    Low monthly cost on The Home Depot Project Loan: $${monthly.toFixed(2)} /month
+  </div>
+
+  <!-- NOTES -->
+  ${notesHtml}
+
+  <!-- OPTIONAL LINE ITEMS -->
+  ${optionalHtml}
+
+  <div style="margin-top:18px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10.5px; color:#666; text-align:center;">
+    Prices valid for 30 days • Home Services
+  </div>
+
+</body>
+</html>`);
     printWindow.document.close();
     setTimeout(() => printWindow.print(), 250);
   };
