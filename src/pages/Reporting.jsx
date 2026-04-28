@@ -58,10 +58,11 @@ export default function Reporting() {
       const labour = r.labour_cost || 0;
       const plumbing = r.plumbing_cost || 0;
       const electrical = r.electrical_cost || 0;
+      const hvac = r.hvac_cost || 0;
       const material = q.material_total || 0;
-      const totalCosts = labour + plumbing + electrical + material;
-      const hdFee = (q.total || 0) * 0.131;
-      return (q.total || 0) - totalCosts - hdFee;
+      const totalCosts = labour + plumbing + electrical + hvac + material;
+      const hdFee = (q.subtotal || 0) * 0.125;
+      return (q.subtotal || 0) - totalCosts - hdFee;
     });
 
     const totalProfit = profitData.reduce((sum, p) => sum + p, 0);
@@ -101,36 +102,24 @@ export default function Reporting() {
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);
   }, [soldQuotes]);
 
-  const combinedRows = useMemo(() => {
-    return soldQuotes.map(q => {
-      const r = reportMap[q.id] || {};
-      const labour = r.labour_cost || 0;
-      const plumbing = r.plumbing_cost || 0;
-      const electrical = r.electrical_cost || 0;
-      const material = q.material_total || 0;
-      const totalCosts = labour + plumbing + electrical + material;
-      const hdFee = (q.total || 0) * 0.131;
-      const profit = (q.total || 0) - totalCosts - hdFee;
-      const profitPct = q.total > 0 ? ((profit / q.total) * 100).toFixed(1) : '0.0';
-      return { ...q, labour, plumbing, electrical, material, totalCosts, hdFee, profit, profitPct };
-    });
-  }, [soldQuotes, reportMap]);
+  const buildRow = (q) => {
+    const r = reportMap[q.id] || {};
+    const labour = r.labour_cost || 0;
+    const plumbing = r.plumbing_cost || 0;
+    const electrical = r.electrical_cost || 0;
+    const hvac = r.hvac_cost || 0;
+    const material = q.material_total || 0;
+    const totalCosts = labour + plumbing + electrical + hvac + material;
+    const hdFee = (q.subtotal || 0) * 0.125;
+    const profit = (q.subtotal || 0) - totalCosts - hdFee;
+    const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
+    return { ...q, labour, plumbing, electrical, hvac, material, totalCosts, hdFee, profit, profitPct };
+  };
 
-  // All rows (not just sold) for filtered export
-  const allCombinedRows = useMemo(() => {
-    return quotes.map(q => {
-      const r = reportMap[q.id] || {};
-      const labour = r.labour_cost || 0;
-      const plumbing = r.plumbing_cost || 0;
-      const electrical = r.electrical_cost || 0;
-      const material = q.material_total || 0;
-      const totalCosts = labour + plumbing + electrical + material;
-      const hdFee = (q.total || 0) * 0.131;
-      const profit = (q.total || 0) - totalCosts - hdFee;
-      const profitPct = q.total > 0 ? ((profit / q.total) * 100).toFixed(1) : '0.0';
-      return { ...q, labour, plumbing, electrical, material, totalCosts, hdFee, profit, profitPct };
-    });
-  }, [quotes, reportMap]);
+  const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, reportMap]);
+
+  // All rows (not just sold) for filtered table
+  const allCombinedRows = useMemo(() => quotes.map(buildRow), [quotes, reportMap]);
 
   const allReps = useMemo(() => [...new Set(quotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [quotes]);
   const allRenoTypes = useMemo(() => [...new Set(quotes.map(q => q.renovation_type).filter(Boolean))].sort(), [quotes]);
@@ -258,8 +247,9 @@ export default function Reporting() {
               { label: 'Labour', value: combinedRows.reduce((s, r) => s + r.labour, 0), color: 'bg-amber-400' },
               { label: 'Plumbing', value: combinedRows.reduce((s, r) => s + r.plumbing, 0), color: 'bg-blue-400' },
               { label: 'Electrical', value: combinedRows.reduce((s, r) => s + r.electrical, 0), color: 'bg-yellow-400' },
+              { label: 'HVAC', value: combinedRows.reduce((s, r) => s + r.hvac, 0), color: 'bg-cyan-400' },
               { label: 'Materials', value: combinedRows.reduce((s, r) => s + r.material, 0), color: 'bg-slate-400' },
-              { label: 'HD Fee (13.1%)', value: combinedRows.reduce((s, r) => s + r.hdFee, 0), color: 'bg-red-400' },
+              { label: 'HD Fee (12.5%)', value: combinedRows.reduce((s, r) => s + r.hdFee, 0), color: 'bg-red-400' },
             ].map(item => {
               const total = combinedRows.reduce((s, r) => s + r.totalCosts + r.hdFee, 0);
               const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0';
