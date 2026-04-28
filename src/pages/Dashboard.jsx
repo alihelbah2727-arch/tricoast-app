@@ -216,7 +216,7 @@ export default function Dashboard() {
                           <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}>
                             <Package className="w-4 h-4 mr-2" /> Material Order
                           </DropdownMenuItem>
-                          <AlertDialog>
+                          {isAdmin && <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive cursor-pointer">
                                 <Trash2 className="w-4 h-4 mr-2" /> Delete
@@ -234,7 +234,7 @@ export default function Dashboard() {
                                 Delete
                               </AlertDialogAction>
                             </AlertDialogContent>
-                          </AlertDialog>
+                          </AlertDialog>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>
