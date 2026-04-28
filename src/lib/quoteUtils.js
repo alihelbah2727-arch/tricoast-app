@@ -120,11 +120,10 @@ export function getCommission(total, slabs = [], salesRepRate = null) {
     }
   }
   // Fallback hardcoded slabs
-  if (total >= 100000) return { slab: '8%', amount: total * 0.08 };
-  if (total >= 50000) return { slab: '6%', amount: total * 0.06 };
-  if (total >= 25000) return { slab: '5%', amount: total * 0.05 };
-  if (total >= 10000) return { slab: '4%', amount: total * 0.04 };
-  return { slab: '3%', amount: total * 0.03 };
+  if (total >= 2000001) return { slab: '11%', amount: total * 0.11 };
+  if (total >= 1500001) return { slab: '10.5%', amount: total * 0.105 };
+  if (total >= 1100001) return { slab: '10%', amount: total * 0.10 };
+  return { slab: '9%', amount: total * 0.09 };
 }
 
 export function generateQuoteNumber() {
