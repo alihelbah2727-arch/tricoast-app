@@ -59,9 +59,7 @@ export default function QuotePreview() {
   const [sendingContract, setSendingContract] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const [showContractDialog, setShowContractDialog] = useState(false);
-  const [generatingPDF, setGeneratingPDF] = useState(false);
   const [showPDFDialog, setShowPDFDialog] = useState(false);
-  const [pdfLink, setPdfLink] = useState('');
   const [sendingPDFLink, setSendingPDFLink] = useState(false);
   const [openSections, setOpenSections] = useState({
     customer: true,
@@ -445,40 +443,36 @@ export default function QuotePreview() {
     setTimeout(() => printWindow.print(), 250);
   };
 
-  const handleGeneratePDFLink = async () => {
-    setGeneratingPDF(true);
-    try {
-      const htmlContent = buildScopeHTML();
-      const response = await base44.functions.invoke('generateQuotePDF', {
-        html_content: htmlContent,
-        quote_number: quote.quote_number,
-      });
-      setPdfLink(response.data.file_url);
-      setShowPDFDialog(true);
-    } catch (error) {
-      toast.error('Failed to generate link: ' + error.message);
-    } finally {
-      setGeneratingPDF(false);
-    }
+  const handleGeneratePDFLink = () => {
+    // Open the dialog immediately; the link will be generated when user hits Send
+    setShowPDFDialog(true);
   };
 
   const handleSendPDFEmail = async (recipients, verbiage) => {
     setSendingPDFLink(true);
     setShowPDFDialog(false);
     try {
+      // Generate the link at send time
+      const htmlContent = buildScopeHTML();
+      const response = await base44.functions.invoke('generateQuotePDF', {
+        html_content: htmlContent,
+        quote_number: quote.quote_number,
+      });
+      const link = response.data.file_url;
+
       await base44.functions.invoke('sendEmail', {
         to: recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: `
           ${verbiage.replace(/\n/g, '<br/>')}
           <br/><br/>
-          <a href="${pdfLink}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Your Quote</a>
+          <a href="${link}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Your Quote</a>
         `,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast.success(`Quote sent to ${recipients.join(', ')}`);
     } catch (error) {
-      toast.error('Failed to send email');
+      toast.error('Failed to send: ' + error.message);
     } finally {
       setSendingPDFLink(false);
     }
@@ -495,9 +489,8 @@ export default function QuotePreview() {
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quote} services={services} materials={materials} report={report} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
-          <Button variant="outline" onClick={handleGeneratePDFLink} disabled={generatingPDF} className="gap-2">
-            {generatingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            {generatingPDF ? 'Generating...' : 'PDF Link'}
+          <Button variant="outline" onClick={handleGeneratePDFLink} className="gap-2">
+            <Download className="w-4 h-4" /> PDF Link
           </Button>
           <Button variant="outline" onClick={() => setShowContractDialog(true)} disabled={sendingContract} className="gap-2">
             {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
