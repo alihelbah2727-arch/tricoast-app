@@ -91,7 +91,7 @@ export default function NotificationBell({ userEmail }) {
     pending_approval: 'Pending',
     approved: 'Approved',
     rejected: 'Rejected',
-    po_message: 'Message',
+    po_message: 'PO',
   };
 
   return (

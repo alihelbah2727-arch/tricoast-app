@@ -24,28 +24,25 @@ Deno.serve(async (req) => {
         const materialName = data.material || 'Unknown material';
         const quoteId = data.quote_id || null;
 
-        let message = '';
-        if (event.type === 'create') {
-            message = `New material line item added: "${materialName}".`;
-        } else {
-            // Build a human-readable change summary
-            const skipFields = ['updated_date', 'created_date', 'id', 'created_by'];
-            const changes = [];
-            if (old_data) {
-                for (const key of Object.keys(data)) {
-                    if (!skipFields.includes(key) && JSON.stringify(data[key]) !== JSON.stringify(old_data[key])) {
-                        changes.push(`${key}: ${old_data[key]} → ${data[key]}`);
-                    }
-                }
-            }
-            message = `Material line item "${materialName}" was updated.`;
-            if (changes.length > 0) {
-                message += ` Changes: ${changes.join('; ')}.`;
-            }
+        // Fetch quote to get customer name and quote number
+        let quoteNumber = null;
+        let customerName = null;
+        if (quoteId) {
+            try {
+                const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+                quoteNumber = quote?.quote_number || null;
+                customerName = quote?.customer_name || null;
+            } catch (_) {}
         }
 
-        if (quoteId) {
-            message += ` (Quote ID: ${quoteId})`;
+        const quoteRef = quoteNumber ? `${quoteNumber}` : quoteId ? `Quote ID: ${quoteId}` : null;
+        const customerRef = customerName ? ` — ${customerName}` : '';
+
+        let message = '';
+        if (event.type === 'create') {
+            message = `New material added: "${materialName}"${quoteRef ? ` (${quoteRef}${customerRef})` : ''}.`;
+        } else {
+            message = `Material "${materialName}" was updated${quoteRef ? ` (${quoteRef}${customerRef})` : ''}.`;
         }
 
         // Create a notification for each PO orderer
