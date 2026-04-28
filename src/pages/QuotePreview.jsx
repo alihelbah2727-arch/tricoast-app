@@ -491,7 +491,7 @@ export default function QuotePreview() {
           <ContractPDF quote={quote} services={services} materials={materials} report={report} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={handleGeneratePDFLink} className="gap-2">
-            <Download className="w-4 h-4" /> PDF Link
+            <Download className="w-4 h-4" /> Send PDF Link
           </Button>
           <Button variant="outline" onClick={() => setShowContractDialog(true)} disabled={sendingContract} className="gap-2">
             {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
