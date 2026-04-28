@@ -2,6 +2,10 @@
   "name": "Quote",
   "type": "object",
   "properties": {
+    "sharepoint_id": {
+      "type": "string",
+      "description": "SharePoint item ID for imported quotes"
+    },
     "quote_number": {
       "type": "string",
       "description": "Auto-generated quote number"
@@ -145,7 +149,6 @@
     }
   },
   "required": [
-    "customer_name",
-    "renovation_type"
+    "customer_name"
   ]
 }

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import ContractorsSettings from '@/components/settings/ContractorsSettings';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
+import SharePointImportPanel from '@/components/settings/SharePointImportPanel';
 import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
 
 const TABS = [
@@ -180,7 +181,12 @@ export default function SettingsPage() {
       {activeTab === 'contractors' && <ContractorsSettings />}
       {activeTab === 'financial' && <FinancialSettings />}
       {activeTab === 'catalog' && <ServiceCatalogSettings />}
-      {activeTab === 'system' && <SoftwareUpdatePanel />}
+      {activeTab === 'system' && (
+        <>
+          <SoftwareUpdatePanel />
+          <SharePointImportPanel />
+        </>
+      )}
     </div>
   );
 }
