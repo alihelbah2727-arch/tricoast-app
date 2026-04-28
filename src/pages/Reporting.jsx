@@ -138,19 +138,34 @@ export default function Reporting() {
 
   const exportFilteredCSV = () => {
     const headers = [
-      'Quote #', 'Customer', 'Sales Rep', 'Renovation Type', 'Status', 'Quote Date', 'Region', 'Store',
-      'Revenue (excl tax)', 'Total (incl tax)', 'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
-      'Materials', 'HD Fee (12.5%)', 'Total Costs', 'Profit', 'Profit %', 'Commission'
+      'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
+      'Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
+      'HD Fee', 'HD % 12.5', 'Sales Rep Commission %',
+      'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
+      'Final Profit', 'Profit Percentage', 'Material Cost',
+      '1st Payment', 'Date Paid', '2nd Payment', 'Date Paid', '3rd Payment', 'Date Paid'
     ];
     const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = filteredRows.map(r => [
-      r.quote_number, r.customer_name, r.sales_rep_name || '', r.renovation_type || '',
-      r.status, r.quote_date || '', r.region || '', r.store_name || '',
-      (r.subtotal || 0).toFixed(2), (r.total || 0).toFixed(2),
-      r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2), r.hvac.toFixed(2),
-      r.material.toFixed(2), r.hdFee.toFixed(2), r.totalCosts.toFixed(2),
-      r.profit.toFixed(2), `${r.profitPct}%`, (r.commission_amount || 0).toFixed(2)
-    ]);
+    const rows = filteredRows.map(r => {
+      const report = reportMap[r.id] || {};
+      const hdFee = (r.subtotal || 0) * 0.125;
+      const commissionPct = (r.subtotal || 0) > 0 ? ((r.commission_amount || 0) / r.subtotal * 100).toFixed(2) : '0.00';
+      const isAddOn = !!r.parent_quote_id;
+      return [
+        r.quote_number, r.customer_name, r.sales_rep_name || '', r.quote_date || '',
+        (r.subtotal || 0).toFixed(2),
+        r.store_number || '', r.district || '',
+        isAddOn ? 'Yes' : 'No',
+        '', // Credit — manual entry
+        (r.total || 0).toFixed(2),
+        hdFee.toFixed(2), '12.5%', `${commissionPct}%`,
+        r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2), r.hvac.toFixed(2),
+        r.profit.toFixed(2), `${r.profitPct}%`, r.material.toFixed(2),
+        (report.payment_1_amount || 0).toFixed(2), report.payment_1_date || '',
+        (report.payment_2_amount || 0).toFixed(2), report.payment_2_date || '',
+        (report.payment_3_amount || 0).toFixed(2), report.payment_3_date || '',
+      ];
+    });
     const csv = [headers.map(escape).join(','), ...rows.map(r => r.map(escape).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
