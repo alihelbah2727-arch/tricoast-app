@@ -123,11 +123,11 @@ export default function Dashboard() {
       {/* Quote Progress Summary */}
       {!isLoading && quotes.length > 0 && (isSalesRep || !isSalesRep) && <QuoteProgressSummary quotes={quotes} />}
 
-      {/* Sales Rep Chart — admin/estimator only */}
-      {!isSalesRep && !isLoading && quotes.length > 0 && <SalesRepChart quotes={quotes} />}
+      {/* Sales Rep Chart */}
+      {!isLoading && quotes.length > 0 && <SalesRepChart quotes={quotes} />}
 
-      {/* Leads by Renovation Type — admin/estimator only */}
-      {!isSalesRep && <LeadsByRenoTypeChart />}
+      {/* Leads by Renovation Type */}
+      <LeadsByRenoTypeChart />
 
       {/* Material Orders by Status — admin/estimator/purchaser */}
       {(!isSalesRep || isPurchaser) && <MaterialOrderStatusChart />}
