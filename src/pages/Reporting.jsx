@@ -11,6 +11,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download } from 'lucide-react';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ReportingTable from '@/components/reporting/ReportingTable';
+import FinancePanel from '@/components/reporting/FinancePanel';
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
@@ -23,6 +24,7 @@ const STATUS_COLORS = {
 export default function Reporting() {
   const { user } = useAuth();
 
+  const [activeTab, setActiveTab] = useState('sales');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
@@ -196,11 +198,32 @@ export default function Reporting() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
+          <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
+        </div>
+        <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
+          <button
+            onClick={() => setActiveTab('sales')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Sales
+          </button>
+          <button
+            onClick={() => setActiveTab('finance')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Finance
+          </button>
+        </div>
       </div>
 
+      {activeTab === 'finance' && (
+        <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} />
+      )}
+
+      {activeTab === 'sales' && <>
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <ReportingKPICard title="Total Revenue (Sold)" value={formatCurrency(kpis.totalRevenue)} icon={DollarSign} color="text-emerald-600" />
@@ -334,6 +357,7 @@ export default function Reporting() {
         <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
         <ReportingTable rows={filteredRows} reportMap={reportMap} />
       </Card>
+      </>}
     </div>
   );
 }

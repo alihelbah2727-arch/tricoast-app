@@ -1,0 +1,153 @@
+import React, { useMemo } from 'react';
+import { Card } from '@/components/ui/card';
+import { formatCurrency } from '@/lib/quoteUtils';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+
+function PaymentStatusBadge({ received, outstanding }) {
+  if (outstanding <= 0) {
+    return <span className="flex items-center gap-1 text-emerald-600 text-xs font-medium"><CheckCircle2 className="w-3.5 h-3.5" /> Paid</span>;
+  }
+  if (received > 0) {
+    return <span className="flex items-center gap-1 text-amber-600 text-xs font-medium"><Clock className="w-3.5 h-3.5" /> Partial</span>;
+  }
+  return <span className="flex items-center gap-1 text-red-500 text-xs font-medium"><AlertCircle className="w-3.5 h-3.5" /> Unpaid</span>;
+}
+
+export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
+  // Payment tracking: for each sold quote, sum up payments vs total
+  const paymentRows = useMemo(() => {
+    return soldQuotes.map(q => {
+      const r = reportMap[q.id] || {};
+      const p1 = r.payment_1_amount || 0;
+      const p2 = r.payment_2_amount || 0;
+      const p3 = r.payment_3_amount || 0;
+      const received = p1 + p2 + p3;
+      const outstanding = (q.total || 0) - received;
+      return { ...q, p1, p2, p3, received, outstanding, report: r };
+    }).sort((a, b) => b.outstanding - a.outstanding);
+  }, [soldQuotes, reportMap]);
+
+  // Cash flow KPIs
+  const cashFlowKPIs = useMemo(() => {
+    const totalProjected = soldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+    const totalReceived = paymentRows.reduce((s, r) => s + r.received, 0);
+    const totalOutstanding = paymentRows.reduce((s, r) => s + Math.max(r.outstanding, 0), 0);
+    const fullyPaid = paymentRows.filter(r => r.outstanding <= 0).length;
+    const partial = paymentRows.filter(r => r.received > 0 && r.outstanding > 0).length;
+    const unpaid = paymentRows.filter(r => r.received <= 0).length;
+    return { totalProjected, totalReceived, totalOutstanding, fullyPaid, partial, unpaid };
+  }, [paymentRows, soldQuotes]);
+
+  // Revenue vs Cost by renovation type
+  const renoComparison = useMemo(() => {
+    const map = {};
+    combinedRows.forEach(r => {
+      const type = r.renovation_type || 'Other';
+      if (!map[type]) map[type] = { type, revenue: 0, costs: 0, profit: 0 };
+      map[type].revenue += r.subtotal || 0;
+      map[type].costs += r.totalCosts + r.hdFee;
+      map[type].profit += r.profit;
+    });
+    return Object.values(map).sort((a, b) => b.revenue - a.revenue);
+  }, [combinedRows]);
+
+  return (
+    <div className="space-y-6">
+      {/* Cash Flow KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Total Projected Revenue</p>
+          <p className="text-xl font-bold">{formatCurrency(cashFlowKPIs.totalProjected)}</p>
+          <p className="text-xs text-muted-foreground mt-1">From {soldQuotes.length} sold quotes</p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Payments Received</p>
+          <p className="text-xl font-bold text-emerald-600">{formatCurrency(cashFlowKPIs.totalReceived)}</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {cashFlowKPIs.totalProjected > 0
+              ? `${((cashFlowKPIs.totalReceived / cashFlowKPIs.totalProjected) * 100).toFixed(1)}% collected`
+              : '0% collected'}
+          </p>
+        </Card>
+        <Card className="p-5 col-span-2 lg:col-span-1">
+          <p className="text-xs text-muted-foreground mb-1">Outstanding Balance</p>
+          <p className="text-xl font-bold text-amber-600">{formatCurrency(cashFlowKPIs.totalOutstanding)}</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {cashFlowKPIs.fullyPaid} paid · {cashFlowKPIs.partial} partial · {cashFlowKPIs.unpaid} unpaid
+          </p>
+        </Card>
+      </div>
+
+      {/* Revenue vs Cost chart */}
+      <Card className="p-6">
+        <h3 className="text-sm font-semibold mb-4">Revenue vs. Costs by Renovation Type (Sold)</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <BarChart data={renoComparison} margin={{ left: 8, right: 16, bottom: 40 }}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="type" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" />
+            <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
+            <Tooltip formatter={v => formatCurrency(v)} />
+            <Legend />
+            <Bar dataKey="revenue" name="Revenue (Pre-Tax)" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="costs" name="Total Costs" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="profit" name="Profit" fill="#10b981" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </Card>
+
+      {/* Payment Tracking Table */}
+      <Card className="p-6">
+        <h3 className="text-sm font-semibold mb-4">Payment Tracking — Sold Quotes</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b text-muted-foreground bg-muted/30">
+                <th className="text-left py-2 px-3 font-medium">Quote #</th>
+                <th className="text-left py-2 px-3 font-medium">Customer</th>
+                <th className="text-left py-2 px-3 font-medium">Status</th>
+                <th className="text-right py-2 px-3 font-medium">Total</th>
+                <th className="text-right py-2 px-3 font-medium">Payment 1</th>
+                <th className="text-left py-2 px-3 font-medium">Date</th>
+                <th className="text-right py-2 px-3 font-medium">Payment 2</th>
+                <th className="text-left py-2 px-3 font-medium">Date</th>
+                <th className="text-right py-2 px-3 font-medium">Payment 3</th>
+                <th className="text-left py-2 px-3 font-medium">Date</th>
+                <th className="text-right py-2 px-3 font-medium">Received</th>
+                <th className="text-right py-2 px-3 font-medium">Outstanding</th>
+                <th className="text-left py-2 px-3 font-medium">Payment Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paymentRows.map(row => (
+                <tr key={row.id} className="border-b hover:bg-muted/20 transition-colors">
+                  <td className="py-2 px-3 font-mono">{row.quote_number}</td>
+                  <td className="py-2 px-3 font-medium">{row.customer_name}</td>
+                  <td className="py-2 px-3">
+                    <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${
+                      row.status === 'Sold Paid in Full' ? 'bg-purple-50 text-purple-700' : 'bg-emerald-50 text-emerald-700'
+                    }`}>{row.status}</span>
+                  </td>
+                  <td className="py-2 px-3 text-right font-semibold">{formatCurrency(row.total)}</td>
+                  <td className="py-2 px-3 text-right">{row.p1 > 0 ? formatCurrency(row.p1) : '—'}</td>
+                  <td className="py-2 px-3 text-muted-foreground">{row.report.payment_1_date || '—'}</td>
+                  <td className="py-2 px-3 text-right">{row.p2 > 0 ? formatCurrency(row.p2) : '—'}</td>
+                  <td className="py-2 px-3 text-muted-foreground">{row.report.payment_2_date || '—'}</td>
+                  <td className="py-2 px-3 text-right">{row.p3 > 0 ? formatCurrency(row.p3) : '—'}</td>
+                  <td className="py-2 px-3 text-muted-foreground">{row.report.payment_3_date || '—'}</td>
+                  <td className="py-2 px-3 text-right text-emerald-600 font-medium">{formatCurrency(row.received)}</td>
+                  <td className={`py-2 px-3 text-right font-semibold ${row.outstanding > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                    {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
+                  </td>
+                  <td className="py-2 px-3">
+                    <PaymentStatusBadge received={row.received} outstanding={row.outstanding} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
