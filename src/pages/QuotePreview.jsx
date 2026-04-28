@@ -497,10 +497,6 @@ export default function QuotePreview() {
             {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
             {sendingContract ? 'Sending...' : 'Send Contract'}
           </Button>
-          <Button variant="outline" onClick={() => setShowQuoteDialog(true)} disabled={sending} className="gap-2">
-            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            {sending ? 'Sending...' : 'Send Quote'}
-          </Button>
           <Button onClick={handlePrint} className="gap-2">
             <Printer className="w-4 h-4" /> Print / PDF
           </Button>
