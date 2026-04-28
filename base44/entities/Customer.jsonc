@@ -18,6 +18,16 @@
       "type": "string",
       "description": "Customer address"
     },
+    "region": {
+      "type": "string",
+      "enum": [
+        "Ontario",
+        "British Columbia",
+        "Calgary",
+        "Edmonton"
+      ],
+      "description": "Region this customer belongs to"
+    },
     "assigned_to_email": {
       "type": "string",
       "description": "Email of the sales rep assigned to this customer"

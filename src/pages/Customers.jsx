@@ -14,7 +14,7 @@ export default function Customers() {
   const [currentUser, setCurrentUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', region: '' });
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [assigningCustomer, setAssigningCustomer] = useState(null);
   const [selectedRep, setSelectedRep] = useState('');
@@ -82,13 +82,13 @@ export default function Customers() {
 
   const openCreate = () => {
     setEditingCustomer(null);
-    setForm({ name: '', email: '', phone: '', address: '' });
+    setForm({ name: '', email: '', phone: '', address: '', region: '' });
     setShowForm(true);
   };
 
   const openEdit = (customer) => {
     setEditingCustomer(customer);
-    setForm({ name: customer.name, email: customer.email || '', phone: customer.phone || '', address: customer.address || '' });
+    setForm({ name: customer.name, email: customer.email || '', phone: customer.phone || '', address: customer.address || '', region: customer.region || '' });
     setShowForm(true);
   };
 
@@ -234,6 +234,11 @@ export default function Customers() {
                     <span className="truncate">{c.address}</span>
                   </div>
                 )}
+                {c.region && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium bg-secondary/10 text-secondary px-2 py-0.5 rounded">{c.region}</span>
+                  </div>
+                )}
               </div>
             </Card>
           ))}
@@ -265,6 +270,20 @@ export default function Customers() {
             <div>
               <Label>Address</Label>
               <Input value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} placeholder="Full address" />
+            </div>
+            <div>
+              <Label>Region</Label>
+              <Select value={form.region} onValueChange={val => setForm(p => ({ ...p, region: val }))}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select region..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Ontario">Ontario</SelectItem>
+                  <SelectItem value="British Columbia">British Columbia</SelectItem>
+                  <SelectItem value="Calgary">Calgary</SelectItem>
+                  <SelectItem value="Edmonton">Edmonton</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>
