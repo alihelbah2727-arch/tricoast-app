@@ -28,6 +28,7 @@ export default function Dashboard() {
   const isAdmin = user?.role === 'admin';
   const isEstimator = user?.role === 'estimator';
   const isSalesRep = user?.role === 'user';
+  const isPurchaser = user?.role === 'po_orderer';
 
   const { data: quotes = [], isLoading } = useQuery({
     queryKey: ['quotes', user?.email],
@@ -128,8 +129,8 @@ export default function Dashboard() {
       {/* Leads by Renovation Type — admin/estimator only */}
       {!isSalesRep && <LeadsByRenoTypeChart />}
 
-      {/* Material Orders by Status — admin/estimator only */}
-      {!isSalesRep && <MaterialOrderStatusChart />}
+      {/* Material Orders by Status — admin/estimator/purchaser */}
+      {(!isSalesRep || isPurchaser) && <MaterialOrderStatusChart />}
 
       {/* Filters */}
       <Card className="p-4 mb-6">
