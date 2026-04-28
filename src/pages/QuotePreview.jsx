@@ -458,10 +458,7 @@ export default function QuotePreview() {
       setPdfLink(response.data.file_url);
       setShowPDFDialog(true);
     } catch (error) {
-      const msg = error.message?.includes('Over document limit')
-        ? 'DocRaptor account is over its document limit. Please upgrade your DocRaptor plan.'
-        : 'Failed to generate PDF: ' + error.message;
-      toast.error(msg);
+      toast.error('Failed to generate link: ' + error.message);
     } finally {
       setGeneratingPDF(false);
     }

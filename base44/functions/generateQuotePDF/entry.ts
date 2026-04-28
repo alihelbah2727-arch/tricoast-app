@@ -15,35 +15,10 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing html_content' }, { status: 400 });
     }
 
-    const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
-
-    // Generate PDF via DocRaptor
-    const docRaptorRes = await fetch('https://docraptor.com/docs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_credentials: DOCRAPTOR_API_KEY,
-        doc: {
-          document_content: html_content,
-          type: 'pdf',
-          name: `quote-${quote_number}.pdf`,
-          prince_options: { media: 'print' },
-        },
-      }),
-    });
-
-    if (!docRaptorRes.ok) {
-      const errText = await docRaptorRes.text();
-      throw new Error(`DocRaptor error: ${errText}`);
-    }
-
-    const pdfBuffer = await docRaptorRes.arrayBuffer();
-    const pdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
-
-    // Upload PDF to Base44
     const appId = Deno.env.get('BASE44_APP_ID');
+    const htmlBlob = new Blob([html_content], { type: 'text/html' });
     const formData = new FormData();
-    formData.append('file', pdfBlob, `quote-${quote_number}.pdf`);
+    formData.append('file', htmlBlob, `quote-${quote_number}.html`);
 
     const uploadRes = await fetch(`https://api.base44.com/api/apps/${appId}/integrations/Core/UploadFile`, {
       method: 'POST',
@@ -62,7 +37,7 @@ Deno.serve(async (req) => {
 
     return Response.json({ success: true, file_url });
   } catch (error) {
-    console.error('Error generating PDF:', error);
+    console.error('Error generating quote file:', error);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });
