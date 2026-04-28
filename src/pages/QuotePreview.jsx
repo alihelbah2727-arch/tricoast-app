@@ -452,13 +452,14 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowPDFDialog(false);
     try {
-      // Generate the link at send time
+      // Upload HTML from frontend (UploadFile only works in browser context)
       const htmlContent = buildScopeHTML();
-      const response = await base44.functions.invoke('generateQuotePDF', {
-        html_content: htmlContent,
-        quote_number: quote.quote_number,
-      });
-      const link = response.data.file_url;
+      const htmlFile = new File(
+        [new Blob([htmlContent], { type: 'text/html' })],
+        `quote-${quote.quote_number}.html`,
+        { type: 'text/html' }
+      );
+      const { file_url: link } = await base44.integrations.Core.UploadFile({ file: htmlFile });
 
       await base44.functions.invoke('sendEmail', {
         to: recipients,

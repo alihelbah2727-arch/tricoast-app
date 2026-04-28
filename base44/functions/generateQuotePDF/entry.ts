@@ -16,25 +16,30 @@ Deno.serve(async (req) => {
     }
 
     const appId = Deno.env.get('BASE44_APP_ID');
-    const htmlBlob = new Blob([html_content], { type: 'text/html' });
-    const formData = new FormData();
-    formData.append('file', htmlBlob, `quote-${quote_number}.html`);
+    const authHeader = req.headers.get('Authorization');
 
-    const uploadRes = await fetch(`https://api.base44.com/api/apps/${appId}/integrations/Core/UploadFile`, {
-      method: 'POST',
-      headers: {
-        'Authorization': req.headers.get('Authorization'),
-      },
-      body: formData,
-    });
+    const formData = new FormData();
+    const blob = new Blob([html_content], { type: 'text/html' });
+    formData.append('file', blob, `quote-${quote_number}.html`);
+
+    const uploadRes = await fetch(
+      `https://api.base44.com/api/apps/${appId}/integrations/Core/UploadFile`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': authHeader,
+        },
+        body: formData,
+      }
+    );
+
+    const responseText = await uploadRes.text();
 
     if (!uploadRes.ok) {
-      const err = await uploadRes.text();
-      throw new Error(`Upload failed: ${err}`);
+      throw new Error(`Upload failed (${uploadRes.status}): ${responseText.substring(0, 200)}`);
     }
 
-    const { file_url } = await uploadRes.json();
-
+    const { file_url } = JSON.parse(responseText);
     return Response.json({ success: true, file_url });
   } catch (error) {
     console.error('Error generating quote file:', error);
