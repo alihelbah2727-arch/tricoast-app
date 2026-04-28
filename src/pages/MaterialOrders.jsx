@@ -381,18 +381,79 @@ export default function MaterialOrders() {
     }
   };
 
+  const buildPOHtml = (q, mats) => {
+    const totalAllowance = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
+    const rows = mats.map((m, i) => `
+      <tr style="background:${i % 2 === 0 ? 'white' : '#f8f9fa'}">
+        <td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #eee;font-weight:500">${m.material}</td>
+        <td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;font-family:monospace;color:#555">${m.sku || '—'}</td>
+        <td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${m.store || '—'}</td>
+        <td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee">${m.description || ''}</td>
+        <td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${m.quantity}</td>
+        <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.unit_price || 0).toFixed(2)}</td>
+        <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.material_allowance || 0).toFixed(2)}</td>
+        <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">$${(m.total_allowance || 0).toFixed(2)}</td>
+      </tr>
+    `).join('');
+
+    return `
+      <div style="font-family:'Inter',-apple-system,sans-serif;color:#1a1a2e;font-size:12px;margin-bottom:48px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid #F26522;padding-bottom:16px">
+          <div>
+            <h1 style="font-size:22px;font-weight:800;color:#1B2A4A;margin:0">
+              <span style="color:#F26522">Tri Coast</span> Renovations
+            </h1>
+            <p style="font-size:11px;color:#888;margin:4px 0 0">Finished Materials PO</p>
+          </div>
+          <div style="text-align:right">
+            <p style="font-size:12px;font-weight:600;margin:0">${q.quote_number}</p>
+            <p style="font-size:11px;color:#666;margin:2px 0">${q.customer_name}</p>
+            ${q.customer_address ? `<p style="font-size:11px;color:#666;margin:2px 0">${q.customer_address}</p>` : ''}
+            ${q.quote_date ? `<p style="font-size:11px;color:#888;margin:2px 0">${format(new Date(q.quote_date), 'MMM d, yyyy')}</p>` : ''}
+            ${q.store_number ? `<p style="font-size:11px;color:#888;margin:2px 0">Store #: ${q.store_number}</p>` : ''}
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+          <thead>
+            <tr>
+              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Material</th>
+              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">SKU</th>
+              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Store</th>
+              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Description</th>
+              <th style="background:#1B2A4A;color:white;text-align:center;padding:8px 12px;font-size:11px">Qty</th>
+              <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Unit Price</th>
+              <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Allowance</th>
+              <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Total Allow.</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr>
+              <td colspan="7" style="padding:10px 12px;font-weight:700;background:#1B2A4A;color:white;font-size:12px">Total Allowance</td>
+              <td style="padding:10px 12px;text-align:right;font-weight:700;background:#1B2A4A;color:white;font-size:12px">$${totalAllowance.toFixed(2)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    `;
+  };
+
   const handleBatchSend = async (toEmail, ccEmails) => {
     setShowBatchDialog(false);
     setBatchSending(true);
     const selectedQuotes = paginatedQuotes.filter(q => selectedIds.has(q.id));
     let sent = 0;
     for (const q of selectedQuotes) {
-      const mats = groupedMaterials[q.id] || [];
-      const total = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
-      const rows = mats.map((m, i) => `<tr style="background:${i%2===0?'#fff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
-      const body = `<p>Please find the material order for quote ${q.quote_number} — Customer: ${q.customer_name} — Total: $${total.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${rows}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
+      const mats = (groupedMaterials[q.id] || []).filter(m => m.material);
+      const totalAllowance = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
+      const poHtml = buildPOHtml(q, mats);
+      const body = `
+        <p style="font-family:sans-serif;font-size:14px;color:#333">Please find the Finished Materials Purchase Order for quote <strong>${q.quote_number}</strong> — <strong>${q.customer_name}</strong> below.</p>
+        ${poHtml}
+        <p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>
+      `;
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
-      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Material Order for Quote ${q.quote_number}`, body });
+      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Finished Materials PO — ${q.quote_number} (${q.customer_name})`, body });
       sent++;
     }
     setBatchSending(false);
