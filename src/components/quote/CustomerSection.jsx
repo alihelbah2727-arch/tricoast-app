@@ -10,7 +10,13 @@ import { UserPlus, User } from 'lucide-react';
 
 export default function CustomerSection({ quote, setQuote }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
-  const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '' });
+  const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '' });
+
+  const CANADIAN_REGIONS = [
+    'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
+    'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
+    'Nunavut', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Yukon',
+  ];
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
@@ -93,7 +99,7 @@ export default function CustomerSection({ quote, setQuote }) {
       customer_address: created.address || '',
     }));
     setShowNewCustomer(false);
-    setNewCust({ name: '', email: '', phone: '', address: '' });
+    setNewCust({ name: '', email: '', phone: '', address: '', region: '' });
   };
 
   return (
@@ -187,6 +193,15 @@ export default function CustomerSection({ quote, setQuote }) {
             <div>
               <Label>Address</Label>
               <Input value={newCust.address} onChange={e => setNewCust(p => ({ ...p, address: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Region</Label>
+              <Select value={newCust.region} onValueChange={v => setNewCust(p => ({ ...p, region: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+                <SelectContent>
+                  {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>
