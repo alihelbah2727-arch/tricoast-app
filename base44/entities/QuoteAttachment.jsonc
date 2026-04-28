@@ -17,6 +17,16 @@
       ],
       "description": "Trade this attachment is associated with (optional)"
     },
+    "attachment_type": {
+      "type": "string",
+      "enum": [
+        "Drawing",
+        "Photo",
+        "Other"
+      ],
+      "default": "Other",
+      "description": "Type of attachment"
+    },
     "file_name": {
       "type": "string",
       "description": "Original file name"

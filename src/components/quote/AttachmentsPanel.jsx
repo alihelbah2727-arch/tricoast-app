@@ -2,7 +2,8 @@ import React, { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
 
 function formatFileSize(bytes) {
@@ -12,9 +13,17 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const TYPE_CONFIG = {
+  Drawing: { label: 'Drawing', icon: PenLine, color: 'text-blue-600 bg-blue-50' },
+  Photo: { label: 'Photo', icon: ImageIcon, color: 'text-emerald-600 bg-emerald-50' },
+  Other: { label: 'Other', icon: FileText, color: 'text-slate-600 bg-slate-100' },
+};
+
 export default function AttachmentsPanel({ quoteId }) {
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState(null);
+  const [selectedType, setSelectedType] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: attachments = [], isLoading } = useQuery({
@@ -23,12 +32,19 @@ export default function AttachmentsPanel({ quoteId }) {
     enabled: !!quoteId,
   });
 
-  const handleFileChange = async (e) => {
+  const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
+    setPendingFiles(files);
+    setSelectedType(null);
+    e.target.value = '';
+  };
 
+  const confirmUpload = async (type) => {
+    if (!pendingFiles) return;
     setUploading(true);
-    for (const file of files) {
+    setPendingFiles(null);
+    for (const file of pendingFiles) {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       await base44.entities.QuoteAttachment.create({
         quote_id: quoteId,
@@ -36,12 +52,12 @@ export default function AttachmentsPanel({ quoteId }) {
         file_url,
         file_type: file.type,
         file_size: file.size,
+        attachment_type: type,
       });
     }
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
     setUploading(false);
-    toast.success(`${files.length} file(s) uploaded`);
-    e.target.value = '';
+    toast.success(`${pendingFiles?.length || 1} file(s) uploaded as ${type}`);
   };
 
   const handleDelete = async (attachment) => {
@@ -59,6 +75,33 @@ export default function AttachmentsPanel({ quoteId }) {
         className="hidden"
         onChange={handleFileChange}
       />
+
+      {/* Type selection dialog */}
+      <Dialog open={!!pendingFiles} onOpenChange={open => !open && setPendingFiles(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>What type of file is this?</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-3 gap-3 py-2">
+            {Object.entries(TYPE_CONFIG).map(([type, cfg]) => {
+              const Icon = cfg.icon;
+              return (
+                <button
+                  key={type}
+                  onClick={() => confirmUpload(type)}
+                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all hover:border-primary ${selectedType === type ? 'border-primary bg-primary/5' : 'border-border'}`}
+                >
+                  <Icon className="w-6 h-6 text-muted-foreground" />
+                  <span className="text-sm font-medium">{cfg.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingFiles(null)}>Cancel</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-muted-foreground">
@@ -95,14 +138,23 @@ export default function AttachmentsPanel({ quoteId }) {
         </div>
       ) : (
         <div className="space-y-2">
-          {attachments.map(att => (
+          {attachments.map(att => {
+            const typeKey = att.attachment_type || 'Other';
+            const cfg = TYPE_CONFIG[typeKey] || TYPE_CONFIG.Other;
+            const Icon = cfg.icon;
+            return (
             <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
               <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{att.file_name}</p>
-                {att.file_size && (
-                  <p className="text-xs text-muted-foreground">{formatFileSize(att.file_size)}</p>
-                )}
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${cfg.color}`}>
+                    <Icon className="w-3 h-3" />{cfg.label}
+                  </span>
+                  {att.file_size && (
+                    <p className="text-xs text-muted-foreground">{formatFileSize(att.file_size)}</p>
+                  )}
+                </div>
               </div>
               <a href={att.file_url} target="_blank" rel="noopener noreferrer">
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
@@ -118,7 +170,8 @@ export default function AttachmentsPanel({ quoteId }) {
                 <Trash2 className="w-4 h-4" />
               </Button>
             </div>
-          ))}
+            );
+          })}
           <button
             className="w-full text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 py-2 border-2 border-dashed border-border/50 rounded-lg hover:border-primary/40 transition-colors"
             onClick={() => fileInputRef.current?.click()}
