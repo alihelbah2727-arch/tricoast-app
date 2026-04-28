@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
 
     for (const recipient of recipients) {
       const payload = {
-        from: 'Tri Coast Renovations <onboarding@resend.dev>',
+        from: 'Tricoast-OS <onboarding@resend.dev>',
         to: recipient,
         subject,
         html: body,
