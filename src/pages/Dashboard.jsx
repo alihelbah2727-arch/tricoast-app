@@ -13,6 +13,7 @@ import StatusPill from '@/components/StatusPill';
 import SalesRepChart from '@/components/SalesRepChart';
 import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
 import QuoteProgressSummary from '@/components/QuoteProgressSummary';
+import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 
@@ -126,6 +127,9 @@ export default function Dashboard() {
 
       {/* Leads by Renovation Type — admin/estimator only */}
       {!isSalesRep && <LeadsByRenoTypeChart />}
+
+      {/* Material Orders by Status — admin/estimator only */}
+      {!isSalesRep && <MaterialOrderStatusChart />}
 
       {/* Filters */}
       <Card className="p-4 mb-6">
