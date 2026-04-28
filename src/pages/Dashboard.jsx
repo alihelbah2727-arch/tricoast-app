@@ -34,7 +34,7 @@ export default function Dashboard() {
     queryKey: ['quotes', user?.email],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin || isEstimator) return base44.entities.Quote.list('-created_date', 200);
+      if (isAdmin || isEstimator || isPurchaser) return base44.entities.Quote.list('-created_date', 200);
       // Sales rep: only their own quotes
       return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
     },
@@ -182,7 +182,7 @@ export default function Dashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                  {!isSalesRep && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
+                  {!isSalesRep && !isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
                 </tr>
@@ -194,7 +194,7 @@ export default function Dashboard() {
                     <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3"><StatusPill status={q.status} /></td>
-                    {!isSalesRep && <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
+                    {!isSalesRep && !isPurchaser && <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}</td>
                     <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
