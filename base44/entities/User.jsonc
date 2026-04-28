@@ -5,29 +5,26 @@
     "role": {
       "type": "string",
       "enum": [
+        "admin",
         "user",
         "estimator",
-        "admin"
+        "po_orderer"
       ],
-      "default": "user"
+      "default": "user",
+      "description": "User role: admin, user (sales rep), estimator, or po_orderer (purchase orderer)"
     },
     "region": {
       "type": "string",
       "description": "Region this user operates in"
     },
-    "phone": {
-      "type": "string",
-      "description": "User phone number"
-    },
     "commission_rate": {
       "type": "number",
-      "default": 9,
-      "description": "Commission rate percentage for this user"
+      "description": "Override commission rate percentage for this sales rep"
     },
     "service_price_adjustment_pct": {
       "type": "number",
       "default": 0,
-      "description": "Percentage adjustment applied to service line item unit prices for this sales rep (e.g. 5 for +5%, -3 for -3%)"
+      "description": "Percentage adjustment applied to service prices for this sales rep"
     }
   }
 }

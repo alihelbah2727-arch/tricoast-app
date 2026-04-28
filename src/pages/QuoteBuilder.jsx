@@ -50,6 +50,7 @@ export default function QuoteBuilder() {
   const isAdmin = user?.role === 'admin';
   const isEstimator = user?.role === 'estimator';
   const isSalesRep = user?.role === 'user';
+  const isPOOrderer = user?.role === 'po_orderer';
   const queryClient = useQueryClient();
 
   const [quote, setQuote] = useState({
@@ -397,10 +398,12 @@ export default function QuoteBuilder() {
               </Button>
             </>
           )}
-          <Button onClick={saveQuote} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? 'Saving...' : 'Save Quote'}
-          </Button>
+          {!isPOOrderer && (
+            <Button onClick={saveQuote} disabled={saving} className="gap-2">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? 'Saving...' : 'Save Quote'}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -629,10 +632,12 @@ export default function QuoteBuilder() {
             </Button>
           </>
         )}
-        <Button onClick={saveQuote} disabled={saving} className="gap-2">
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? 'Saving...' : 'Save Quote'}
-        </Button>
+        {!isPOOrderer && (
+          <Button onClick={saveQuote} disabled={saving} className="gap-2">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? 'Saving...' : 'Save Quote'}
+          </Button>
+        )}
       </div>
     </div>
   );
