@@ -32,7 +32,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
-    queryFn: () => base44.entities.Contractor.list(),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getSharePointContractors', {});
+      return res.data.contractors || [];
+    },
   });
 
   const { data: attachments = [] } = useQuery({
