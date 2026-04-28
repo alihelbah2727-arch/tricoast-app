@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, Copy, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -63,7 +63,6 @@ export default function QuotePreview() {
   const [showPDFDialog, setShowPDFDialog] = useState(false);
   const [pdfLink, setPdfLink] = useState('');
   const [sendingPDFLink, setSendingPDFLink] = useState(false);
-  const [pdfRecipient, setPdfRecipient] = useState('');
   const [openSections, setOpenSections] = useState({
     customer: true,
     scope: true,
@@ -449,7 +448,6 @@ export default function QuotePreview() {
   const handleGeneratePDFLink = async () => {
     setGeneratingPDF(true);
     try {
-      // Build the same HTML used by Print/PDF
       const htmlContent = buildScopeHTML();
       const response = await base44.functions.invoke('generateQuotePDF', {
         html_content: htmlContent,
@@ -464,39 +462,29 @@ export default function QuotePreview() {
     }
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(pdfLink);
-    toast.success('Link copied to clipboard');
-  };
-
-  const handleSendPDFLink = async () => {
-    if (!pdfRecipient) {
-      toast.error('Please enter an email address');
-      return;
-    }
+  const handleSendPDFEmail = async (recipients, verbiage) => {
     setSendingPDFLink(true);
+    setShowPDFDialog(false);
     try {
       await base44.functions.invoke('sendEmail', {
-        to: pdfRecipient,
-        subject: `Your Quote PDF – ${quote.quote_number}`,
+        to: recipients,
+        subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: `
-          <p>Dear ${quote.customer_name},</p>
-          <p>Please find your quote PDF attached below. You can download it using the link:</p>
-          <p><a href="${pdfLink}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">Download Quote PDF</a></p>
-          <p>If you have any questions, please don't hesitate to reach out.</p>
-          <p>Best regards,<br/>${quote.sales_rep_name}<br/>Tri Coast Renovations</p>
+          ${verbiage.replace(/\n/g, '<br/>')}
+          <br/><br/>
+          <a href="${pdfLink}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Your Quote</a>
         `,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
-      toast.success(`Quote link sent to ${pdfRecipient}`);
-      setPdfRecipient('');
-      setShowPDFDialog(false);
+      toast.success(`Quote sent to ${recipients.join(', ')}`);
     } catch (error) {
       toast.error('Failed to send email');
     } finally {
       setSendingPDFLink(false);
     }
   };
+
+
 
   return (
     <div>
@@ -772,58 +760,16 @@ export default function QuotePreview() {
         quoteData={quote}
       />
 
-      <Dialog open={showPDFDialog} onOpenChange={setShowPDFDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Share PDF Link</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Share this link with your client:
-            </p>
-            <div className="flex gap-2">
-              <Input
-                value={pdfLink}
-                readOnly
-                className="text-xs"
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopyLink}
-                className="gap-1"
-              >
-                <Copy className="w-3 h-3" /> Copy
-              </Button>
-            </div>
-            <a href={pdfLink} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" className="w-full gap-2">
-                <Download className="w-4 h-4" /> Download PDF
-              </Button>
-            </a>
-
-            <div className="border-t pt-3">
-              <p className="text-sm text-muted-foreground mb-2">Or send it directly:</p>
-              <Input
-                placeholder="Client email address"
-                value={pdfRecipient}
-                onChange={(e) => setPdfRecipient(e.target.value)}
-                type="email"
-                className="text-sm"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPDFDialog(false)}>
-              Close
-            </Button>
-            <Button onClick={handleSendPDFLink} disabled={sendingPDFLink || !pdfRecipient} className="gap-2">
-              {sendingPDFLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {sendingPDFLink ? 'Sending...' : 'Send'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SendEmailDialog
+        open={showPDFDialog}
+        onClose={() => setShowPDFDialog(false)}
+        onSend={handleSendPDFEmail}
+        sending={sendingPDFLink}
+        title="Send Quote Link to Customer"
+        primaryEmail={quote.customer_email}
+        type="quote"
+        quoteData={quote}
+      />
     </div>
   );
 }
