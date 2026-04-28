@@ -4,12 +4,20 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, HardHat, DollarSign, List, Wrench, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import ContractorsSettings from '@/components/settings/ContractorsSettings';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
+
+const TABS = [
+  { id: 'reno', label: 'Renovation Types', icon: List },
+  { id: 'contractors', label: 'Contractors', icon: HardHat },
+  { id: 'financial', label: 'Financial', icon: DollarSign },
+  { id: 'catalog', label: 'Service Catalog', icon: Wrench },
+  { id: 'system', label: 'System', icon: RefreshCw },
+];
 
 const DEFAULT_RENO_TYPES = [
   '3PC Bathroom',
@@ -28,6 +36,7 @@ export default function SettingsPage() {
   const [types, setTypes] = useState([]);
   const [newType, setNewType] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('reno');
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -91,7 +100,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <div className="flex items-center gap-3 mb-8">
         <div className="p-2.5 rounded-xl bg-primary/10">
           <Settings className="w-5 h-5 text-primary" />
@@ -102,57 +111,76 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <Card className="p-6">
-        <h2 className="text-sm font-semibold text-foreground mb-1">Renovation Types</h2>
-        <p className="text-xs text-muted-foreground mb-5">These options appear in the Quote Builder and Leads form.</p>
+      {/* Tab Bar */}
+      <div className="flex flex-wrap gap-1 mb-6 bg-muted/50 p-1 rounded-xl">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTab(id)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+              activeTab === id
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            {label}
+          </button>
+        ))}
+      </div>
 
-        {isLoading ? (
-          <div className="flex justify-center py-8">
-            <div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" />
-          </div>
-        ) : (
-          <>
-            <div className="space-y-2 mb-4">
-              {types.map((type, index) => (
-                <div key={index} className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                  <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <span className="flex-1 text-sm font-medium">{type}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => handleDelete(index)}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-              ))}
+      {/* Tab Content */}
+      {activeTab === 'reno' && (
+        <Card className="p-6">
+          <h2 className="text-sm font-semibold text-foreground mb-1">Renovation Types</h2>
+          <p className="text-xs text-muted-foreground mb-5">These options appear in the Quote Builder and Leads form.</p>
+
+          {isLoading ? (
+            <div className="flex justify-center py-8">
+              <div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" />
             </div>
-
-            {/* Add new */}
-            <div className="flex gap-2 mb-6">
-              <Input
-                placeholder="New renovation type..."
-                value={newType}
-                onChange={e => setNewType(e.target.value)}
-                onKeyDown={handleKeyDown}
-              />
-              <Button variant="outline" onClick={handleAdd} disabled={!newType.trim()} className="gap-1.5 shrink-0">
-                <Plus className="w-4 h-4" /> Add
+          ) : (
+            <>
+              <div className="space-y-2 mb-4">
+                {types.map((type, index) => (
+                  <div key={index} className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                    <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <span className="flex-1 text-sm font-medium">{type}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => handleDelete(index)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2 mb-6">
+                <Input
+                  placeholder="New renovation type..."
+                  value={newType}
+                  onChange={e => setNewType(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                />
+                <Button variant="outline" onClick={handleAdd} disabled={!newType.trim()} className="gap-1.5 shrink-0">
+                  <Plus className="w-4 h-4" /> Add
+                </Button>
+              </div>
+              <Button onClick={() => saveMutation.mutate(types)} disabled={saveMutation.isPending} className="gap-2 w-full">
+                <Save className="w-4 h-4" />
+                {saveMutation.isPending ? 'Saving...' : 'Save Changes'}
               </Button>
-            </div>
+            </>
+          )}
+        </Card>
+      )}
 
-            <Button onClick={() => saveMutation.mutate(types)} disabled={saveMutation.isPending} className="gap-2 w-full">
-              <Save className="w-4 h-4" />
-              {saveMutation.isPending ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </>
-        )}
-      </Card>
-      <ContractorsSettings />
-      <FinancialSettings />
-      <ServiceCatalogSettings />
-      <SoftwareUpdatePanel />
+      {activeTab === 'contractors' && <ContractorsSettings />}
+      {activeTab === 'financial' && <FinancialSettings />}
+      {activeTab === 'catalog' && <ServiceCatalogSettings />}
+      {activeTab === 'system' && <SoftwareUpdatePanel />}
     </div>
   );
 }
