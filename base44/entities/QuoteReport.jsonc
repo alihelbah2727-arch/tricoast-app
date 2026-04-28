@@ -22,10 +22,15 @@
       "type": "number",
       "default": 0
     },
+    "hvac_cost": {
+      "type": "number",
+      "default": 0,
+      "description": "HVAC cost component"
+    },
     "hd_fee_pct": {
       "type": "number",
-      "default": 13.1,
-      "description": "HD fee percentage (default 13.1%)"
+      "default": 12.5,
+      "description": "HD fee percentage (default 12.5%)"
     },
     "payment_1_amount": {
       "type": "number",

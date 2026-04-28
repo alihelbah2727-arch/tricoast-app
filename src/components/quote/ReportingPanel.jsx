@@ -15,7 +15,7 @@ export default function ReportingPanel({ report, setReport }) {
       {isAdmin && (
         <div>
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Cost Breakdown</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Labour Cost</Label>
               <Input type="number" min="0" step="0.01" value={report.labour_cost || ''} onChange={e => set('labour_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
@@ -27,6 +27,10 @@ export default function ReportingPanel({ report, setReport }) {
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Electrical Cost</Label>
               <Input type="number" min="0" step="0.01" value={report.electrical_cost || ''} onChange={e => set('electrical_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">HVAC Cost</Label>
+              <Input type="number" min="0" step="0.01" value={report.hvac_cost || ''} onChange={e => set('hvac_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
             </div>
           </div>
         </div>
