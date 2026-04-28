@@ -22,7 +22,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
-export default function SalesRepChart({ quotes }) {
+export default function SalesRepChart({ quotes, isSalesRep }) {
   // Build per-rep data
   const repMap = {};
   quotes.forEach(q => {
@@ -39,10 +39,15 @@ export default function SalesRepChart({ quotes }) {
 
   if (data.length === 0) return null;
 
+  const title = isSalesRep ? 'My Quote Pipeline' : 'Sales by Rep';
+  const subtitle = isSalesRep
+    ? 'Your total sold vs. pending pipeline value'
+    : 'Total sold vs. pending pipeline value per sales representative';
+
   return (
     <Card className="p-6 mb-6">
-      <h2 className="text-sm font-semibold text-foreground mb-1">Sales by Rep</h2>
-      <p className="text-xs text-muted-foreground mb-5">Total sold vs. pending pipeline value per sales representative</p>
+      <h2 className="text-sm font-semibold text-foreground mb-1">{title}</h2>
+      <p className="text-xs text-muted-foreground mb-5">{subtitle}</p>
       <ResponsiveContainer width="100%" height={260}>
         <BarChart data={data} margin={{ top: 4, right: 8, left: 8, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
