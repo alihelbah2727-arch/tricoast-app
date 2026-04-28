@@ -214,6 +214,7 @@ export default function QuotePreview() {
         attachment_url: scopeUrl,
         attachment_name: `scope-of-work-${quote.quote_number}.html`,
       });
+      await base44.entities.Quote.update(id, { status: 'Sent' });
       toast.success(`Quote sent to ${recipients.join(', ')}`);
     } catch (error) {
       toast.error('Failed to send quote');
@@ -399,6 +400,7 @@ export default function QuotePreview() {
         attachment_url: scopeUrl,
         attachment_name: `scope-of-work-${quote.quote_number}.html`,
       });
+      await base44.entities.Quote.update(id, { status: 'Sent' });
       toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
     } catch (error) {
       toast.error('Failed to send contract');
@@ -653,6 +655,7 @@ export default function QuotePreview() {
           <p>Best regards,<br/>${quote.sales_rep_name}<br/>Tri Coast Renovations</p>
         `,
       });
+      await base44.entities.Quote.update(id, { status: 'Sent' });
       toast.success(`Quote link sent to ${pdfRecipient}`);
       setPdfRecipient('');
       setShowPDFDialog(false);
