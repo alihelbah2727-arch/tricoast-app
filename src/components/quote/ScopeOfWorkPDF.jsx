@@ -63,27 +63,25 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
 
     const materialsHtml = validMaterials.length > 0 ? `
       <div class="section-title">Material Allowances</div>
-      <table>
-        <thead>
-          <tr>
-            <th>Material</th>
-            <th>Description</th>
-            <th style="text-align:right">Price / Allowance</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${validMaterials.map((m, i) => `
-            <tr style="background:${i % 2 === 0 ? 'white' : '#f8f9fa'}">
-              <td>${m.material}</td>
-              <td style="color:#666;font-size:11px">${m.description || ''}</td>
-              <td style="text-align:right">
-                ${m.unit_price > 0
-                  ? `unit price $${Number(m.unit_price).toFixed(2)}`
-                  : `allowance $${Number(m.material_allowance).toFixed(2)}`}
-              </td>
-            </tr>`).join('')}
-        </tbody>
-      </table>` : '';
+      <div class="materials-grid">
+        ${validMaterials.map((m) => {
+          const priceLabel = m.unit_price > 0 ? 'Unit Price' : 'Allowance';
+          const priceVal = m.unit_price > 0
+            ? `$${Number(m.unit_price).toFixed(2)}`
+            : `$${Number(m.material_allowance).toFixed(2)}`;
+          return `
+          <div class="material-card">
+            <div class="material-card-left">
+              <div class="material-name">${m.material}</div>
+              ${m.description ? `<div class="material-desc">${m.description}</div>` : ''}
+            </div>
+            <div class="material-card-right">
+              <div class="material-price">${priceVal}</div>
+              <div class="material-price-label">${priceLabel}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>` : '';
 
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
@@ -196,38 +194,45 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             }
 
             /* Scope groups */
-            .scope-group { margin-bottom: 14px; }
+            .scope-group { margin-bottom: 16px; }
             .scope-heading {
+              display: inline-block;
               background: #1B2A4A;
               color: white;
-              font-size: 10px;
+              font-size: 9px;
               font-weight: 700;
               text-transform: uppercase;
-              letter-spacing: 0.5px;
-              padding: 5px 12px;
-              border-radius: 4px 4px 0 0;
+              letter-spacing: 1px;
+              padding: 3px 10px;
+              border-radius: 20px;
+              margin-bottom: 8px;
             }
             .scope-list {
               list-style: none;
-              border: 1px solid #e5e7eb;
-              border-top: none;
-              border-radius: 0 0 4px 4px;
               padding: 0;
+              display: flex;
+              flex-direction: column;
+              gap: 5px;
             }
             .scope-list li {
-              padding: 6px 12px 6px 20px;
-              border-bottom: 1px solid #f0f0f0;
+              padding: 8px 12px 8px 14px;
               font-size: 11px;
-              line-height: 1.4;
+              line-height: 1.5;
               position: relative;
+              background: #fff;
+              border-radius: 6px;
+              border: 1px solid #eef0f3;
+              box-shadow: 0 1px 2px rgba(0,0,0,0.04);
             }
-            .scope-list li:last-child { border-bottom: none; }
             .scope-list li::before {
-              content: '•';
+              content: '';
               position: absolute;
-              left: 8px;
-              color: #F47920;
-              font-weight: 700;
+              left: 0;
+              top: 0;
+              bottom: 0;
+              width: 3px;
+              background: #F47920;
+              border-radius: 6px 0 0 6px;
             }
 
             /* Section title */
@@ -239,19 +244,23 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
               margin-top: 16px;
             }
 
-            /* Table */
-            table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-            th {
-              background: #1B2A4A;
-              color: white;
-              text-align: left;
-              padding: 7px 10px;
-              font-size: 10px;
-              font-weight: 700;
-              text-transform: uppercase;
-              letter-spacing: 0.3px;
+            /* Materials Grid */
+            .materials-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+            .material-card {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 10px 14px;
+              background: #f8f9fb;
+              border-left: 3px solid #F47920;
+              border-radius: 0 6px 6px 0;
             }
-            td { padding: 7px 10px; border-bottom: 1px solid #eee; font-size: 11px; vertical-align: top; }
+            .material-card-left { flex: 1; }
+            .material-name { font-size: 11px; font-weight: 700; color: #1B2A4A; margin-bottom: 2px; }
+            .material-desc { font-size: 10px; color: #777; }
+            .material-card-right { text-align: right; }
+            .material-price { font-size: 12px; font-weight: 800; color: #1B2A4A; }
+            .material-price-label { font-size: 9px; color: #999; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 1px; }
 
             /* Totals */
             .totals-block {
