@@ -525,6 +525,65 @@ export default function MaterialOrders() {
         </div>
       )}
 
+      {/* Summary by Status & Store */}
+      {!isLoading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          {/* By Status */}
+          <Card className="p-4">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Orders by Status</div>
+            <div className="space-y-2">
+              {['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'].map(status => {
+                const count = quotes.filter(q => groupedMaterials[q.id]?.length > 0 && q.status === status).length;
+                const total = quotes
+                  .filter(q => groupedMaterials[q.id]?.length > 0 && q.status === status)
+                  .reduce((sum, q) => sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0);
+                if (count === 0) return null;
+                const s = STATUS_STYLES[status] || { bg: 'bg-slate-100', text: 'text-slate-700', dot: 'bg-slate-400' };
+                return (
+                  <div key={status} className="flex items-center justify-between">
+                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+                      {status}
+                    </span>
+                    <div className="flex items-center gap-3 text-sm">
+                      <span className="text-muted-foreground">{count} order{count !== 1 ? 's' : ''}</span>
+                      <span className="font-semibold">${total.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* By Store */}
+          <Card className="p-4">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Orders by Store</div>
+            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              {(() => {
+                const storeMap = {};
+                quotes.filter(q => groupedMaterials[q.id]?.length > 0).forEach(q => {
+                  const key = q.store_name ? `${q.store_name}${q.store_number ? ' #' + q.store_number : ''}` : 'No Store';
+                  if (!storeMap[key]) storeMap[key] = { count: 0, total: 0 };
+                  storeMap[key].count += 1;
+                  storeMap[key].total += (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+                });
+                return Object.entries(storeMap)
+                  .sort((a, b) => b[1].total - a[1].total)
+                  .map(([store, { count, total }]) => (
+                    <div key={store} className="flex items-center justify-between">
+                      <span className="text-sm text-foreground truncate max-w-[55%]" title={store}>{store}</span>
+                      <div className="flex items-center gap-3 text-sm shrink-0">
+                        <span className="text-muted-foreground">{count} order{count !== 1 ? 's' : ''}</span>
+                        <span className="font-semibold">${total.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                    </div>
+                  ));
+              })()}
+            </div>
+          </Card>
+        </div>
+      )}
+
       {/* Filters */}
       <Card className="p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
