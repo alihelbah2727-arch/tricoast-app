@@ -332,7 +332,7 @@ export default function Reporting() {
           </Button>
         </div>
         <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
-        <ReportingTable rows={filteredRows} />
+        <ReportingTable rows={filteredRows} reportMap={reportMap} />
       </Card>
     </div>
   );

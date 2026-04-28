@@ -1,105 +1,98 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 
-export default function ReportingTable({ rows }) {
-  const [expandedId, setExpandedId] = useState(null);
+const TH = ({ children, right }) => (
+  <th className={`py-2 px-3 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>{children}</th>
+);
 
+const TD = ({ children, right, className = '' }) => (
+  <td className={`py-2 px-3 whitespace-nowrap ${right ? 'text-right' : ''} ${className}`}>{children}</td>
+);
+
+export default function ReportingTable({ rows, reportMap = {} }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground text-center py-6">No quotes match the current filters.</p>;
   }
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full text-xs">
         <thead>
-          <tr className="border-b text-xs text-muted-foreground">
-            <th className="w-6 py-2 pr-2" />
-            <th className="text-left py-2 pr-4 font-medium">Customer</th>
-            <th className="text-left py-2 pr-4 font-medium">Sales Rep</th>
-            <th className="text-left py-2 pr-4 font-medium">Type</th>
-            <th className="text-left py-2 pr-4 font-medium">Status</th>
-            <th className="text-right py-2 pr-4 font-medium">Revenue</th>
-            <th className="text-right py-2 pr-4 font-medium">Total Costs</th>
-            <th className="text-right py-2 pr-4 font-medium">Profit</th>
-            <th className="text-right py-2 font-medium">Margin</th>
+          <tr className="border-b text-muted-foreground bg-muted/30">
+            <TH>Quote #</TH>
+            <TH>Customer</TH>
+            <TH>Sales Rep</TH>
+            <TH>Sold Date</TH>
+            <TH right>Total Cost (Pre-Tax)</TH>
+            <TH>Store Number</TH>
+            <TH>District</TH>
+            <TH>Add On-Contract</TH>
+            <TH>Credit</TH>
+            <TH right>Total Project</TH>
+            <TH right>HD Fee</TH>
+            <TH>HD %</TH>
+            <TH>Sales Rep Commission %</TH>
+            <TH right>Labour Cost</TH>
+            <TH right>Plumbing Cost</TH>
+            <TH right>Electrical Cost</TH>
+            <TH right>HVAC Cost</TH>
+            <TH right>Final Profit</TH>
+            <TH>Profit %</TH>
+            <TH right>Material Cost</TH>
+            <TH right>1st Payment</TH>
+            <TH>Date Paid</TH>
+            <TH right>2nd Payment</TH>
+            <TH>Date Paid</TH>
+            <TH right>3rd Payment</TH>
+            <TH>Date Paid</TH>
           </tr>
         </thead>
         <tbody>
           {rows.map(row => {
-            const isExpanded = expandedId === row.id;
-            const totalCostsWithHD = row.totalCosts + row.hdFee;
-            return (
-              <React.Fragment key={row.id}>
-                <tr
-                  className="border-b hover:bg-muted/30 transition-colors cursor-pointer"
-                  onClick={() => setExpandedId(isExpanded ? null : row.id)}
-                >
-                  <td className="py-2 pr-2 text-muted-foreground">
-                    {isExpanded
-                      ? <ChevronDown className="w-4 h-4" />
-                      : <ChevronRight className="w-4 h-4" />}
-                  </td>
-                  <td className="py-2 pr-4 font-medium">{row.customer_name}</td>
-                  <td className="py-2 pr-4 text-muted-foreground">{row.sales_rep_name || '—'}</td>
-                  <td className="py-2 pr-4 text-muted-foreground text-xs">{row.renovation_type || '—'}</td>
-                  <td className="py-2 pr-4">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{row.status}</span>
-                  </td>
-                  <td className="py-2 pr-4 text-right font-medium">{formatCurrency(row.total)}</td>
-                  <td className="py-2 pr-4 text-right text-muted-foreground">{formatCurrency(totalCostsWithHD)}</td>
-                  <td className={`py-2 pr-4 text-right font-semibold ${row.profit >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                    {formatCurrency(row.profit)}
-                  </td>
-                  <td className={`py-2 text-right font-medium text-xs ${parseFloat(row.profitPct) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                    {row.profitPct}%
-                  </td>
-                </tr>
+            const report = reportMap[row.id] || {};
+            const hdFee = (row.subtotal || 0) * 0.125;
+            const commissionPct = (row.subtotal || 0) > 0
+              ? ((row.commission_amount || 0) / row.subtotal * 100).toFixed(2)
+              : '0.00';
+            const isAddOn = !!row.parent_quote_id;
 
-                {isExpanded && (
-                  <tr className="border-b bg-muted/20">
-                    <td colSpan={9} className="px-6 py-4">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
-                        <div className="bg-card rounded-lg p-3 border">
-                          <p className="text-xs text-muted-foreground mb-1">Labour</p>
-                          <p className="font-semibold text-sm">{formatCurrency(row.labour)}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-3 border">
-                          <p className="text-xs text-muted-foreground mb-1">Plumbing</p>
-                          <p className="font-semibold text-sm">{formatCurrency(row.plumbing)}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-3 border">
-                          <p className="text-xs text-muted-foreground mb-1">Electrical</p>
-                          <p className="font-semibold text-sm">{formatCurrency(row.electrical)}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-3 border">
-                          <p className="text-xs text-muted-foreground mb-1">HVAC</p>
-                          <p className="font-semibold text-sm">{formatCurrency(row.hvac)}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-3 border">
-                          <p className="text-xs text-muted-foreground mb-1">Materials</p>
-                          <p className="font-semibold text-sm">{formatCurrency(row.material)}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-3 border">
-                          <p className="text-xs text-muted-foreground mb-1">HD Fee (12.5%)</p>
-                          <p className="font-semibold text-sm">{formatCurrency(row.hdFee)}</p>
-                        </div>
-                        <div className="bg-card rounded-lg p-3 border">
-                          <p className="text-xs text-muted-foreground mb-1">Commission</p>
-                          <p className="font-semibold text-sm">{formatCurrency(row.commission_amount || 0)}</p>
-                        </div>
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                        <span>Quote #: <span className="font-medium text-foreground">{row.quote_number}</span></span>
-                        <span>Date: <span className="font-medium text-foreground">{row.quote_date || '—'}</span></span>
-                        <span>Region: <span className="font-medium text-foreground">{row.region || '—'}</span></span>
-                        <span>Store: <span className="font-medium text-foreground">{row.store_name || row.store_number || '—'}</span></span>
-                        <span>Subtotal (pre-tax): <span className="font-medium text-foreground">{formatCurrency(row.subtotal)}</span></span>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </React.Fragment>
+            return (
+              <tr key={row.id} className="border-b hover:bg-muted/20 transition-colors">
+                <TD><span className="font-mono">{row.quote_number}</span></TD>
+                <TD><span className="font-medium">{row.customer_name}</span></TD>
+                <TD className="text-muted-foreground">{row.sales_rep_name || '—'}</TD>
+                <TD className="text-muted-foreground">{row.quote_date || '—'}</TD>
+                <TD right>{formatCurrency(row.subtotal)}</TD>
+                <TD className="text-muted-foreground">{row.store_number || '—'}</TD>
+                <TD className="text-muted-foreground">{row.district || '—'}</TD>
+                <TD>
+                  {isAddOn
+                    ? <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-xs font-medium">Yes</span>
+                    : <span className="text-muted-foreground">No</span>}
+                </TD>
+                <TD className="text-muted-foreground">—</TD>
+                <TD right>{formatCurrency(row.total)}</TD>
+                <TD right>{formatCurrency(hdFee)}</TD>
+                <TD>12.5%</TD>
+                <TD>{commissionPct}%</TD>
+                <TD right>{formatCurrency(row.labour)}</TD>
+                <TD right>{formatCurrency(row.plumbing)}</TD>
+                <TD right>{formatCurrency(row.electrical)}</TD>
+                <TD right>{formatCurrency(row.hvac)}</TD>
+                <TD right className={row.profit >= 0 ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>
+                  {formatCurrency(row.profit)}
+                </TD>
+                <TD className={parseFloat(row.profitPct) >= 0 ? 'text-emerald-600' : 'text-red-500'}>
+                  {row.profitPct}%
+                </TD>
+                <TD right>{formatCurrency(row.material)}</TD>
+                <TD right>{report.payment_1_amount ? formatCurrency(report.payment_1_amount) : '—'}</TD>
+                <TD className="text-muted-foreground">{report.payment_1_date || '—'}</TD>
+                <TD right>{report.payment_2_amount ? formatCurrency(report.payment_2_amount) : '—'}</TD>
+                <TD className="text-muted-foreground">{report.payment_2_date || '—'}</TD>
+                <TD right>{report.payment_3_amount ? formatCurrency(report.payment_3_amount) : '—'}</TD>
+                <TD className="text-muted-foreground">{report.payment_3_date || '—'}</TD>
+              </tr>
             );
           })}
         </tbody>
