@@ -595,7 +595,7 @@ export default function QuoteBuilder() {
           </Card>
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
-            <CommissionPanel total={totals.total} />
+            <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
           </Card>
         </div>
       )}

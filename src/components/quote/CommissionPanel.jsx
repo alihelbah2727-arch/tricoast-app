@@ -1,8 +1,8 @@
 import React from 'react';
 import { formatCurrency, getCommission } from '@/lib/quoteUtils';
 
-export default function CommissionPanel({ total }) {
-  const { amount } = getCommission(total);
+export default function CommissionPanel({ total, subtotal }) {
+  const { amount } = getCommission(total, [], null, subtotal);
   return (
     <div className="bg-secondary/5 rounded-lg p-4 border border-secondary/10">
       <h4 className="text-sm font-semibold text-secondary mb-2">Sales Rep Commission</h4>
