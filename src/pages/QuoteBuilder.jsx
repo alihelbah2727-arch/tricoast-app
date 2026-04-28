@@ -537,8 +537,8 @@ export default function QuoteBuilder() {
         </Collapsible>
       </Card>
 
-      {/* Reporting Section — hidden from estimators and sales reps */}
-      {!isEstimator && !isSalesRep && <Card className="overflow-hidden">
+      {/* Reporting Section — hidden from estimators, sales reps, and po orderers */}
+      {!isEstimator && !isSalesRep && !isPOOrderer && <Card className="overflow-hidden">
         <Collapsible open={reportingOpen} onOpenChange={setReportingOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-3">
@@ -587,7 +587,7 @@ export default function QuoteBuilder() {
       </Card>
 
       {/* Calculations — admins/estimators see full breakdown, sales reps see summary only */}
-      {!isEstimator && !isSalesRep && (
+      {!isEstimator && !isSalesRep && !isPOOrderer && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
