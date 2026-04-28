@@ -139,15 +139,15 @@ export default function Reporting() {
   const exportFilteredCSV = () => {
     const headers = [
       'Quote #', 'Customer', 'Sales Rep', 'Renovation Type', 'Status', 'Quote Date', 'Region', 'Store',
-      'Revenue (excl tax)', 'Total (incl tax)', 'Labour Cost', 'Plumbing Cost', 'Electrical Cost',
-      'Materials', 'HD Fee (13.1%)', 'Total Costs', 'Profit', 'Profit %', 'Commission'
+      'Revenue (excl tax)', 'Total (incl tax)', 'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
+      'Materials', 'HD Fee (12.5%)', 'Total Costs', 'Profit', 'Profit %', 'Commission'
     ];
     const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = filteredRows.map(r => [
       r.quote_number, r.customer_name, r.sales_rep_name || '', r.renovation_type || '',
       r.status, r.quote_date || '', r.region || '', r.store_name || '',
       (r.subtotal || 0).toFixed(2), (r.total || 0).toFixed(2),
-      r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2),
+      r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2), r.hvac.toFixed(2),
       r.material.toFixed(2), r.hdFee.toFixed(2), r.totalCosts.toFixed(2),
       r.profit.toFixed(2), `${r.profitPct}%`, (r.commission_amount || 0).toFixed(2)
     ]);
