@@ -105,25 +105,28 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   }
 }
 
-export function getCommission(total, slabs = [], salesRepRate = null) {
+export function getCommission(total, slabs = [], salesRepRate = null, subtotal = null) {
+  // Commission is calculated on subtotal (pre-tax), fallback to total if not provided
+  const base = subtotal !== null ? subtotal : total;
+
   // If sales rep has a custom rate, use it
   if (salesRepRate !== null && salesRepRate > 0) {
-    return { slab: `${salesRepRate}%`, amount: total * (salesRepRate / 100) };
+    return { slab: `${salesRepRate}%`, amount: base * (salesRepRate / 100) };
   }
   // Use dynamic slabs if provided (sorted descending by min_total)
   if (slabs.length > 0) {
     const sorted = [...slabs].sort((a, b) => b.min_total - a.min_total);
     for (const slab of sorted) {
-      if (total >= slab.min_total && total <= slab.max_total) {
-        return { slab: `${slab.rate}%`, amount: total * (slab.rate / 100) };
+      if (base >= slab.min_total && base <= slab.max_total) {
+        return { slab: `${slab.rate}%`, amount: base * (slab.rate / 100) };
       }
     }
   }
   // Fallback hardcoded slabs
-  if (total >= 2000001) return { slab: '11%', amount: total * 0.11 };
-  if (total >= 1500001) return { slab: '10.5%', amount: total * 0.105 };
-  if (total >= 1100001) return { slab: '10%', amount: total * 0.10 };
-  return { slab: '9%', amount: total * 0.09 };
+  if (base >= 2000001) return { slab: '11%', amount: base * 0.11 };
+  if (base >= 1500001) return { slab: '10.5%', amount: base * 0.105 };
+  if (base >= 1100001) return { slab: '10%', amount: base * 0.10 };
+  return { slab: '9%', amount: base * 0.09 };
 }
 
 export function generateQuoteNumber() {

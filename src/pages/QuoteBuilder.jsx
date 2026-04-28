@@ -180,7 +180,7 @@ export default function QuoteBuilder() {
     enabled: !!quote.sales_rep_email,
   });
 
-  const commission = useMemo(() => getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate), [totals.total, commissionSlabs, salesRepUser?.commission_rate]);
+  const commission = useMemo(() => getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal), [totals.total, totals.subtotal, commissionSlabs, salesRepUser?.commission_rate]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
