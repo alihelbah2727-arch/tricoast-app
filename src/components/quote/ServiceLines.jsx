@@ -9,7 +9,7 @@ import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, hidePrices, salesRepPriceAdjustment = 0 }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0 }) {
   const { data: catalog = [] } = useQuery({
     queryKey: ['sharepointServices'],
     queryFn: async () => {
@@ -291,7 +291,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               )}
             </div>
 
-            {!isSalesRep && (
+            {!isSalesRep && !isPOOrderer && (
               <div className="mt-3 pt-3 border-t border-border/30">
                 <label className="text-xs text-muted-foreground mb-2 block font-semibold">Scope Prices</label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
