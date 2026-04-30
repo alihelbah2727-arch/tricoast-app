@@ -126,7 +126,7 @@ export default function Reporting() {
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);
   }, [soldQuotes]);
 
-  const buildRow = (q) => {
+  const buildRow = useMemo(() => (q) => {
     const sc = scopeCostMap[q.id] || {};
     const labour = sc.Labour || 0;
     const plumbing = sc.Plumbing || 0;
@@ -138,12 +138,12 @@ export default function Reporting() {
     const profit = (q.subtotal || 0) - totalCosts - hdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
     return { ...q, labour, plumbing, electrical, hvac, material, totalCosts, hdFee, profit, profitPct };
-  };
+  }, [scopeCostMap]);
 
-  const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, scopeCostMap]);
+  const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
 
   // All rows (not just sold) for filtered table
-  const allCombinedRows = useMemo(() => quotes.map(buildRow), [quotes, scopeCostMap]);
+  const allCombinedRows = useMemo(() => quotes.map(buildRow), [quotes, buildRow]);
 
   const allReps = useMemo(() => [...new Set(quotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [quotes]);
   const allRenoTypes = useMemo(() => [...new Set(quotes.map(q => q.renovation_type).filter(Boolean))].sort(), [quotes]);
