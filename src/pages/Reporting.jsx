@@ -44,11 +44,32 @@ export default function Reporting() {
     enabled: user?.role === 'admin',
   });
 
+  const { data: allServiceLines = [], isLoading: loadingServices } = useQuery({
+    queryKey: ['allServiceLines'],
+    queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
+    enabled: user?.role === 'admin',
+  });
+
   const reportMap = useMemo(() => {
     const map = {};
     reports.forEach(r => { map[r.quote_id] = r; });
     return map;
   }, [reports]);
+
+  // Build a map of quote_id -> trade costs derived from scope_labour_prices
+  const scopeCostMap = useMemo(() => {
+    const map = {};
+    allServiceLines.forEach(s => {
+      if (!s.quote_id || !s.scope_labour_prices) return;
+      if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 };
+      const prices = s.scope_labour_prices;
+      map[s.quote_id].Labour += prices.Labour || 0;
+      map[s.quote_id].Plumbing += prices.Plumbing || 0;
+      map[s.quote_id].Electrical += prices.Electrical || 0;
+      map[s.quote_id].HVAC += prices.HVAC || 0;
+    });
+    return map;
+  }, [allServiceLines]);
 
   const soldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
 
@@ -57,11 +78,11 @@ export default function Reporting() {
     const totalCommission = soldQuotes.reduce((sum, q) => sum + (q.commission_amount || 0), 0);
 
     const profitData = soldQuotes.map(q => {
-      const r = reportMap[q.id] || {};
-      const labour = r.labour_cost || 0;
-      const plumbing = r.plumbing_cost || 0;
-      const electrical = r.electrical_cost || 0;
-      const hvac = r.hvac_cost || 0;
+      const sc = scopeCostMap[q.id] || {};
+      const labour = sc.Labour || 0;
+      const plumbing = sc.Plumbing || 0;
+      const electrical = sc.Electrical || 0;
+      const hvac = sc.HVAC || 0;
       const material = q.material_total || 0;
       const totalCosts = labour + plumbing + electrical + hvac + material;
       const hdFee = (q.subtotal || 0) * 0.125;
@@ -74,7 +95,7 @@ export default function Reporting() {
       : '0.0';
 
     return { totalRevenue, totalCommission, totalProfit, avgProfitPct, soldCount: soldQuotes.length, totalQuotes: quotes.length };
-  }, [soldQuotes, reportMap, quotes]);
+  }, [soldQuotes, scopeCostMap, quotes]);
 
   const statusBreakdown = useMemo(() => {
     const counts = {};
@@ -106,11 +127,11 @@ export default function Reporting() {
   }, [soldQuotes]);
 
   const buildRow = (q) => {
-    const r = reportMap[q.id] || {};
-    const labour = r.labour_cost || 0;
-    const plumbing = r.plumbing_cost || 0;
-    const electrical = r.electrical_cost || 0;
-    const hvac = r.hvac_cost || 0;
+    const sc = scopeCostMap[q.id] || {};
+    const labour = sc.Labour || 0;
+    const plumbing = sc.Plumbing || 0;
+    const electrical = sc.Electrical || 0;
+    const hvac = sc.HVAC || 0;
     const material = q.material_total || 0;
     const totalCosts = labour + plumbing + electrical + hvac + material;
     const hdFee = (q.subtotal || 0) * 0.125;
@@ -119,10 +140,10 @@ export default function Reporting() {
     return { ...q, labour, plumbing, electrical, hvac, material, totalCosts, hdFee, profit, profitPct };
   };
 
-  const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, reportMap]);
+  const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, scopeCostMap]);
 
   // All rows (not just sold) for filtered table
-  const allCombinedRows = useMemo(() => quotes.map(buildRow), [quotes, reportMap]);
+  const allCombinedRows = useMemo(() => quotes.map(buildRow), [quotes, scopeCostMap]);
 
   const allReps = useMemo(() => [...new Set(quotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [quotes]);
   const allRenoTypes = useMemo(() => [...new Set(quotes.map(q => q.renovation_type).filter(Boolean))].sort(), [quotes]);
@@ -189,7 +210,7 @@ export default function Reporting() {
     );
   }
 
-  if (loadingQuotes || loadingReports) {
+  if (loadingQuotes || loadingReports || loadingServices) {
     return (
       <div className="flex justify-center py-20">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
