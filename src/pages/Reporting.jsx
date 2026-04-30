@@ -12,6 +12,7 @@ import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download } from
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ReportingTable from '@/components/reporting/ReportingTable';
 import FinancePanel from '@/components/reporting/FinancePanel';
+import CommissionsPanel from '@/components/reporting/CommissionsPanel';
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
@@ -216,11 +217,21 @@ export default function Reporting() {
           >
             Finance
           </button>
+          <button
+            onClick={() => setActiveTab('commissions')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Commissions
+          </button>
         </div>
       </div>
 
       {activeTab === 'finance' && (
         <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} />
+      )}
+
+      {activeTab === 'commissions' && (
+        <CommissionsPanel soldQuotes={soldQuotes} />
       )}
 
       {activeTab === 'sales' && <>
