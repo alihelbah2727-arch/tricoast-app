@@ -1,0 +1,276 @@
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatCurrency } from '@/lib/quoteUtils';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+
+function StatusBadge({ received, outstanding }) {
+  if (outstanding <= 0) return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Paid in Full</span>;
+  if (received > 0) return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Partial</span>;
+  return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">Unpaid</span>;
+}
+
+export default function PaymentSummary() {
+  const { user } = useAuth();
+  const [search, setSearch] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [filterRep, setFilterRep] = useState('all');
+
+  const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
+    queryKey: ['payment-summary-quotes'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 1000),
+  });
+
+  const { data: reports = [], isLoading: loadingReports } = useQuery({
+    queryKey: ['payment-summary-reports'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
+  });
+
+  const reportMap = useMemo(() => {
+    const map = {};
+    reports.forEach(r => { map[r.quote_id] = r; });
+    return map;
+  }, [reports]);
+
+  const rows = useMemo(() => {
+    const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    return soldQuotes.map(q => {
+      const r = reportMap[q.id] || {};
+      const p1 = r.payment_1_amount || 0;
+      const p2 = r.payment_2_amount || 0;
+      const p3 = r.payment_3_amount || 0;
+      const collected = (r.payment_1_date ? p1 : 0) + (r.payment_2_date ? p2 : 0) + (r.payment_3_date ? p3 : 0);
+      const pending = (!r.payment_1_date && p1 > 0 ? p1 : 0) + (!r.payment_2_date && p2 > 0 ? p2 : 0) + (!r.payment_3_date && p3 > 0 ? p3 : 0);
+      const totalDefined = p1 + p2 + p3;
+      const outstanding = (q.total || 0) - collected;
+      return {
+        id: q.id,
+        quoteNumber: q.quote_number,
+        customerName: q.customer_name,
+        salesRepName: q.sales_rep_name || '—',
+        renovationType: q.renovation_type || '—',
+        status: q.status,
+        total: q.total || 0,
+        p1, p2, p3,
+        p1Date: r.payment_1_date,
+        p2Date: r.payment_2_date,
+        p3Date: r.payment_3_date,
+        collected,
+        pending,
+        outstanding,
+        totalDefined,
+        paymentStatus: outstanding <= 0 ? 'paid' : collected > 0 ? 'partial' : 'unpaid',
+      };
+    });
+  }, [quotes, reportMap]);
+
+  const allReps = useMemo(() => [...new Set(rows.map(r => r.salesRepName).filter(n => n !== '—'))].sort(), [rows]);
+
+  const filtered = useMemo(() => {
+    return rows.filter(r => {
+      if (filterStatus !== 'all' && r.paymentStatus !== filterStatus) return false;
+      if (filterRep !== 'all' && r.salesRepName !== filterRep) return false;
+      if (search) {
+        const s = search.toLowerCase();
+        if (!r.customerName?.toLowerCase().includes(s) && !r.quoteNumber?.toLowerCase().includes(s) && !r.salesRepName?.toLowerCase().includes(s)) return false;
+      }
+      return true;
+    });
+  }, [rows, filterStatus, filterRep, search]);
+
+  const kpis = useMemo(() => {
+    const totalProjected = filtered.reduce((s, r) => s + r.total, 0);
+    const totalCollected = filtered.reduce((s, r) => s + r.collected, 0);
+    const totalOutstanding = filtered.reduce((s, r) => s + Math.max(r.outstanding, 0), 0);
+    const paid = filtered.filter(r => r.paymentStatus === 'paid').length;
+    const partial = filtered.filter(r => r.paymentStatus === 'partial').length;
+    const unpaid = filtered.filter(r => r.paymentStatus === 'unpaid').length;
+    const collectionRate = totalProjected > 0 ? ((totalCollected / totalProjected) * 100).toFixed(1) : '0.0';
+    return { totalProjected, totalCollected, totalOutstanding, paid, partial, unpaid, collectionRate };
+  }, [filtered]);
+
+  // Chart data: collected vs outstanding by rep
+  const chartData = useMemo(() => {
+    const map = {};
+    filtered.forEach(r => {
+      const rep = r.salesRepName;
+      if (!map[rep]) map[rep] = { rep, collected: 0, outstanding: 0 };
+      map[rep].collected += r.collected;
+      map[rep].outstanding += Math.max(r.outstanding, 0);
+    });
+    return Object.values(map).sort((a, b) => (b.collected + b.outstanding) - (a.collected + a.outstanding)).slice(0, 10);
+  }, [filtered]);
+
+  if (user?.role !== 'admin') {
+    return (
+      <div className="flex flex-col items-center justify-center py-32 gap-4">
+        <AlertTriangle className="w-12 h-12 text-muted-foreground" />
+        <h2 className="text-lg font-semibold">Admin Access Required</h2>
+      </div>
+    );
+  }
+
+  const isLoading = loadingQuotes || loadingReports;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Payment Summary</h1>
+        <p className="text-sm text-muted-foreground mt-1">Collected vs. outstanding payments across all active renovation projects</p>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Total Project Value</p>
+          <p className="text-xl font-bold">{formatCurrency(kpis.totalProjected)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{filtered.length} projects</p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Collected</p>
+          <p className="text-xl font-bold text-emerald-600">{formatCurrency(kpis.totalCollected)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{kpis.collectionRate}% collection rate</p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Outstanding</p>
+          <p className="text-xl font-bold text-amber-600">{formatCurrency(kpis.totalOutstanding)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{kpis.partial} partial · {kpis.unpaid} unpaid</p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-muted-foreground mb-1">Paid in Full</p>
+          <p className="text-xl font-bold text-primary">{kpis.paid}</p>
+          <p className="text-xs text-muted-foreground mt-1">of {filtered.length} projects</p>
+        </Card>
+      </div>
+
+      {/* Chart */}
+      {chartData.length > 0 && (
+        <Card className="p-6">
+          <h3 className="text-sm font-semibold mb-4">Collected vs. Outstanding by Sales Rep</h3>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="rep" tick={{ fontSize: 11 }} width={100} />
+              <Tooltip formatter={v => formatCurrency(v)} />
+              <Bar dataKey="collected" name="Collected" fill="#10b981" radius={[0, 0, 0, 0]} stackId="a" />
+              <Bar dataKey="outstanding" name="Outstanding" fill="#f59e0b" radius={[0, 4, 4, 0]} stackId="a" />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      )}
+
+      {/* Filters */}
+      <Card className="p-4">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search by customer, quote #, or rep..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          </div>
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="paid">Paid in Full</SelectItem>
+              <SelectItem value="partial">Partial</SelectItem>
+              <SelectItem value="unpaid">Unpaid</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterRep} onValueChange={setFilterRep}>
+            <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Reps</SelectItem>
+              {allReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </Card>
+
+      {/* Table */}
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="p-16 text-center">
+          <DollarSign className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+          <p className="text-muted-foreground">No projects match the current filters.</p>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Project Total</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Collected</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Outstanding</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Milestones</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(row => (
+                  <tr key={row.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                    <td className="px-4 py-3 font-mono font-medium text-primary">{row.quoteNumber}</td>
+                    <td className="px-4 py-3 font-medium">{row.customerName}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{row.salesRepName}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{row.renovationType}</td>
+                    <td className="px-4 py-3 text-right font-semibold">{formatCurrency(row.total)}</td>
+                    <td className="px-4 py-3 text-right text-emerald-600 font-medium">{formatCurrency(row.collected)}</td>
+                    <td className={`px-4 py-3 text-right font-semibold ${row.outstanding > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                      {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1 min-w-[80px]">
+                        {[
+                          { amount: row.p1, date: row.p1Date, label: '40%' },
+                          { amount: row.p2, date: row.p2Date, label: '40%' },
+                          { amount: row.p3, date: row.p3Date, label: '20%' },
+                        ].map((m, i) => {
+                          if (!m.amount) return null;
+                          return (
+                            <span
+                              key={i}
+                              title={m.date ? `Received ${m.date}` : 'Pending'}
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold ${
+                                m.date ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              {m.label}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge received={row.collected} outstanding={row.outstanding} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 bg-muted/30">
+                  <td colSpan={4} className="px-4 py-3 text-sm font-bold">Totals ({filtered.length} projects)</td>
+                  <td className="px-4 py-3 text-right text-sm font-bold">{formatCurrency(kpis.totalProjected)}</td>
+                  <td className="px-4 py-3 text-right text-sm font-bold text-emerald-600">{formatCurrency(kpis.totalCollected)}</td>
+                  <td className="px-4 py-3 text-right text-sm font-bold text-amber-600">{formatCurrency(kpis.totalOutstanding)}</td>
+                  <td colSpan={2} />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
