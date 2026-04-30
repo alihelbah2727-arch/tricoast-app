@@ -105,9 +105,10 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   }
 }
 
-export function getCommission(total, slabs = [], salesRepRate = null, subtotal = null) {
-  // Commission is calculated on subtotal (pre-tax), fallback to total if not provided
-  const base = subtotal !== null ? subtotal : total;
+export function getCommission(total, slabs = [], salesRepRate = null, subtotal = null, afsDifference = 0) {
+  // Commission is calculated on subtotal (pre-tax) minus AFS difference, fallback to total if not provided
+  const rawBase = subtotal !== null ? subtotal : total;
+  const base = Math.max(0, rawBase - afsDifference);
 
   // If sales rep has a custom rate, use it
   if (salesRepRate !== null && salesRepRate > 0) {
