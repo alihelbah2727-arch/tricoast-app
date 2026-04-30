@@ -23,6 +23,7 @@ import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
+import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
@@ -70,6 +71,7 @@ export default function QuoteBuilder() {
   const [reportingOpen, setReportingOpen] = useState(true);
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
+  const [validationErrors, setValidationErrors] = useState([]);
   const [report, setReport] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
     payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
@@ -248,18 +250,21 @@ export default function QuoteBuilder() {
   };
 
   const saveQuote = async () => {
-    if (!quote.customer_name) {
-      toast.error('Please select or enter a customer name');
+    const errors = [];
+    if (!quote.customer_name) errors.push('Customer name is required');
+    if (!quote.renovation_type) errors.push('Renovation type is required');
+    if (!quote.quote_date) errors.push('Quote date is required');
+    if (!quote.sales_rep_name) errors.push('Sales rep name is required');
+    if (!quote.region) errors.push('Region is required');
+    if (!report.site_visit_date) errors.push('Site visit date is required');
+    if (serviceItems.length === 0) errors.push('At least one service line item is required');
+
+    if (errors.length > 0) {
+      setValidationErrors(errors);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (!quote.renovation_type) {
-      toast.error('Please select a renovation type');
-      return;
-    }
-    if (!report.site_visit_date) {
-      toast.error('Please enter a site visit date');
-      return;
-    }
+    setValidationErrors([]);
 
     setSaving(true);
 
@@ -403,6 +408,9 @@ export default function QuoteBuilder() {
           )}
         </div>
       </div>
+
+      {/* Validation Banner */}
+      <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 
       {/* Quote Details */}
       <Card className="overflow-hidden">

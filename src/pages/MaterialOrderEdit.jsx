@@ -10,12 +10,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Plus, Trash2, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
+import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 
 export default function MaterialOrderEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [validationErrors, setValidationErrors] = useState([]);
 
   const [po, setPO] = useState(null);
   const [materials, setMaterials] = useState([]);
@@ -52,14 +54,19 @@ export default function MaterialOrderEdit() {
   });
 
   const handleSave = async () => {
-    if (!po.customer_name) {
-      toast.error('Please enter customer name');
+    const errors = [];
+    if (!po.customer_name) errors.push('Customer name is required');
+    if (!po.order_date) errors.push('Order date is required');
+    if (materials.length === 0) errors.push('At least one material is required');
+    const blankMaterials = materials.filter(m => !m.material);
+    if (blankMaterials.length > 0) errors.push(`${blankMaterials.length} material row(s) are missing a name`);
+
+    if (errors.length > 0) {
+      setValidationErrors(errors);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (materials.length === 0) {
-      toast.error('Please add at least one material');
-      return;
-    }
+    setValidationErrors([]);
 
     setSaving(true);
     try {
@@ -152,6 +159,9 @@ export default function MaterialOrderEdit() {
           <p className="text-sm text-muted-foreground">{po.order_number}</p>
         </div>
       </div>
+
+      {/* Validation Banner */}
+      <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 
       {/* PO Details */}
       <Card className="p-6">
