@@ -96,12 +96,8 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       return sum;
     }, 0);
 
-    // 4. Management Fee (25% of total labour if enabled)
-    const totalLabour = serviceItems.reduce((sum, s) => {
-      const hasLabour = (s.assigned_scopes || []).includes('Labour');
-      return sum + (hasLabour ? (s.total_price || 0) : 0);
-    }, 0);
-    const managementFee = managementFeeEnabled ? totalLabour * 0.25 : 0;
+    // 4. Management Fee (25% of all labour/trade costs — Labour, Plumbing, Electrical, HVAC)
+    const managementFee = managementFeeEnabled ? serviceTotal * 0.25 : 0;
 
     // 5. Base and subtotal
     const base = serviceTotal + materialTotal + afsDifference;
