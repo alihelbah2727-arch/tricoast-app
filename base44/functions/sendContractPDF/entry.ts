@@ -14,33 +14,10 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Generate PDF via DocRaptor
-    const docRaptorRes = await fetch('https://docraptor.com/docs', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Basic ${btoa(Deno.env.get('DOCRAPTOR_API_KEY') + ':')}`,
-      },
-      body: JSON.stringify({
-        doc: {
-          document_content: contractHtml,
-          type: 'pdf',
-          name: `contract-${quoteNumber}.pdf`,
-          test: false,
-          prince_options: {
-            media: 'print',
-          },
-        },
-      }),
-    });
-
-    if (!docRaptorRes.ok) {
-      const err = await docRaptorRes.text();
-      return Response.json({ error: 'DocRaptor PDF generation failed', details: err }, { status: 500 });
-    }
-
-    const pdfBuffer = await docRaptorRes.arrayBuffer();
-    const base64Pdf = btoa(String.fromCharCode(...new Uint8Array(pdfBuffer)));
+    // Encode the HTML contract as a base64 attachment
+    const encoder = new TextEncoder();
+    const htmlBytes = encoder.encode(contractHtml);
+    const base64Html = btoa(String.fromCharCode(...htmlBytes));
 
     // Send via Outlook
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
@@ -58,9 +35,9 @@ Deno.serve(async (req) => {
       })),
       attachments: [{
         '@odata.type': '#microsoft.graph.fileAttachment',
-        name: `contract-${quoteNumber}.pdf`,
-        contentType: 'application/pdf',
-        contentBytes: base64Pdf,
+        name: `contract-${quoteNumber}.html`,
+        contentType: 'text/html',
+        contentBytes: base64Html,
       }],
     };
 
