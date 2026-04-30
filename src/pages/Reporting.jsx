@@ -14,6 +14,7 @@ import ReportingTable from '@/components/reporting/ReportingTable';
 import FinancePanel from '@/components/reporting/FinancePanel';
 import CommissionsPanel from '@/components/reporting/CommissionsPanel';
 import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
+import ContractorWorkloadPanel from '@/components/reporting/ContractorWorkloadPanel';
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
@@ -258,6 +259,12 @@ export default function Reporting() {
           >
             Commissions
           </button>
+          <button
+            onClick={() => setActiveTab('contractors')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'contractors' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Contractors
+          </button>
         </div>
       </div>
 
@@ -267,6 +274,10 @@ export default function Reporting() {
 
       {activeTab === 'commissions' && (
         <CommissionsPanel soldQuotes={soldQuotes} />
+      )}
+
+      {activeTab === 'contractors' && (
+        <ContractorWorkloadPanel soldQuotes={soldQuotes} />
       )}
 
       {activeTab === 'sales' && <>
