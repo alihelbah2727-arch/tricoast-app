@@ -32,16 +32,43 @@ export const REGION_TAX_RATES = {
 };
 
 export const CONSTRUCTION_ORDER = [
+  // Demolition
   'Demolition (3PC)',
   'Demolition',
+  // Framing/Structural
+  'Framing / drywall',
+  'Structural / Door Install',
+  // Tub/Shower
   'Tub / Shower Area',
+  // Flooring & Walls
   'Flooring and Wall Install',
   'Floor and Wall Install',
+  // Plumbing
   'Plumbing',
+  'Plummbing - Existing',
+  // Electrical
   'Electrical',
+  // HVAC
+  'HVAC',
+  // Drywall
+  'Drywall / Tape',
+  // Painting
   'Painting',
+  // Kitchen specific
+  'Disposal ',
+  'Powder Room',
+  'Flooring / Trim / Doors',
+  'Kitchen Installation ',
+  'Backsplash',
+  'Stairs',
+  'Appliances',
+  'Laundry room',
+  'Flooring',
+  // Add-ons
   'Add ons / custom finishes',
+  'Add ons / Custom Finishes',
   'Shower Glass Options',
+  // Custom / Tub-to-shower
   'Custom',
   'Tub-To-Shower',
 ];
