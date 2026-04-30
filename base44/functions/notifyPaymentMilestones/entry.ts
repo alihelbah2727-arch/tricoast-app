@@ -67,114 +67,73 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, notified: 0, message: 'No pending milestones due today' });
     }
 
-    // Group alerts by sales rep email
-    const byRep = {};
-    for (const alert of alerts) {
-      const repEmail = alert.quote.sales_rep_email;
-      if (!repEmail) continue;
-      if (!byRep[repEmail]) byRep[repEmail] = { repName: alert.quote.sales_rep_name || repEmail, alerts: [] };
-      byRep[repEmail].alerts.push(alert);
-    }
-
-    // Also always notify admins
     const adminEmails = users.filter(u => u.role === 'admin').map(u => u.email).filter(Boolean);
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    if (adminEmails.length === 0) {
+      return Response.json({ success: true, notified: 0, message: 'No admin users found' });
+    }
 
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
     const formatCurrency = (v) => `$${(v || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-    let notified = 0;
+    const rows = alerts.map(a => `
+      <tr style="border-bottom:1px solid #e5e7eb;">
+        <td style="padding:10px 12px;font-weight:600;">${a.quote.quote_number || '—'}</td>
+        <td style="padding:10px 12px;">${a.quote.customer_name}</td>
+        <td style="padding:10px 12px;">${a.quote.sales_rep_name || '—'}</td>
+        <td style="padding:10px 12px;">${a.milestone.label}</td>
+        <td style="padding:10px 12px;font-weight:600;">${formatCurrency(a.milestone.amount)}</td>
+        <td style="padding:10px 12px;">${a.siteVisitDate}</td>
+        <td style="padding:10px 12px;">
+          <span style="padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:${a.isOverdue ? '#fef2f2' : '#fefce8'};color:${a.isOverdue ? '#dc2626' : '#d97706'};">
+            ${a.isOverdue ? `Overdue (${a.daysSinceSiteVisit}d)` : 'Due'}
+          </span>
+        </td>
+      </tr>
+    `).join('');
 
-    // Send per-rep emails
-    for (const [repEmail, { repName, alerts: repAlerts }] of Object.entries(byRep)) {
-      const rows = repAlerts.map(a => `
-        <tr style="border-bottom:1px solid #e5e7eb;">
-          <td style="padding:10px 12px;font-weight:600;">${a.quote.quote_number || '—'}</td>
-          <td style="padding:10px 12px;">${a.quote.customer_name}</td>
-          <td style="padding:10px 12px;">${a.milestone.label}</td>
-          <td style="padding:10px 12px;font-weight:600;">${formatCurrency(a.milestone.amount)}</td>
-          <td style="padding:10px 12px;">${a.siteVisitDate}</td>
-          <td style="padding:10px 12px;">
-            <span style="padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:${a.isOverdue ? '#fef2f2' : '#fefce8'};color:${a.isOverdue ? '#dc2626' : '#d97706'};">
-              ${a.isOverdue ? `Overdue (${a.daysSinceSiteVisit}d)` : 'Due'}
-            </span>
-          </td>
-        </tr>
-      `).join('');
-
-      const body = `
-        <div style="font-family:Inter,sans-serif;max-width:700px;margin:0 auto;color:#1e293b;">
-          <div style="background:#1e3a5f;padding:24px 32px;border-radius:12px 12px 0 0;">
-            <h1 style="color:#fff;margin:0;font-size:20px;">Payment Milestone Alert</h1>
-            <p style="color:#94a3b8;margin:6px 0 0;font-size:14px;">${todayStr}</p>
-          </div>
-          <div style="background:#fff;padding:24px 32px;border:1px solid #e5e7eb;border-top:none;">
-            <p style="margin:0 0 16px;">Hi ${repName},</p>
-            <p style="margin:0 0 20px;color:#64748b;">The following payment milestones are pending or overdue on your sold quotes:</p>
-            <table style="width:100%;border-collapse:collapse;font-size:14px;">
-              <thead>
-                <tr style="background:#f8fafc;">
-                  <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Quote #</th>
-                  <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Customer</th>
-                  <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Milestone</th>
-                  <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Amount</th>
-                  <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Site Visit</th>
-                  <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Status</th>
-                </tr>
-              </thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>
-          <div style="background:#f8fafc;padding:16px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;font-size:12px;color:#94a3b8;">
-            Tri Coast OS · Automated Payment Notification
-          </div>
+    const body = `
+      <div style="font-family:Inter,sans-serif;max-width:750px;margin:0 auto;color:#1e293b;">
+        <div style="background:#1e3a5f;padding:24px 32px;border-radius:12px 12px 0 0;">
+          <h1 style="color:#fff;margin:0;font-size:20px;">Payment Milestone Alert</h1>
+          <p style="color:#94a3b8;margin:6px 0 0;font-size:14px;">${todayStr}</p>
         </div>
-      `;
+        <div style="background:#fff;padding:24px 32px;border:1px solid #e5e7eb;border-top:none;">
+          <p style="margin:0 0 20px;color:#64748b;">The following payment milestones are pending or overdue across all sold quotes:</p>
+          <table style="width:100%;border-collapse:collapse;font-size:14px;">
+            <thead>
+              <tr style="background:#f8fafc;">
+                <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Quote #</th>
+                <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Customer</th>
+                <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Sales Rep</th>
+                <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Milestone</th>
+                <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Amount</th>
+                <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Site Visit</th>
+                <th style="text-align:left;padding:10px 12px;color:#64748b;font-weight:600;border-bottom:2px solid #e5e7eb;">Status</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div style="background:#f8fafc;padding:16px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;font-size:12px;color:#94a3b8;">
+          Tri Coast OS · Automated Payment Notification
+        </div>
+      </div>
+    `;
 
-      const recipients = [repEmail, ...adminEmails.filter(e => e !== repEmail)];
-      const message = {
-        subject: `⚠️ Payment Milestone Alert — ${repAlerts.length} pending payment(s)`,
-        body: { contentType: 'HTML', content: body },
-        toRecipients: recipients.map(email => ({ emailAddress: { address: email } })),
-      };
+    const message = {
+      subject: `⚠️ Payment Milestone Alert — ${alerts.length} pending payment(s)`,
+      body: { contentType: 'HTML', content: body },
+      toRecipients: adminEmails.map(email => ({ emailAddress: { address: email } })),
+    };
 
-      await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
-      });
+    await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    });
 
-      notified++;
-    }
-
-    // If there are alerts but no rep emails, just notify admins
-    if (Object.keys(byRep).length === 0 && adminEmails.length > 0 && alerts.length > 0) {
-      const rows = alerts.map(a => `
-        <tr style="border-bottom:1px solid #e5e7eb;">
-          <td style="padding:10px 12px;font-weight:600;">${a.quote.quote_number || '—'}</td>
-          <td style="padding:10px 12px;">${a.quote.customer_name}</td>
-          <td style="padding:10px 12px;">${a.quote.sales_rep_name || '—'}</td>
-          <td style="padding:10px 12px;">${a.milestone.label}</td>
-          <td style="padding:10px 12px;">${formatCurrency(a.milestone.amount)}</td>
-          <td style="padding:10px 12px;"><span style="padding:3px 8px;border-radius:999px;font-size:12px;background:${a.isOverdue ? '#fef2f2' : '#fefce8'};color:${a.isOverdue ? '#dc2626' : '#d97706'};">${a.isOverdue ? 'Overdue' : 'Due'}</span></td>
-        </tr>
-      `).join('');
-
-      const body = `<div style="font-family:Inter,sans-serif;max-width:700px;margin:0 auto;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><thead><tr><th style="text-align:left;padding:10px;border-bottom:2px solid #e5e7eb;">Quote #</th><th style="text-align:left;padding:10px;border-bottom:2px solid #e5e7eb;">Customer</th><th style="text-align:left;padding:10px;border-bottom:2px solid #e5e7eb;">Rep</th><th style="text-align:left;padding:10px;border-bottom:2px solid #e5e7eb;">Milestone</th><th style="text-align:left;padding:10px;border-bottom:2px solid #e5e7eb;">Amount</th><th style="text-align:left;padding:10px;border-bottom:2px solid #e5e7eb;">Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-      const message = {
-        subject: `⚠️ Payment Milestone Alert — ${alerts.length} pending payment(s)`,
-        body: { contentType: 'HTML', content: body },
-        toRecipients: adminEmails.map(email => ({ emailAddress: { address: email } })),
-      };
-      await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
-      });
-      notified++;
-    }
-
-    return Response.json({ success: true, notified, alertCount: alerts.length });
+    return Response.json({ success: true, notified: adminEmails.length, alertCount: alerts.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
