@@ -30,6 +30,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [tradeImages, setTradeImages] = useState({});
   const [uploadingTrade, setUploadingTrade] = useState(null);
   const [selectedContractors, setSelectedContractors] = useState({}); // trade -> contractor object
+  const [contractorAssignedAt, setContractorAssignedAt] = useState({}); // trade -> ISO timestamp
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
@@ -120,6 +121,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const printScope = (trade, itemsOverride) => {
     const items = itemsOverride || groupedServices[trade];
     const contractor = getContractor(trade);
+    const assignedAt = contractorAssignedAt[trade] ? format(new Date(contractorAssignedAt[trade]), 'MMMM d, yyyy h:mm a') : null;
     const color = TRADE_COLORS[trade] || '#1B2A4A';
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
@@ -186,6 +188,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               <p class="bold">${contractor.name}</p>
               ${contractor.email ? `<p>${contractor.email}</p>` : ''}
               ${contractor.phone ? `<p>${contractor.phone}</p>` : ''}
+              ${assignedAt ? `<p style="margin-top:6px;font-size:10px;color:#999;">Assigned: ${assignedAt}</p>` : ''}
             </div>
           </div>
           ` : ''}
@@ -361,6 +364,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   onChange={e => {
                     const chosen = contractors.find(c => c.name === e.target.value) || null;
                     setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
+                    if (chosen) {
+                      setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
+                    } else {
+                      setContractorAssignedAt(prev => { const next = { ...prev }; delete next[trade]; return next; });
+                    }
                   }}
                 >
                   <option value="">— Select contractor —</option>
@@ -374,6 +382,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   <div className="mt-1 text-xs text-muted-foreground">
                     {contractor.email && <div>{contractor.email}</div>}
                     {contractor.phone && <div>{contractor.phone}</div>}
+                    {contractorAssignedAt[trade] && (
+                      <div className="mt-1 text-muted-foreground/70">
+                        Assigned: {format(new Date(contractorAssignedAt[trade]), 'MMM d, yyyy h:mm a')}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
