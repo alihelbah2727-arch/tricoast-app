@@ -279,7 +279,130 @@ export default function ContractPDF({ quote, services, materials, report }) {
   .terms-box p {
     margin: 3px 0;
   }
+  /* Digital Signature Page */
+  .sig-page {
+    page-break-before: always;
+    min-height: 1050px;
+    padding: 40px 50px;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .sig-page-title {
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .sig-page-sub {
+    text-align: center;
+    font-size: 10px;
+    color: #555;
+    margin-bottom: 30px;
+  }
+  .sig-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 30px;
+    font-size: 11px;
+  }
+  .sig-info-table td {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+  }
+  .sig-info-table td:first-child {
+    background: #f5f5f5;
+    font-weight: bold;
+    width: 30%;
+  }
+  .sig-canvas-section {
+    border: 2px solid #333;
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+  .sig-canvas-label {
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #333;
+  }
+  .sig-canvas-wrapper {
+    position: relative;
+    border: 1px dashed #999;
+    border-radius: 4px;
+    background: #fafafa;
+  }
+  canvas#sigCanvas {
+    display: block;
+    cursor: crosshair;
+    width: 100%;
+    height: 160px;
+  }
+  .sig-canvas-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 13px;
+    color: #bbb;
+    pointer-events: none;
+  }
+  .sig-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .sig-btn {
+    padding: 6px 16px;
+    border: none;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+  }
+  .sig-btn-clear { background: #eee; color: #333; }
+  .sig-btn-accept { background: #1B2A4A; color: white; }
+  .sig-accepted-box {
+    display: none;
+    border: 2px solid #16a34a;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    background: #f0fdf4;
+    font-size: 11px;
+    color: #166534;
+  }
+  .sig-accepted-box img {
+    max-height: 80px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    margin-top: 8px;
+    background: white;
+  }
+  .sig-date-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    font-size: 11px;
+  }
+  .sig-date-field input {
+    border: 1px solid #999;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-family: Arial;
+  }
+  .sig-agree-text {
+    font-size: 10px;
+    color: #555;
+    line-height: 1.5;
+    border-top: 1px solid #ddd;
+    padding-top: 16px;
+  }
   @media print {
+    .sig-btns, #sigCanvas, .sig-canvas-hint, .sig-canvas-wrapper { display: none !important; }
+    .sig-page { page-break-before: always; }
     @page { margin: 0.4in; size: letter; }
   }
 </style>
@@ -288,7 +411,7 @@ export default function ContractPDF({ quote, services, materials, report }) {
 
 <!-- PAGE 1 -->
 <div class='page page1'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 1 OF 4</div>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 1 OF 5</div>
   <div class='header-row'>
     <div class='logo-box'>
       <img class='logo' src='${logoUrl}' alt='Logo' />
@@ -383,7 +506,7 @@ export default function ContractPDF({ quote, services, materials, report }) {
 
 <!-- PAGE 2 -->
 <div class='page page2'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 2 OF 4</div>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 2 OF 5</div>
   <div class='header-row'>
     <div class='logo-box'>
       <img class='logo' src='${logoUrl}' alt='Logo' />
@@ -430,7 +553,7 @@ export default function ContractPDF({ quote, services, materials, report }) {
 
 <!-- PAGE 3 -->
 <div class='page page3'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 3 OF 4</div>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 3 OF 5</div>
   <div class='page3-header'>
     <div class='logo-box'>
       <img class='logo' src='${logoUrl}' alt='Logo' />
@@ -480,7 +603,7 @@ export default function ContractPDF({ quote, services, materials, report }) {
 
 <!-- PAGE 4 -->
 <div class='page page3'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 4 OF 4</div>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 4 OF 5</div>
   <div class='header-row'>
     <div class='logo-box'>
       <img class='logo' src='${logoUrl}' alt='Logo' />
@@ -539,6 +662,124 @@ export default function ContractPDF({ quote, services, materials, report }) {
     WHITE – HOME DEPOT&nbsp;&nbsp;&nbsp;&nbsp;YELLOW – CUSTOMER ACCEPTANCE
   </div>
 </div>
+
+<!-- PAGE 5: Digital Signature -->
+<div class='sig-page'>
+  <div style='text-align:center; margin-bottom:20px;'>
+    <img src='${logoUrl}' alt='Logo' style='height:50px;'/>
+  </div>
+  <div class='sig-page-title'>CUSTOMER SIGNATURE PAGE</div>
+  <div class='sig-page-sub'>Please sign below to confirm your acceptance of the Proposal and Agreement for Interior Renovations</div>
+
+  <table class='sig-info-table'>
+    <tr><td>Customer Name</td><td>${quote.customer_name || ''}</td></tr>
+    <tr><td>Installation Address</td><td>${quote.customer_address || ''}</td></tr>
+    <tr><td>Quote / Contract No.</td><td>${quote.quote_number || ''}</td></tr>
+    <tr><td>Renovation Type</td><td>${quote.renovation_type || ''}</td></tr>
+    <tr><td>Total Amount</td><td>${formatCurrency(total)}</td></tr>
+  </table>
+
+  <div class='sig-canvas-section'>
+    <div class='sig-canvas-label'>CUSTOMER SIGNATURE</div>
+    <div class='sig-canvas-wrapper' id='canvasWrapper'>
+      <canvas id='sigCanvas' width='750' height='160'></canvas>
+      <div class='sig-canvas-hint' id='canvasHint'>Sign here with your mouse or finger</div>
+    </div>
+    <div class='sig-btns'>
+      <button class='sig-btn sig-btn-clear' onclick='clearSig()'>Clear</button>
+      <button class='sig-btn sig-btn-accept' onclick='acceptSig()'>Accept Signature</button>
+    </div>
+  </div>
+
+  <div class='sig-accepted-box' id='acceptedBox'>
+    <strong>✓ Signature Accepted</strong><br/>
+    <img id='sigPreview' src='' alt='Signature'/>
+  </div>
+
+  <div class='sig-date-field'>
+    <label style='font-weight:bold;'>Date Signed:</label>
+    <input type='date' id='sigDate' value='${new Date().toISOString().slice(0,10)}'/>
+  </div>
+
+  <div class='sig-agree-text'>
+    By signing above, I confirm that I have read, understood, and agree to all terms and conditions set out in this Proposal and Agreement for Interior Renovations, including the payment schedule and scope of work described herein.
+  </div>
+</div>
+
+<script>
+  (function() {
+    var canvas = document.getElementById('sigCanvas');
+    var ctx = canvas ? canvas.getContext('2d') : null;
+    var drawing = false;
+    var hasSig = false;
+
+    function getPos(e, canvas) {
+      var rect = canvas.getBoundingClientRect();
+      var scaleX = canvas.width / rect.width;
+      var scaleY = canvas.height / rect.height;
+      if (e.touches) {
+        return {
+          x: (e.touches[0].clientX - rect.left) * scaleX,
+          y: (e.touches[0].clientY - rect.top) * scaleY
+        };
+      }
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    if (canvas && ctx) {
+      ctx.strokeStyle = '#1a1a1a';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      function startDraw(e) {
+        e.preventDefault();
+        drawing = true;
+        var pos = getPos(e, canvas);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        document.getElementById('canvasHint').style.display = 'none';
+      }
+      function draw(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        var pos = getPos(e, canvas);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        hasSig = true;
+      }
+      function stopDraw(e) { drawing = false; }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDraw);
+      canvas.addEventListener('mouseleave', stopDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', draw, { passive: false });
+      canvas.addEventListener('touchend', stopDraw);
+    }
+
+    window.clearSig = function() {
+      if (!canvas || !ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasSig = false;
+      document.getElementById('canvasHint').style.display = '';
+      document.getElementById('acceptedBox').style.display = 'none';
+    };
+
+    window.acceptSig = function() {
+      if (!hasSig) { alert('Please draw your signature first.'); return; }
+      var dataUrl = canvas.toDataURL('image/png');
+      var box = document.getElementById('acceptedBox');
+      document.getElementById('sigPreview').src = dataUrl;
+      box.style.display = 'block';
+      document.querySelector('.sig-canvas-section').style.display = 'none';
+    };
+  })();
+</script>
 
 </body>
 </html>`);
