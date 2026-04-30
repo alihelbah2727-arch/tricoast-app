@@ -10,7 +10,7 @@ import { UserPlus, User } from 'lucide-react';
 
 export default function CustomerSection({ quote, setQuote }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
-  const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '' });
+  const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
 
   const CANADIAN_REGIONS = [
     'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
@@ -170,6 +170,11 @@ export default function CustomerSection({ quote, setQuote }) {
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">District</Label>
           <Input value={quote.district || ''} onChange={e => setQuote(p => ({ ...p, district: e.target.value }))} placeholder="District" />
         </div>
+
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Lead ID</Label>
+          <Input value={quote.lead_id || ''} onChange={e => setQuote(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID (optional)" />
+        </div>
       </div>
 
       <Dialog open={showNewCustomer} onOpenChange={setShowNewCustomer}>
@@ -202,6 +207,10 @@ export default function CustomerSection({ quote, setQuote }) {
                   {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label>Lead ID</Label>
+              <Input value={newCust.lead_id} onChange={e => setNewCust(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID (optional)" />
             </div>
           </div>
           <DialogFooter>

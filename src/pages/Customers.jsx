@@ -14,7 +14,7 @@ export default function Customers() {
   const [currentUser, setCurrentUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', region: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [assigningCustomer, setAssigningCustomer] = useState(null);
   const [selectedRep, setSelectedRep] = useState('');
@@ -88,7 +88,7 @@ export default function Customers() {
 
   const openEdit = (customer) => {
     setEditingCustomer(customer);
-    setForm({ name: customer.name, email: customer.email || '', phone: customer.phone || '', address: customer.address || '', region: customer.region || '' });
+    setForm({ name: customer.name, email: customer.email || '', phone: customer.phone || '', address: customer.address || '', region: customer.region || '', lead_id: customer.lead_id || '' });
     setShowForm(true);
   };
 
@@ -284,6 +284,10 @@ export default function Customers() {
                   <SelectItem value="Edmonton">Edmonton</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label>Lead ID</Label>
+              <Input value={form.lead_id} onChange={e => setForm(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID (optional)" />
             </div>
           </div>
           <DialogFooter>

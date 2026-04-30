@@ -28,6 +28,10 @@
       ],
       "description": "Region this customer belongs to"
     },
+    "lead_id": {
+      "type": "string",
+      "description": "Associated Lead ID"
+    },
     "assigned_to_email": {
       "type": "string",
       "description": "Email of the sales rep assigned to this customer"
