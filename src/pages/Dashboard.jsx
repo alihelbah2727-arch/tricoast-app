@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -30,6 +30,18 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'estimator';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
+
+  const { data: reports = [] } = useQuery({
+    queryKey: ['quoteReports-dashboard'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+    enabled: !!user && (isAdmin || isEstimator),
+  });
+
+  const reportMap = useMemo(() => {
+    const map = {};
+    reports.forEach(r => { map[r.quote_id] = r; });
+    return map;
+  }, [reports]);
 
   const { data: quotes = [], isLoading } = useQuery({
     queryKey: ['quotes', user?.email],
@@ -187,6 +199,7 @@ export default function Dashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                   {!isSalesRep && !isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Payments</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
                 </tr>
@@ -199,6 +212,34 @@ export default function Dashboard() {
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3"><StatusPill status={q.status} /></td>
                     {!isSalesRep && !isPurchaser && <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                      {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
+                        const r = reportMap[q.id] || {};
+                        const milestones = [
+                          { pct: 40, amount: r.payment_1_amount, date: r.payment_1_date },
+                          { pct: 40, amount: r.payment_2_amount, date: r.payment_2_date },
+                          { pct: 20, amount: r.payment_3_amount, date: r.payment_3_date },
+                        ];
+                        const hasAny = milestones.some(m => m.amount > 0);
+                        if (!hasAny) return <span className="text-xs text-muted-foreground">—</span>;
+                        const collected = milestones.filter(m => m.date).reduce((s, m) => s + (m.pct || 0), 0);
+                        return (
+                          <div className="min-w-[90px]">
+                            <div className="flex gap-0.5 mb-1">
+                              {milestones.map((m, i) => (
+                                <div
+                                  key={i}
+                                  title={m.date ? `${m.pct}% received (${m.date})` : `${m.pct}% pending`}
+                                  style={{ width: `${m.pct}%` }}
+                                  className={`h-2 rounded-sm ${m.date ? 'bg-emerald-500' : m.amount > 0 ? 'bg-amber-300' : 'bg-muted'}`}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-xs text-muted-foreground">{collected}% collected</span>
+                          </div>
+                        );
+                      })() : <span className="text-xs text-muted-foreground">—</span>}
+                    </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}</td>
                     <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
