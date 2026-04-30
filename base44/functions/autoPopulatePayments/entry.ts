@@ -1,0 +1,39 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+Deno.serve(async (req) => {
+  const base44 = createClientFromRequest(req);
+  const body = await req.json();
+
+  const quoteId = body?.event?.entity_id || body?.data?.id;
+  if (!quoteId) {
+    return Response.json({ error: 'No quote ID provided' }, { status: 400 });
+  }
+
+  // Get the quote to find the total
+  const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+  if (!quote) {
+    return Response.json({ error: 'Quote not found' }, { status: 404 });
+  }
+
+  const total = quote.total || 0;
+  const payment1 = Math.round(total * 0.40 * 100) / 100;
+  const payment2 = Math.round(total * 0.40 * 100) / 100;
+  const payment3 = Math.round(total * 0.20 * 100) / 100;
+
+  // Find existing QuoteReport for this quote
+  const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id: quoteId });
+
+  if (reports && reports.length > 0) {
+    const report = reports[0];
+    // Only auto-populate if amounts are still 0 (don't overwrite existing data)
+    if (!report.payment_1_amount && !report.payment_2_amount && !report.payment_3_amount) {
+      await base44.asServiceRole.entities.QuoteReport.update(report.id, {
+        payment_1_amount: payment1,
+        payment_2_amount: payment2,
+        payment_3_amount: payment3,
+      });
+    }
+  }
+
+  return Response.json({ success: true, payment1, payment2, payment3 });
+});
