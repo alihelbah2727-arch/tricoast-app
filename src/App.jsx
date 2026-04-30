@@ -22,6 +22,7 @@ import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
 import Users from '@/pages/Users';
 import Profile from '@/pages/Profile';
 import SignContract from '@/pages/SignContract';
+import ContractorReport from '@/pages/ContractorReport';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -66,6 +67,7 @@ const AuthenticatedApp = () => {
         <Route path="/profile" element={<Profile />} />
         <Route path="/reporting" element={<Reporting />} />
         <Route path="/sign-contract/:id" element={<SignContract />} />
+        <Route path="/contractor-report" element={<ContractorReport />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
