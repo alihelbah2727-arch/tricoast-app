@@ -28,6 +28,7 @@ export default function Reporting() {
   const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState('sales');
+  const [filterRegion, setFilterRegion] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
@@ -84,7 +85,14 @@ export default function Reporting() {
     return map;
   }, [allServiceLines]);
 
-  const soldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
+  const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
+
+  const regionFilteredQuotes = useMemo(() => {
+    if (filterRegion === 'all') return quotes;
+    return quotes.filter(q => q.region === filterRegion);
+  }, [quotes, filterRegion]);
+
+  const soldQuotes = useMemo(() => regionFilteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [regionFilteredQuotes]);
 
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
@@ -107,14 +115,14 @@ export default function Reporting() {
       ? ((totalProfit / totalRevenue) * 100).toFixed(1)
       : '0.0';
 
-    return { totalRevenue, totalCommission, totalProfit, avgProfitPct, soldCount: soldQuotes.length, totalQuotes: quotes.length };
-  }, [soldQuotes, scopeCostMap, quotes]);
+    return { totalRevenue, totalCommission, totalProfit, avgProfitPct, soldCount: soldQuotes.length, totalQuotes: regionFilteredQuotes.length };
+  }, [soldQuotes, scopeCostMap, regionFilteredQuotes]);
 
   const statusBreakdown = useMemo(() => {
     const counts = {};
-    quotes.forEach(q => { counts[q.status] = (counts[q.status] || 0) + 1; });
+    regionFilteredQuotes.forEach(q => { counts[q.status] = (counts[q.status] || 0) + 1; });
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [quotes]);
+  }, [regionFilteredQuotes]);
 
   const repPerformance = useMemo(() => {
     const map = {};
@@ -158,10 +166,10 @@ export default function Reporting() {
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
 
   // All rows (not just sold) for filtered table
-  const allCombinedRows = useMemo(() => quotes.map(buildRow), [quotes, buildRow]);
+  const allCombinedRows = useMemo(() => regionFilteredQuotes.map(buildRow), [regionFilteredQuotes, buildRow]);
 
-  const allReps = useMemo(() => [...new Set(quotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [quotes]);
-  const allRenoTypes = useMemo(() => [...new Set(quotes.map(q => q.renovation_type).filter(Boolean))].sort(), [quotes]);
+  const allReps = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [regionFilteredQuotes]);
+  const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
   const allStatuses = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
 
   const filteredRows = useMemo(() => {
@@ -174,6 +182,9 @@ export default function Reporting() {
       return true;
     });
   }, [allCombinedRows, filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo]);
+
+  // Pass region-filtered data to sub-panels
+  const regionFilteredSoldQuotes = soldQuotes; // already filtered
 
   const exportFilteredCSV = () => {
     const headers = [
@@ -240,6 +251,17 @@ export default function Reporting() {
           <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
         </div>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted-foreground whitespace-nowrap">Region</label>
+            <Select value={filterRegion} onValueChange={setFilterRegion}>
+              <SelectTrigger className="h-8 text-sm w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Regions</SelectItem>
+                {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
           <button
             onClick={() => setActiveTab('sales')}
@@ -265,6 +287,7 @@ export default function Reporting() {
           >
             Contractors
           </button>
+        </div>
         </div>
       </div>
 

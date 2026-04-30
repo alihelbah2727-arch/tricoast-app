@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -23,6 +24,7 @@ const STATUSES = ['All', 'Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in F
 export default function Dashboard() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [regionFilter, setRegionFilter] = useState('All');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -114,10 +116,13 @@ export default function Dashboard() {
     },
   });
 
+  const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
+
   const filtered = quotes.filter(q => {
     const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || q.status === statusFilter;
-    return matchSearch && matchStatus;
+    const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
+    return matchSearch && matchStatus && matchRegion;
   });
 
   return (
@@ -150,15 +155,26 @@ export default function Dashboard() {
 
       {/* Filters */}
       <Card className="p-4 mb-6">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by customer name..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-9"
-            />
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by customer name..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            {isAdmin && allRegions.length > 0 && (
+              <Select value={regionFilter} onValueChange={setRegionFilter}>
+                <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Regions</SelectItem>
+                  {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {STATUSES.map(s => (
