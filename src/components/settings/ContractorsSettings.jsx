@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
-import { HardHat, ExternalLink, CheckCircle2, XCircle } from 'lucide-react';
+import { HardHat, ExternalLink, CheckCircle2, XCircle, Briefcase } from 'lucide-react';
 
 const SCOPE_COLORS = {
   Plumbing: 'text-blue-700 bg-blue-50',
@@ -22,6 +22,23 @@ export default function ContractorsSettings() {
   });
 
   const contractors = data || [];
+
+  const { data: activeQuotes = [] } = useQuery({
+    queryKey: ['activeQuotesForContractors'],
+    queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }),
+  });
+
+  // Count active (Sold) quotes per contractor based on region match
+  const activeCountByName = useMemo(() => {
+    const map = {};
+    contractors.forEach(c => {
+      if (!c.region) { map[c.name] = 0; return; }
+      map[c.name] = activeQuotes.filter(q =>
+        q.region && q.region.toLowerCase().includes(c.region.toLowerCase())
+      ).length;
+    });
+    return map;
+  }, [contractors, activeQuotes]);
 
   return (
     <Card className="p-6 mt-6">
@@ -68,7 +85,11 @@ export default function ContractorsSettings() {
                 {c.email && <p className="text-xs text-muted-foreground truncate">{c.email}</p>}
               </div>
               {c.phone && <p className="text-xs text-muted-foreground hidden sm:block">{c.phone}</p>}
-              <div className="shrink-0">
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="flex items-center gap-1 text-xs text-primary font-medium">
+                  <Briefcase className="w-3.5 h-3.5" />
+                  {activeCountByName[c.name] ?? 0} active
+                </span>
                 {c.active ? (
                   <span className="flex items-center gap-1 text-xs text-emerald-600">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Active
