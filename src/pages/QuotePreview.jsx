@@ -402,12 +402,16 @@ export default function QuotePreview() {
     setShowContractDialog(false);
     try {
       const contractHtml = buildContractHTML();
-      await base44.functions.invoke('sendContractPDF', {
+      // Upload contract HTML as a file attachment
+      const contractFile = new File([new Blob([contractHtml], { type: 'text/html' })], `contract-${quote.quote_number}.html`, { type: 'text/html' });
+      const { file_url: contractUrl } = await base44.integrations.Core.UploadFile({ file: contractFile });
+
+      await base44.functions.invoke('sendEmail', {
         to: recipients,
         subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-        verbiage,
-        contractHtml,
-        quoteNumber: quote.quote_number,
+        body: verbiage.replace(/\n/g, '<br/>'),
+        attachment_url: contractUrl,
+        attachment_name: `contract-${quote.quote_number}.html`,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
