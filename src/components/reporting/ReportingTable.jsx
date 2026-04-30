@@ -45,6 +45,7 @@ export default function ReportingTable({ rows, reportMap = {} }) {
             <TH>Date Paid</TH>
             <TH right>3rd Payment</TH>
             <TH>Date Paid</TH>
+            <TH>Payment Status</TH>
           </tr>
         </thead>
         <tbody>
@@ -92,6 +93,35 @@ export default function ReportingTable({ rows, reportMap = {} }) {
                 <TD className="text-muted-foreground">{report.payment_2_date || '—'}</TD>
                 <TD right>{report.payment_3_amount ? formatCurrency(report.payment_3_amount) : '—'}</TD>
                 <TD className="text-muted-foreground">{report.payment_3_date || '—'}</TD>
+                <TD>
+                  <div className="flex items-center gap-1">
+                    {[
+                      { label: '1st', date: report.payment_1_date, amount: report.payment_1_amount },
+                      { label: '2nd', date: report.payment_2_date, amount: report.payment_2_amount },
+                      { label: '3rd', date: report.payment_3_date, amount: report.payment_3_amount },
+                    ].map(({ label, date, amount }) => {
+                      const received = !!date;
+                      const expected = !!amount;
+                      if (!expected) return null;
+                      return (
+                        <span
+                          key={label}
+                          title={received ? `${label} payment received: ${date}` : `${label} payment pending`}
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold ${
+                            received
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      );
+                    })}
+                    {!report.payment_1_amount && !report.payment_2_amount && !report.payment_3_amount && (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </div>
+                </TD>
               </tr>
             );
           })}
