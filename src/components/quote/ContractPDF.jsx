@@ -704,6 +704,12 @@ export default function ContractPDF({ quote, services, materials, report }) {
   <div class='sig-agree-text'>
     By signing above, I confirm that I have read, understood, and agree to all terms and conditions set out in this Proposal and Agreement for Interior Renovations, including the payment schedule and scope of work described herein.
   </div>
+
+  <div style='margin-top:24px; text-align:center;'>
+    <button id='sendContractBtn' class='sig-btn sig-btn-accept' onclick='sendSignedContract()' style='display:none; padding:10px 28px; font-size:13px;'>
+      ✓ Submit Signed Contract
+    </button>
+  </div>
 </div>
 
 <script>
@@ -777,6 +783,18 @@ export default function ContractPDF({ quote, services, materials, report }) {
       document.getElementById('sigPreview').src = dataUrl;
       box.style.display = 'block';
       document.querySelector('.sig-canvas-section').style.display = 'none';
+      document.getElementById('sendContractBtn').style.display = 'inline-block';
+    };
+
+    window.sendSignedContract = function() {
+      var dataUrl = document.getElementById('sigPreview').src;
+      var dateSigned = document.getElementById('sigDate').value;
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: 'SIGNATURE_READY', signatureDataUrl: dataUrl, dateSigned: dateSigned }, '*');
+        window.close();
+      } else {
+        alert('Could not send signature back. Please keep the original window open.');
+      }
     };
   })();
 </script>

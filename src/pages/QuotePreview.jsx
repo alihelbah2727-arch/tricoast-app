@@ -61,6 +61,7 @@ export default function QuotePreview() {
   const [showContractDialog, setShowContractDialog] = useState(false);
   const [showPDFDialog, setShowPDFDialog] = useState(false);
   const [sendingPDFLink, setSendingPDFLink] = useState(false);
+  const [pendingSignature, setPendingSignature] = useState(null); // { signatureDataUrl, dateSigned }
   const [openSections, setOpenSections] = useState({
     customer: true,
     scope: true,
@@ -71,6 +72,17 @@ export default function QuotePreview() {
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
   }, [quote?.id]);
+
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.type === 'SIGNATURE_READY') {
+        setPendingSignature({ signatureDataUrl: event.data.signatureDataUrl, dateSigned: event.data.dateSigned });
+        setShowContractDialog(true);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   const toggleMgmtFee = async (val) => {
     setMgmtFeeEnabled(val);
@@ -223,7 +235,7 @@ export default function QuotePreview() {
     }
   };
 
-  const buildContractHTML = () => {
+  const buildContractHTML = (signatureData = null) => {
     const validMaterials = materials.filter(m => m.material);
     const validServices = services.filter(s => s.line_item_name);
     const total = quote.total || 0;
@@ -417,6 +429,30 @@ export default function QuotePreview() {
   </div>
   <div class='footer' style='position:absolute; bottom:10px; width:95%;'>WHITE – HOME DEPOT&nbsp;&nbsp;&nbsp;&nbsp;YELLOW – CUSTOMER ACCEPTANCE</div>
 </div>
+
+${signatureData ? `
+<!-- PAGE 5: Signed Signature Page -->
+<div style='page-break-before:always; padding:40px 50px; font-family:Arial,Helvetica,sans-serif; box-sizing:border-box;'>
+  <div style='text-align:center; margin-bottom:20px;'>
+    <img src='${logoUrl}' alt='Logo' style='height:50px;'/>
+  </div>
+  <div style='text-align:center; font-size:16px; font-weight:bold; margin-bottom:6px;'>CUSTOMER SIGNATURE PAGE</div>
+  <div style='text-align:center; font-size:10px; color:#555; margin-bottom:30px;'>This agreement has been signed by the customer.</div>
+  <table style='width:100%; border-collapse:collapse; margin-bottom:30px; font-size:11px;'>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold; width:30%;'>Customer Name</td><td style='padding:6px 10px; border:1px solid #ccc;'>${quote.customer_name || ''}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Installation Address</td><td style='padding:6px 10px; border:1px solid #ccc;'>${quote.customer_address || ''}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Quote / Contract No.</td><td style='padding:6px 10px; border:1px solid #ccc;'>${quote.quote_number || ''}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Total Amount</td><td style='padding:6px 10px; border:1px solid #ccc;'>${formatCurrency(total)}</td></tr>
+    <tr><td style='padding:6px 10px; border:1px solid #ccc; background:#f5f5f5; font-weight:bold;'>Date Signed</td><td style='padding:6px 10px; border:1px solid #ccc;'>${signatureData.dateSigned || ''}</td></tr>
+  </table>
+  <div style='margin-bottom:8px; font-size:11px; font-weight:bold;'>CUSTOMER SIGNATURE</div>
+  <div style='border:2px solid #16a34a; border-radius:6px; padding:16px; background:#f0fdf4; display:inline-block;'>
+    <img src='${signatureData.signatureDataUrl}' alt='Customer Signature' style='max-height:100px; max-width:600px; display:block; background:white;'/>
+  </div>
+  <div style='margin-top:24px; font-size:10px; color:#555; border-top:1px solid #ddd; padding-top:16px; line-height:1.5;'>
+    By signing above, the customer confirms they have read, understood, and agreed to all terms and conditions set out in this Proposal and Agreement for Interior Renovations.
+  </div>
+</div>` : ''}
 </body>
 </html>`;
   };
@@ -425,7 +461,7 @@ export default function QuotePreview() {
     setSendingContract(true);
     setShowContractDialog(false);
     try {
-      const contractHtml = buildContractHTML();
+      const contractHtml = buildContractHTML(pendingSignature);
       // Upload contract HTML as a file attachment
       const contractFile = new File([new Blob([contractHtml], { type: 'text/html' })], `contract-${quote.quote_number}.html`, { type: 'text/html' });
       const { file_url: contractUrl } = await base44.integrations.Core.UploadFile({ file: contractFile });
@@ -439,6 +475,7 @@ export default function QuotePreview() {
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
+      setPendingSignature(null);
     } catch (error) {
       toast.error('Failed to send contract');
     } finally {
