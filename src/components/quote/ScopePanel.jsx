@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Printer, HardHat, Plus, Trash2, Pencil, Send, Upload, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Printer, HardHat, Plus, Trash2, Pencil, Send, Upload, Image as ImageIcon, Loader2, UserCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -29,6 +29,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [tradeNotes, setTradeNotes] = useState({});
   const [tradeImages, setTradeImages] = useState({});
   const [uploadingTrade, setUploadingTrade] = useState(null);
+  const [selectedContractors, setSelectedContractors] = useState({}); // trade -> contractor object
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
@@ -60,7 +61,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   });
 
   const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-  const getContractor = (trade) => contractors.find(c => c.trade === trade);
+  const getContractor = (trade) => selectedContractors[trade] || null;
 
   const openEdit = (trade) => {
     const itemsToEdit = trade === 'Labour' ? validServices : groupedServices[trade] || [];
@@ -350,15 +351,30 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   📎 {attachments.filter(a => a.trade === trade).length} image{attachments.filter(a => a.trade === trade).length !== 1 ? 's' : ''}
                 </div>
               )}
-              {contractor ? (
-                <div className="border-t pt-2 text-xs">
-                  <div className="font-medium text-foreground">{contractor.name}</div>
-                  {contractor.email && <div className="text-muted-foreground">{contractor.email}</div>}
-                  {contractor.phone && <div className="text-muted-foreground">{contractor.phone}</div>}
-                </div>
-              ) : (
-                <div className="border-t pt-2 text-xs text-amber-600">No contractor assigned for {trade}</div>
-              )}
+              <div className="border-t pt-2">
+                <label className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <UserCheck className="w-3 h-3" /> Contractor
+                </label>
+                <select
+                  className="w-full text-xs border border-input rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                  value={selectedContractors[trade]?.name || ''}
+                  onChange={e => {
+                    const chosen = contractors.find(c => c.name === e.target.value) || null;
+                    setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
+                  }}
+                >
+                  <option value="">— Select contractor —</option>
+                  {contractors.map(c => (
+                    <option key={c.name} value={c.name}>{c.name} ({c.trade})</option>
+                  ))}
+                </select>
+                {contractor && (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {contractor.email && <div>{contractor.email}</div>}
+                    {contractor.phone && <div>{contractor.phone}</div>}
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}
