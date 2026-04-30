@@ -101,7 +101,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
 
     // 5. Base and subtotal
     const base = serviceTotal + materialTotal + afsDifference;
-    const preTax = base + managementFee;
+    const preTax = base;
 
     // 6. Tax based on region
     const rate = (taxRate || 0) / 100;
