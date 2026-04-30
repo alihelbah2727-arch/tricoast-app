@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ export default function QuotePreview() {
   const { user } = useAuth();
   const isSalesRep = user?.role === 'user';
   const printRef = useRef(null);
+  const queryClient = useQueryClient();
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -573,6 +574,7 @@ export default function QuotePreview() {
                 monthly_loan_estimate: newTotals.monthlyLoan,
               });
             }
+            queryClient.invalidateQueries({ queryKey: ['quote', id] });
           }}
         />
       </div>}
