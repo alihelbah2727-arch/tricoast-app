@@ -33,8 +33,10 @@ export const REGION_TAX_RATES = {
 
 export const CONSTRUCTION_ORDER = [
   'Demolition (3PC)',
+  'Demolition',
   'Tub / Shower Area',
   'Flooring and Wall Install',
+  'Floor and Wall Install',
   'Plumbing',
   'Electrical',
   'Painting',
