@@ -19,7 +19,7 @@ import CommissionsByRepChart from '@/components/CommissionsByRepChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 
-const STATUSES = ['All', 'Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+const STATUSES = ['All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
@@ -62,7 +62,7 @@ export default function Dashboard() {
       const newQuote = await base44.entities.Quote.create({
         ...rest,
         quote_number: generateQuoteNumber(),
-        status: 'Draft',
+        status: 'In-progress',
         quote_date: new Date().toISOString().split('T')[0],
       });
       // Duplicate service lines
@@ -89,7 +89,7 @@ export default function Dashboard() {
         ...rest,
         quote_number: generateQuoteNumber(),
         parent_quote_id: id,
-        status: 'Draft',
+        status: 'In-progress',
         quote_date: new Date().toISOString().split('T')[0],
         service_total: 0,
         material_total: 0,

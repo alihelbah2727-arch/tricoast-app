@@ -170,7 +170,7 @@ export default function Reporting() {
 
   const allReps = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [regionFilteredQuotes]);
   const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
-  const allStatuses = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+  const allStatuses = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
 
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
