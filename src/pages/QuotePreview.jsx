@@ -16,6 +16,7 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
+import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
@@ -56,12 +57,12 @@ export default function QuotePreview() {
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
   const [sending, setSending] = useState(false);
-  const [sendingContract, setSendingContract] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
-  const [showContractDialog, setShowContractDialog] = useState(false);
-  const [showPDFDialog, setShowPDFDialog] = useState(false);
+  const [showQuoteLinkDialog, setShowQuoteLinkDialog] = useState(false);
   const [sendingPDFLink, setSendingPDFLink] = useState(false);
-  const [pendingSignature, setPendingSignature] = useState(null); // { signatureDataUrl, dateSigned }
+  const [showRepSigDialog, setShowRepSigDialog] = useState(false);
+  const [showContractLinkDialog, setShowContractLinkDialog] = useState(false);
+  const [sendingContractLink, setSendingContractLink] = useState(false);
   const [openSections, setOpenSections] = useState({
     customer: true,
     scope: true,
@@ -73,16 +74,36 @@ export default function QuotePreview() {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
   }, [quote?.id]);
 
-  useEffect(() => {
-    const handleMessage = (event) => {
-      if (event.data?.type === 'SIGNATURE_READY') {
-        setPendingSignature({ signatureDataUrl: event.data.signatureDataUrl, dateSigned: event.data.dateSigned });
-        setShowContractDialog(true);
-      }
-    };
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, []);
+  const handleSaveRepSignature = async (dataUrl, date) => {
+    await base44.entities.Quote.update(id, { rep_signature: dataUrl, rep_signature_date: date });
+    setShowRepSigDialog(false);
+    toast.success('Signature saved to contract');
+  };
+
+  const sendContractLink = async (recipients, verbiage) => {
+    setShowContractLinkDialog(false);
+    setSendingContractLink(true);
+    const signingUrl = `${window.location.origin}/sign-contract/${id}`;
+    try {
+      await base44.functions.invoke('sendEmail', {
+        to: recipients,
+        subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
+        body: `
+          ${verbiage.replace(/\n/g, '<br/>')}
+          <br/><br/>
+          <a href="${signingUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign Your Contract</a>
+          <br/><br/>
+          <p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${signingUrl}</p>
+        `,
+      });
+      await base44.entities.Quote.update(id, { status: 'Sent' });
+      toast.success(`Contract link sent to ${recipients.join(', ')}`);
+    } catch {
+      toast.error('Failed to send contract link');
+    } finally {
+      setSendingContractLink(false);
+    }
+  };
 
   const toggleMgmtFee = async (val) => {
     setMgmtFeeEnabled(val);
@@ -235,7 +256,7 @@ export default function QuotePreview() {
     }
   };
 
-  const buildContractHTML = (signatureData = null) => {
+  const _buildContractHTML_UNUSED = (signatureData = null) => {
     const validMaterials = materials.filter(m => m.material);
     const validServices = services.filter(s => s.line_item_name);
     const total = quote.total || 0;
@@ -457,31 +478,7 @@ ${signatureData ? `
 </html>`;
   };
 
-  const sendContract = async (recipients, verbiage) => {
-    setSendingContract(true);
-    setShowContractDialog(false);
-    try {
-      const contractHtml = buildContractHTML(pendingSignature);
-      // Upload contract HTML as a file attachment
-      const contractFile = new File([new Blob([contractHtml], { type: 'text/html' })], `contract-${quote.quote_number}.html`, { type: 'text/html' });
-      const { file_url: contractUrl } = await base44.integrations.Core.UploadFile({ file: contractFile });
 
-      await base44.functions.invoke('sendEmail', {
-        to: recipients,
-        subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-        body: verbiage.replace(/\n/g, '<br/>'),
-        attachment_url: contractUrl,
-        attachment_name: `contract-${quote.quote_number}.html`,
-      });
-      await base44.entities.Quote.update(id, { status: 'Sent' });
-      toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
-      setPendingSignature(null);
-    } catch (error) {
-      toast.error('Failed to send contract');
-    } finally {
-      setSendingContract(false);
-    }
-  };
 
   if (!quote) {
     return (
@@ -517,14 +514,9 @@ ${signatureData ? `
     setTimeout(() => printWindow.print(), 250);
   };
 
-  const handleGeneratePDFLink = () => {
-    // Open the dialog immediately; the link will be generated when user hits Send
-    setShowPDFDialog(true);
-  };
-
   const handleSendPDFEmail = async (recipients, verbiage) => {
     setSendingPDFLink(true);
-    setShowPDFDialog(false);
+    setShowQuoteLinkDialog(false);
     try {
       // Upload HTML from frontend (UploadFile only works in browser context)
       const htmlContent = buildScopeHTML();
@@ -564,12 +556,16 @@ ${signatureData ? `
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quote} services={services} materials={materials} report={report} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
-          <Button variant="outline" onClick={handleGeneratePDFLink} className="gap-2">
+          <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} className="gap-2">
             <Download className="w-4 h-4" /> Send PDF Link
           </Button>
-          <Button variant="outline" onClick={() => setShowContractDialog(true)} disabled={sendingContract} className="gap-2">
-            {sendingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
-            {sendingContract ? 'Sending...' : 'Send Contract'}
+          <Button variant="outline" onClick={() => setShowRepSigDialog(true)} className="gap-2">
+            <FileSignature className="w-4 h-4" />
+            {quote?.rep_signature ? 'Re-sign as Rep' : 'Sign as Rep'}
+          </Button>
+          <Button variant="outline" onClick={() => setShowContractLinkDialog(true)} disabled={sendingContractLink} className="gap-2">
+            {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
           </Button>
           <Button onClick={handlePrint} className="gap-2">
             <Printer className="w-4 h-4" /> Print / PDF
@@ -813,25 +809,31 @@ ${signatureData ? `
         type="quote"
         quoteData={quote}
       />
-      <SendEmailDialog
-        open={showContractDialog}
-        onClose={() => setShowContractDialog(false)}
-        onSend={sendContract}
-        sending={sendingContract}
-        title="Send Contract for Signing"
-        primaryEmail={quote.customer_email}
-        type="contract"
-        quoteData={quote}
+      <RepSignatureDialog
+        open={showRepSigDialog}
+        onClose={() => setShowRepSigDialog(false)}
+        onSave={handleSaveRepSignature}
+        existingSignature={quote.rep_signature}
       />
 
       <SendEmailDialog
-        open={showPDFDialog}
-        onClose={() => setShowPDFDialog(false)}
+        open={showQuoteLinkDialog}
+        onClose={() => setShowQuoteLinkDialog(false)}
         onSend={handleSendPDFEmail}
         sending={sendingPDFLink}
         title="Send Quote Link to Customer"
         primaryEmail={quote.customer_email}
         type="quote"
+        quoteData={quote}
+      />
+      <SendEmailDialog
+        open={showContractLinkDialog}
+        onClose={() => setShowContractLinkDialog(false)}
+        onSend={sendContractLink}
+        sending={sendingContractLink}
+        title="Send Contract Link to Customer"
+        primaryEmail={quote.customer_email}
+        type="contract"
         quoteData={quote}
       />
     </div>

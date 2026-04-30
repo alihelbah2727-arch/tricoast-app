@@ -1,0 +1,276 @@
+import React, { useRef, useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
+import { format } from 'date-fns';
+import { Loader2, CheckCircle2 } from 'lucide-react';
+
+const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
+
+export default function SignContract() {
+  const { id } = useParams();
+  const canvasRef = useRef(null);
+  const [drawing, setDrawing] = useState(false);
+  const [hasSig, setHasSig] = useState(false);
+  const [quote, setQuote] = useState(null);
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
+  const [sigDate, setSigDate] = useState(new Date().toISOString().slice(0, 10));
+
+  useEffect(() => {
+    const load = async () => {
+      const [quotes, svc] = await Promise.all([
+        base44.entities.Quote.filter({ id }),
+        base44.entities.ServiceLineItem.filter({ quote_id: id }),
+      ]);
+      setQuote(quotes[0] || null);
+      setServices(svc);
+      setLoading(false);
+    };
+    load();
+  }, [id]);
+
+  const getPos = (e, canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    if (e.touches) {
+      return { x: (e.touches[0].clientX - rect.left) * scaleX, y: (e.touches[0].clientY - rect.top) * scaleY };
+    }
+    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+  };
+
+  const startDraw = (e) => {
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const pos = getPos(e, canvas);
+    ctx.beginPath(); ctx.moveTo(pos.x, pos.y);
+    setDrawing(true);
+  };
+
+  const draw = (e) => {
+    if (!drawing) return;
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const pos = getPos(e, canvas);
+    ctx.lineTo(pos.x, pos.y); ctx.stroke();
+    setHasSig(true);
+  };
+
+  const stopDraw = () => setDrawing(false);
+
+  const clearSig = () => {
+    const canvas = canvasRef.current;
+    if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    setHasSig(false);
+  };
+
+  const handleSubmit = async () => {
+    if (!hasSig) { setError('Please draw your signature before submitting.'); return; }
+    setError('');
+    setSubmitting(true);
+    const dataUrl = canvasRef.current.toDataURL('image/png');
+    await base44.entities.Quote.update(id, {
+      customer_signature: dataUrl,
+      customer_signature_date: sigDate,
+      status: 'Sold',
+    });
+    // Notify the rep via email
+    await base44.functions.invoke('sendEmail', {
+      to: [quote.sales_rep_email].filter(Boolean),
+      subject: `Contract Signed – ${quote.customer_name} – ${quote.quote_number}`,
+      body: `
+        <p>Great news! <strong>${quote.customer_name}</strong> has signed the contract for <strong>${quote.renovation_type}</strong> (Quote #${quote.quote_number}).</p>
+        <p>The contract is now marked as <strong>Sold</strong>. Please log into the system to review and send the finalized document.</p>
+      `,
+    });
+    setSubmitting(false);
+    setSubmitted(true);
+  };
+
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+    </div>
+  );
+
+  if (!quote) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <p className="text-gray-500">Contract not found.</p>
+    </div>
+  );
+
+  if (submitted) return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-gray-50 px-4">
+      <CheckCircle2 className="w-16 h-16 text-green-500" />
+      <h1 className="text-2xl font-bold text-gray-800">Contract Signed!</h1>
+      <p className="text-gray-500 text-center max-w-md">Thank you, <strong>{quote.customer_name}</strong>. Your contract has been submitted. You will receive a copy by email shortly.</p>
+    </div>
+  );
+
+  const total = quote.total || 0;
+  const subtotal = quote.subtotal || 0;
+  const taxAmount = quote.tax_amount || 0;
+  const taxRate = quote.tax_rate || 13;
+  const payment1 = total * 0.40;
+  const payment2 = total * 0.40;
+  const payment3 = total * 0.20;
+  const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+
+  const validServices = services.filter(s => s.line_item_name);
+  const grouped = {};
+  validServices.forEach(s => {
+    const key = s.service_type || s.category;
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(s);
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-100 py-8 px-4">
+      <div className="max-w-3xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-xl shadow p-6 flex items-center justify-between">
+          <img src={logoUrl} alt="TriCoast Logo" className="h-14" />
+          <div className="text-right">
+            <div className="text-lg font-bold text-gray-800">CONTRACT FOR SIGNING</div>
+            <div className="text-sm text-gray-500">{quote.quote_number}</div>
+            <div className="text-sm text-gray-500">{quoteDate}</div>
+          </div>
+        </div>
+
+        {/* Customer & Rep Info */}
+        <div className="bg-white rounded-xl shadow p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <div className="text-xs uppercase text-gray-400 font-semibold mb-1">Customer</div>
+            <div className="font-semibold text-gray-800">{quote.customer_name}</div>
+            {quote.customer_address && <div className="text-sm text-gray-500">{quote.customer_address}</div>}
+            {quote.customer_email && <div className="text-sm text-gray-500">{quote.customer_email}</div>}
+            {quote.customer_phone && <div className="text-sm text-gray-500">{quote.customer_phone}</div>}
+          </div>
+          <div>
+            <div className="text-xs uppercase text-gray-400 font-semibold mb-1">Service Provider</div>
+            <div className="font-semibold text-gray-800">{quote.sales_rep_name}</div>
+            <div className="text-sm text-gray-500">Tricoast Renovations Ltd.</div>
+            {quote.sales_rep_phone && <div className="text-sm text-gray-500">{quote.sales_rep_phone}</div>}
+          </div>
+        </div>
+
+        {/* Scope of Work */}
+        <div className="bg-white rounded-xl shadow p-6">
+          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">
+            Scope of Work — {quote.renovation_type}
+          </div>
+          {CONSTRUCTION_ORDER.filter(k => grouped[k]).map(k => (
+            <div key={k} className="mb-4">
+              <div className="text-xs font-bold uppercase text-white bg-gray-800 inline-block px-3 py-1 rounded-full mb-2">{k}</div>
+              <ul className="space-y-1">
+                {grouped[k].map((s, i) => (
+                  <li key={i} className="text-sm text-gray-600 pl-3 border-l-2 border-orange-400">{s.line_item_name}{s.description ? ` – ${s.description}` : ''}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        {/* Totals */}
+        <div className="bg-white rounded-xl shadow p-6">
+          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Payment Summary</div>
+          <div className="max-w-xs ml-auto space-y-1 text-sm">
+            <div className="flex justify-between"><span className="text-gray-500">Subtotal</span><span className="font-medium">{formatCurrency(subtotal)}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">HST ({taxRate}%)</span><span className="font-medium">{formatCurrency(taxAmount)}</span></div>
+            <div className="flex justify-between text-base font-bold mt-2 pt-2 border-t">
+              <span>TOTAL</span><span className="text-orange-500">{formatCurrency(total)}</span>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+            <div className="bg-gray-50 rounded-lg p-3">
+              <div className="text-xs text-gray-400 mb-1">On Signing (40%)</div>
+              <div className="font-bold">{formatCurrency(payment1)}</div>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-3">
+              <div className="text-xs text-gray-400 mb-1">Job Start (40%)</div>
+              <div className="font-bold">{formatCurrency(payment2)}</div>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-3">
+              <div className="text-xs text-gray-400 mb-1">Completion (20%)</div>
+              <div className="font-bold">{formatCurrency(payment3)}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Service Provider Signature (already signed) */}
+        {quote.rep_signature && (
+          <div className="bg-white rounded-xl shadow p-6">
+            <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Service Provider Signature</div>
+            <div className="flex items-center gap-6">
+              <div>
+                <div className="text-xs text-gray-400 mb-1">Signed by: {quote.sales_rep_name}</div>
+                <div className="border border-green-300 rounded-lg p-2 bg-green-50 inline-block">
+                  <img src={quote.rep_signature} alt="Rep Signature" className="max-h-16 bg-white" />
+                </div>
+                {quote.rep_signature_date && <div className="text-xs text-gray-400 mt-1">Date: {quote.rep_signature_date}</div>}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Terms Notice */}
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 leading-relaxed">
+          By signing below, you confirm that you have read, understood, and agree to all terms and conditions of this Proposal and Agreement for Interior Renovations, including the payment schedule and scope of work described above. You may cancel this agreement within <strong>10 days</strong> of receiving a written copy.
+        </div>
+
+        {/* Customer Signature Canvas */}
+        <div className="bg-white rounded-xl shadow p-6">
+          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Your Signature</div>
+          <div className="mb-3">
+            <label className="text-xs text-gray-500 block mb-1">Date Signed</label>
+            <input
+              type="date"
+              value={sigDate}
+              onChange={e => setSigDate(e.target.value)}
+              className="border border-gray-300 rounded px-3 py-1.5 text-sm"
+            />
+          </div>
+          <div className="border-2 border-dashed border-gray-300 rounded-lg bg-gray-50 relative mb-3">
+            <canvas
+              ref={canvasRef}
+              width={700}
+              height={160}
+              className="w-full cursor-crosshair rounded-lg touch-none"
+              onMouseDown={startDraw}
+              onMouseMove={draw}
+              onMouseUp={stopDraw}
+              onMouseLeave={stopDraw}
+              onTouchStart={startDraw}
+              onTouchMove={draw}
+              onTouchEnd={stopDraw}
+            />
+            {!hasSig && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-gray-400 text-sm">
+                Sign here with your mouse or finger
+              </div>
+            )}
+          </div>
+          {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
+          <div className="flex gap-3">
+            <button onClick={clearSig} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Clear</button>
+            <button
+              onClick={handleSubmit}
+              disabled={submitting || !hasSig}
+              className="px-6 py-2 text-sm bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 disabled:opacity-50 flex items-center gap-2"
+            >
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              {submitting ? 'Submitting...' : 'Submit Signed Contract'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

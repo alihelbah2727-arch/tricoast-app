@@ -145,6 +145,22 @@
     "commission_amount": {
       "type": "number",
       "default": 0
+    },
+    "rep_signature": {
+      "type": "string",
+      "description": "Base64 data URL of sales rep signature"
+    },
+    "rep_signature_date": {
+      "type": "string",
+      "description": "Date the rep signed"
+    },
+    "customer_signature": {
+      "type": "string",
+      "description": "Base64 data URL of customer signature"
+    },
+    "customer_signature_date": {
+      "type": "string",
+      "description": "Date the customer signed"
     }
   },
   "required": [
