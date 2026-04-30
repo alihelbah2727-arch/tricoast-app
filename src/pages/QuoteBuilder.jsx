@@ -25,7 +25,7 @@ import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RA
 import { useAuth } from '@/lib/AuthContext';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['Draft', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+const STATUSES = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
 const CANADIAN_REGIONS = [
   'Alberta',
   'British Columbia',
@@ -59,7 +59,7 @@ export default function QuoteBuilder() {
     store_number: '', store_name: '', district: '',
     renovation_type: '', sales_rep_name: '', sales_rep_email: '',
     quote_date: new Date().toISOString().split('T')[0],
-    status: 'Draft', notes: '', optional_line_items: '',
+    status: 'In-progress', notes: '', optional_line_items: '',
     management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
   });
   const [serviceItems, setServiceItems] = useState([]);
@@ -284,10 +284,7 @@ export default function QuoteBuilder() {
     let quoteId = id;
 
     if (isNew) {
-      // Automatically move status from Draft to In-progress on first save
-      if (quoteData.status === 'Draft') {
-        quoteData.status = 'In-progress';
-      }
+
       const created = await base44.entities.Quote.create(quoteData);
       quoteId = created.id;
     } else {
