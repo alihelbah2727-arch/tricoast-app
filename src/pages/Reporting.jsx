@@ -13,6 +13,7 @@ import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ReportingTable from '@/components/reporting/ReportingTable';
 import FinancePanel from '@/components/reporting/FinancePanel';
 import CommissionsPanel from '@/components/reporting/CommissionsPanel';
+import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
@@ -56,17 +57,28 @@ export default function Reporting() {
     return map;
   }, [reports]);
 
-  // Build a map of quote_id -> trade costs derived from scope_labour_prices
+  // Build a map of quote_id -> total contractor cost (sum of all scope_labour_prices across all scopes)
+  // Falls back to total_price if no scope prices are set
   const scopeCostMap = useMemo(() => {
     const map = {};
+    const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
     allServiceLines.forEach(s => {
-      if (!s.quote_id || !s.scope_labour_prices) return;
-      if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 };
-      const prices = s.scope_labour_prices;
-      map[s.quote_id].Labour += prices.Labour || 0;
-      map[s.quote_id].Plumbing += prices.Plumbing || 0;
-      map[s.quote_id].Electrical += prices.Electrical || 0;
-      map[s.quote_id].HVAC += prices.HVAC || 0;
+      if (!s.quote_id) return;
+      if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
+      const prices = s.scope_labour_prices || {};
+      const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
+      // If scope prices are set per trade, use them; otherwise fall back to total_price
+      if (scopeTotal > 0) {
+        map[s.quote_id].Labour += prices.Labour || 0;
+        map[s.quote_id].Plumbing += prices.Plumbing || 0;
+        map[s.quote_id].Electrical += prices.Electrical || 0;
+        map[s.quote_id].HVAC += prices.HVAC || 0;
+        map[s.quote_id].total += scopeTotal;
+      } else {
+        // Fall back to total_price as Labour cost
+        map[s.quote_id].Labour += s.total_price || 0;
+        map[s.quote_id].total += s.total_price || 0;
+      }
     });
     return map;
   }, [allServiceLines]);
@@ -132,12 +144,14 @@ export default function Reporting() {
     const plumbing = sc.Plumbing || 0;
     const electrical = sc.Electrical || 0;
     const hvac = sc.HVAC || 0;
+    // Use aggregated scope total if available, otherwise sum individual trades
+    const scopeTotal = sc.total || (labour + plumbing + electrical + hvac);
     const material = q.material_total || 0;
-    const totalCosts = labour + plumbing + electrical + hvac + material;
+    const totalCosts = scopeTotal + material;
     const hdFee = (q.subtotal || 0) * 0.125;
     const profit = (q.subtotal || 0) - totalCosts - hdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
-    return { ...q, labour, plumbing, electrical, hvac, material, totalCosts, hdFee, profit, profitPct };
+    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, totalCosts, hdFee, profit, profitPct };
   }, [scopeCostMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
@@ -310,33 +324,7 @@ export default function Reporting() {
         </Card>
 
         {/* Cost Breakdown Summary */}
-        <Card className="p-6">
-          <h3 className="text-sm font-semibold mb-4">Cost Breakdown (Sold Quotes)</h3>
-          <div className="space-y-3 mt-2">
-            {[
-              { label: 'Labour', value: combinedRows.reduce((s, r) => s + r.labour, 0), color: 'bg-amber-400' },
-              { label: 'Plumbing', value: combinedRows.reduce((s, r) => s + r.plumbing, 0), color: 'bg-blue-400' },
-              { label: 'Electrical', value: combinedRows.reduce((s, r) => s + r.electrical, 0), color: 'bg-yellow-400' },
-              { label: 'HVAC', value: combinedRows.reduce((s, r) => s + r.hvac, 0), color: 'bg-cyan-400' },
-              { label: 'Materials', value: combinedRows.reduce((s, r) => s + r.material, 0), color: 'bg-slate-400' },
-              { label: 'HD Fee (12.5%)', value: combinedRows.reduce((s, r) => s + r.hdFee, 0), color: 'bg-red-400' },
-            ].map(item => {
-              const total = combinedRows.reduce((s, r) => s + r.totalCosts + r.hdFee, 0);
-              const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0';
-              return (
-                <div key={item.label}>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-muted-foreground">{item.label}</span>
-                    <span className="font-medium">{formatCurrency(item.value)} <span className="text-muted-foreground text-xs">({pct}%)</span></span>
-                  </div>
-                  <div className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div className={`h-full ${item.color} rounded-full`} style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+        <CostBreakdownCard soldQuoteIds={soldQuotes.map(q => q.id)} allServiceLines={allServiceLines} combinedRows={combinedRows} />
       </div>
 
       {/* Filters + Export */}
