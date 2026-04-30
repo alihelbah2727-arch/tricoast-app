@@ -168,5 +168,5 @@ export function generateQuoteNumber() {
 }
 
 export function formatCurrency(val) {
-  return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(val || 0);
+  return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(val || 0).replace(/^\$/, '');
 }

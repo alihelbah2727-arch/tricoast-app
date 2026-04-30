@@ -516,7 +516,7 @@ export default function ContractPDF({ quote, services, materials, report }) {
     <p>Special order returns are subject to a 25% restocking charge. Custom made products such as cabinetry, countertops, flooring, roofing, windows, doors and window treatments are non-returnable and their purchase price cannot be refunded. A copy of this Proposal and Agreement must be presented to Home Depot at the time of any and all returns.</p>
 
     <h4>Mediation.</h4>
-    <p>If Your transaction is valued over $10,000.00, You agree before taking legal action to participate in non-binding mediation using a professional mediation service acceptable to You and Home Depot. Mediation should take about half a day. Home Depot will pay for the service.</p>
+    <p>If Your transaction is valued over 10,000.00, You agree before taking legal action to participate in non-binding mediation using a professional mediation service acceptable to You and Home Depot. Mediation should take about half a day. Home Depot will pay for the service.</p>
 
     <h4>Entire Agreement and Governing Law.</h4>
     <p>This Agreement constitutes the entire Agreement for the purchase of the goods and services listed and it supersedes all prior negotiations or representations. Once You and Home Depot have signed the Agreement, no changes or modifications of any term and/or condition contained herein or on Customer's purchase order shall be valid or binding on either party unless made separately in writing on a second Agreement, dated and signed by an authorized representative of each party, and attached hereto.</p>

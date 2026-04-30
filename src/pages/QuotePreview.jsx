@@ -127,8 +127,8 @@ export default function QuotePreview() {
           const unitPrice = m.unit_price || 0;
           const allowance = m.material_allowance || 0;
           const label = unitPrice > 0
-            ? `(unit price $${(unitPrice * (m.quantity || 1)).toFixed(2)})`
-            : `(allowance $${(allowance * (m.quantity || 1)).toFixed(2)})`;
+            ? `(unit price ${(unitPrice * (m.quantity || 1)).toFixed(2)})`
+            : `(allowance ${(allowance * (m.quantity || 1)).toFixed(2)})`;
           return `<li>${m.material}${m.description ? ' – ' + m.description : ''} ${label}</li>`;
         }).join('')}
       </ul>` : '';
@@ -172,12 +172,12 @@ export default function QuotePreview() {
   ${allowancesHtml}
   <div style="margin-top:10px; border-top:1px solid #d9d9d9; padding-top:10px;">
     <table style="width:100%;">
-      <tr><td style="color:#666;">SUBTOTAL:</td><td style="text-align:right; font-weight:700;">$${subtotal.toFixed(2)}</td></tr>
-      <tr><td style="color:#666;">HST (${taxRate}%):</td><td style="text-align:right; font-weight:700;">$${taxAmount.toFixed(2)}</td></tr>
-      <tr><td style="color:#666;">TOTAL:</td><td style="text-align:right; font-weight:700;">$${total.toFixed(2)}</td></tr>
+      <tr><td style="color:#666;">SUBTOTAL:</td><td style="text-align:right; font-weight:700;">${subtotal.toFixed(2)}</td></tr>
+      <tr><td style="color:#666;">HST (${taxRate}%):</td><td style="text-align:right; font-weight:700;">${taxAmount.toFixed(2)}</td></tr>
+      <tr><td style="color:#666;">TOTAL:</td><td style="text-align:right; font-weight:700;">${total.toFixed(2)}</td></tr>
     </table>
   </div>
-  <div style="color:#666; font-size:11px; margin-top:6px;">Low monthly cost on The Home Depot Project Loan: $${monthly.toFixed(2)} /month</div>
+  <div style="color:#666; font-size:11px; margin-top:6px;">Low monthly cost on The Home Depot Project Loan: ${monthly.toFixed(2)} /month</div>
   ${notesHtml}
   ${optionalHtml}
   <div style="margin-top:18px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10.5px; color:#666; text-align:center;">Prices valid for 30 days • Home Services</div>
@@ -406,7 +406,7 @@ export default function QuotePreview() {
     <h4>Returns.</h4>
     <p>Special order returns are subject to a 25% restocking charge. Custom made products such as cabinetry, countertops, flooring, roofing, windows, doors and window treatments are non-returnable and their purchase price cannot be refunded. A copy of this Proposal and Agreement must be presented to Home Depot at the time of any and all returns.</p>
     <h4>Mediation.</h4>
-    <p>If Your transaction is valued over $10,000.00, You agree before taking legal action to participate in non-binding mediation using a professional mediation service acceptable to You and Home Depot. Mediation should take about half a day. Home Depot will pay for the service.</p>
+    <p>If Your transaction is valued over 10,000.00, You agree before taking legal action to participate in non-binding mediation using a professional mediation service acceptable to You and Home Depot. Mediation should take about half a day. Home Depot will pay for the service.</p>
     <h4>Entire Agreement and Governing Law.</h4>
     <p>This Agreement constitutes the entire Agreement for the purchase of the goods and services listed and it supersedes all prior negotiations or representations. Once You and Home Depot have signed the Agreement, no changes or modifications of any term and/or condition contained herein or on Customer's purchase order shall be valid or binding on either party unless made separately in writing on a second Agreement, dated and signed by an authorized representative of each party, and attached hereto.</p>
     <p>This Agreement shall be governed by the law of the province where the Installation is to take place.</p>

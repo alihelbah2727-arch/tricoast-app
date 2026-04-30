@@ -67,8 +67,8 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
         ${validMaterials.map((m) => {
           const priceLabel = m.unit_price > 0 ? 'Unit Price' : 'Allowance';
           const priceVal = m.unit_price > 0
-            ? `$${Number(m.unit_price).toFixed(2)}`
-            : `$${Number(m.material_allowance).toFixed(2)}`;
+            ? `${Number(m.unit_price).toFixed(2)}`
+            : `${Number(m.material_allowance).toFixed(2)}`;
           return `
           <div class="material-card">
             <div class="material-card-left">
@@ -389,7 +389,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
 
             <!-- Financing -->
             <div class="financing">
-              💳 Low monthly cost on The Home Depot Project Loan: <strong>$${monthlyPayment.toFixed(2)} /month</strong>
+              💳 Low monthly cost on The Home Depot Project Loan: <strong>${monthlyPayment.toFixed(2)} /month</strong>
             </div>
 
             ${notesPlacement === 'Bottom' && quote.notes ? notesHtml : ''}
