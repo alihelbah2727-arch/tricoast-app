@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
+import { buildContractHTML } from '@/lib/contractUtils';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
@@ -84,22 +85,20 @@ export default function QuotePreview() {
     setShowContractLinkDialog(false);
     setSendingContractLink(true);
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
+    const signingButtonHtml = `<br/><br/><a href="${signingUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign Your Contract</a><br/><br/><p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${signingUrl}</p>`;
     try {
-      await base44.functions.invoke('sendEmail', {
+      const contractHtml = buildContractHTML(quote, services, materials);
+      await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
-        body: `
-          ${verbiage.replace(/\n/g, '<br/>')}
-          <br/><br/>
-          <a href="${signingUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign Your Contract</a>
-          <br/><br/>
-          <p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${signingUrl}</p>
-        `,
+        verbiage: verbiage + signingButtonHtml,
+        contractHtml,
+        quoteNumber: quote.quote_number,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
-      toast.success(`Contract link sent to ${recipients.join(', ')}`);
+      toast.success(`Contract sent to ${recipients.join(', ')}`);
     } catch {
-      toast.error('Failed to send contract link');
+      toast.error('Failed to send contract');
     } finally {
       setSendingContractLink(false);
     }
