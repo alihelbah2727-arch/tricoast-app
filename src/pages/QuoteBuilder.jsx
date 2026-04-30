@@ -464,12 +464,16 @@ export default function QuoteBuilder() {
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
-                  <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))} disabled={!isAdmin && !isEstimator}>
-                    <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
-                    <SelectContent>
-                      {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  {isSalesRep ? (
+                    <Input value={quote.region || '—'} readOnly className="bg-muted/50" />
+                  ) : (
+                    <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))}>
+                      <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+                      <SelectContent>
+                        {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
 
