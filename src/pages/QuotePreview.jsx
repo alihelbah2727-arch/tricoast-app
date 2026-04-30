@@ -223,9 +223,9 @@ export default function QuotePreview() {
     }
   };
 
-  const sendContract = async (recipients, verbiage) => {
-    setSendingContract(true);
-    setShowContractDialog(false);
+  const buildContractHTML = () => {
+    const validMaterials = materials.filter(m => m.material);
+    const validServices = services.filter(s => s.line_item_name);
     const total = quote.total || 0;
     const subtotal = quote.subtotal || 0;
     const taxAmount = quote.tax_amount || 0;
@@ -233,172 +233,181 @@ export default function QuotePreview() {
     const payment1 = total * 0.40;
     const payment2 = total * 0.40;
     const payment3 = total * 0.20;
-    const leadId = report.lead_id || '';
+    const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
+    const address = quote.customer_address || '';
 
-    const validServices = services.filter(s => s.line_item_name);
-    const validMaterials = materials.filter(m => m.material);
+    const serviceDescHtml = validServices
+      .map(s => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`)
+      .join('');
 
-    const servicesHtml = validServices.map(s => {
-      const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-      const desc = s.description ? `<br/><span style="color:#666;font-size:11px">${s.description}</span>` : '';
-      return `<li style="padding:5px 0;border-bottom:1px solid #f0f0f0"><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
-    }).join('');
-
-    const materialsHtml = validMaterials.map((m, i) => {
+    const materialRowsHtml = validMaterials.map((m) => {
       const qty = m.quantity || 1;
       const unitPrice = m.unit_price || 0;
       const allowance = m.material_allowance || 0;
-      const priceLabel = unitPrice > 0 ? 'Unit Price' : 'Allowance';
-      const priceVal = unitPrice > 0 ? formatCurrency(unitPrice * qty) : formatCurrency(allowance * qty);
-      return `<tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
-        <td style="padding:7px 10px;border:1px solid #ddd">${qty}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd">${m.sku || '—'}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd"><strong>${m.material}</strong>${m.description ? `<br/><span style="color:#666;font-size:11px">${m.description}</span>` : ''}</td>
-        <td style="padding:7px 10px;border:1px solid #ddd;text-align:right">${priceVal}<br/><span style="font-size:10px;color:#888">${priceLabel}</span></td>
-      </tr>`;
+      const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
+      return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
     }).join('');
 
-    const contractPreamble = verbiage;
-    const body = `
-<!DOCTYPE html>
+    return `<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"/></head>
-<body style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#1a1a1a;max-width:700px;margin:0 auto;padding:20px">
-
-  <!-- Header -->
-  <div style="border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-start">
-    <div>
-      <div style="font-size:20px;font-weight:900;color:#1B2A4A"><span style="color:#F47920">TriCoast</span> Renovations</div>
-      <div style="font-size:10px;color:#666;margin-top:3px">The Home Depot's Trusted National Renovator • 1-888-510-7366</div>
-    </div>
-    <div style="background:#F47920;color:white;font-weight:900;font-size:16px;padding:6px 12px;border-radius:4px">HD</div>
+<head>
+<meta charset='utf-8'>
+<title>Home Services Proposal and Agreement</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; }
+  .page { width: 850px; margin: 0px; background: #ffffff; border: 1px solid #000; padding: 8px 14px; box-sizing: border-box; }
+  .page1 { min-height: 1050px; height: auto; overflow: visible; position: relative; padding-bottom: 12px; }
+  .page2 { min-height: auto; height: auto; page-break-after: always; page-break-before: always; }
+  .page3 { min-height: 1050px; height: auto; page-break-before: always; position: relative; }
+  .logo { height: 40px; max-width: 85px; object-fit: contain; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .logo-box { border: 1px solid #000; padding: 4px 5px; font-weight: bold; font-size: 13px; text-align: center; }
+  .title-block { text-align: center; flex: 1; font-weight: bold; font-size: 14px; }
+  .title-block small { display: block; font-weight: normal; font-size: 10px; margin-top: 4px; }
+  .top-right-box { border: 1px solid #000; padding: 2px 4px; font-size: 8px; min-width: 190px; }
+  .top-right-box div { margin-bottom: 2px; }
+  table.form-grid { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  table.form-grid td { border: 1px solid #000; padding: 3px 4px; vertical-align: top; }
+  table.form-grid td.label { width: 22%; background: #f5f5f5; font-weight: bold; }
+  .section-title { font-weight: bold; margin: 10px 0 4px 0; font-size: 11px; }
+  .description-box { border: 1px solid #000; min-height: 60px; height: auto; padding: 4px; white-space: normal; word-wrap: break-word; overflow-wrap: break-word; overflow: visible; }
+  .payment-row { display: flex; margin-top: 6px; }
+  .payment-block { flex: 1; border: 1px solid #000; padding: 4px; font-size: 10px; }
+  .payment-block + .payment-block { border-left: none; }
+  .payment-label { font-weight: bold; display: block; margin-bottom: 3px; }
+  .totals-table { width: 100%; border-collapse: collapse; margin-top: 4px; margin-bottom: 4px; }
+  .totals-table th, .totals-table td { border: 1px solid #000; padding: 3px 4px; font-size: 10px; }
+  .totals-table th { background: #f5f5f5; text-align: left; }
+  .right { text-align: right; }
+  .note { font-size: 9px; }
+  .signature-area { margin-top: 8px; font-size: 10px; }
+  .sig-row { display: flex; justify-content: space-between; margin-top: 4px; }
+  .sig-block { width: 48%; }
+  .line { border-bottom: 1px solid #000; height: 6px; margin-top: 1px; margin-bottom: 2px; }
+  .footer { font-size: 8px; margin-top: 16px; text-align: center; }
+  .products-table { width: 100%; border-collapse: collapse; margin-top: 12px; margin-bottom: 12px; }
+  .products-table th, .products-table td { border: 1px solid #000; padding: 3px 4px; font-size: 10px; }
+  .products-table th { background: #f5f5f5; }
+  .initials-row { display: flex; justify-content: flex-end; margin-top: 18px; font-size: 10px; }
+  .initials-cell { text-align: center; width: 130px; }
+  .page3-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; position: relative; }
+  .page3-title { text-align: center; flex: 1; font-weight: bold; font-size: 14px; }
+  .page3-title small { display: block; font-weight: normal; font-size: 10px; }
+  .page3-sig { position: absolute; right: 0; top: 0; font-size: 10px; min-width: 180px; }
+  .terms-box { background: #fff8d0; padding: 10px 12px; font-size: 9px; line-height: 1.3; }
+  .terms-box h4 { margin: 6px 0 3px 0; font-size: 10px; text-transform: uppercase; }
+  .terms-box p { margin: 3px 0; }
+  @media print { @page { margin: 0.4in; size: letter; } }
+</style>
+</head>
+<body>
+<div class='page page1'>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 1 OF 4</div>
+  <div class='header-row'>
+    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
+    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</small></div>
+    <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div><hr><div><label>Basement</label></div><div><label>Bathroom</label></div></div>
   </div>
-
-  <!-- Intro -->
-  <div style="margin-bottom:16px">${contractPreamble.replace(/\n/g, '<br/>')}</div>
-
-  <!-- Page 1: Proposal -->
-  <div style="border:2px solid #1B2A4A;border-radius:6px;padding:16px;margin-bottom:20px">
-    <div style="font-size:14px;font-weight:900;color:#1B2A4A;text-align:center;text-transform:uppercase;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px">Proposal and Agreement for Interior Renovations</div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-      <div style="border:1px solid #ddd;border-radius:4px;padding:10px">
-        <div style="font-size:9px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:6px">Customer</div>
-        <div><strong>${quote.customer_name || ''}</strong></div>
-        ${quote.customer_address ? `<div style="color:#555;font-size:11px">${quote.customer_address}</div>` : ''}
-        ${quote.customer_phone ? `<div style="color:#555;font-size:11px">${quote.customer_phone}</div>` : ''}
-        ${quote.customer_email ? `<div style="color:#555;font-size:11px">${quote.customer_email}</div>` : ''}
-        ${leadId ? `<div style="color:#555;font-size:11px">HD Lead ID: ${leadId}</div>` : ''}
-        <div style="color:#555;font-size:11px">Quote #: ${quote.quote_number || ''}</div>
-      </div>
-      <div style="border:1px solid #ddd;border-radius:4px;padding:10px">
-        <div style="font-size:9px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:6px">Consultant</div>
-        <div><strong>${quote.sales_rep_name || ''}</strong></div>
-        <div style="color:#555;font-size:11px">TriCoast Renovations</div>
-        ${quote.sales_rep_email ? `<div style="color:#555;font-size:11px">${quote.sales_rep_email}</div>` : ''}
-        ${quote.store_name ? `<div style="color:#555;font-size:11px">Store: ${quote.store_name}${quote.store_number ? ' #' + quote.store_number : ''}</div>` : ''}
-      </div>
-    </div>
-
-    ${validServices.length > 0 ? `
-    <div style="margin-bottom:14px">
-      <div style="font-size:11px;font-weight:700;color:#1B2A4A;border-left:3px solid #F47920;padding-left:8px;margin-bottom:8px">Services – ${quote.renovation_type || ''}</div>
-      <ul style="list-style:none;padding:0;border:1px solid #ddd;border-radius:4px">${servicesHtml}</ul>
-    </div>` : ''}
-
-    ${validMaterials.length > 0 ? `
-    <div style="margin-bottom:14px">
-      <div style="font-size:11px;font-weight:700;color:#1B2A4A;border-left:3px solid #F47920;padding-left:8px;margin-bottom:8px">Materials</div>
-      <table style="width:100%;border-collapse:collapse">
-        <thead>
-          <tr>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">Qty</th>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">SKU</th>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">Description</th>
-            <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:right">Price</th>
-          </tr>
-        </thead>
-        <tbody>${materialsHtml}</tbody>
-      </table>
-    </div>` : ''}
-
-    <!-- Totals -->
-    <table style="width:240px;margin-left:auto;border-collapse:collapse">
-      <tr><td style="padding:5px 10px;border:1px solid #ddd;background:#f4f4f4;font-weight:600">Subtotal</td><td style="padding:5px 10px;border:1px solid #ddd;text-align:right">${formatCurrency(subtotal)}</td></tr>
-      <tr><td style="padding:5px 10px;border:1px solid #ddd;background:#f4f4f4;font-weight:600">HST/GST (${taxRate}%)</td><td style="padding:5px 10px;border:1px solid #ddd;text-align:right">${formatCurrency(taxAmount)}</td></tr>
-      <tr><td style="padding:5px 10px;border:1px solid #ddd;background:#1B2A4A;color:white;font-weight:800">TOTAL PAYABLE</td><td style="padding:5px 10px;border:1px solid #ddd;background:#1B2A4A;color:white;font-weight:800;text-align:right">${formatCurrency(total)}</td></tr>
-    </table>
-
-    <!-- Payment Schedule -->
-    <div style="margin-top:14px">
-      <div style="font-size:11px;font-weight:700;color:#1B2A4A;border-left:3px solid #F47920;padding-left:8px;margin-bottom:8px">Payment Schedule</div>
-      <table style="width:100%;border-collapse:collapse">
-        <thead><tr>
-          <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">Payment</th>
-          <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:left">When Due</th>
-          <th style="background:#1B2A4A;color:white;padding:6px 10px;font-size:10px;text-align:right">Amount</th>
-        </tr></thead>
-        <tbody>
-          <tr><td style="padding:6px 10px;border:1px solid #ddd">1st Payment (40%)</td><td style="padding:6px 10px;border:1px solid #ddd">Upon Signing</td><td style="padding:6px 10px;border:1px solid #ddd;text-align:right;font-weight:600">${formatCurrency(payment1)}</td></tr>
-          <tr style="background:#f8f9fa"><td style="padding:6px 10px;border:1px solid #ddd">2nd Payment (40%)</td><td style="padding:6px 10px;border:1px solid #ddd">Upon Job Start</td><td style="padding:6px 10px;border:1px solid #ddd;text-align:right;font-weight:600">${formatCurrency(payment2)}</td></tr>
-          <tr><td style="padding:6px 10px;border:1px solid #ddd">3rd Payment (20%)</td><td style="padding:6px 10px;border:1px solid #ddd">Upon Completion</td><td style="padding:6px 10px;border:1px solid #ddd;text-align:right;font-weight:600">${formatCurrency(payment3)}</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Signature area -->
-    <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:30px">
-      <div>
-        <div style="border-bottom:1px solid #333;height:36px;margin-bottom:4px"></div>
-        <div style="font-size:10px;color:#666">Customer Signature &amp; Date</div>
-      </div>
-      <div>
-        <div style="border-bottom:1px solid #333;height:36px;margin-bottom:4px"></div>
-        <div style="font-size:10px;color:#666">Service Provider Signature &amp; Date</div>
-      </div>
+  <table class='form-grid'>
+    <tr><td class='label'>CUSTOMER NAME</td><td colspan='3'>${quote.customer_name || ''}</td></tr>
+    <tr><td class='label'>INSTALLATION ADDRESS</td><td colspan='3'>${address}</td></tr>
+    <tr><td class='label'>PHONE</td><td>${quote.customer_phone || ''}</td><td class='label'>EMAIL</td><td>${quote.customer_email || ''}</td></tr>
+    <tr><td class='label'>CONSULTANT/CONTRACTOR NAME</td><td>${quote.sales_rep_name || ''}</td><td class='label'>COMPANY NAME</td><td>Tricoast Renovations Ltd.</td></tr>
+    <tr><td class='label'>PHONE No.</td><td>O:905-669-7298 C:416-886-7447</td><td class='label'>STORE</td><td>${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</td></tr>
+  </table>
+  <div class='section-title'>DESCRIPTION OF MATERIALS AND WORK TO BE PERFORMED</div>
+  <div class='description-box'>${serviceDescHtml}</div>
+  <div class='payment-row'>
+    <div class='payment-block'><span class='payment-label'>Price quoted will be valid for 30 days</span>COMMENCEMENT DATE<br><span class='note'>Note: Subject to receipt of all necessary permits.</span></div>
+    <div class='payment-block'><span class='payment-label'>PRODUCTS AND SERVICES</span><br>SUB TOTAL ${formatCurrency(subtotal)}<br>GST / HST ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong></div>
+  </div>
+  <table class='totals-table'>
+    <tr><th>PAID ON SIGNING<br>Payment #1 – 40%</th><th>PAID ON JOB START<br>Payment #2 – 40%</th><th>PAID ON COMPLETION<br>Payment #3 – 20%</th><th class='right'>TOTAL PAYABLE</th></tr>
+    <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(payment2)}</td><td>${formatCurrency(payment3)}</td><td>${formatCurrency(total)}</td></tr>
+  </table>
+  <div class='signature-area'>
+    <p class='note'>By signing this contract, you agree to allow Home Depot to charge the Total Payable to your account per the terms above.</p>
+    <div class='sig-row'>
+      <div class='sig-block'>CUSTOMER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
+      <div class='sig-block'>SERVICE PROVIDER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
     </div>
   </div>
-
-  <!-- Signing instructions callout -->
-  <div style="background:#fff8e1;border:1px solid #F47920;border-radius:6px;padding:14px;margin-bottom:20px">
-    <div style="font-weight:700;color:#1B2A4A;margin-bottom:6px">📝 How to Sign</div>
-    <p style="margin:0;color:#555;font-size:11px">To accept this contract, reply to this email with the following statement:<br/><br/>
-    <em style="background:#fff;display:inline-block;padding:6px 10px;border:1px dashed #ccc;border-radius:4px">
-    "I, [Your Full Name], agree to the terms and conditions of Proposal ${quote.quote_number} dated ${quote.quote_date || ''} with TriCoast Renovations."
-    </em><br/><br/>
-    Alternatively, contact your consultant <strong>${quote.sales_rep_name}</strong> at <a href="mailto:${quote.sales_rep_email}">${quote.sales_rep_email}</a> to arrange an in-person signature.</p>
+</div>
+<div class='page page2'>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 2 OF 4</div>
+  <div class='header-row'>
+    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
+    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</small></div>
+    <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div></div>
   </div>
-
-  <!-- Key terms summary -->
-  <div style="border:1px solid #ddd;border-radius:6px;padding:14px;margin-bottom:20px">
-    <div style="font-size:12px;font-weight:700;color:#1B2A4A;margin-bottom:10px">Key Terms Summary</div>
-    <ul style="margin:0;padding-left:18px;color:#444;font-size:11px;line-height:1.8">
-      <li>All workmanship is warranted for <strong>1 year</strong> from project completion.</li>
-      <li>You have the right to cancel within <strong>10 days</strong> of signing (Consumer Protection Act).</li>
-      <li>Any changes to scope must be agreed in writing via a change order.</li>
-      <li>Disputes are subject to mediation before litigation.</li>
-      <li>This Agreement is governed by the laws of <strong>${quote.region || 'Ontario'}</strong>, Canada.</li>
-    </ul>
+  <div style='display: flex; justify-content: space-between; width: 100%; padding-bottom: 8px;'>
+    <div style='width: 48%; border: 1px solid #000; padding: 8px;'><strong>CUSTOMER NAME</strong><br>${quote.customer_name || ''}</div>
+    <div style='width: 48%; border: 1px solid #000; padding: 8px;'><strong>INSTALLATION ADDRESS</strong><br>${address}</div>
   </div>
-
-  <p style="color:#555;font-size:11px">If you have any questions, please don't hesitate to contact your consultant or call us at 1-888-510-7366.</p>
-  <p style="color:#555;font-size:11px;margin-top:10px">Best regards,<br/><strong>${quote.sales_rep_name}</strong><br/>TriCoast Renovations<br/>${quote.sales_rep_email || ''}</p>
-
-  <div style="margin-top:24px;padding-top:12px;border-top:1px solid #eee;text-align:center;font-size:10px;color:#aaa">
-    TriCoast Renovations • Home Depot Authorized Contractor • 1-888-510-7366<br/>
-    This email contains a legally binding contract proposal. Please review all terms carefully before signing.
+  <div class='section-title'>DESCRIPTION OF PRODUCTS AND SERVICES TO BE PROVIDED:</div>
+  <table class='products-table'>
+    <tr><th style='width:70px;'>QTY.</th><th style='width:150px;'>SKU / MODEL #</th><th>DESCRIPTION</th><th style='width:140px;'>ALLOWANCE</th></tr>
+    ${materialRowsHtml || '<tr><td colspan="4" style="text-align:center;color:#888;">No materials listed.</td></tr>'}
+  </table>
+  <div class='section-title'>ADDITIONAL INFORMATION</div>
+  <div style='border:1px solid #000;height:200px;'></div>
+  <div class='note' style='margin-top:10px;'>Customer Initials: By initialing, you agree that you have read and accepted all Terms and Conditions.</div>
+  <div class='initials-row'>
+    <div class='initials-cell'>INITIALS/DATE<br>______________________</div>
+    <div class='initials-cell'>INITIALS/DATE<br>______________________</div>
   </div>
+</div>
+<div class='page page3'>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 3 OF 4</div>
+  <div class='page3-header'>
+    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
+    <div class='page3-title'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>TERMS AND CONDITIONS</small></div>
+    <div class='page3-sig'><br><br>SIGNATURE: __________________<br><br>DATE: __________________</div>
+  </div>
+  <div class='terms-box'>
+    <h4>Authorization.</h4><p>"You" means the customer set forth on this Proposal and Agreement for Installation and any attached or incorporated documents (collectively, the "Agreement"). You authorize Home Depot or its agents: (1) to arrange for an independent contractor, licenced where required by law (the "Service Provider") to provide the installation of goods and services specified in this Agreement (the "Installation"); (2) to inspect the Installation; and (3) to pay the balance due, if any, to the Service Provider when the Installation is complete, from monies paid by You to Home Depot.</p>
+    <h4>Installation Information.</h4><p>You acknowledge that Home Depot will not install the goods listed in this Agreement, but will arrange for the Installation to be performed by the Service Provider. The Installation is limited to the description of work in this Agreement.</p>
+    <h4>Responsibilities of Service Provider.</h4><p>The Service Provider will complete the Installation in a workmanlike manner and in accordance with all applicable laws, codes and ordinances.</p>
+    <h4>Your Responsibilities.</h4><p>You agree to pay Home Depot for the Installation according to the terms of the order. You agree to give the Service Provider access to work areas during working hours.</p>
+    <h4>Warranty and Handling.</h4><p>Home Depot warrants the workmanship of the Installation for one year from its completion date.</p>
+    <h4>Payment.</h4><p>You are responsible for compliance with all of Home Depot's payment procedures.</p>
+    <h4>Taxes.</h4><p>The Harmonized Sales / Goods and Services tax rate charged herein is based on information You provided to Home Depot.</p>
+  </div>
+</div>
+<div class='page page3'>
+  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 4 OF 4</div>
+  <div class='header-row'>
+    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
+    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>YOUR RIGHTS UNDER THE CONSUMER PROTECTION ACT, 2002</small></div>
+    <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div></div>
+  </div>
+  <div class='terms-box' style='background:#fff; border:1px solid #000; padding:10px 12px; font-size:9px; line-height:1.4;'>
+    <p>You may cancel this agreement at any time during the period that ends <strong>ten (10) days</strong> after the day You receive a written copy of the agreement.</p>
+    <h4>Returns.</h4><p>Special order returns are subject to a 25% restocking charge.</p>
+    <h4>Mediation.</h4><p>If Your transaction is valued over $10,000.00, You agree before taking legal action to participate in non-binding mediation.</p>
+    <h4>Entire Agreement and Governing Law.</h4><p>This Agreement shall be governed by the law of the province where the Installation is to take place.</p>
+  </div>
+  <div class='sig-row' style='margin-top:24px;'>
+    <div class='sig-block'>CUSTOMER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
+    <div class='sig-block'>SERVICE PROVIDER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
+  </div>
+  <div class='footer' style='position:absolute; bottom:10px; width:95%;'>WHITE – HOME DEPOT&nbsp;&nbsp;&nbsp;&nbsp;YELLOW – CUSTOMER ACCEPTANCE</div>
+</div>
 </body>
 </html>`;
+  };
 
+  const sendContract = async (recipients, verbiage) => {
+    setSendingContract(true);
+    setShowContractDialog(false);
     try {
-      const scopeUrl = await generateAndUploadScopeHTML();
-      await base44.functions.invoke('sendEmail', {
+      const contractHtml = buildContractHTML();
+      await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Contract for Signing – ${quote.renovation_type} Renovation – ${quote.quote_number}`,
-        body,
-        attachment_url: scopeUrl,
-        attachment_name: `scope-of-work-${quote.quote_number}.html`,
+        verbiage,
+        contractHtml,
+        quoteNumber: quote.quote_number,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast.success(`Contract sent to ${recipients.join(', ')} for signing`);
