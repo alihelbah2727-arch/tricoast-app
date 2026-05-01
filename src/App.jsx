@@ -26,6 +26,7 @@ import ContractorReport from '@/pages/ContractorReport';
 import OverduePayments from '@/pages/OverduePayments';
 import PaymentSummary from '@/pages/PaymentSummary';
 import SchedulingDashboard from '@/pages/SchedulingDashboard';
+import MaterialsStatus from '@/pages/MaterialsStatus';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -74,6 +75,7 @@ const AuthenticatedApp = () => {
         <Route path="/overdue-payments" element={<OverduePayments />} />
         <Route path="/payment-summary" element={<PaymentSummary />} />
         <Route path="/scheduling" element={<SchedulingDashboard />} />
+        <Route path="/materials-status" element={<MaterialsStatus />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
