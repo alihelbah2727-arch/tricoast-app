@@ -185,10 +185,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     return (
       <div ref={containerRef} className="relative">
         <div
-          className="h-9 flex items-center justify-between px-3 rounded-md border border-input bg-transparent text-sm cursor-pointer hover:bg-accent/10 transition-colors"
+          className="h-9 flex items-center justify-between px-3 rounded-md border border-input bg-transparent text-sm cursor-pointer hover:bg-accent/10 transition-colors gap-2"
           onClick={() => { if (item.service_type) { setOpen(o => !o); setSearch(''); } }}
         >
-          <span className={item.line_item_name ? 'text-foreground' : 'text-muted-foreground'}>
+          <span className={`truncate flex-1 ${item.line_item_name ? 'text-foreground' : 'text-muted-foreground'}`}>
             {item.line_item_name || (item.service_type ? 'Select line item' : 'Select service first')}
           </span>
           <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
