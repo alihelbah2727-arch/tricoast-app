@@ -26,7 +26,8 @@
         "pending_approval",
         "approved",
         "rejected",
-        "po_message"
+        "po_message",
+        "scheduling"
       ],
       "description": "Type of notification"
     },

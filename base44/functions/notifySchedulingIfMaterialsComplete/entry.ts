@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
             // In-app notification
             await base44.asServiceRole.entities.Notification.create({
                 user_email: scheduler.email,
-                type: 'po_message',
+                type: 'scheduling',
                 message,
                 quote_id: quoteId,
                 quote_number: quote.quote_number,
