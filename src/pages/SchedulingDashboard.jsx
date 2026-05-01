@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 const CATEGORY_CONFIG = {
@@ -17,8 +18,11 @@ const CATEGORY_CONFIG = {
   Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200' },
 };
 
-function ScopeSection({ quoteId, servicesByQuote }) {
+function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [editValues, setEditValues] = useState({});
+  const [saving, setSaving] = useState(false);
   const items = servicesByQuote[quoteId] || [];
 
   if (items.length === 0) return null;
@@ -29,6 +33,29 @@ function ScopeSection({ quoteId, servicesByQuote }) {
     acc[cat].push(item);
     return acc;
   }, {});
+
+  const startEdit = (item) => {
+    setEditingId(item.id);
+    setEditValues({
+      scope_description: item.scope_description || item.description || '',
+      contractor_notes: item.contractor_notes || '',
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditValues({});
+  };
+
+  const saveEdit = async (itemId) => {
+    setSaving(true);
+    await base44.entities.ServiceLineItem.update(itemId, editValues);
+    setSaving(false);
+    setEditingId(null);
+    setEditValues({});
+    if (onItemsUpdated) onItemsUpdated();
+    toast.success('Scope details saved');
+  };
 
   return (
     <div className="border-t pt-3">
@@ -52,22 +79,76 @@ function ScopeSection({ quoteId, servicesByQuote }) {
                   <Icon className="w-3 h-3" />
                   {category}
                 </div>
-                <ul className="space-y-1.5 pl-1">
+                <ul className="space-y-2 pl-1">
                   {catItems.map(item => (
-                    <li key={item.id} className="text-xs">
-                      <span className="font-medium text-foreground">{item.line_item_name}</span>
-                      {item.scope_description && (
-                        <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.scope_description}</p>
-                      )}
-                      {!item.scope_description && item.description && (
-                        <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.description}</p>
-                      )}
-                      {item.assigned_scopes?.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {item.assigned_scopes.map(scope => (
-                            <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>
-                          ))}
+                    <li key={item.id} className="text-xs bg-muted/40 rounded-lg p-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-medium text-foreground">{item.line_item_name}</span>
+                        {editingId !== item.id && (
+                          <button
+                            onClick={() => startEdit(item)}
+                            className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                            title="Edit scope"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+
+                      {editingId === item.id ? (
+                        <div className="mt-2 space-y-2">
+                          <div>
+                            <label className="text-xs text-muted-foreground block mb-1">Scope Description</label>
+                            <textarea
+                              className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+                              rows={3}
+                              value={editValues.scope_description}
+                              onChange={e => setEditValues(v => ({ ...v, scope_description: e.target.value }))}
+                              placeholder="Describe the scope of work..."
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-muted-foreground block mb-1">Contractor Notes</label>
+                            <textarea
+                              className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+                              rows={2}
+                              value={editValues.contractor_notes}
+                              onChange={e => setEditValues(v => ({ ...v, contractor_notes: e.target.value }))}
+                              placeholder="Special instructions..."
+                            />
+                          </div>
+                          <div className="flex gap-1.5 justify-end">
+                            <button onClick={cancelEdit} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded border">
+                              <X className="w-3 h-3" /> Cancel
+                            </button>
+                            <button
+                              onClick={() => saveEdit(item.id)}
+                              disabled={saving}
+                              className="flex items-center gap-1 text-xs bg-primary text-primary-foreground px-2 py-1 rounded hover:bg-primary/90 disabled:opacity-50"
+                            >
+                              <Save className="w-3 h-3" /> Save
+                            </button>
+                          </div>
                         </div>
+                      ) : (
+                        <>
+                          {item.scope_description && (
+                            <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.scope_description}</p>
+                          )}
+                          {!item.scope_description && item.description && (
+                            <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.description}</p>
+                          )}
+                          {item.contractor_notes && (
+                            <p className="mt-1 text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 leading-relaxed">📝 {item.contractor_notes}</p>
+                          )}
+                          {item.assigned_scopes?.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {item.assigned_scopes.map(scope => (
+                                <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>
+                              ))}
+                            </div>
+                          )}
+                        </>
                       )}
                     </li>
                   ))}
@@ -85,6 +166,7 @@ export default function SchedulingDashboard() {
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
@@ -223,7 +305,11 @@ export default function SchedulingDashboard() {
               </div>
 
               {/* Scope Details */}
-              <ScopeSection quoteId={q.id} servicesByQuote={servicesByQuote} />
+              <ScopeSection
+                quoteId={q.id}
+                servicesByQuote={servicesByQuote}
+                onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scheduling-service-lines'] })}
+              />
 
               {/* Footer */}
               <div className="flex items-center justify-between pt-2 border-t mt-auto">
