@@ -198,10 +198,10 @@ export default function UsersPage() {
                         </SelectTrigger>
                         <SelectContent>
                          <SelectItem value="user">Sales Rep</SelectItem>
-                         <SelectItem value="estimator">Estimator</SelectItem>
+                         <SelectItem value="scheduling">Scheduling</SelectItem>
                          <SelectItem value="po_orderer">PO Orderer</SelectItem>
                          <SelectItem value="admin">Admin</SelectItem>
-                        </SelectContent>
+                         </SelectContent>
                       </Select>
                     </td>
                     <td className="px-4 py-3">
@@ -299,7 +299,7 @@ export default function UsersPage() {
                 </SelectTrigger>
                 <SelectContent>
                    <SelectItem value="user">Sales Rep</SelectItem>
-                   <SelectItem value="estimator">Estimator</SelectItem>
+                   <SelectItem value="scheduling">Scheduling</SelectItem>
                    <SelectItem value="po_orderer">PO Orderer</SelectItem>
                    <SelectItem value="admin">Admin</SelectItem>
                  </SelectContent>
