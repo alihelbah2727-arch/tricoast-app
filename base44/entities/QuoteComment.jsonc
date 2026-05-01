@@ -1,0 +1,31 @@
+{
+  "name": "QuoteComment",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "author_email": {
+      "type": "string",
+      "description": "Email of the commenter"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Full name of the commenter"
+    },
+    "author_role": {
+      "type": "string",
+      "description": "Role of the commenter at time of posting"
+    },
+    "message": {
+      "type": "string",
+      "description": "Comment text"
+    }
+  },
+  "required": [
+    "quote_id",
+    "author_email",
+    "message"
+  ]
+}

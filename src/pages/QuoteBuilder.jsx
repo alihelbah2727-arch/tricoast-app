@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
@@ -25,6 +25,7 @@ import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RA
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
+import QuoteComments from '@/components/quote/QuoteComments';
 import SalesRepTour from '@/components/onboarding/SalesRepTour';
 import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
 
@@ -622,6 +623,20 @@ export default function QuoteBuilder() {
         <Card className="p-6">
           <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
           <SalesRepQuoteSummary totals={totals} commission={commission} />
+        </Card>
+      )}
+
+      {/* Internal Comments — visible to all roles on existing quotes */}
+      {!isNew && (
+        <Card className="p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 rounded-lg bg-muted">
+              <MessageSquare className="w-4 h-4 text-muted-foreground" />
+            </div>
+            <h3 className="text-sm font-semibold">Internal Discussion</h3>
+            <span className="text-xs text-muted-foreground">Visible to team only</span>
+          </div>
+          <QuoteComments quoteId={id} />
         </Card>
       )}
 
