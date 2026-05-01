@@ -216,7 +216,7 @@ export default function Dashboard() {
       </div>
 
       {/* Renovation Pipeline Tracker */}
-      {!isLoading && quotes.length > 0 && <RenovationPipelineTracker quotes={quotes} />}
+      {!isLoading && quotes.length > 0 && !isSalesRep && <RenovationPipelineTracker quotes={quotes} />}
 
       {/* Quote Progress Summary */}
       {!isLoading && quotes.length > 0 && (isSalesRep || !isSalesRep) && <QuoteProgressSummary quotes={quotes} />}
