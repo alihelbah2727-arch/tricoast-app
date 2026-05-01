@@ -5,8 +5,9 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HardHat, Search, Users, Briefcase, Phone, Mail } from 'lucide-react';
+import { HardHat, Search, Users, Phone, Mail, ChevronDown, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { formatCurrency } from '@/lib/quoteUtils';
 
 const TRADE_COLORS = {
   Plumbing: { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400' },
@@ -38,6 +39,13 @@ export default function ContractorReport() {
     queryFn: () => base44.entities.Quote.list('-created_date', 500),
   });
 
+  const { data: reports = [] } = useQuery({
+    queryKey: ['reports-all'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+  });
+
+  const [expandedContractor, setExpandedContractor] = useState(null);
+
   // Merge DB contractors + SP contractors (deduplicate by name)
   const allContractors = useMemo(() => {
     const merged = [...contractors];
@@ -56,28 +64,49 @@ export default function ContractorReport() {
     [quotes]
   );
 
-  // Build assignment map: contractor name -> list of quotes
-  // We match by sales_rep_name field used for contractor assignment context
-  // Since scope assignments are local state, we show quote counts by region match
+  // Build a map of quote_id -> report for quick lookup
+  const reportMap = useMemo(() => {
+    const map = {};
+    reports.forEach(r => { map[r.quote_id] = r; });
+    return map;
+  }, [reports]);
+
   const contractorStats = useMemo(() => {
     return allContractors.map(c => {
-      // Match quotes by region (best available persistent link)
-      const regionMatched = c.region
+      // Match quotes by region
+      const matched = c.region
         ? activeQuotes.filter(q => q.region && q.region.toLowerCase().includes(c.region.toLowerCase()))
         : [];
 
+      const jobs = matched.map(q => {
+        const report = reportMap[q.id];
+        // Management fee = the trade-specific cost from the report
+        let mgmtFee = 0;
+        if (report) {
+          if (c.trade === 'Plumbing') mgmtFee = report.plumbing_cost || 0;
+          else if (c.trade === 'Electrical') mgmtFee = report.electrical_cost || 0;
+          else if (c.trade === 'HVAC') mgmtFee = report.hvac_cost || 0;
+          else mgmtFee = report.labour_cost || 0;
+        }
+        return {
+          quoteId: q.id,
+          quoteNumber: q.quote_number,
+          customerName: q.customer_name,
+          status: q.status,
+          renovationType: q.renovation_type,
+          total: q.total || 0,
+          mgmtFee,
+        };
+      });
+
       return {
         ...c,
-        activeQuoteCount: regionMatched.length,
-        quotesByStatus: {
-          'In-progress': regionMatched.filter(q => q.status === 'In-progress').length,
-          'Sent': regionMatched.filter(q => q.status === 'Sent').length,
-          'Sold': regionMatched.filter(q => q.status === 'Sold').length,
-          'Sold Paid in Full': regionMatched.filter(q => q.status === 'Sold Paid in Full').length,
-        },
+        jobs,
+        activeQuoteCount: jobs.length,
+        totalMgmtFee: jobs.reduce((s, j) => s + j.mgmtFee, 0),
       };
     });
-  }, [allContractors, activeQuotes]);
+  }, [allContractors, activeQuotes, reportMap]);
 
   const filtered = useMemo(() => {
     return contractorStats.filter(c => {
@@ -161,46 +190,79 @@ export default function ContractorReport() {
           <p>No contractors found</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-3">
           {filtered.map((c, idx) => {
             const colors = TRADE_COLORS[c.trade] || TRADE_COLORS.General;
+            const isExpanded = expandedContractor === (c.id || idx);
             return (
-              <Card key={c.id || idx} className="p-5 hover:shadow-md transition-shadow">
-                <div className="flex items-start justify-between mb-3">
-                  <div>
-                    <div className="font-semibold text-sm">{c.name || '—'}</div>
-                    <Badge className={`mt-1 text-xs ${colors.bg} ${colors.text} border-0`}>{c.trade}</Badge>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold text-foreground">{c.activeQuoteCount}</div>
-                    <div className="text-xs text-muted-foreground">active projects</div>
+              <Card key={c.id || idx} className="overflow-hidden">
+                {/* Header row */}
+                <div
+                  className="p-5 flex items-center justify-between cursor-pointer hover:bg-muted/30 transition-colors"
+                  onClick={() => setExpandedContractor(isExpanded ? null : (c.id || idx))}
+                >
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-sm">{c.name || '—'}</div>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <Badge className={`text-xs ${colors.bg} ${colors.text} border-0`}>{c.trade}</Badge>
+                        {c.region && <span className="text-xs text-muted-foreground">📍 {c.region}</span>}
+                        {c.email && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Mail className="w-3 h-3" />{c.email}</span>}
+                        {c.phone && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Phone className="w-3 h-3" />{c.phone}</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-6 shrink-0">
+                      <div className="text-right">
+                        <div className="text-xl font-bold">{c.activeQuoteCount}</div>
+                        <div className="text-xs text-muted-foreground">jobs</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xl font-bold text-primary">{formatCurrency(c.totalMgmtFee)}</div>
+                        <div className="text-xs text-muted-foreground">trade cost</div>
+                      </div>
+                      {c.jobs.length > 0
+                        ? (isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />)
+                        : <div className="w-4" />
+                      }
+                    </div>
                   </div>
                 </div>
 
-                {c.region && (
-                  <div className="text-xs text-muted-foreground mb-2">📍 {c.region}</div>
-                )}
-
-                {c.email && (
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-                    <Mail className="w-3 h-3" /> {c.email}
+                {/* Expanded jobs table */}
+                {isExpanded && c.jobs.length > 0 && (
+                  <div className="border-t">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="bg-muted/50">
+                          <th className="text-left text-xs font-semibold text-muted-foreground px-5 py-2">Quote #</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Customer</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Renovation</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Status</th>
+                          <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2">Quote Total</th>
+                          <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2">Mgmt Fee</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {c.jobs.map(job => (
+                          <tr
+                            key={job.quoteId}
+                            className="border-t hover:bg-muted/20 cursor-pointer transition-colors"
+                            onClick={(e) => { e.stopPropagation(); navigate(`/quote/${job.quoteId}`); }}
+                          >
+                            <td className="px-5 py-2.5 text-xs font-mono font-medium text-primary">{job.quoteNumber}</td>
+                            <td className="px-4 py-2.5 text-xs font-medium">{job.customerName}</td>
+                            <td className="px-4 py-2.5 text-xs text-muted-foreground">{job.renovationType || '—'}</td>
+                            <td className="px-4 py-2.5 text-xs">{job.status}</td>
+                            <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>
+                            <td className="px-5 py-2.5 text-xs text-right font-semibold text-primary">{job.mgmtFee > 0 ? formatCurrency(job.mgmtFee) : '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
-                {c.phone && (
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3">
-                    <Phone className="w-3 h-3" /> {c.phone}
-                  </div>
-                )}
-
-                {c.activeQuoteCount > 0 && (
-                  <div className="border-t pt-3 mt-2 grid grid-cols-2 gap-1.5">
-                    {Object.entries(c.quotesByStatus).filter(([, v]) => v > 0).map(([status, count]) => (
-                      <div key={status} className="flex justify-between text-xs bg-muted/50 rounded px-2 py-1">
-                        <span className="text-muted-foreground truncate">{status}</span>
-                        <span className="font-semibold ml-1">{count}</span>
-                      </div>
-                    ))}
-                  </div>
+                {isExpanded && c.jobs.length === 0 && (
+                  <div className="border-t px-5 py-4 text-xs text-muted-foreground">No active jobs in this region.</div>
                 )}
               </Card>
             );
