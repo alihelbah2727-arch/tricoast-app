@@ -166,6 +166,7 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
 export default function SchedulingDashboard() {
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
+  const [statusTab, setStatusTab] = useState('Ready for Scheduling');
   const [expandedScope, setExpandedScope] = useState(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -174,7 +175,7 @@ export default function SchedulingDashboard() {
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Ready for Scheduling' }, '-updated_date', 200),
+    queryFn: () => base44.entities.Quote.list('-updated_date', 500),
   });
 
   const quoteIds = useMemo(() => quotes.map(q => q.id), [quotes]);
@@ -200,9 +201,16 @@ export default function SchedulingDashboard() {
     return map;
   }, [allServiceItems]);
 
-  const allRegions = useMemo(() => ['All', ...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
+  const STATUSES = ['Ready for Scheduling', 'All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
 
-  const filtered = quotes.filter(q => {
+  const statusQuotes = useMemo(() =>
+    statusTab === 'All' ? quotes : quotes.filter(q => q.status === statusTab),
+    [quotes, statusTab]
+  );
+
+  const allRegions = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.region).filter(Boolean))].sort(), [statusQuotes]);
+
+  const filtered = statusQuotes.filter(q => {
     const matchSearch = !search ||
       q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
       q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
@@ -224,8 +232,29 @@ export default function SchedulingDashboard() {
           <h1 className="text-2xl font-bold">Scheduling Dashboard</h1>
         </div>
         <p className="text-sm text-muted-foreground ml-14">
-          {quotes.length} project{quotes.length !== 1 ? 's' : ''} ready for scheduling
+          {statusTab === 'Ready for Scheduling'
+            ? `${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''} ready for scheduling`
+            : `${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''} • ${statusTab}`}
         </p>
+      </div>
+
+      {/* Status Tabs */}
+      <div className="flex flex-wrap gap-1.5 mb-4">
+        {STATUSES.map(s => (
+          <button
+            key={s}
+            onClick={() => { setStatusTab(s); setRegionFilter('All'); }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              statusTab === s
+                ? 'bg-secondary text-secondary-foreground shadow-sm'
+                : 'bg-muted text-muted-foreground hover:bg-muted/80'
+            }`}
+          >
+            {s} <span className="ml-1 opacity-60">
+              {s === 'All' ? quotes.length : quotes.filter(q => q.status === s).length}
+            </span>
+          </button>
+        ))}
       </div>
 
       {/* Filters */}
@@ -261,8 +290,10 @@ export default function SchedulingDashboard() {
       ) : filtered.length === 0 ? (
         <Card className="p-12 text-center">
           <CalendarClock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-          <p className="text-muted-foreground font-medium">No projects ready for scheduling</p>
-          <p className="text-sm text-muted-foreground mt-1">Projects will appear here once all materials are confirmed.</p>
+          <p className="text-muted-foreground font-medium">No projects found</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {statusTab === 'Ready for Scheduling' ? 'Projects will appear here once all materials are confirmed.' : 'Try a different filter.'}
+          </p>
         </Card>
       ) : (
         <div className="space-y-4">
