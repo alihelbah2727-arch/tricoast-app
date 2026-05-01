@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, Search, User, Phone, Mail, MapPin, Pencil, Trash2, UserCheck } from 'lucide-react';
+import CustomerProfileDialog from '@/components/customers/CustomerProfileDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -18,6 +19,7 @@ export default function Customers() {
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [assigningCustomer, setAssigningCustomer] = useState(null);
   const [selectedRep, setSelectedRep] = useState('');
+  const [profileCustomer, setProfileCustomer] = useState(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -178,7 +180,7 @@ export default function Customers() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map(c => (
-            <Card key={c.id} className="p-5 hover:shadow-md transition-shadow">
+            <Card key={c.id} className="p-5 hover:shadow-md transition-shadow cursor-pointer" onClick={() => setProfileCustomer(c)}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
@@ -194,7 +196,7 @@ export default function Customers() {
                     )}
                   </div>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(c)}>
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
@@ -298,6 +300,12 @@ export default function Customers() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Customer Profile Dialog */}
+      <CustomerProfileDialog
+        customer={profileCustomer}
+        onClose={() => setProfileCustomer(null)}
+      />
 
       {/* Assign Sales Rep Dialog */}
       <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
