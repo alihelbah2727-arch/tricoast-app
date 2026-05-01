@@ -21,6 +21,7 @@ import { format } from 'date-fns';
 import SalesRepTour from '@/components/onboarding/SalesRepTour';
 import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
 import ActivityFeed from '@/components/ActivityFeed';
+import RenovationPipelineTracker from '@/components/RenovationPipelineTracker';
 
 const STATUSES = ['All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
@@ -213,6 +214,9 @@ export default function Dashboard() {
           </Button>
         </div>
       </div>
+
+      {/* Renovation Pipeline Tracker */}
+      {!isLoading && quotes.length > 0 && <RenovationPipelineTracker quotes={quotes} />}
 
       {/* Quote Progress Summary */}
       {!isLoading && quotes.length > 0 && (isSalesRep || !isSalesRep) && <QuoteProgressSummary quotes={quotes} />}
