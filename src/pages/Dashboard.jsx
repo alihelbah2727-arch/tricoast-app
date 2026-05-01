@@ -20,6 +20,7 @@ import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import SalesRepTour from '@/components/onboarding/SalesRepTour';
 import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
+import ActivityFeed from '@/components/ActivityFeed';
 
 const STATUSES = ['All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
@@ -317,6 +318,12 @@ export default function Dashboard() {
             </table>
           </div>
         </Card>
+      )}
+      {/* Activity Feed — admin and scheduling only */}
+      {(isAdmin || isEstimator) && (
+        <div className="mt-6">
+          <ActivityFeed />
+        </div>
       )}
     </div>
   );
