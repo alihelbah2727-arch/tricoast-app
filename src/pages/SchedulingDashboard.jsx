@@ -1,15 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import ScopePanel from '@/components/quote/ScopePanel';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -165,8 +166,11 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
 export default function SchedulingDashboard() {
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
+  const [expandedScope, setExpandedScope] = useState(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const canEditScopes = user?.role === 'admin' || user?.role === 'scheduling';
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
@@ -261,65 +265,73 @@ export default function SchedulingDashboard() {
           <p className="text-sm text-muted-foreground mt-1">Projects will appear here once all materials are confirmed.</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="space-y-4">
           {filtered.map(q => (
-            <Card key={q.id} className="p-5 flex flex-col gap-4 hover:shadow-md transition-shadow">
-              {/* Top row */}
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
-                  <h3 className="text-base font-semibold mt-0.5">{q.customer_name}</h3>
+            <Card key={q.id} className="overflow-hidden">
+              {/* Quote summary row */}
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
+                    <h3 className="text-base font-semibold">{q.customer_name}</h3>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
+                      Ready
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
+                    {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
+                    {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
+                    {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
+                    {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
+                  </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
-                  Ready
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs text-muted-foreground hidden sm:block">
+                    Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
+                  </span>
+                  {canEditScopes && (
+                    <Button
+                      size="sm"
+                      variant={expandedScope === q.id ? 'secondary' : 'outline'}
+                      className="gap-1.5 h-8 text-xs"
+                      onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}
+                    >
+                      <HardHat className="w-3.5 h-3.5" />
+                      Scope Documents
+                      {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote/${q.id}`)}>
+                    <Eye className="w-3.5 h-3.5" /> View Quote
+                  </Button>
+                </div>
               </div>
 
-              {/* Details */}
-              <div className="space-y-2 text-sm text-muted-foreground">
-                {q.renovation_type && (
-                  <div className="flex items-center gap-2">
-                    <Wrench className="w-3.5 h-3.5 shrink-0" />
-                    <span>{q.renovation_type}</span>
-                  </div>
-                )}
-                {q.sales_rep_name && (
-                  <div className="flex items-center gap-2">
-                    <User className="w-3.5 h-3.5 shrink-0" />
-                    <span>{q.sales_rep_name}</span>
-                  </div>
-                )}
-                {q.region && (
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>{q.region}</span>
-                  </div>
-                )}
-                {q.customer_address && (
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 shrink-0 opacity-0" />
-                    <span className="text-xs">{q.customer_address}</span>
-                  </div>
-                )}
-              </div>
+              {/* Scope Details (inline quick view) */}
+              {(servicesByQuote[q.id]?.length > 0) && expandedScope !== q.id && (
+                <div className="px-5 pb-4 border-t pt-3">
+                  <ScopeSection
+                    quoteId={q.id}
+                    servicesByQuote={servicesByQuote}
+                    onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scheduling-service-lines'] })}
+                  />
+                </div>
+              )}
 
-              {/* Scope Details */}
-              <ScopeSection
-                quoteId={q.id}
-                servicesByQuote={servicesByQuote}
-                onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scheduling-service-lines'] })}
-              />
-
-              {/* Footer */}
-              <div className="flex items-center justify-between pt-2 border-t mt-auto">
-                <span className="text-xs text-muted-foreground">
-                  Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
-                </span>
-                <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote/${q.id}`)}>
-                  <Eye className="w-3.5 h-3.5" /> View Quote
-                </Button>
-              </div>
+              {/* Full Scope Panel — admin/scheduling only */}
+              {canEditScopes && expandedScope === q.id && (
+                <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
+                  <ScopePanel
+                    quote={q}
+                    services={servicesByQuote[q.id] || []}
+                    onQuoteUpdate={async (data) => {
+                      await base44.entities.Quote.update(q.id, data);
+                      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                    }}
+                  />
+                </div>
+              )}
             </Card>
           ))}
         </div>
