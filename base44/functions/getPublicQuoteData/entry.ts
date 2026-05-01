@@ -1,0 +1,21 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const { quote_id } = await req.json();
+
+    if (!quote_id) {
+      return Response.json({ error: 'quote_id is required' }, { status: 400 });
+    }
+
+    const [quotes, services] = await Promise.all([
+      base44.asServiceRole.entities.Quote.filter({ id: quote_id }),
+      base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id }),
+    ]);
+
+    return Response.json({ quote: quotes[0] || null, services });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});

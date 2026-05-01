@@ -22,12 +22,9 @@ export default function SignContract() {
 
   useEffect(() => {
     const load = async () => {
-      const [quotes, svc] = await Promise.all([
-        base44.entities.Quote.filter({ id }),
-        base44.entities.ServiceLineItem.filter({ quote_id: id }),
-      ]);
-      setQuote(quotes[0] || null);
-      setServices(svc);
+      const res = await base44.functions.invoke('getPublicQuoteData', { quote_id: id });
+      setQuote(res.data.quote || null);
+      setServices(res.data.services || []);
       setLoading(false);
     };
     load();
@@ -76,10 +73,10 @@ export default function SignContract() {
     setError('');
     setSubmitting(true);
     const dataUrl = canvasRef.current.toDataURL('image/png');
-    await base44.entities.Quote.update(id, {
+    await base44.functions.invoke('submitCustomerSignature', {
+      quote_id: id,
       customer_signature: dataUrl,
       customer_signature_date: sigDate,
-      status: 'Sold',
     });
     // Notify the rep to sign the contract
     const quotePreviewUrl = `${window.location.origin}/quote-preview/${id}`;

@@ -1,0 +1,22 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const { quote_id, customer_signature, customer_signature_date } = await req.json();
+
+    if (!quote_id || !customer_signature) {
+      return Response.json({ error: 'quote_id and customer_signature are required' }, { status: 400 });
+    }
+
+    const quote = await base44.asServiceRole.entities.Quote.update(quote_id, {
+      customer_signature,
+      customer_signature_date,
+      status: 'Sold',
+    });
+
+    return Response.json({ success: true, quote });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
