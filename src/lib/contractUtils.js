@@ -104,8 +104,14 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   <div class='signature-area'>
     <p class='note'>By signing this contract, you agree to allow Home Depot to charge the Total Payable to your account per the terms above.</p>
     <div class='sig-row'>
-      <div class='sig-block'>CUSTOMER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
-      <div class='sig-block'>SERVICE PROVIDER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
+      <div class='sig-block'>CUSTOMER SIGNATURE<br>
+        ${quote.customer_signature ? `<img src='${quote.customer_signature}' style='max-height:50px;max-width:220px;display:block;background:white;border:1px solid #ccc;border-radius:4px;padding:2px;' alt='Customer Signature'/>` : '<div class=\'line\'></div>'}
+        DATE SIGNED<br><div style='font-size:10px;padding-top:2px;'>${quote.customer_signature_date || ''}</div>
+      </div>
+      <div class='sig-block'>SERVICE PROVIDER SIGNATURE<br>
+        ${quote.rep_signature ? `<img src='${quote.rep_signature}' style='max-height:50px;max-width:220px;display:block;background:white;border:1px solid #ccc;border-radius:4px;padding:2px;' alt='Rep Signature'/>` : '<div class=\'line\'></div>'}
+        DATE SIGNED<br><div style='font-size:10px;padding-top:2px;'>${quote.rep_signature_date || ''}</div>
+      </div>
     </div>
   </div>
 </div>
@@ -188,8 +194,14 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
     <p>This Agreement shall be governed by the law of the province where the Installation is to take place.</p>
   </div>
   <div class='sig-row' style='margin-top:24px;'>
-    <div class='sig-block'>CUSTOMER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
-    <div class='sig-block'>SERVICE PROVIDER SIGNATURE<br><div class='line'></div>DATE SIGNED<br><div class='line'></div></div>
+    <div class='sig-block'>CUSTOMER SIGNATURE<br>
+      ${quote.customer_signature ? `<img src='${quote.customer_signature}' style='max-height:50px;max-width:220px;display:block;background:white;border:1px solid #ccc;border-radius:4px;padding:2px;' alt='Customer Signature'/>` : '<div class=\'line\'></div>'}
+      DATE SIGNED<br><div style='font-size:10px;padding-top:2px;'>${quote.customer_signature_date || ''}</div>
+    </div>
+    <div class='sig-block'>SERVICE PROVIDER SIGNATURE<br>
+      ${quote.rep_signature ? `<img src='${quote.rep_signature}' style='max-height:50px;max-width:220px;display:block;background:white;border:1px solid #ccc;border-radius:4px;padding:2px;' alt='Rep Signature'/>` : '<div class=\'line\'></div>'}
+      DATE SIGNED<br><div style='font-size:10px;padding-top:2px;'>${quote.rep_signature_date || ''}</div>
+    </div>
   </div>
   <div class='footer' style='position:absolute; bottom:10px; width:95%;'>WHITE – HOME DEPOT&nbsp;&nbsp;&nbsp;&nbsp;YELLOW – CUSTOMER ACCEPTANCE</div>
 </div>
