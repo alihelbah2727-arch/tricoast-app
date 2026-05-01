@@ -546,6 +546,41 @@ export default function QuotePreview() {
           </div>
         )}
 
+        {/* Signatures */}
+        {(quote.customer_signature || quote.rep_signature) && (
+          <div style={{ marginTop: '32px', paddingTop: '20px', borderTop: '2px solid #eee' }}>
+            <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#1B2A4A', marginBottom: '16px' }}>Contract Signatures</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px' }}>
+                <p style={{ fontSize: '10px', textTransform: 'uppercase', color: '#888', fontWeight: '600', marginBottom: '8px' }}>Customer Signature</p>
+                {quote.customer_signature ? (
+                  <>
+                    <div style={{ border: '2px solid #16a34a', borderRadius: '6px', padding: '8px', background: '#f0fdf4', display: 'inline-block' }}>
+                      <img src={quote.customer_signature} alt="Customer Signature" style={{ maxHeight: '70px', maxWidth: '100%', display: 'block', background: 'white' }} />
+                    </div>
+                    {quote.customer_signature_date && <p style={{ fontSize: '10px', color: '#555', marginTop: '6px' }}>Signed: {quote.customer_signature_date}</p>}
+                  </>
+                ) : (
+                  <p style={{ fontSize: '11px', color: '#aaa', fontStyle: 'italic' }}>Not yet signed</p>
+                )}
+              </div>
+              <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px' }}>
+                <p style={{ fontSize: '10px', textTransform: 'uppercase', color: '#888', fontWeight: '600', marginBottom: '8px' }}>Sales Rep Signature</p>
+                {quote.rep_signature ? (
+                  <>
+                    <div style={{ border: '2px solid #1B2A4A', borderRadius: '6px', padding: '8px', background: '#eef1f7', display: 'inline-block' }}>
+                      <img src={quote.rep_signature} alt="Rep Signature" style={{ maxHeight: '70px', maxWidth: '100%', display: 'block', background: 'white' }} />
+                    </div>
+                    {quote.rep_signature_date && <p style={{ fontSize: '10px', color: '#555', marginTop: '6px' }}>Signed: {quote.rep_signature_date}</p>}
+                  </>
+                ) : (
+                  <p style={{ fontSize: '11px', color: '#aaa', fontStyle: 'italic' }}>Not yet signed</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Footer */}
         <div style={{ marginTop: '40px', paddingTop: '16px', borderTop: '2px solid #eee', textAlign: 'center' }}>
           <p style={{ fontSize: '10px', color: '#999' }}>
