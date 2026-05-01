@@ -5,7 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react';
+
+const isMaterialComplete = (item) =>
+  item.material && item.material.trim() !== '' &&
+  item.sku && item.sku.trim() !== '' &&
+  item.unit_price > 0;
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices }) {
   const queryClient = useQueryClient();
@@ -85,11 +90,25 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
 
 
+  const incompleteCount = materialItems.filter(m => !isMaterialComplete(m)).length;
+
   return (
     <div>
+      {incompleteCount > 0 && (
+        <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span><strong>{incompleteCount}</strong> material line{incompleteCount > 1 ? 's are' : ' is'} incomplete. Fill in material name, SKU, and unit price to enable scheduling.</span>
+        </div>
+      )}
       <div className="space-y-3">
         {materialItems.map((item, idx) => (
-          <div key={item._key || item.id || idx} className="bg-muted/30 rounded-xl p-4 border border-border/50">
+          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-xl p-4 border ${isMaterialComplete(item) ? 'border-border/50' : 'border-amber-300'}`}>
+            {!isMaterialComplete(item) && (
+              <div className="flex items-center gap-1.5 mb-3 text-amber-600 text-xs font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                Incomplete — requires material name, SKU, and unit price to be sent for scheduling
+              </div>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-xs text-muted-foreground mb-1 block">Material</label>
