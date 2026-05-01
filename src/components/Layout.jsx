@@ -7,7 +7,7 @@ import NotificationBell from '@/components/NotificationBell';
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/scheduling', label: 'Scheduling', icon: CalendarClock, schedulingOnly: true },
+  { path: '/scheduling', label: 'Scheduling', icon: CalendarClock, schedulingOrAdmin: true },
   { path: '/leads', label: 'Leads', icon: UserCheck, hideFromSalesRep: true },
   { path: '/customers', label: 'Customers', icon: Users },
   { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
@@ -43,7 +43,7 @@ export default function Layout() {
 
   const navItems = allNavItems.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
-    if (item.schedulingOnly && !isScheduling) return false;
+    if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
     if (isPOOrderer && !['/', '/material-orders', '/profile'].includes(item.path)) return false;
