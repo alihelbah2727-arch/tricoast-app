@@ -44,7 +44,6 @@ export default function Layout() {
   const navItems = allNavItems.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.schedulingOnly && !isScheduling) return false;
-    if (item.hideFromScheduling && isScheduling) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
     if (isPOOrderer && !['/', '/material-orders', '/profile'].includes(item.path)) return false;
