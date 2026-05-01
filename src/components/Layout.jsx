@@ -25,24 +25,24 @@ export default function Layout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isEstimator, setIsEstimator] = useState(false);
+  const [isScheduling, setIsScheduling] = useState(false);
   const [isPOOrderer, setIsPOOrderer] = useState(false);
   const [userEmail, setUserEmail] = useState('');
 
   useEffect(() => {
     base44.auth.me().then(u => {
       setIsAdmin(u?.role === 'admin');
-      setIsEstimator(u?.role === 'estimator');
+      setIsScheduling(u?.role === 'scheduling');
       setIsPOOrderer(u?.role === 'po_orderer');
       setUserEmail(u?.email || '');
     });
   }, []);
 
-  const isUser = !isAdmin && !isEstimator && !isPOOrderer; // sales rep role
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer; // sales rep role
 
   const navItems = allNavItems.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
-    if (item.hideFromEstimator && isEstimator) return false;
+    if (item.hideFromScheduling && isScheduling) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
     if (isPOOrderer && !['/', '/material-orders', '/profile'].includes(item.path)) return false;

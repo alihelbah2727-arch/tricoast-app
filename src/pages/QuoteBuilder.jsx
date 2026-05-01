@@ -26,7 +26,7 @@ import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+const STATUSES = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 const CANADIAN_REGIONS = [
   'Alberta',
   'British Columbia',
@@ -49,7 +49,7 @@ export default function QuoteBuilder() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const isEstimator = user?.role === 'estimator';
+  const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPOOrderer = user?.role === 'po_orderer';
   const queryClient = useQueryClient();

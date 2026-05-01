@@ -7,11 +7,11 @@
       "enum": [
         "admin",
         "user",
-        "estimator",
+        "scheduling",
         "po_orderer"
       ],
       "default": "user",
-      "description": "User role: admin, user (sales rep), estimator, or po_orderer (purchase orderer)"
+      "description": "User role: admin, user (sales rep), scheduling, or po_orderer (purchase orderer)"
     },
     "region": {
       "type": "string",
@@ -26,5 +26,9 @@
       "default": 0,
       "description": "Percentage adjustment applied to service prices for this sales rep"
     }
-  }
+  },
+  "required": [
+    "region",
+    "commission_rate"
+  ]
 }

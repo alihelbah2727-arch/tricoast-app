@@ -76,7 +76,8 @@
         "In-progress",
         "Sent",
         "Sold",
-        "Sold Paid in Full"
+        "Sold Paid in Full",
+        "Ready for Scheduling"
       ],
       "default": "In-progress"
     },
@@ -161,6 +162,11 @@
     "customer_signature_date": {
       "type": "string",
       "description": "Date the customer signed"
+    },
+    "scheduling_notified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether scheduling team has already been notified for this quote"
     }
   },
   "required": [

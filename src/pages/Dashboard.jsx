@@ -19,7 +19,7 @@ import CommissionsByRepChart from '@/components/CommissionsByRepChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 
-const STATUSES = ['All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+const STATUSES = ['All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
@@ -29,7 +29,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const isEstimator = user?.role === 'estimator';
+  const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
 

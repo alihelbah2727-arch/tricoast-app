@@ -47,6 +47,7 @@ export default function Reporting() {
     enabled: user?.role === 'admin',
   });
 
+
   const { data: allServiceLines = [], isLoading: loadingServices } = useQuery({
     queryKey: ['allServiceLines'],
     queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
