@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -120,6 +120,12 @@ export default function Dashboard() {
     },
   });
 
+  const { data: customers = [] } = useQuery({
+    queryKey: ['customers-export'],
+    queryFn: () => base44.entities.Customer.list('-created_date', 500),
+    enabled: !!user && (isAdmin || isEstimator),
+  });
+
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
 
   const filtered = quotes.filter(q => {
@@ -128,6 +134,46 @@ export default function Dashboard() {
     const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
     return matchSearch && matchStatus && matchRegion;
   });
+
+  const exportCSV = (rows, headers, filename) => {
+    const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(escape).join(','), ...rows.map(r => headers.map(h => escape(r[h])).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportQuotes = () => {
+    const headers = ['Quote #', 'Customer', 'Sales Rep', 'Region', 'Renovation Type', 'Status', 'Total', 'Quote Date'];
+    const rows = quotes.map(q => ({
+      'Quote #': q.quote_number,
+      'Customer': q.customer_name,
+      'Sales Rep': q.sales_rep_name,
+      'Region': q.region,
+      'Renovation Type': q.renovation_type,
+      'Status': q.status,
+      'Total': q.total ?? 0,
+      'Quote Date': q.quote_date,
+    }));
+    exportCSV(rows, headers, `quotes-${new Date().toISOString().split('T')[0]}.csv`);
+  };
+
+  const exportCustomers = () => {
+    const headers = ['Name', 'Email', 'Phone', 'Address', 'Region', 'Assigned Rep'];
+    const rows = customers.map(c => ({
+      'Name': c.name,
+      'Email': c.email,
+      'Phone': c.phone,
+      'Address': c.address,
+      'Region': c.region,
+      'Assigned Rep': c.assigned_to_name,
+    }));
+    exportCSV(rows, headers, `customers-${new Date().toISOString().split('T')[0]}.csv`);
+  };
 
   return (
     <div>
@@ -144,6 +190,23 @@ export default function Dashboard() {
             <Button variant="outline" size="sm" onClick={restartTour} className="gap-2 text-xs">
               🎓 Start Tour
             </Button>
+          )}
+          {(isAdmin || isEstimator) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <Download className="w-4 h-4" /> Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={exportQuotes}>
+                  <FileText className="w-4 h-4 mr-2" /> Export Quotes (CSV)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={exportCustomers}>
+                  <FileText className="w-4 h-4 mr-2" /> Export Customers (CSV)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           <Button data-tour="create-quote-btn" onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
             <Plus className="w-4 h-4" /> New Quote
