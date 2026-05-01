@@ -8,10 +8,11 @@
         "admin",
         "user",
         "scheduling",
-        "po_orderer"
+        "po_orderer",
+        "project_manager"
       ],
       "default": "user",
-      "description": "User role: admin, user (sales rep), scheduling, or po_orderer (purchase orderer)"
+      "description": "User role: admin, user (sales rep), scheduling, po_orderer (purchase orderer), or project_manager"
     },
     "region": {
       "type": "string",
