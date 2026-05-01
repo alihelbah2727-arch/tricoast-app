@@ -328,9 +328,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                 {items.length > 0 ? (
                   <>
                     {items.slice(0, 4).map((s, i) => {
-                      const scopePrice = trade === 'Labour'
+                      const basePrice = trade === 'Labour'
                         ? ['Labour', 'Plumbing', 'Electrical', 'HVAC'].reduce((sum, t) => sum + (s.scope_labour_prices?.[t] || 0), 0)
                         : s.scope_labour_prices?.[trade] || 0;
+                      const scopePrice = quote.management_fee_enabled ? basePrice * 1.25 : basePrice;
                       return (
                         <li key={i} className="flex justify-between gap-2">
                           <span className="truncate">• {s.line_item_name}</span>
@@ -349,10 +350,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               {showFinancials && showTotals && items.length > 0 && (
                 <div className="text-xs font-semibold text-foreground mb-2">
                   Scope Total: {formatCurrency(
-                    trade === 'Labour'
-                      ? items.reduce((sum, s) => sum + ['Labour', 'Plumbing', 'Electrical', 'HVAC'].reduce((t, k) => t + (s.scope_labour_prices?.[k] || 0), 0), 0)
-                      : items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0), 0)
+                    (() => {
+                      const base = trade === 'Labour'
+                        ? items.reduce((sum, s) => sum + ['Labour', 'Plumbing', 'Electrical', 'HVAC'].reduce((t, k) => t + (s.scope_labour_prices?.[k] || 0), 0), 0)
+                        : items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0), 0);
+                      return quote.management_fee_enabled ? base * 1.25 : base;
+                    })()
                   )}
+                  {quote.management_fee_enabled && <span className="ml-1 text-muted-foreground font-normal">(incl. 25% mgmt fee)</span>}
                 </div>
               )}
               {attachments.filter(a => a.trade === trade).length > 0 && (
