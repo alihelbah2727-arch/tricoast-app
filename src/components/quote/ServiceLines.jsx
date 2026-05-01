@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Search } from 'lucide-react';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
@@ -161,6 +161,76 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     });
   };
 
+  // Searchable Line Item component
+  function LineItemSearch({ item, idx }) {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
+    const containerRef = useRef(null);
+    const catalogItems = getFilteredCatalog(item.service_type);
+    const filtered = catalogItems.filter(c =>
+      !search || (c.line_item || c.name || '').toLowerCase().includes(search.toLowerCase())
+    );
+
+    useEffect(() => {
+      const handler = (e) => {
+        if (containerRef.current && !containerRef.current.contains(e.target)) {
+          setOpen(false);
+          setSearch('');
+        }
+      };
+      document.addEventListener('mousedown', handler);
+      return () => document.removeEventListener('mousedown', handler);
+    }, []);
+
+    return (
+      <div ref={containerRef} className="relative">
+        <div
+          className="h-9 flex items-center justify-between px-3 rounded-md border border-input bg-transparent text-sm cursor-pointer hover:bg-accent/10 transition-colors"
+          onClick={() => { if (item.service_type) { setOpen(o => !o); setSearch(''); } }}
+        >
+          <span className={item.line_item_name ? 'text-foreground' : 'text-muted-foreground'}>
+            {item.line_item_name || (item.service_type ? 'Select line item' : 'Select service first')}
+          </span>
+          <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+        </div>
+        {open && item.service_type && (
+          <div className="absolute z-50 top-full mt-1 left-0 right-0 bg-popover border border-border rounded-md shadow-lg">
+            <div className="p-2 border-b">
+              <Input
+                autoFocus
+                placeholder="Search line items..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="h-8 text-sm"
+                onClick={e => e.stopPropagation()}
+              />
+            </div>
+            <div className="max-h-48 overflow-y-auto">
+              {filtered.length === 0 ? (
+                <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
+              ) : (
+                filtered.map(c => (
+                  <div
+                    key={c.id}
+                    className={`px-3 py-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''}`}
+                    onMouseDown={e => {
+                      e.preventDefault();
+                      updateRow(idx, 'line_item_name', c.line_item || c.name);
+                      setOpen(false);
+                      setSearch('');
+                    }}
+                  >
+                    {c.line_item || c.name}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
 
 
   if (serviceItems.length === 0) {
@@ -207,22 +277,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     placeholder="Custom service name"
                   />
                 ) : (
-                  <Select
-                    value={item.line_item_name}
-                    onValueChange={v => updateRow(idx, 'line_item_name', v)}
-                    disabled={!item.service_type}
-                  >
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder={item.service_type ? "Select line item" : "Select service first"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {getFilteredCatalog(item.service_type).map(c => (
-                        <SelectItem key={c.id} value={c.line_item || c.name}>
-                          {c.line_item || c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <LineItemSearch item={item} idx={idx} />
                 )}
               </div>
 
