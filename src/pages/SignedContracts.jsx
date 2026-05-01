@@ -1,0 +1,228 @@
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink } from 'lucide-react';
+import { format } from 'date-fns';
+import { buildContractHTML } from '@/lib/contractUtils';
+import { formatCurrency } from '@/lib/quoteUtils';
+
+export default function SignedContracts() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isAdmin = user?.role === 'admin';
+  const isSalesRep = user?.role === 'user';
+
+  const [search, setSearch] = useState('');
+
+  const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
+    queryKey: ['signed-contracts-quotes', user?.email],
+    queryFn: () => {
+      if (isAdmin) return base44.entities.Quote.list('-updated_date', 500);
+      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-updated_date', 500);
+    },
+    enabled: !!user,
+  });
+
+  // Only show quotes that have at least a customer signature
+  const signedQuotes = useMemo(() =>
+    quotes.filter(q => q.customer_signature),
+    [quotes]
+  );
+
+  const filtered = useMemo(() =>
+    signedQuotes.filter(q =>
+      !search ||
+      q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+      q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
+      q.sales_rep_name?.toLowerCase().includes(search.toLowerCase())
+    ),
+    [signedQuotes, search]
+  );
+
+  const downloadContract = async (quote) => {
+    // Fetch service and material lines for this quote
+    const [services, materials] = await Promise.all([
+      base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
+      base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+    ]);
+
+    const html = buildContractHTML(quote, services, materials);
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(html);
+    printWindow.document.close();
+    setTimeout(() => printWindow.print(), 300);
+  };
+
+  const bothSigned = (q) => q.customer_signature && q.rep_signature;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold">Signed Contracts</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          {signedQuotes.length} contract{signedQuotes.length !== 1 ? 's' : ''} signed by customers
+        </p>
+      </div>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="p-4 flex items-center gap-4">
+          <div className="p-2 rounded-lg bg-emerald-100">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+          </div>
+          <div>
+            <p className="text-2xl font-bold">{signedQuotes.filter(bothSigned).length}</p>
+            <p className="text-xs text-muted-foreground">Fully signed (both parties)</p>
+          </div>
+        </Card>
+        <Card className="p-4 flex items-center gap-4">
+          <div className="p-2 rounded-lg bg-amber-100">
+            <Clock className="w-5 h-5 text-amber-600" />
+          </div>
+          <div>
+            <p className="text-2xl font-bold">{signedQuotes.filter(q => q.customer_signature && !q.rep_signature).length}</p>
+            <p className="text-xs text-muted-foreground">Awaiting rep signature</p>
+          </div>
+        </Card>
+        <Card className="p-4 flex items-center gap-4">
+          <div className="p-2 rounded-lg bg-blue-100">
+            <FileSignature className="w-5 h-5 text-blue-600" />
+          </div>
+          <div>
+            <p className="text-2xl font-bold">{signedQuotes.length}</p>
+            <p className="text-xs text-muted-foreground">Total customer-signed</p>
+          </div>
+        </Card>
+      </div>
+
+      {/* Search */}
+      <Card className="p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by customer, quote #, or sales rep..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+      </Card>
+
+      {/* Table */}
+      {loadingQuotes ? (
+        <div className="flex justify-center py-20">
+          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="p-12 text-center">
+          <FileSignature className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+          <p className="text-muted-foreground font-medium">No signed contracts found</p>
+          <p className="text-sm text-muted-foreground mt-1">Contracts will appear here once customers sign them.</p>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
+                  {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer Signed</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Rep Signed</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Signatures</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(q => (
+                  <tr key={q.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
+                    <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                          <User className="w-3.5 h-3.5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">{q.customer_name}</p>
+                          {q.customer_email && <p className="text-xs text-muted-foreground">{q.customer_email}</p>}
+                        </div>
+                      </div>
+                    </td>
+                    {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>}
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
+                    <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" /> Signed
+                        </span>
+                        {q.customer_signature_date && (
+                          <span className="text-xs text-muted-foreground">{q.customer_signature_date}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      {q.rep_signature ? (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" /> Signed
+                          </span>
+                          {q.rep_signature_date && (
+                            <span className="text-xs text-muted-foreground">{q.rep_signature_date}</span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-amber-600 font-medium flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> Pending
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        {q.customer_signature && (
+                          <img src={q.customer_signature} alt="Customer sig" className="h-8 w-20 object-contain border rounded bg-white" />
+                        )}
+                        {q.rep_signature && (
+                          <img src={q.rep_signature} alt="Rep sig" className="h-8 w-20 object-contain border rounded bg-white" />
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1.5 h-8 text-xs"
+                          onClick={() => navigate(`/quote-preview/${q.id}`)}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> View
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1.5 h-8 text-xs"
+                          onClick={() => downloadContract(q)}
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
