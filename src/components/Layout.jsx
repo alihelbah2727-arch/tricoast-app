@@ -47,7 +47,7 @@ export default function Layout() {
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
-    if (isPOOrderer && !['/', '/material-orders', '/profile'].includes(item.path)) return false;
+    if (isPOOrderer && !['/', '/material-orders', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isScheduling && !['/', '/scheduling', '/approvals', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     return true;
   });
