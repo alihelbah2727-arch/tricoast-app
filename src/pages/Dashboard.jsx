@@ -18,6 +18,8 @@ import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
 import CommissionsByRepChart from '@/components/CommissionsByRepChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import SalesRepTour from '@/components/onboarding/SalesRepTour';
+import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
 
 const STATUSES = ['All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
@@ -32,6 +34,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
+  const { runTour, completeTour, restartTour, isSalesRep: isTourSalesRep } = useSalesRepTour();
 
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
@@ -127,15 +130,24 @@ export default function Dashboard() {
 
   return (
     <div>
+      <SalesRepTour run={runTour} onComplete={completeTour} />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Quotes</h1>
           <p className="text-sm text-muted-foreground mt-1">{quotes.length} total quotes</p>
         </div>
-        <Button onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
-          <Plus className="w-4 h-4" /> New Quote
-        </Button>
+        <div className="flex items-center gap-2">
+          {isTourSalesRep && (
+            <Button variant="outline" size="sm" onClick={restartTour} className="gap-2 text-xs">
+              🎓 Start Tour
+            </Button>
+          )}
+          <Button data-tour="create-quote-btn" onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
+            <Plus className="w-4 h-4" /> New Quote
+          </Button>
+        </div>
       </div>
 
       {/* Quote Progress Summary */}

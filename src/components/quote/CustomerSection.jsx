@@ -118,7 +118,7 @@ export default function CustomerSection({ quote, setQuote }) {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
+            <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
               <UserPlus className="w-4 h-4" />
             </Button>
           </div>

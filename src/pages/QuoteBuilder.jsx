@@ -25,6 +25,8 @@ import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RA
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
+import SalesRepTour from '@/components/onboarding/SalesRepTour';
+import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
@@ -73,6 +75,8 @@ export default function QuoteBuilder() {
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
+  const { runTour, completeTour } = useSalesRepTour();
+
   const [report, setReport] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
     payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
@@ -362,6 +366,8 @@ export default function QuoteBuilder() {
 
   return (
     <div className="space-y-6">
+      <SalesRepTour run={runTour} onComplete={completeTour} />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -403,7 +409,7 @@ export default function QuoteBuilder() {
             </>
           )}
           {!isPOOrderer && (
-            <Button onClick={saveQuote} disabled={saving} className="gap-2">
+            <Button data-tour="save-quote-btn" onClick={saveQuote} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving...' : 'Save Quote'}
             </Button>
@@ -415,7 +421,7 @@ export default function QuoteBuilder() {
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 
       {/* Quote Details */}
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden" data-tour="quote-details">
         <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
             <h3 className="text-sm font-semibold text-foreground">Quote Details</h3>
@@ -493,7 +499,7 @@ export default function QuoteBuilder() {
                 </div>
               </div>
 
-              <div className="border-t pt-6">
+              <div className="border-t pt-6" data-tour="customer-section">
                 <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
                 <CustomerSection quote={quote} setQuote={setQuote} />
               </div>
@@ -503,7 +509,7 @@ export default function QuoteBuilder() {
       </Card>
 
       {/* Services Section */}
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden" data-tour="services-section">
         <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-3">
@@ -526,7 +532,7 @@ export default function QuoteBuilder() {
       </Card>
 
       {/* Materials Section */}
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden" data-tour="materials-section">
         <Collapsible open={materialsOpen} onOpenChange={setMaterialsOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-3">
