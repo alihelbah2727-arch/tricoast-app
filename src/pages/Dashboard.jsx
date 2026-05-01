@@ -154,7 +154,7 @@ export default function Dashboard() {
       {!isLoading && quotes.length > 0 && (isSalesRep || !isSalesRep) && <QuoteProgressSummary quotes={quotes} />}
 
       {/* Sales Rep Chart */}
-      {!isLoading && quotes.length > 0 && !isPurchaser && <SalesRepChart quotes={quotes} isSalesRep={isSalesRep} />}
+      {!isLoading && quotes.length > 0 && !isPurchaser && !isEstimator && <SalesRepChart quotes={quotes} isSalesRep={isSalesRep} />}
 
       {/* Leads by Renovation Type */}
       <LeadsByRenoTypeChart />
