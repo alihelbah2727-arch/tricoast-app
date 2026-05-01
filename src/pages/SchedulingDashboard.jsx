@@ -1,28 +1,131 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind } from 'lucide-react';
 import { format } from 'date-fns';
+
+const CATEGORY_CONFIG = {
+  Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  Electrical: { icon: Zap,      color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  HVAC:       { icon: Wind,     color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200' },
+};
+
+function ScopeSection({ quoteId, servicesByQuote }) {
+  const [open, setOpen] = useState(false);
+  const items = servicesByQuote[quoteId] || [];
+
+  if (items.length === 0) return null;
+
+  const grouped = items.reduce((acc, item) => {
+    const cat = item.category || 'Custom';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(item);
+    return acc;
+  }, {});
+
+  return (
+    <div className="border-t pt-3">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors w-full text-left"
+      >
+        {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+        <Wrench className="w-3.5 h-3.5" />
+        Scope Details ({items.length} item{items.length !== 1 ? 's' : ''})
+      </button>
+
+      {open && (
+        <div className="mt-3 space-y-3">
+          {Object.entries(grouped).map(([category, catItems]) => {
+            const config = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.Custom;
+            const Icon = config.icon;
+            return (
+              <div key={category}>
+                <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold border mb-2 ${config.color}`}>
+                  <Icon className="w-3 h-3" />
+                  {category}
+                </div>
+                <ul className="space-y-1.5 pl-1">
+                  {catItems.map(item => (
+                    <li key={item.id} className="text-xs">
+                      <span className="font-medium text-foreground">{item.line_item_name}</span>
+                      {item.scope_description && (
+                        <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.scope_description}</p>
+                      )}
+                      {!item.scope_description && item.description && (
+                        <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.description}</p>
+                      )}
+                      {item.assigned_scopes?.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {item.assigned_scopes.map(scope => (
+                            <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function SchedulingDashboard() {
   const [search, setSearch] = useState('');
+  const [regionFilter, setRegionFilter] = useState('All');
   const navigate = useNavigate();
 
-  const { data: quotes = [], isLoading } = useQuery({
+  const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: 'Ready for Scheduling' }, '-updated_date', 200),
   });
 
-  const filtered = quotes.filter(q =>
-    !search ||
-    q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
-    q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
-    q.renovation_type?.toLowerCase().includes(search.toLowerCase())
-  );
+  const quoteIds = useMemo(() => quotes.map(q => q.id), [quotes]);
+
+  const { data: allServiceItems = [], isLoading: loadingServices } = useQuery({
+    queryKey: ['scheduling-service-lines', quoteIds.join(',')],
+    queryFn: async () => {
+      if (quoteIds.length === 0) return [];
+      const results = await Promise.all(
+        quoteIds.map(id => base44.entities.ServiceLineItem.filter({ quote_id: id }))
+      );
+      return results.flat();
+    },
+    enabled: quoteIds.length > 0,
+  });
+
+  const servicesByQuote = useMemo(() => {
+    const map = {};
+    allServiceItems.forEach(item => {
+      if (!map[item.quote_id]) map[item.quote_id] = [];
+      map[item.quote_id].push(item);
+    });
+    return map;
+  }, [allServiceItems]);
+
+  const allRegions = useMemo(() => ['All', ...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
+
+  const filtered = quotes.filter(q => {
+    const matchSearch = !search ||
+      q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+      q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
+      q.renovation_type?.toLowerCase().includes(search.toLowerCase());
+    const matchRegion = regionFilter === 'All' || q.region === regionFilter;
+    return matchSearch && matchRegion;
+  });
+
+  const isLoading = loadingQuotes || loadingServices;
 
   return (
     <div>
@@ -39,16 +142,28 @@ export default function SchedulingDashboard() {
         </p>
       </div>
 
-      {/* Search */}
+      {/* Filters */}
       <Card className="p-4 mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by customer, quote number, or renovation type..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by customer, quote number, or renovation type..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          {allRegions.length > 1 && (
+            <Select value={regionFilter} onValueChange={setRegionFilter}>
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </Card>
 
@@ -107,8 +222,11 @@ export default function SchedulingDashboard() {
                 )}
               </div>
 
+              {/* Scope Details */}
+              <ScopeSection quoteId={q.id} servicesByQuote={servicesByQuote} />
+
               {/* Footer */}
-              <div className="flex items-center justify-between pt-2 border-t">
+              <div className="flex items-center justify-between pt-2 border-t mt-auto">
                 <span className="text-xs text-muted-foreground">
                   Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
                 </span>
