@@ -29,11 +29,12 @@ Deno.serve(async (req) => {
             return Response.json({ status: 'skipped', message: 'No materials found.' });
         }
 
-        // Check that ALL materials have a material name, SKU, and unit_price > 0
+        // Check that ALL materials have a material name, SKU, unit_price > 0, and material_allowance > 0
         const allComplete = materials.every(m =>
             m.material && m.material.trim() !== '' &&
             m.sku && m.sku.trim() !== '' &&
-            m.unit_price > 0
+            m.unit_price > 0 &&
+            m.material_allowance > 0
         );
 
         if (!allComplete) {
