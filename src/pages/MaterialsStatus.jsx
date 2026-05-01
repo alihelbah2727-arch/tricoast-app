@@ -51,12 +51,13 @@ export default function MaterialsStatus() {
     return map;
   }, [allMaterials]);
 
-  // Only show sold quotes not yet ready for scheduling
+  // Admins see all statuses; others only see their sold quotes
   const relevantQuotes = useMemo(() => {
+    if (isAdmin) return quotes;
     return quotes.filter(q =>
       q.status === 'Sold' || q.status === 'Sold Paid in Full'
     );
-  }, [quotes]);
+  }, [quotes, isAdmin]);
 
   const rows = useMemo(() => {
     return relevantQuotes.map(q => {
