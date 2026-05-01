@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
@@ -24,6 +24,7 @@ import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
+import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
@@ -615,6 +616,19 @@ export default function QuoteBuilder() {
         <Card className="p-6">
           <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
           <SalesRepQuoteSummary totals={totals} commission={commission} />
+        </Card>
+      )}
+
+      {/* Activity Log — admin only */}
+      {isAdmin && !isNew && (
+        <Card className="p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 rounded-lg bg-muted">
+              <History className="w-4 h-4 text-muted-foreground" />
+            </div>
+            <h3 className="text-sm font-semibold">Activity Log</h3>
+          </div>
+          <QuoteActivityLog quoteId={id} />
         </Card>
       )}
 

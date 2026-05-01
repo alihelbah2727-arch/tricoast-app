@@ -1,0 +1,53 @@
+{
+  "name": "QuoteActivityLog",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the user who made the change"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Full name of the user who made the change"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "quote_created",
+        "quote_updated",
+        "status_changed",
+        "materials_updated",
+        "services_updated",
+        "custom_item_pending",
+        "custom_item_approved",
+        "custom_item_rejected",
+        "materials_complete"
+      ],
+      "description": "Type of action performed"
+    },
+    "description": {
+      "type": "string",
+      "description": "Human-readable description of what changed"
+    },
+    "old_value": {
+      "type": "string",
+      "description": "Previous value (for status changes etc.)"
+    },
+    "new_value": {
+      "type": "string",
+      "description": "New value"
+    }
+  },
+  "required": [
+    "quote_id",
+    "action",
+    "description"
+  ]
+}

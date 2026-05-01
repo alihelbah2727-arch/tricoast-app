@@ -1,0 +1,136 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const { event, data, old_data } = await req.json();
+
+    const entityName = event?.entity_name;
+    const eventType = event?.type;
+
+    // ── Quote changes ──────────────────────────────────────────────────────────
+    if (entityName === 'Quote') {
+      const quoteId = data?.id || event?.entity_id;
+      if (!quoteId) return Response.json({ ok: true, skipped: 'no quote id' });
+
+      const actorEmail = data?.updated_by || data?.created_by || 'system';
+
+      // Resolve actor name
+      let actorName = actorEmail;
+      try {
+        const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
+        if (users.length > 0) actorName = users[0].full_name || actorEmail;
+      } catch (_) {}
+
+      if (eventType === 'create') {
+        await base44.asServiceRole.entities.QuoteActivityLog.create({
+          quote_id: quoteId,
+          quote_number: data.quote_number || '',
+          actor_email: actorEmail,
+          actor_name: actorName,
+          action: 'quote_created',
+          description: `Quote created for ${data.customer_name || 'unknown customer'}`,
+        });
+      } else if (eventType === 'update') {
+        // Status change
+        if (old_data?.status && data.status && old_data.status !== data.status) {
+          await base44.asServiceRole.entities.QuoteActivityLog.create({
+            quote_id: quoteId,
+            quote_number: data.quote_number || '',
+            actor_email: actorEmail,
+            actor_name: actorName,
+            action: 'status_changed',
+            description: `Status changed from "${old_data.status}" to "${data.status}"`,
+            old_value: old_data.status,
+            new_value: data.status,
+          });
+        }
+
+        // Check if materials-complete flag was set (scheduling_notified flipped to true)
+        if (!old_data?.scheduling_notified && data.scheduling_notified) {
+          await base44.asServiceRole.entities.QuoteActivityLog.create({
+            quote_id: quoteId,
+            quote_number: data.quote_number || '',
+            actor_email: 'system',
+            actor_name: 'System',
+            action: 'materials_complete',
+            description: 'All materials completed — quote moved to Ready for Scheduling',
+          });
+        }
+      }
+    }
+
+    // ── MaterialLineItem changes ───────────────────────────────────────────────
+    if (entityName === 'MaterialLineItem' && data?.quote_id) {
+      const quoteId = data.quote_id;
+      const actorEmail = data.created_by || 'system';
+      let actorName = actorEmail;
+      try {
+        const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
+        if (users.length > 0) actorName = users[0].full_name || actorEmail;
+      } catch (_) {}
+
+      let quote = null;
+      try {
+        quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+      } catch (_) {}
+
+      const materialName = data.material || 'material';
+      const action = eventType === 'create' ? 'added' : 'updated';
+      await base44.asServiceRole.entities.QuoteActivityLog.create({
+        quote_id: quoteId,
+        quote_number: quote?.quote_number || '',
+        actor_email: actorEmail,
+        actor_name: actorName,
+        action: 'materials_updated',
+        description: `Material "${materialName}" was ${action}`,
+      });
+    }
+
+    // ── ServiceLineItem changes (custom items only) ────────────────────────────
+    if (entityName === 'ServiceLineItem' && data?.is_custom && data?.quote_id) {
+      const quoteId = data.quote_id;
+      const actorEmail = data.created_by || 'system';
+      let actorName = actorEmail;
+      try {
+        const users = await base44.asServiceRole.entities.User.filter({ email: actorEmail });
+        if (users.length > 0) actorName = users[0].full_name || actorEmail;
+      } catch (_) {}
+
+      let quote = null;
+      try {
+        quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+      } catch (_) {}
+
+      const lineItemName = data.line_item_name || 'custom item';
+      const newStatus = data.approval_status;
+      const oldStatus = old_data?.approval_status;
+
+      if (newStatus !== oldStatus || eventType === 'create') {
+        const actionMap = {
+          Pending: 'custom_item_pending',
+          Approved: 'custom_item_approved',
+          Rejected: 'custom_item_rejected',
+        };
+        const action = actionMap[newStatus];
+        if (action) {
+          await base44.asServiceRole.entities.QuoteActivityLog.create({
+            quote_id: quoteId,
+            quote_number: quote?.quote_number || '',
+            actor_email: actorEmail,
+            actor_name: actorName,
+            action,
+            description: `Custom item "${lineItemName}" ${newStatus?.toLowerCase()}`,
+            old_value: oldStatus,
+            new_value: newStatus,
+          });
+        }
+      }
+    }
+
+    return Response.json({ ok: true });
+  } catch (error) {
+    console.error('logQuoteActivity error:', error);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
