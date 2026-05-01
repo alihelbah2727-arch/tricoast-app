@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
-import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download } from 'lucide-react';
+import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ReportingTable from '@/components/reporting/ReportingTable';
 import FinancePanel from '@/components/reporting/FinancePanel';
@@ -187,6 +188,71 @@ export default function Reporting() {
   // Pass region-filtered data to sub-panels
   const regionFilteredSoldQuotes = soldQuotes; // already filtered
 
+  const [showProjectExport, setShowProjectExport] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [exportingProject, setExportingProject] = useState(false);
+
+  const exportProjectSummaryCSV = async () => {
+    if (!selectedProjectId) return;
+    setExportingProject(true);
+
+    const [services, materials] = await Promise.all([
+      base44.entities.ServiceLineItem.filter({ quote_id: selectedProjectId }),
+      base44.entities.MaterialLineItem.filter({ quote_id: selectedProjectId }),
+    ]);
+
+    const quote = quotes.find(q => q.id === selectedProjectId);
+    const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    const rows = [];
+
+    // Header block
+    rows.push(['PROJECT SUMMARY REPORT'].map(escape).join(','));
+    rows.push(['Quote #', escape(quote?.quote_number || '')].join(','));
+    rows.push(['Customer', escape(quote?.customer_name || '')].join(','));
+    rows.push(['Sales Rep', escape(quote?.sales_rep_name || '')].join(','));
+    rows.push(['Renovation Type', escape(quote?.renovation_type || '')].join(','));
+    rows.push(['Status', escape(quote?.status || '')].join(','));
+    rows.push(['Quote Date', escape(quote?.quote_date || '')].join(','));
+    rows.push(['Total', escape(`$${(quote?.total || 0).toFixed(2)}`)].join(','));
+    rows.push([''].join(','));
+
+    // Services section
+    rows.push(['--- SERVICES ---'].map(escape).join(','));
+    rows.push(['Category', 'Service', 'Description', 'Qty', 'Unit Price', 'Total', 'Approval Status'].map(escape).join(','));
+    services.forEach(s => {
+      rows.push([
+        s.category || '', s.line_item_name || '', s.description || '',
+        s.quantity || 1, (s.unit_price || 0).toFixed(2), (s.total_price || 0).toFixed(2),
+        s.approval_status || 'N/A'
+      ].map(escape).join(','));
+    });
+    rows.push([''].join(','));
+
+    // Materials section
+    rows.push(['--- MATERIALS ---'].map(escape).join(','));
+    rows.push(['Material', 'SKU', 'Store', 'Source', 'ETA', 'Qty', 'Unit Price', 'Allowance', 'Total Allowance'].map(escape).join(','));
+    materials.forEach(m => {
+      rows.push([
+        m.material || '', m.sku || '', m.store || '', m.source || 'N/A', m.eta || '',
+        m.quantity || 1, (m.unit_price || 0).toFixed(2),
+        (m.material_allowance || 0).toFixed(2), (m.total_allowance || 0).toFixed(2)
+      ].map(escape).join(','));
+    });
+
+    const csv = rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `project-summary-${quote?.quote_number || selectedProjectId}-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportingProject(false);
+    setShowProjectExport(false);
+    setSelectedProjectId('');
+  };
+
   const exportFilteredCSV = () => {
     const headers = [
       'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
@@ -253,6 +319,9 @@ export default function Reporting() {
           <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
+          <Button variant="outline" onClick={() => setShowProjectExport(true)} className="gap-2 h-8 text-sm">
+            <FolderDown className="w-4 h-4" /> Project Summary Export
+          </Button>
           <div className="flex items-center gap-2">
             <label className="text-xs text-muted-foreground whitespace-nowrap">Region</label>
             <Select value={filterRegion} onValueChange={setFilterRegion}>
@@ -413,6 +482,42 @@ export default function Reporting() {
         <ReportingTable rows={filteredRows} reportMap={reportMap} />
       </Card>
       </>}
+
+      {/* Project Summary Export Dialog */}
+      <Dialog open={showProjectExport} onOpenChange={setShowProjectExport}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FolderDown className="w-5 h-5 text-primary" /> Export Project Summary
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">Select a project to export a full CSV summary of its services and materials.</p>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Project / Quote</label>
+              <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a quote..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {quotes.map(q => (
+                    <SelectItem key={q.id} value={q.id}>
+                      {q.quote_number} — {q.customer_name} ({q.renovation_type})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowProjectExport(false)}>Cancel</Button>
+            <Button onClick={exportProjectSummaryCSV} disabled={!selectedProjectId || exportingProject} className="gap-2">
+              <Download className="w-4 h-4" />
+              {exportingProject ? 'Exporting...' : 'Export CSV'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
