@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/scheduling', label: 'Scheduling', icon: CalendarClock, schedulingOnly: true },
   { path: '/leads', label: 'Leads', icon: UserCheck, hideFromSalesRep: true },
   { path: '/customers', label: 'Customers', icon: Users },
   { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
@@ -42,10 +43,12 @@ export default function Layout() {
 
   const navItems = allNavItems.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
+    if (item.schedulingOnly && !isScheduling) return false;
     if (item.hideFromScheduling && isScheduling) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
     if (isPOOrderer && !['/', '/material-orders', '/profile'].includes(item.path)) return false;
+    if (isScheduling && !['/', '/scheduling', '/approvals', '/material-orders', '/customers', '/profile'].includes(item.path)) return false;
     return true;
   });
 
