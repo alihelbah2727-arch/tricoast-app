@@ -104,6 +104,7 @@ export default function ContractorReport() {
         jobs,
         activeQuoteCount: jobs.length,
         totalMgmtFee: jobs.reduce((s, j) => s + j.mgmtFee, 0),
+        totalNetProfit: jobs.reduce((s, j) => s + (j.total - j.mgmtFee), 0),
       };
     });
   }, [allContractors, activeQuotes, reportMap]);
@@ -220,6 +221,10 @@ export default function ContractorReport() {
                         <div className="text-xl font-bold text-primary">{formatCurrency(c.totalMgmtFee)}</div>
                         <div className="text-xs text-muted-foreground">trade cost</div>
                       </div>
+                      <div className="text-right">
+                        <div className="text-xl font-bold text-emerald-600">{formatCurrency(c.totalNetProfit)}</div>
+                        <div className="text-xs text-muted-foreground">net profit</div>
+                      </div>
                       {c.jobs.length > 0
                         ? (isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />)
                         : <div className="w-4" />
@@ -240,6 +245,7 @@ export default function ContractorReport() {
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Status</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2">Quote Total</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2">Mgmt Fee</th>
+                          <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2">Net Profit</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -255,6 +261,7 @@ export default function ContractorReport() {
                             <td className="px-4 py-2.5 text-xs">{job.status}</td>
                             <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>
                             <td className="px-5 py-2.5 text-xs text-right font-semibold text-primary">{job.mgmtFee > 0 ? formatCurrency(job.mgmtFee) : '—'}</td>
+                          <td className="px-5 py-2.5 text-xs text-right font-semibold text-emerald-600">{formatCurrency(job.total - job.mgmtFee)}</td>
                           </tr>
                         ))}
                       </tbody>
