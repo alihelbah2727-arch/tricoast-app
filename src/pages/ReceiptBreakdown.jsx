@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -44,47 +44,60 @@ export default function ReceiptBreakdown() {
 
   const updateCategoryMutation = useMutation({
     mutationFn: ({ id, category }) => base44.entities.Receipt.update(id, { category }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['receipts'] }),
+    onMutate: async ({ id, category }) => {
+      await queryClient.cancelQueries({ queryKey: ['receipts'] });
+      const previous = queryClient.getQueryData(['receipts']);
+      queryClient.setQueryData(['receipts'], old =>
+        (old || []).map(r => r.id === id ? { ...r, category } : r)
+      );
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      queryClient.setQueryData(['receipts'], context.previous);
+      toast.error('Failed to update category');
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['receipts'] }),
   });
+
+  const processFile = async (file) => {
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
+      file_url,
+      json_schema: {
+        type: 'object',
+        properties: {
+          vendor_name: { type: 'string' },
+          receipt_date: { type: 'string' },
+          subtotal: { type: 'number' },
+          tax_amount: { type: 'number' },
+          total_amount: { type: 'number' },
+        },
+      },
+    });
+    const extractedData = extractResult.status === 'success' ? extractResult.output : {};
+    await base44.entities.Receipt.create({
+      file_name: file.name,
+      file_url,
+      vendor_name: extractedData.vendor_name || '',
+      receipt_date: extractedData.receipt_date || '',
+      subtotal: extractedData.subtotal || 0,
+      tax_amount: extractedData.tax_amount || 0,
+      total_amount: extractedData.total_amount || 0,
+      category: 'Other',
+    });
+  };
 
   const handleFileChange = async (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
     setUploading(true);
-    for (const file of files) {
-      try {
-        const { file_url } = await base44.integrations.Core.UploadFile({ file });
-        const extractResult = await base44.integrations.Core.ExtractDataFromUploadedFile({
-          file_url,
-          json_schema: {
-            type: 'object',
-            properties: {
-              vendor_name: { type: 'string' },
-              receipt_date: { type: 'string' },
-              subtotal: { type: 'number' },
-              tax_amount: { type: 'number' },
-              total_amount: { type: 'number' },
-            },
-          },
-        });
-        const extractedData = extractResult.status === 'success' ? extractResult.output : {};
-        await base44.entities.Receipt.create({
-          file_name: file.name,
-          file_url,
-          vendor_name: extractedData.vendor_name || '',
-          receipt_date: extractedData.receipt_date || '',
-          subtotal: extractedData.subtotal || 0,
-          tax_amount: extractedData.tax_amount || 0,
-          total_amount: extractedData.total_amount || 0,
-          category: 'Other',
-        });
-      } catch (error) {
-        toast.error(`Failed to process ${file.name}`);
-      }
-    }
+    const results = await Promise.allSettled(files.map(processFile));
+    const failed = results.filter(r => r.status === 'rejected');
+    if (failed.length) toast.error(`${failed.length} file(s) failed to process`);
     queryClient.invalidateQueries({ queryKey: ['receipts'] });
     setUploading(false);
-    toast.success(`${files.length} receipt(s) processed`);
+    const succeeded = files.length - failed.length;
+    if (succeeded > 0) toast.success(`${succeeded} receipt(s) processed`);
     e.target.value = '';
   };
 
@@ -108,8 +121,13 @@ export default function ReceiptBreakdown() {
     URL.revokeObjectURL(url);
   };
 
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '—';
+    try { return format(new Date(dateStr), 'MMM d, yyyy'); } catch { return dateStr; }
+  };
+
   // Filter & sort
-  const filtered = receipts
+  const filtered = useMemo(() => receipts
     .filter(r => {
       if (filters.search && !(r.vendor_name || '').toLowerCase().includes(filters.search.toLowerCase())) return false;
       if (filters.category !== 'All' && (r.category || 'Other') !== filters.category) return false;
@@ -124,7 +142,7 @@ export default function ReceiptBreakdown() {
       if (filters.sortBy === 'total_asc') return (a.total_amount || 0) - (b.total_amount || 0);
       if (filters.sortBy === 'vendor') return (a.vendor_name || '').localeCompare(b.vendor_name || '');
       return 0;
-    });
+    }), [receipts, filters]);
 
   if (user && user.role === 'estimator') {
     return (
@@ -214,9 +232,7 @@ export default function ReceiptBreakdown() {
                         </a>
                       </td>
                       <td className="px-4 py-3 text-sm">{receipt.vendor_name || '—'}</td>
-                      <td className="px-4 py-3 text-sm">
-                        {receipt.receipt_date ? (() => { try { return format(new Date(receipt.receipt_date), 'MMM d, yyyy'); } catch { return receipt.receipt_date; } })() : '—'}
-                      </td>
+                      <td className="px-4 py-3 text-sm">{formatDate(receipt.receipt_date)}</td>
                       <td className="px-4 py-3">
                         <Select
                           value={receipt.category || 'Other'}
