@@ -424,46 +424,58 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
             <DialogTitle>Edit Scope — {editTrade}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            {editItems.map((item, idx) => (
-              <div key={idx} className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
-                <div className="flex gap-2 items-start">
-                  <div className="flex-1">
-                    <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
+            {editItems.map((item, idx) => {
+              const basePrice = editTrade === 'Labour'
+                ? ['Labour', 'Plumbing', 'Electrical', 'HVAC'].reduce((sum, t) => sum + (item.scope_labour_prices?.[t] || 0), 0)
+                : item.scope_labour_prices?.[editTrade] || 0;
+              const scopePrice = quote.management_fee_enabled ? basePrice * 1.25 : basePrice;
+              return (
+                <div key={idx} className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
+                  <div className="flex gap-2 items-start">
+                    <div className="flex-1">
+                      <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
+                      <Input
+                        value={item.line_item_name}
+                        onChange={e => updateItem(idx, 'line_item_name', e.target.value)}
+                        placeholder="Line item name"
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                    <div className="w-16 shrink-0">
+                      <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={item.quantity || 1}
+                        onChange={e => updateItem(idx, 'quantity', parseInt(e.target.value) || 1)}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                    {scopePrice > 0 && (
+                      <div className="shrink-0 text-right">
+                        <label className="text-xs text-muted-foreground mb-1 block">Price</label>
+                        <span className="text-sm font-semibold text-foreground">{formatCurrency(scopePrice)}</span>
+                      </div>
+                    )}
+                    <button
+                      className="mt-5 text-destructive hover:text-destructive/80 transition-colors"
+                      onClick={() => removeItem(idx)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Description</label>
                     <Input
-                      value={item.line_item_name}
-                      onChange={e => updateItem(idx, 'line_item_name', e.target.value)}
-                      placeholder="Line item name"
+                      value={item.description || ''}
+                      onChange={e => updateItem(idx, 'description', e.target.value)}
+                      placeholder="Description (optional)"
                       className="h-8 text-sm"
                     />
                   </div>
-                  <div className="w-16 shrink-0">
-                    <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-                    <Input
-                      type="number"
-                      min="1"
-                      value={item.quantity || 1}
-                      onChange={e => updateItem(idx, 'quantity', parseInt(e.target.value) || 1)}
-                      className="h-8 text-sm"
-                    />
-                  </div>
-                  <button
-                    className="mt-5 text-destructive hover:text-destructive/80 transition-colors"
-                    onClick={() => removeItem(idx)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                  <Input
-                    value={item.description || ''}
-                    onChange={e => updateItem(idx, 'description', e.target.value)}
-                    placeholder="Description (optional)"
-                    className="h-8 text-sm"
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
             <Button variant="outline" size="sm" onClick={addCustomItem} className="gap-2 w-full">
               <Plus className="w-4 h-4" /> Add Line Item
             </Button>
