@@ -428,7 +428,7 @@ export default function Reporting() {
         </Card>
 
         {/* Cost Breakdown Summary */}
-        <CostBreakdownCard soldQuoteIds={soldQuotes.map(q => q.id)} allServiceLines={allServiceLines} combinedRows={combinedRows} />
+        <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
       </div>
 
       {/* Filters + Export */}

@@ -10,31 +10,35 @@ const SCOPE_COLORS = [
 
 const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function CostBreakdownCard({ soldQuoteIds, allServiceLines, combinedRows }) {
-  const soldQuoteIdSet = useMemo(() => new Set(soldQuoteIds), [soldQuoteIds]);
+export default function CostBreakdownCard({ soldQuotes, allServiceLines, combinedRows }) {
+  const soldQuoteIdSet = useMemo(() => new Set(soldQuotes.map(q => q.id)), [soldQuotes]);
+  const renoTypeMap = useMemo(() => {
+    const map = {};
+    soldQuotes.forEach(q => { map[q.id] = q.renovation_type || 'Other'; });
+    return map;
+  }, [soldQuotes]);
 
-  // Group scope costs by service category across all sold quote line items
+  // Group scope costs by renovation type across all sold quote line items
   const categoryBreakdown = useMemo(() => {
     const map = {};
 
     allServiceLines.forEach(s => {
       if (!soldQuoteIdSet.has(s.quote_id)) return;
 
-      const category = s.service_type || s.category || 'Other';
+      const renoType = renoTypeMap[s.quote_id] || 'Other';
       const prices = s.scope_labour_prices || {};
       const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
-      // Fall back to total_price if no scope prices
       const cost = scopeTotal > 0 ? scopeTotal : (s.total_price || 0);
 
-      if (!map[category]) map[category] = 0;
-      map[category] += cost;
+      if (!map[renoType]) map[renoType] = 0;
+      map[renoType] += cost;
     });
 
     return Object.entries(map)
       .map(([label, value]) => ({ label, value }))
       .filter(item => item.value > 0)
       .sort((a, b) => b.value - a.value);
-  }, [allServiceLines, soldQuoteIdSet]);
+  }, [allServiceLines, soldQuoteIdSet, renoTypeMap]);
 
   const totalServiceCosts = categoryBreakdown.reduce((s, item) => s + item.value, 0);
   const totalMaterials = combinedRows.reduce((s, r) => s + r.material, 0);
@@ -49,7 +53,7 @@ export default function CostBreakdownCard({ soldQuoteIds, allServiceLines, combi
 
   return (
     <Card className="p-6">
-      <h3 className="text-sm font-semibold mb-4">Cost Breakdown by Service (Sold Quotes)</h3>
+      <h3 className="text-sm font-semibold mb-4">Cost Breakdown by Renovation Type (Sold Quotes)</h3>
       <div className="space-y-2.5 mt-2 max-h-80 overflow-y-auto pr-1">
         {allItems.map((item, idx) => {
           const pct = grandTotal > 0 ? ((item.value / grandTotal) * 100).toFixed(1) : '0';
