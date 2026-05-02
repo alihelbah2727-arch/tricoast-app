@@ -46,6 +46,19 @@ export default function PaymentSummary() {
     toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
   };
 
+  const handleUpdateDate = async (row, field, value) => {
+    if (!row.reportId) {
+      // Create a new report record if one doesn't exist yet
+      const newReport = await base44.entities.QuoteReport.create({ quote_id: row.id, [field]: value || null });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+      toast.success(value ? 'Payment date saved' : 'Payment date cleared');
+      return;
+    }
+    await base44.entities.QuoteReport.update(row.reportId, { [field]: value || null });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+    toast.success(value ? 'Payment date saved' : 'Payment date cleared');
+  };
+
   const rows = useMemo(() => {
     const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
     return soldQuotes.map(q => {
@@ -227,7 +240,7 @@ export default function PaymentSummary() {
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Project Total</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Collected</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Outstanding</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Milestones</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[280px]">Payment Dates</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Verified</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                 </tr>
@@ -245,23 +258,23 @@ export default function PaymentSummary() {
                       {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex gap-1 min-w-[80px]">
+                      <div className="flex flex-col gap-1.5 min-w-[260px]">
                         {[
-                          { amount: row.p1, date: row.p1Date, label: '40%' },
-                          { amount: row.p2, date: row.p2Date, label: '40%' },
-                          { amount: row.p3, date: row.p3Date, label: '20%' },
+                          { amount: row.p1, date: row.p1Date, field: 'payment_1_date', label: 'P1 (40%)' },
+                          { amount: row.p2, date: row.p2Date, field: 'payment_2_date', label: 'P2 (40%)' },
+                          { amount: row.p3, date: row.p3Date, field: 'payment_3_date', label: 'P3 (20%)' },
                         ].map((m, i) => {
                           if (!m.amount) return null;
                           return (
-                            <span
-                              key={i}
-                              title={m.date ? `Received ${m.date}` : 'Pending'}
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold ${
-                                m.date ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                              }`}
-                            >
-                              {m.label}
-                            </span>
+                            <div key={i} className="flex items-center gap-2">
+                              <span className={`text-xs font-semibold w-14 shrink-0 ${m.date ? 'text-emerald-600' : 'text-amber-600'}`}>{m.label}</span>
+                              <input
+                                type="date"
+                                value={m.date || ''}
+                                onChange={e => handleUpdateDate(row, m.field, e.target.value)}
+                                className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                              />
+                            </div>
                           );
                         })}
                       </div>
