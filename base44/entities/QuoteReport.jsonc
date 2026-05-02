@@ -40,6 +40,11 @@
       "type": "string",
       "format": "date"
     },
+    "payment_1_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether payment 1 has been verified by admin"
+    },
     "payment_2_amount": {
       "type": "number",
       "default": 0
@@ -48,6 +53,11 @@
       "type": "string",
       "format": "date"
     },
+    "payment_2_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether payment 2 has been verified by admin"
+    },
     "payment_3_amount": {
       "type": "number",
       "default": 0
@@ -55,6 +65,11 @@
     "payment_3_date": {
       "type": "string",
       "format": "date"
+    },
+    "payment_3_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether payment 3 has been verified by admin"
     },
     "site_visit_date": {
       "type": "string",

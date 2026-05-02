@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
 function StatusBadge({ received, outstanding }) {
@@ -17,6 +18,7 @@ function StatusBadge({ received, outstanding }) {
 
 export default function PaymentSummary() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
@@ -37,6 +39,13 @@ export default function PaymentSummary() {
     return map;
   }, [reports]);
 
+  const handleToggleVerified = async (reportId, field, currentValue) => {
+    if (!reportId) return;
+    await base44.entities.QuoteReport.update(reportId, { [field]: !currentValue });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+    toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
+  };
+
   const rows = useMemo(() => {
     const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
     return soldQuotes.map(q => {
@@ -56,10 +65,14 @@ export default function PaymentSummary() {
         renovationType: q.renovation_type || '—',
         status: q.status,
         total: q.total || 0,
+        reportId: r.id,
         p1, p2, p3,
         p1Date: r.payment_1_date,
         p2Date: r.payment_2_date,
         p3Date: r.payment_3_date,
+        p1Verified: r.payment_1_verified || false,
+        p2Verified: r.payment_2_verified || false,
+        p3Verified: r.payment_3_verified || false,
         collected,
         pending,
         outstanding,
@@ -215,6 +228,7 @@ export default function PaymentSummary() {
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Collected</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Outstanding</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Milestones</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Verified</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                 </tr>
               </thead>
@@ -253,6 +267,32 @@ export default function PaymentSummary() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
+                      <div className="flex gap-1">
+                        {[
+                          { amount: row.p1, verified: row.p1Verified, field: 'payment_1_verified', label: 'P1' },
+                          { amount: row.p2, verified: row.p2Verified, field: 'payment_2_verified', label: 'P2' },
+                          { amount: row.p3, verified: row.p3Verified, field: 'payment_3_verified', label: 'P3' },
+                        ].map((m, i) => {
+                          if (!m.amount) return null;
+                          return (
+                            <button
+                              key={i}
+                              title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
+                              onClick={() => handleToggleVerified(row.reportId, m.field, m.verified)}
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                m.verified
+                                  ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                              }`}
+                            >
+                              <ShieldCheck className="w-3 h-3" />
+                              {m.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
                       <StatusBadge received={row.collected} outstanding={row.outstanding} />
                     </td>
                   </tr>
@@ -264,7 +304,7 @@ export default function PaymentSummary() {
                   <td className="px-4 py-3 text-right text-sm font-bold">{formatCurrency(kpis.totalProjected)}</td>
                   <td className="px-4 py-3 text-right text-sm font-bold text-emerald-600">{formatCurrency(kpis.totalCollected)}</td>
                   <td className="px-4 py-3 text-right text-sm font-bold text-amber-600">{formatCurrency(kpis.totalOutstanding)}</td>
-                  <td colSpan={2} />
+                  <td colSpan={3} />
                 </tr>
               </tfoot>
             </table>
