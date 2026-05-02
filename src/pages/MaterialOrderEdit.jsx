@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Plus, Trash2, Loader2, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -30,6 +31,11 @@ export default function MaterialOrderEdit() {
   const { data: existingMaterials = [] } = useQuery({
     queryKey: ['poMaterials', id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ material_order_id: id }),
+  });
+
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
   });
 
   useEffect(() => {
@@ -227,6 +233,22 @@ export default function MaterialOrderEdit() {
                     placeholder="SKU"
                     className="h-9 text-sm"
                   />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Store</label>
+                  <Select value={m.store || ''} onValueChange={val => updateMaterial(idx, 'store', val)}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="Select store..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={null}>— None —</SelectItem>
+                      {storeCatalog.map(s => (
+                        <SelectItem key={s.store_number} value={s.store_number}>
+                          #{s.store_number} — {s.store_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
