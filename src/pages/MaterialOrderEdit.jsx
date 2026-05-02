@@ -172,7 +172,7 @@ export default function MaterialOrderEdit() {
       {/* PO Details */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Order Details</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">PO Number</Label>
             <Input value={po.order_number} readOnly className="bg-muted/50 font-mono" />
@@ -180,6 +180,25 @@ export default function MaterialOrderEdit() {
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Order Date</Label>
             <Input type="date" value={po.order_date} onChange={e => setPO(p => ({ ...p, order_date: e.target.value }))} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Target Store</Label>
+            <Select value={po.target_store_number || ''} onValueChange={val => {
+              const store = storeCatalog.find(s => s.store_number === val);
+              setPO(p => ({ ...p, target_store_number: val, target_store_name: store?.store_name || '' }));
+            }}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select store..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={null}>— None —</SelectItem>
+                {storeCatalog.map(s => (
+                  <SelectItem key={s.store_number} value={s.store_number}>
+                    #{s.store_number} — {s.store_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

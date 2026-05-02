@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Plus, Trash2, Loader2, Save, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -42,6 +43,11 @@ export default function MaterialOrderCreate() {
   });
 
   const [materials, setMaterials] = useState([]);
+
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
+  });
 
   const createMutation = useMutation({
     mutationFn: async (data) => {
@@ -185,7 +191,7 @@ export default function MaterialOrderCreate() {
       {/* PO Details */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Order Details</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">PO Number</Label>
             <Input value={po.order_number} readOnly className="bg-muted/50 font-mono" />
@@ -193,6 +199,25 @@ export default function MaterialOrderCreate() {
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Order Date</Label>
             <Input type="date" value={po.order_date} onChange={e => setPO(p => ({ ...p, order_date: e.target.value }))} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Target Store</Label>
+            <Select value={po.target_store_number || ''} onValueChange={val => {
+              const store = storeCatalog.find(s => s.store_number === val);
+              setPO(p => ({ ...p, target_store_number: val, target_store_name: store?.store_name || '' }));
+            }}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select store..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={null}>— None —</SelectItem>
+                {storeCatalog.map(s => (
+                  <SelectItem key={s.store_number} value={s.store_number}>
+                    #{s.store_number} — {s.store_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
