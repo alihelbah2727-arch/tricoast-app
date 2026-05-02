@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertCircle, CheckCircle2, Search, Package, ExternalLink } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Search, Package, ExternalLink, ChevronDown } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import { format } from 'date-fns';
 
@@ -20,12 +20,11 @@ export default function MaterialsStatus() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
-  const isSalesRep = user?.role === 'user';
 
   const [search, setSearch] = useState('');
   const [repFilter, setRepFilter] = useState('all');
+  const [expandedRows, setExpandedRows] = useState({});
 
-  // Fetch sold/in-progress quotes that are NOT yet "Ready for Scheduling"
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['quotes-materials-status', user?.email],
     queryFn: () => {
@@ -41,7 +40,6 @@ export default function MaterialsStatus() {
     enabled: !!user,
   });
 
-  // Group materials by quote_id
   const materialsByQuote = useMemo(() => {
     const map = {};
     allMaterials.forEach(m => {
@@ -51,12 +49,9 @@ export default function MaterialsStatus() {
     return map;
   }, [allMaterials]);
 
-  // Admins see all statuses; others only see their sold quotes
   const relevantQuotes = useMemo(() => {
     if (isAdmin) return quotes;
-    return quotes.filter(q =>
-      q.status === 'Sold' || q.status === 'Sold Paid in Full'
-    );
+    return quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
   }, [quotes, isAdmin]);
 
   const rows = useMemo(() => {
@@ -93,10 +88,11 @@ export default function MaterialsStatus() {
   });
 
   const readyCount = filtered.filter(r => r.allDone).length;
-  const blockedCount = filtered.filter(r => !r.allDone).length;
+  const blockedCount = filtered.filter(r => !r.allDone && r.total > 0).length;
   const noMaterialsCount = filtered.filter(r => r.total === 0).length;
-
   const isLoading = loadingQuotes || loadingMaterials;
+
+  const toggleRow = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
 
   return (
     <div className="space-y-6">
@@ -190,60 +186,75 @@ export default function MaterialsStatus() {
               </thead>
               <tbody>
                 {filtered.map(row => (
-                  <tr
-                    key={row.id}
-                    className={`border-b last:border-0 transition-colors ${!row.allDone && row.total > 0 ? 'bg-amber-50/40' : ''}`}
-                  >
-                    <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{row.quote_number}</td>
-                    <td className="px-4 py-3 text-sm font-medium">{row.customer_name}</td>
-                    {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{row.sales_rep_name || '—'}</td>}
-                    <td className="px-4 py-3"><StatusPill status={row.status} /></td>
-                    <td className="px-4 py-3">
-                      {row.total === 0 ? (
-                        <span className="text-xs text-muted-foreground italic">None added</span>
-                      ) : row.allDone ? (
-                        <div className="flex items-center gap-1.5 text-emerald-600 text-xs font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          All {row.total} complete
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 text-amber-600 text-xs font-medium">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          {row.incomplete}/{row.total} incomplete
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.missingFields.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      ) : (
-                        <div className="space-y-1">
-                          {row.missingFields.slice(0, 3).map((mf, i) => (
-                            <div key={i} className="text-xs text-amber-700">
-                              <span className="font-medium">{mf.name}:</span>{' '}
-                              missing {mf.missing.join(', ')}
-                            </div>
-                          ))}
-                          {row.missingFields.length > 3 && (
-                            <div className="text-xs text-muted-foreground">+{row.missingFields.length - 3} more</div>
-                          )}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">
-                      {row.quote_date ? format(new Date(row.quote_date), 'MMM d, yyyy') : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="gap-1.5 h-8 text-xs"
-                        onClick={() => navigate(`/quote/${row.id}`)}
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" /> Open
-                      </Button>
-                    </td>
-                  </tr>
+                  <React.Fragment key={row.id}>
+                    <tr className={`border-b transition-colors ${!row.allDone && row.total > 0 ? 'bg-amber-50/40' : ''}`}>
+                      <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{row.quote_number}</td>
+                      <td className="px-4 py-3 text-sm font-medium">{row.customer_name}</td>
+                      {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{row.sales_rep_name || '—'}</td>}
+                      <td className="px-4 py-3"><StatusPill status={row.status} /></td>
+                      <td className="px-4 py-3">
+                        {row.total === 0 ? (
+                          <span className="text-xs text-muted-foreground italic">None added</span>
+                        ) : row.allDone ? (
+                          <div className="flex items-center gap-1.5 text-emerald-600 text-xs font-medium">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            All {row.total} complete
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 text-amber-600 text-xs font-medium">
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            {row.incomplete}/{row.total} incomplete
+                          </div>
+                        )}
+                      </td>
+                      {/* Missing Info — collapsed by default */}
+                      <td className="px-4 py-3">
+                        {row.missingFields.length === 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Complete
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => toggleRow(row.id)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 hover:text-amber-800 transition-colors"
+                          >
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            Incomplete
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedRows[row.id] ? 'rotate-180' : ''}`} />
+                          </button>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">
+                        {row.quote_date ? format(new Date(row.quote_date), 'MMM d, yyyy') : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1.5 h-8 text-xs"
+                          onClick={() => navigate(`/quote/${row.id}`)}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> Open
+                        </Button>
+                      </td>
+                    </tr>
+                    {/* Expanded detail row */}
+                    {expandedRows[row.id] && row.missingFields.length > 0 && (
+                      <tr className="bg-amber-50/60 border-b">
+                        <td colSpan={isAdmin ? 8 : 7} className="px-6 py-3">
+                          <p className="text-xs font-semibold text-amber-700 mb-2">Materials with missing info:</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                            {row.missingFields.map((mf, i) => (
+                              <div key={i} className="text-xs text-amber-700 bg-amber-100/60 rounded px-2 py-1">
+                                <span className="font-medium">{mf.name}</span>
+                                <span className="text-amber-600"> — missing {mf.missing.join(', ')}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
