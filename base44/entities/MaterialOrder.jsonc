@@ -47,6 +47,14 @@
       "type": "number",
       "default": 0,
       "description": "Total calculated amount for all materials in this order"
+    },
+    "target_store_number": {
+      "type": "string",
+      "description": "Store number this PO is routed to"
+    },
+    "target_store_name": {
+      "type": "string",
+      "description": "Store name this PO is routed to"
     }
   },
   "required": [

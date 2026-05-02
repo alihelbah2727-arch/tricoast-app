@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -23,6 +24,7 @@ export default function MaterialOrder() {
   const navigate = useNavigate();
   const printRef = useRef(null);
   const [poType, setPoType] = useState(null); // null = selection screen
+  const [targetStoreNumber, setTargetStoreNumber] = useState('');
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const [messageSubject, setMessageSubject] = useState('');
   const [messageBody, setMessageBody] = useState('');
@@ -41,6 +43,11 @@ export default function MaterialOrder() {
   const { data: services = [] } = useQuery({
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
+  });
+
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
   });
 
   const quote = quotes[0];
@@ -168,6 +175,10 @@ export default function MaterialOrder() {
         {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
         <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
         {quote.store_number && <p style={{ fontSize: '11px', color: '#888' }}>Store #: {quote.store_number}</p>}
+        {targetStoreNumber && (() => {
+          const s = storeCatalog.find(s => s.store_number === targetStoreNumber);
+          return s ? <p style={{ fontSize: '11px', color: '#F26522', fontWeight: '600', marginTop: '4px' }}>PO Store: #{s.store_number} — {s.store_name}</p> : null;
+        })()}
       </div>
     </div>
   );
@@ -201,6 +212,25 @@ export default function MaterialOrder() {
             <Printer className="w-4 h-4" /> Print / PDF
           </Button>
         </div>
+      </div>
+
+      {/* ─── Target Store Selector ──────────────────────────────────────── */}
+      <div className="flex items-center gap-3 mb-4">
+        <Store className="w-4 h-4 text-muted-foreground shrink-0" />
+        <label className="text-sm font-medium whitespace-nowrap">PO Store #</label>
+        <Select value={targetStoreNumber} onValueChange={setTargetStoreNumber}>
+          <SelectTrigger className="h-9 text-sm w-72">
+            <SelectValue placeholder="Select store to route PO to..." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={null}>— No store selected —</SelectItem>
+            {storeCatalog.map(s => (
+              <SelectItem key={s.store_number} value={s.store_number}>
+                #{s.store_number} — {s.store_name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* ─── Finished Materials PO ─────────────────────────────────────── */}
