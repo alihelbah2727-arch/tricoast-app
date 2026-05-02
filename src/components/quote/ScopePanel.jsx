@@ -196,8 +196,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           <div class="scope-title">${trade} Scope of Work</div>
            <div class="items-wrapper">
              ${items.filter(s => s.line_item_name).map((s) => {
+               // Parse per-scope custom description if available
+               let parsedScopeDesc = {};
+               if (s.scope_description) {
+                 try { parsedScopeDesc = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { parsedScopeDesc = {}; }
+               }
+
                let scopeDesc = '';
-               if (trade === 'Plumbing' && s.plumbing_description) scopeDesc = s.plumbing_description;
+               if (parsedScopeDesc[trade]) scopeDesc = parsedScopeDesc[trade];
+               else if (trade === 'Plumbing' && s.plumbing_description) scopeDesc = s.plumbing_description;
                else if (trade === 'Electrical' && s.electrical_description) scopeDesc = s.electrical_description;
                else if (trade === 'HVAC' && s.hvac_description) scopeDesc = s.hvac_description;
                else if (s.labour_description) scopeDesc = s.labour_description;
@@ -332,12 +339,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                         ? ['Labour', 'Plumbing', 'Electrical', 'HVAC'].reduce((sum, t) => sum + (s.scope_labour_prices?.[t] || 0), 0)
                         : s.scope_labour_prices?.[trade] || 0;
                       const scopePrice = quote.management_fee_enabled ? basePrice * 1.25 : basePrice;
+                      let parsedScopeDesc = {};
+                      if (s.scope_description) {
+                        try { parsedScopeDesc = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { parsedScopeDesc = {}; }
+                      }
                       let scopeDesc = '';
-                      if (trade === 'Plumbing' && s.plumbing_description) scopeDesc = s.plumbing_description;
+                      if (parsedScopeDesc[trade]) scopeDesc = parsedScopeDesc[trade];
+                      else if (trade === 'Plumbing' && s.plumbing_description) scopeDesc = s.plumbing_description;
                       else if (trade === 'Electrical' && s.electrical_description) scopeDesc = s.electrical_description;
                       else if (trade === 'HVAC' && s.hvac_description) scopeDesc = s.hvac_description;
                       else if (trade === 'Labour' && s.labour_description) scopeDesc = s.labour_description;
-                      else scopeDesc = s.scope_description || s.description || '';
+                      else scopeDesc = s.description || '';
                       return (
                         <li key={i} className="space-y-0.5">
                           <div className="flex justify-between gap-2">
