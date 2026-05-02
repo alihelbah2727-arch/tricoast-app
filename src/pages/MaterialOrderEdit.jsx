@@ -215,7 +215,7 @@ export default function MaterialOrderEdit() {
         <div className="space-y-3">
           {materials.map((m, idx) => (
             <div key={m._key || m.id} className="bg-muted/30 rounded-xl p-4 border border-border/50">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Material</label>
                   <Input
