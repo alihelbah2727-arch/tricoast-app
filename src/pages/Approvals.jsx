@@ -24,7 +24,7 @@ export default function Approvals() {
   const [approveDescription, setApproveDescription] = useState('');
   const [approveScopes, setApproveScopes] = useState([]);
   const [scopeLabourPrices, setScopeLabourPrices] = useState({});
-  const [scopeDescription, setScopeDescription] = useState('');
+  const [scopeDescription, setScopeDescription] = useState({});
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -106,7 +106,7 @@ export default function Approvals() {
     setApproveDescription(line.description || '');
     setApproveScopes(line.assigned_scopes || []);
     setScopeLabourPrices(line.scope_labour_prices || {});
-    setScopeDescription(line.scope_description || '');
+    setScopeDescription(line.scope_description || {});
     setApproveDialog(line);
   };
 
@@ -337,8 +337,8 @@ export default function Approvals() {
                     </div>
                     {approveScopes.includes(scope) && (
                       <Textarea
-                        value={scopeDescription}
-                        onChange={e => setScopeDescription(e.target.value)}
+                        value={scopeDescription[scope] || ''}
+                        onChange={e => setScopeDescription(prev => ({ ...prev, [scope]: e.target.value }))}
                         placeholder={`${scope} scope description...`}
                         rows={2}
                         className="text-xs ml-7"
