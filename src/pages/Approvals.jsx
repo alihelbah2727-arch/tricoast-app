@@ -341,13 +341,15 @@ export default function Approvals() {
                       )}
                     </div>
                     {approveScopes.includes(scope) && (
-                      <Textarea
-                        value={scopeDescription[scope] || ''}
-                        onChange={e => setScopeDescription(prev => ({ ...prev, [scope]: e.target.value }))}
-                        placeholder={`${scope} scope description...`}
-                        rows={2}
-                        className="text-xs ml-7"
-                      />
+                      <div className="pl-7 w-full">
+                        <Textarea
+                          value={scopeDescription[scope] || ''}
+                          onChange={e => setScopeDescription(prev => ({ ...prev, [scope]: e.target.value }))}
+                          placeholder={`${scope} scope description...`}
+                          rows={2}
+                          className="text-xs w-full"
+                        />
+                      </div>
                     )}
                   </div>
                 ))}
