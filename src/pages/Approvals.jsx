@@ -106,7 +106,12 @@ export default function Approvals() {
     setApproveDescription(line.description || '');
     setApproveScopes(line.assigned_scopes || []);
     setScopeLabourPrices(line.scope_labour_prices || {});
-    setScopeDescription(line.scope_description || {});
+    const rawDesc = line.scope_description;
+    let parsedDesc = {};
+    if (rawDesc) {
+      try { parsedDesc = typeof rawDesc === 'string' ? JSON.parse(rawDesc) : rawDesc; } catch { parsedDesc = {}; }
+    }
+    setScopeDescription(parsedDesc);
     setApproveDialog(line);
   };
 
@@ -122,7 +127,7 @@ export default function Approvals() {
         description: approveDescription,
         assigned_scopes: approveScopes,
         scope_labour_prices: scopeLabourPrices,
-        scope_description: scopeDescription,
+        scope_description: JSON.stringify(scopeDescription),
       },
     });
     setApproveDialog(null);
