@@ -300,51 +300,53 @@ export default function Approvals() {
             </div>
             <div>
               <Label>Assigned Scopes</Label>
-              <div className="space-y-3">
+              <div className="space-y-3 mt-1">
                 {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
-                  <div key={scope} className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 cursor-pointer w-28 shrink-0">
-                      <input
-                        type="checkbox"
-                        checked={approveScopes.includes(scope)}
-                        onChange={e => {
-                          if (e.target.checked) {
-                            setApproveScopes(prev => [...prev, scope]);
-                          } else {
-                            setApproveScopes(prev => prev.filter(s => s !== scope));
-                            setScopeLabourPrices(prev => { const next = { ...prev }; delete next[scope]; return next; });
-                          }
-                        }}
-                        className="rounded border-input"
-                      />
-                      <span className="text-sm">{scope}</span>
-                    </label>
-                    {approveScopes.includes(scope) && (
-                      <div className="flex items-center gap-1.5 flex-1">
-                        <span className="text-xs text-muted-foreground shrink-0">Labour $</span>
-                        <Input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          className="h-7 text-xs"
-                          placeholder="0.00"
-                          value={scopeLabourPrices[scope] || ''}
-                          onChange={e => setScopeLabourPrices(prev => ({ ...prev, [scope]: parseFloat(e.target.value) || 0 }))}
+                  <div key={scope} className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-3">
+                      <label className="flex items-center gap-2 cursor-pointer w-28 shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={approveScopes.includes(scope)}
+                          onChange={e => {
+                            if (e.target.checked) {
+                              setApproveScopes(prev => [...prev, scope]);
+                            } else {
+                              setApproveScopes(prev => prev.filter(s => s !== scope));
+                              setScopeLabourPrices(prev => { const next = { ...prev }; delete next[scope]; return next; });
+                            }
+                          }}
+                          className="rounded border-input"
                         />
-                      </div>
+                        <span className="text-sm">{scope}</span>
+                      </label>
+                      {approveScopes.includes(scope) && (
+                        <div className="flex items-center gap-1.5 flex-1">
+                          <span className="text-xs text-muted-foreground shrink-0">Labour $</span>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            className="h-7 text-xs"
+                            placeholder="0.00"
+                            value={scopeLabourPrices[scope] || ''}
+                            onChange={e => setScopeLabourPrices(prev => ({ ...prev, [scope]: parseFloat(e.target.value) || 0 }))}
+                          />
+                        </div>
+                      )}
+                    </div>
+                    {approveScopes.includes(scope) && (
+                      <Textarea
+                        value={scopeDescription}
+                        onChange={e => setScopeDescription(e.target.value)}
+                        placeholder={`${scope} scope description...`}
+                        rows={2}
+                        className="text-xs ml-7"
+                      />
                     )}
                   </div>
                 ))}
               </div>
-            </div>
-            <div>
-              <Label>Scope Description</Label>
-              <Textarea
-                value={scopeDescription}
-                onChange={e => setScopeDescription(e.target.value)}
-                placeholder="Enter scope description"
-                rows={3}
-              />
             </div>
           </div>
           <DialogFooter>
