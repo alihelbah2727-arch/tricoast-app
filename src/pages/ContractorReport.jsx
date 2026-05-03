@@ -4,22 +4,43 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HardHat, Search, Users, Phone, Mail, ChevronDown, ChevronRight } from 'lucide-react';
+import {
+  HardHat, Search, Phone, Mail, ChevronDown, ChevronRight,
+  MessageSquare, FileText, MapPin, ExternalLink, BarChart2
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { format } from 'date-fns';
+import ContractorSummaryCards from '@/components/contractor/ContractorSummaryCards';
+import ContractorWorkloadChart from '@/components/contractor/ContractorWorkloadChart';
+import ContactContractorDialog from '@/components/contractor/ContactContractorDialog';
+import ContractorInvoiceDialog from '@/components/contractor/ContractorInvoiceDialog';
 
 const TRADE_COLORS = {
-  Plumbing: { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400' },
-  Electrical: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-400' },
-  HVAC: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
-  General: { bg: 'bg-slate-100', text: 'text-slate-700', dot: 'bg-slate-400' },
+  Plumbing:   { bg: 'bg-blue-50',    text: 'text-blue-700',    dot: 'bg-blue-400',    bar: 'bg-blue-400' },
+  Electrical: { bg: 'bg-amber-50',   text: 'text-amber-700',   dot: 'bg-amber-400',   bar: 'bg-amber-400' },
+  HVAC:       { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400', bar: 'bg-emerald-400' },
+  General:    { bg: 'bg-slate-100',  text: 'text-slate-700',   dot: 'bg-slate-400',   bar: 'bg-slate-400' },
+};
+
+const STATUS_COLORS = {
+  'In-progress':       'bg-amber-50 text-amber-700',
+  'Sent':              'bg-blue-50 text-blue-700',
+  'Sold':              'bg-emerald-50 text-emerald-700',
+  'Sold Paid in Full': 'bg-purple-50 text-purple-700',
 };
 
 export default function ContractorReport() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
+  const [quoteSearch, setQuoteSearch] = useState('');
+  const [expandedContractor, setExpandedContractor] = useState(null);
+  const [showCharts, setShowCharts] = useState(true);
+  const [contactDialogContractor, setContactDialogContractor] = useState(null);
+  const [invoiceDialogContractor, setInvoiceDialogContractor] = useState(null);
 
   const { data: contractors = [], isLoading: loadingContractors } = useQuery({
     queryKey: ['contractors-db'],
@@ -49,36 +70,28 @@ export default function ContractorReport() {
     queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
   });
 
-  const [expandedContractor, setExpandedContractor] = useState(null);
-
-  // Merge DB contractors + SP contractors (deduplicate by name)
+  // Merge DB + SP contractors
   const allContractors = useMemo(() => {
     const merged = [...contractors];
     const existingNames = new Set(contractors.map(c => c.name?.toLowerCase()));
     for (const sp of spContractors) {
-      if (!existingNames.has(sp.name?.toLowerCase())) {
-        merged.push({ ...sp, _fromSP: true });
-      }
+      if (!existingNames.has(sp.name?.toLowerCase())) merged.push({ ...sp, _fromSP: true });
     }
     return merged;
   }, [contractors, spContractors]);
 
-  // Active quotes (not cancelled/lost)
   const activeQuotes = useMemo(() =>
     quotes.filter(q => ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full'].includes(q.status)),
     [quotes]
   );
 
-  // Build a map of quote_id -> report for quick lookup
   const reportMap = useMemo(() => {
     const map = {};
     reports.forEach(r => { map[r.quote_id] = r; });
     return map;
   }, [reports]);
 
-  // Build a map: contractor name -> set of quote_ids they're assigned to (and the trade)
   const contractorAssignmentMap = useMemo(() => {
-    // { contractorName: { quoteId: trade } }
     const map = {};
     serviceLines.forEach(s => {
       if (s.assigned_contractor_name && s.assigned_contractor_trade) {
@@ -93,35 +106,39 @@ export default function ContractorReport() {
     return allContractors.map(c => {
       const assignments = contractorAssignmentMap[c.name] || {};
       const assignedQuoteIds = Object.keys(assignments);
-
-      // Match quotes that have a direct assignment to this contractor
       const assignedQuotes = activeQuotes.filter(q => assignedQuoteIds.includes(q.id));
-
-      // Fall back to region-based matching if no direct assignments exist
       const regionMatched = assignedQuotes.length === 0 && c.region
         ? activeQuotes.filter(q => q.region && q.region.toLowerCase().includes(c.region.toLowerCase()))
         : [];
-
       const matched = assignedQuotes.length > 0 ? assignedQuotes : regionMatched;
 
       const jobs = matched.map(q => {
         const report = reportMap[q.id];
         const assignedTrade = assignments[q.id] || c.trade;
-        let mgmtFee = 0;
+        let tradeCost = 0;
         if (report) {
-          if (assignedTrade === 'Plumbing') mgmtFee = report.plumbing_cost || 0;
-          else if (assignedTrade === 'Electrical') mgmtFee = report.electrical_cost || 0;
-          else if (assignedTrade === 'HVAC') mgmtFee = report.hvac_cost || 0;
-          else mgmtFee = report.labour_cost || 0;
+          if (assignedTrade === 'Plumbing') tradeCost = report.plumbing_cost || 0;
+          else if (assignedTrade === 'Electrical') tradeCost = report.electrical_cost || 0;
+          else if (assignedTrade === 'HVAC') tradeCost = report.hvac_cost || 0;
+          else tradeCost = report.labour_cost || 0;
         }
+        // Scope-level trade cost from service lines
+        const scopeCost = serviceLines
+          .filter(s => s.quote_id === q.id && s.assigned_contractor_name === c.name && s.assigned_contractor_trade === assignedTrade)
+          .reduce((sum, s) => sum + (s.scope_labour_prices?.[assignedTrade] || 0), 0);
+
         return {
           quoteId: q.id,
           quoteNumber: q.quote_number,
           customerName: q.customer_name,
+          customerAddress: q.customer_address,
           status: q.status,
           renovationType: q.renovation_type,
+          region: q.region,
+          quoteDate: q.quote_date,
           total: q.total || 0,
-          mgmtFee,
+          tradeCost,
+          scopeCost,
           assignedTrade,
           isDirectAssignment: assignedQuotes.length > 0,
         };
@@ -131,76 +148,73 @@ export default function ContractorReport() {
         ...c,
         jobs,
         activeQuoteCount: jobs.length,
-        totalMgmtFee: jobs.reduce((s, j) => s + j.mgmtFee, 0),
-        totalNetProfit: jobs.reduce((s, j) => s + (j.total - j.mgmtFee), 0),
+        totalMgmtFee: jobs.reduce((s, j) => s + j.tradeCost, 0),
+        totalScopeCost: jobs.reduce((s, j) => s + j.scopeCost, 0),
+        totalNetProfit: jobs.reduce((s, j) => s + (j.total - j.tradeCost), 0),
       };
     });
-  }, [allContractors, activeQuotes, reportMap, contractorAssignmentMap]);
+  }, [allContractors, activeQuotes, reportMap, contractorAssignmentMap, serviceLines]);
 
   const filtered = useMemo(() => {
     return contractorStats.filter(c => {
-      const matchSearch = !search || c.name?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase());
+      const matchSearch = !search ||
+        c.name?.toLowerCase().includes(search.toLowerCase()) ||
+        c.email?.toLowerCase().includes(search.toLowerCase());
       const matchTrade = tradeFilter === 'all' || c.trade === tradeFilter;
-      return matchSearch && matchTrade;
+      // Quote filter: only include if at least one job matches the quote search
+      const matchQuote = !quoteSearch || c.jobs.some(j =>
+        j.quoteNumber?.toLowerCase().includes(quoteSearch.toLowerCase()) ||
+        j.customerName?.toLowerCase().includes(quoteSearch.toLowerCase())
+      );
+      return matchSearch && matchTrade && matchQuote;
     });
-  }, [contractorStats, search, tradeFilter]);
+  }, [contractorStats, search, tradeFilter, quoteSearch]);
 
   const trades = useMemo(() => [...new Set(allContractors.map(c => c.trade).filter(Boolean))], [allContractors]);
-
   const isLoading = loadingContractors || loadingSP;
-
-  const totalActive = filtered.reduce((sum, c) => sum + c.activeQuoteCount, 0);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-secondary/10">
             <HardHat className="w-5 h-5 text-secondary" />
           </div>
           <div>
             <h1 className="text-xl font-bold">Contractor Report</h1>
-            <p className="text-sm text-muted-foreground">Project assignments by contractor</p>
+            <p className="text-sm text-muted-foreground">Project assignments, financials & workload</p>
           </div>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          onClick={() => setShowCharts(v => !v)}
+        >
+          <BarChart2 className="w-4 h-4" />
+          {showCharts ? 'Hide Charts' : 'Show Charts'}
+        </Button>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4">
-          <div className="text-2xl font-bold">{filtered.length}</div>
-          <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Users className="w-3 h-3" /> Total Contractors</div>
-        </Card>
-        {['Plumbing', 'Electrical', 'HVAC', 'General'].map(trade => {
-          const count = filtered.filter(c => c.trade === trade).length;
-          const colors = TRADE_COLORS[trade] || TRADE_COLORS.General;
-          return (
-            <Card key={trade} className="p-4">
-              <div className="text-2xl font-bold">{count}</div>
-              <div className={`text-xs mt-1 flex items-center gap-1 ${colors.text}`}>
-                <span className={`w-2 h-2 rounded-full ${colors.dot}`} />
-                {trade}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+      <ContractorSummaryCards contractors={filtered} />
+
+      {/* Workload Charts */}
+      {showCharts && <ContractorWorkloadChart contractors={filtered} />}
 
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-[180px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search contractors..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9"
-          />
+          <Input placeholder="Search contractors..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+        </div>
+        <div className="relative flex-1 min-w-[180px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Filter by quote / customer..." value={quoteSearch} onChange={e => setQuoteSearch(e.target.value)} className="pl-9" />
         </div>
         <Select value={tradeFilter} onValueChange={setTradeFilter}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="All Trades" />
-          </SelectTrigger>
+          <SelectTrigger className="w-40"><SelectValue placeholder="All Trades" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Trades</SelectItem>
             {trades.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
@@ -208,7 +222,7 @@ export default function ContractorReport() {
         </Select>
       </div>
 
-      {/* Contractor Grid */}
+      {/* Contractor List */}
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -223,94 +237,218 @@ export default function ContractorReport() {
           {filtered.map((c, idx) => {
             const colors = TRADE_COLORS[c.trade] || TRADE_COLORS.General;
             const isExpanded = expandedContractor === (c.id || idx);
+
+            // Filter jobs by quote search if active
+            const visibleJobs = quoteSearch
+              ? c.jobs.filter(j =>
+                  j.quoteNumber?.toLowerCase().includes(quoteSearch.toLowerCase()) ||
+                  j.customerName?.toLowerCase().includes(quoteSearch.toLowerCase())
+                )
+              : c.jobs;
+
+            // Workload bar: percentage of max jobs across all contractors
+            const maxJobs = Math.max(...filtered.map(x => x.activeQuoteCount), 1);
+            const workloadPct = Math.round((c.activeQuoteCount / maxJobs) * 100);
+
             return (
               <Card key={c.id || idx} className="overflow-hidden">
                 {/* Header row */}
                 <div
-                  className="p-5 flex items-center justify-between cursor-pointer hover:bg-muted/30 transition-colors"
+                  className="p-5 flex items-start justify-between cursor-pointer hover:bg-muted/30 transition-colors gap-3"
                   onClick={() => setExpandedContractor(isExpanded ? null : (c.id || idx))}
                 >
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm">{c.name || '—'}</div>
-                      <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <Badge className={`text-xs ${colors.bg} ${colors.text} border-0`}>{c.trade}</Badge>
-                        {c.region && <span className="text-xs text-muted-foreground">📍 {c.region}</span>}
-                        {c.email && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Mail className="w-3 h-3" />{c.email}</span>}
-                        {c.phone && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Phone className="w-3 h-3" />{c.phone}</span>}
-                      </div>
+                  <div className="flex-1 min-w-0">
+                    {/* Name + trade + region */}
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="font-semibold text-sm">{c.name || '—'}</span>
+                      <Badge className={`text-xs ${colors.bg} ${colors.text} border-0`}>{c.trade}</Badge>
+                      {c.region && (
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <MapPin className="w-3 h-3" />{c.region}
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-6 shrink-0">
-                      <div className="text-right">
-                        <div className="text-xl font-bold">{c.activeQuoteCount}</div>
-                        <div className="text-xs text-muted-foreground">jobs</div>
+                    {/* Contact info */}
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                      {c.email && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{c.email}</span>}
+                      {c.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{c.phone}</span>}
+                    </div>
+                    {/* Workload bar */}
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden max-w-[160px]">
+                        <div
+                          className={`h-full rounded-full ${colors.bar} transition-all`}
+                          style={{ width: `${workloadPct}%` }}
+                        />
                       </div>
-                      <div className="text-right">
-                        <div className="text-xl font-bold text-primary">{formatCurrency(c.totalMgmtFee)}</div>
-                        <div className="text-xs text-muted-foreground">trade cost</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-xl font-bold text-emerald-600">{formatCurrency(c.totalNetProfit)}</div>
-                        <div className="text-xs text-muted-foreground">net profit</div>
-                      </div>
+                      <span className="text-xs text-muted-foreground">{c.activeQuoteCount} job{c.activeQuoteCount !== 1 ? 's' : ''}</span>
+                    </div>
+                  </div>
+
+                  {/* Financials */}
+                  <div className="flex items-center gap-4 shrink-0 flex-wrap justify-end">
+                    <div className="text-right hidden sm:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Trade Cost</div>
+                      <div className="text-base font-bold text-primary">{formatCurrency(c.totalMgmtFee)}</div>
+                    </div>
+                    <div className="text-right hidden sm:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Scope Pricing</div>
+                      <div className="text-base font-bold text-blue-600">{formatCurrency(c.totalScopeCost)}</div>
+                    </div>
+                    <div className="text-right hidden md:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Net Profit</div>
+                      <div className="text-base font-bold text-emerald-600">{formatCurrency(c.totalNetProfit)}</div>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5 text-xs h-8"
+                        onClick={() => setContactDialogContractor(c)}
+                        title="Contact Contractor"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Contact</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5 text-xs h-8"
+                        onClick={() => setInvoiceDialogContractor(c)}
+                        disabled={c.jobs.length === 0}
+                        title="Generate Invoice"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Invoice</span>
+                      </Button>
                       {c.jobs.length > 0
-                        ? (isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />)
-                        : <div className="w-4" />
+                        ? (isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />)
+                        : <div className="w-5" />
                       }
                     </div>
                   </div>
                 </div>
 
                 {/* Expanded jobs table */}
-                {isExpanded && c.jobs.length > 0 && (
+                {isExpanded && (
                   <div className="border-t">
-                    <table className="w-full">
-                      <thead>
-                        <tr className="bg-muted/50">
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-5 py-2">Quote #</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Customer</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Renovation</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Trade</th>
-                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Status</th>
-                          <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2">Quote Total</th>
-                          <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2">Mgmt Fee</th>
-                          <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2">Net Profit</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {c.jobs.map(job => (
-                          <tr
-                            key={job.quoteId}
-                            className="border-t hover:bg-muted/20 cursor-pointer transition-colors"
-                            onClick={(e) => { e.stopPropagation(); navigate(`/quote/${job.quoteId}`); }}
-                          >
-                            <td className="px-5 py-2.5 text-xs font-mono font-medium text-primary">{job.quoteNumber}</td>
-                            <td className="px-4 py-2.5 text-xs font-medium">{job.customerName}</td>
-                            <td className="px-4 py-2.5 text-xs text-muted-foreground">{job.renovationType || '—'}</td>
-                            <td className="px-4 py-2.5 text-xs">
-                              {job.assignedTrade && (
-                                <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${TRADE_COLORS[job.assignedTrade]?.bg || 'bg-slate-100'} ${TRADE_COLORS[job.assignedTrade]?.text || 'text-slate-700'}`}>
-                                  {job.assignedTrade}
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-2.5 text-xs">{job.status}</td>
-                            <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>
-                            <td className="px-5 py-2.5 text-xs text-right font-semibold text-primary">{job.mgmtFee > 0 ? formatCurrency(job.mgmtFee) : '—'}</td>
-                          <td className="px-5 py-2.5 text-xs text-right font-semibold text-emerald-600">{formatCurrency(job.total - job.mgmtFee)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    {visibleJobs.length === 0 ? (
+                      <div className="px-5 py-4 text-xs text-muted-foreground">No matching jobs found.</div>
+                    ) : (
+                      <>
+                        {/* Financial summary for this contractor */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-muted/20 border-b">
+                          <div className="text-center">
+                            <div className="text-xs text-muted-foreground">Jobs</div>
+                            <div className="text-lg font-bold">{visibleJobs.length}</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-xs text-muted-foreground">Trade Cost (Report)</div>
+                            <div className="text-lg font-bold text-primary">{formatCurrency(visibleJobs.reduce((s, j) => s + j.tradeCost, 0))}</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-xs text-muted-foreground">Scope Pricing</div>
+                            <div className="text-lg font-bold text-blue-600">{formatCurrency(visibleJobs.reduce((s, j) => s + j.scopeCost, 0))}</div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-xs text-muted-foreground">Net Profit</div>
+                            <div className="text-lg font-bold text-emerald-600">{formatCurrency(visibleJobs.reduce((s, j) => s + (j.total - j.tradeCost), 0))}</div>
+                          </div>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="w-full">
+                            <thead>
+                              <tr className="bg-muted/40">
+                                <th className="text-left text-xs font-semibold text-muted-foreground px-5 py-2.5">Quote #</th>
+                                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Customer</th>
+                                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5 hidden md:table-cell">Address</th>
+                                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Renovation</th>
+                                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Trade</th>
+                                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Status</th>
+                                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5 hidden lg:table-cell">Date</th>
+                                <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Quote Total</th>
+                                <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Trade Cost</th>
+                                <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Scope $</th>
+                                <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2.5">Net Profit</th>
+                                <th className="px-4 py-2.5"></th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {visibleJobs.map(job => (
+                                <tr
+                                  key={job.quoteId}
+                                  className="border-t hover:bg-muted/20 transition-colors"
+                                >
+                                  <td className="px-5 py-2.5 text-xs font-mono font-medium text-primary">{job.quoteNumber}</td>
+                                  <td className="px-4 py-2.5 text-xs font-medium">{job.customerName}</td>
+                                  <td className="px-4 py-2.5 text-xs text-muted-foreground hidden md:table-cell max-w-[140px] truncate">{job.customerAddress || '—'}</td>
+                                  <td className="px-4 py-2.5 text-xs text-muted-foreground">{job.renovationType || '—'}</td>
+                                  <td className="px-4 py-2.5 text-xs">
+                                    {job.assignedTrade && (
+                                      <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${TRADE_COLORS[job.assignedTrade]?.bg || 'bg-slate-100'} ${TRADE_COLORS[job.assignedTrade]?.text || 'text-slate-700'}`}>
+                                        {job.assignedTrade}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-xs">
+                                    <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[job.status] || 'bg-slate-100 text-slate-700'}`}>
+                                      {job.status}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-xs text-muted-foreground hidden lg:table-cell">
+                                    {job.quoteDate ? format(new Date(job.quoteDate), 'MMM d, yyyy') : '—'}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>
+                                  <td className="px-4 py-2.5 text-xs text-right font-semibold text-primary">{job.tradeCost > 0 ? formatCurrency(job.tradeCost) : '—'}</td>
+                                  <td className="px-4 py-2.5 text-xs text-right font-semibold text-blue-600">{job.scopeCost > 0 ? formatCurrency(job.scopeCost) : '—'}</td>
+                                  <td className="px-5 py-2.5 text-xs text-right font-semibold text-emerald-600">{formatCurrency(job.total - job.tradeCost)}</td>
+                                  <td className="px-4 py-2.5">
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-7 w-7 p-0"
+                                      onClick={() => navigate(`/quote/${job.quoteId}`)}
+                                      title="Open Quote"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+                                    </Button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
+
                 {isExpanded && c.jobs.length === 0 && (
-                  <div className="border-t px-5 py-4 text-xs text-muted-foreground">No active jobs in this region.</div>
+                  <div className="border-t px-5 py-4 text-xs text-muted-foreground">No active jobs assigned to this contractor.</div>
                 )}
               </Card>
             );
           })}
         </div>
+      )}
+
+      {/* Dialogs */}
+      {contactDialogContractor && (
+        <ContactContractorDialog
+          open={!!contactDialogContractor}
+          onOpenChange={(o) => !o && setContactDialogContractor(null)}
+          contractor={contactDialogContractor}
+        />
+      )}
+      {invoiceDialogContractor && (
+        <ContractorInvoiceDialog
+          open={!!invoiceDialogContractor}
+          onOpenChange={(o) => !o && setInvoiceDialogContractor(null)}
+          contractor={invoiceDialogContractor}
+        />
       )}
     </div>
   );

@@ -22,7 +22,7 @@ import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
 import Users from '@/pages/Users';
 import Profile from '@/pages/Profile';
 import SignContract from '@/pages/SignContract';
-import ContractorReport from '@/pages/ContractorReport';
+import ContractorReport from '@/pages/ContractorReport.jsx';
 import OverduePayments from '@/pages/OverduePayments';
 import PaymentSummary from '@/pages/PaymentSummary';
 import SchedulingDashboard from '@/pages/SchedulingDashboard';
