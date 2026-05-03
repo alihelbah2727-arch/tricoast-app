@@ -292,14 +292,16 @@ export default function Approvals() {
               <Label>Line Item Name</Label>
               <p className="text-sm font-medium">{approveDialog?.line_item_name}</p>
             </div>
-            <div>
-              <Label>Description</Label>
-              <Input
-                value={approveDescription}
-                onChange={e => setApproveDescription(e.target.value)}
-                placeholder="Enter description"
-              />
-            </div>
+            {!approveDialog?.is_custom && (
+              <div>
+                <Label>Description</Label>
+                <Input
+                  value={approveDescription}
+                  onChange={e => setApproveDescription(e.target.value)}
+                  placeholder="Enter description"
+                />
+              </div>
+            )}
             <div>
               <Label>Approved Unit Price</Label>
               <Input
