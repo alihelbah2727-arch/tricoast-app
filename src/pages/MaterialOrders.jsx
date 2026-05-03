@@ -238,6 +238,7 @@ export default function MaterialOrders() {
   const [sendDialogPO, setSendDialogPO] = useState(null);
   const sendDialogPORef = useRef(null);
   const [showBatchDialog, setShowBatchDialog] = useState(false);
+  const [filterPOStatus, setFilterPOStatus] = useState('All');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -699,9 +700,28 @@ export default function MaterialOrders() {
       {/* Standalone POs */}
       {!isSalesRep && materialOrders.length > 0 && (
         <>
-          <h2 className="text-lg font-semibold mt-10 mb-4">Standalone Purchase Orders</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
+            <h2 className="text-lg font-semibold">Standalone Purchase Orders</h2>
+            <div className="flex gap-1.5">
+              {['All', 'Incomplete', 'Complete'].map(s => (
+                <button
+                  key={s}
+                  onClick={() => setFilterPOStatus(s)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                    filterPOStatus === s
+                      ? 'bg-secondary text-secondary-foreground shadow-sm'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  }`}
+                >
+                  {s} <span className="ml-1 opacity-60">
+                    {s === 'All' ? materialOrders.length : materialOrders.filter(p => p.status === s).length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="space-y-4">
-            {materialOrders.map(po => (
+            {materialOrders.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus).map(po => (
               <StandalonePOCard
                 key={po.id}
                 po={po}
