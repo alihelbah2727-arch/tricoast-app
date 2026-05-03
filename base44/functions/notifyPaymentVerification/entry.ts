@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   // Fetch all users with Scheduling or PO Orderer roles
   const allUsers = await base44.asServiceRole.entities.User.list();
   const targetUsers = allUsers.filter(u =>
-    u.role === 'Scheduling' || u.role === 'PO Orderer'
+    u.role === 'scheduling' || u.role === 'po_orderer' || u.role === 'admin'
   );
 
   if (targetUsers.length === 0) {
