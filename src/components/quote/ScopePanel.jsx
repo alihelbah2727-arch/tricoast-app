@@ -144,6 +144,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     const items = editItems[trade] || [];
     const chosen = selectedContractors[trade] || null;
 
+    // Save all existing line items
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item.id && !item._custom) {
@@ -154,7 +155,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           quantity: item.quantity,
           scope_labour_prices: item.scope_labour_prices,
           include_management_fee: item.include_management_fee ?? false,
-          // Save contractor on the first item, clear on the rest
           assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
           assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
         });
@@ -172,6 +172,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           include_management_fee: item.include_management_fee ?? false,
         });
       }
+    }
+
+    // If no existing items carried the contractor, persist to all real trade items from services prop
+    const realTradeItems = getTradeItems(trade).filter(s => s.id);
+    if (realTradeItems.length > 0 && items.filter(s => s.id && !s._custom).length === 0) {
+      await Promise.all(realTradeItems.map((s, i) =>
+        base44.entities.ServiceLineItem.update(s.id, {
+          assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
+          assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
+        })
+      ));
     }
 
     if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
