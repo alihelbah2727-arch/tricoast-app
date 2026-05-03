@@ -164,6 +164,10 @@
       "type": "string",
       "description": "Date the customer signed"
     },
+    "customer_printed_name": {
+      "type": "string",
+      "description": "Customer's typed/printed name used as signature"
+    },
     "scheduling_notified": {
       "type": "boolean",
       "default": false,

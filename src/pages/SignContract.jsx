@@ -19,6 +19,7 @@ export default function SignContract() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [sigDate, setSigDate] = useState(new Date().toISOString().slice(0, 10));
+  const [printedName, setPrintedName] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -69,14 +70,31 @@ export default function SignContract() {
   };
 
   const handleSubmit = async () => {
-    if (!hasSig) { setError('Please draw your signature before submitting.'); return; }
+    if (!hasSig && !printedName.trim()) { setError('Please draw your signature or type your full name before submitting.'); return; }
     setError('');
     setSubmitting(true);
-    const dataUrl = canvasRef.current.toDataURL('image/png');
+
+    let signatureData = null;
+    if (hasSig) {
+      signatureData = canvasRef.current.toDataURL('image/png');
+    } else if (printedName.trim()) {
+      // Generate a typed-name signature on a canvas
+      const offscreen = document.createElement('canvas');
+      offscreen.width = 700; offscreen.height = 160;
+      const ctx = offscreen.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 700, 160);
+      ctx.font = 'italic 52px Georgia, serif';
+      ctx.fillStyle = '#1a1a1a';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(printedName.trim(), 24, 80);
+      signatureData = offscreen.toDataURL('image/png');
+    }
+
     await base44.functions.invoke('submitCustomerSignature', {
       quote_id: id,
-      customer_signature: dataUrl,
+      customer_signature: signatureData,
       customer_signature_date: sigDate,
+      customer_printed_name: printedName.trim(),
     });
     // Notify the rep to sign the contract
     const quotePreviewUrl = `${window.location.origin}/quote-preview/${id}`;
@@ -239,6 +257,17 @@ export default function SignContract() {
               className="border border-gray-300 rounded px-3 py-1.5 text-sm"
             />
           </div>
+          <div className="mb-4">
+            <label className="text-xs text-gray-500 block mb-1">Full Name (typed signature)</label>
+            <input
+              type="text"
+              value={printedName}
+              onChange={e => { setPrintedName(e.target.value); if (hasSig) clearSig(); }}
+              placeholder="Type your full name here..."
+              className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full max-w-xs"
+            />
+          </div>
+          <div className="text-xs text-gray-400 mb-2 text-center">— or draw your signature below —</div>
           <div className="border-2 border-dashed border-gray-300 rounded-lg bg-gray-50 relative mb-3">
             <canvas
               ref={canvasRef}
@@ -264,7 +293,7 @@ export default function SignContract() {
             <button onClick={clearSig} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Clear</button>
             <button
               onClick={handleSubmit}
-              disabled={submitting || !hasSig}
+              disabled={submitting || (!hasSig && !printedName.trim())}
               className="px-6 py-2 text-sm bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 disabled:opacity-50 flex items-center gap-2"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
