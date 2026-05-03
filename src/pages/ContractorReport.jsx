@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   HardHat, Search, Phone, Mail, ChevronDown, ChevronRight,
-  MessageSquare, FileText, MapPin, ExternalLink, BarChart2
+  MessageSquare, FileText, MapPin, ExternalLink, BarChart2, AlertCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -39,6 +39,7 @@ export default function ContractorReport() {
   const [quoteSearch, setQuoteSearch] = useState('');
   const [expandedContractor, setExpandedContractor] = useState(null);
   const [showCharts, setShowCharts] = useState(true);
+  const [showPending, setShowPending] = useState(true);
   const [contactDialogContractor, setContactDialogContractor] = useState(null);
   const [invoiceDialogContractor, setInvoiceDialogContractor] = useState(null);
 
@@ -173,6 +174,45 @@ export default function ContractorReport() {
   const trades = useMemo(() => [...new Set(allContractors.map(c => c.trade).filter(Boolean))], [allContractors]);
   const isLoading = loadingContractors || loadingSP;
 
+  // Pending assignments: scopes on active quotes with no contractor assigned
+  // A "scope" here means a service line item that has assigned_scopes but no assigned_contractor_name
+  const SCOPE_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+  const pendingAssignments = useMemo(() => {
+    const activeQuoteIds = new Set(activeQuotes.map(q => q.id));
+    const quoteMap = Object.fromEntries(activeQuotes.map(q => [q.id, q]));
+
+    // Build set of (quoteId, trade) pairs that DO have a contractor assigned
+    const assignedPairs = new Set();
+    serviceLines.forEach(s => {
+      if (s.assigned_contractor_name && s.assigned_contractor_trade && activeQuoteIds.has(s.quote_id)) {
+        assignedPairs.add(`${s.quote_id}::${s.assigned_contractor_trade}`);
+      }
+    });
+
+    // Find service lines in active quotes that have assigned_scopes but no contractor
+    const pendingMap = {}; // { quoteId: { quote, trades: Set } }
+    serviceLines.forEach(s => {
+      if (!activeQuoteIds.has(s.quote_id)) return;
+      const scopes = s.assigned_scopes?.length > 0 ? s.assigned_scopes : [];
+      scopes.forEach(trade => {
+        if (!assignedPairs.has(`${s.quote_id}::${trade}`)) {
+          if (!pendingMap[s.quote_id]) pendingMap[s.quote_id] = { quote: quoteMap[s.quote_id], trades: new Set() };
+          pendingMap[s.quote_id].trades.add(trade);
+        }
+      });
+      // Also check non-custom items: if service_type maps to a trade and no contractor assigned for that trade
+      if (!s.is_custom && s.assigned_scopes?.length === 0) {
+        const trade = SCOPE_TRADES.find(t => t === (s.service_type || s.category));
+        if (trade && !assignedPairs.has(`${s.quote_id}::${trade}`)) {
+          if (!pendingMap[s.quote_id]) pendingMap[s.quote_id] = { quote: quoteMap[s.quote_id], trades: new Set() };
+          pendingMap[s.quote_id].trades.add(trade);
+        }
+      }
+    });
+
+    return Object.values(pendingMap).filter(p => p.quote);
+  }, [serviceLines, activeQuotes]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -221,6 +261,82 @@ export default function ContractorReport() {
           </SelectContent>
         </Select>
       </div>
+
+      {/* Pending Assignments Panel */}
+      {!isLoading && pendingAssignments.length > 0 && (
+        <Card className="border-orange-200 bg-orange-50 overflow-hidden">
+          <div
+            className="flex items-center justify-between px-4 py-3 cursor-pointer"
+            onClick={() => setShowPending(v => !v)}
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-orange-500 shrink-0" />
+              <span className="text-sm font-semibold text-orange-800">
+                Pending Contractor Assignments
+              </span>
+              <span className="bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                {pendingAssignments.length}
+              </span>
+            </div>
+            {showPending
+              ? <ChevronDown className="w-4 h-4 text-orange-500" />
+              : <ChevronRight className="w-4 h-4 text-orange-500" />
+            }
+          </div>
+          {showPending && (
+            <div className="border-t border-orange-200">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-orange-100/60">
+                      <th className="text-left text-xs font-semibold text-orange-700 px-4 py-2">Quote #</th>
+                      <th className="text-left text-xs font-semibold text-orange-700 px-4 py-2">Customer</th>
+                      <th className="text-left text-xs font-semibold text-orange-700 px-4 py-2">Renovation</th>
+                      <th className="text-left text-xs font-semibold text-orange-700 px-4 py-2">Status</th>
+                      <th className="text-left text-xs font-semibold text-orange-700 px-4 py-2">Unassigned Trades</th>
+                      <th className="px-4 py-2"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingAssignments.map(({ quote, trades }) => (
+                      <tr key={quote.id} className="border-t border-orange-100 hover:bg-orange-50/80 transition-colors">
+                        <td className="px-4 py-2.5 text-xs font-mono font-medium text-orange-700">{quote.quote_number}</td>
+                        <td className="px-4 py-2.5 text-xs font-medium text-orange-900">{quote.customer_name}</td>
+                        <td className="px-4 py-2.5 text-xs text-orange-700">{quote.renovation_type || '—'}</td>
+                        <td className="px-4 py-2.5 text-xs">
+                          <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[quote.status] || 'bg-slate-100 text-slate-700'}`}>
+                            {quote.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex flex-wrap gap-1">
+                            {[...trades].map(trade => (
+                              <span key={trade} className={`px-1.5 py-0.5 rounded text-xs font-semibold border border-orange-300 bg-white text-orange-700`}>
+                                {trade}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 w-7 p-0"
+                            onClick={() => navigate(`/quote/${quote.id}`)}
+                            title="Open Quote to assign"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 text-orange-500" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Contractor List */}
       {isLoading ? (
