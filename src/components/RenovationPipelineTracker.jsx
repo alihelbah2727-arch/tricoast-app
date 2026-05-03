@@ -5,6 +5,7 @@ import { Layers } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 const STAGES = [
+  { key: 'New',                   label: 'New',                  color: 'bg-gray-400',    text: 'text-gray-700',    light: 'bg-gray-50' },
   { key: 'In-progress',           label: 'In Progress',          color: 'bg-slate-400',   text: 'text-slate-700',   light: 'bg-slate-50' },
   { key: 'Sent',                  label: 'Sent',                 color: 'bg-blue-400',    text: 'text-blue-700',    light: 'bg-blue-50' },
   { key: 'Sold',                  label: 'Sold',                 color: 'bg-amber-400',   text: 'text-amber-700',   light: 'bg-amber-50' },
@@ -50,7 +51,7 @@ export default function RenovationPipelineTracker({ quotes }) {
       </div>
 
       {/* Stage columns */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {stageData.map(stage => (
           <div key={stage.key} className={`rounded-xl ${stage.light} border border-transparent p-4`}>
             <div className="flex items-center gap-1.5 mb-2">
