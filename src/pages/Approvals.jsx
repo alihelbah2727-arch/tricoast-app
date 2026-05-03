@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Trash2 } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,6 +29,7 @@ export default function Approvals() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const [selectedIds, setSelectedIds] = useState(new Set());
+  const [attachmentIdx, setAttachmentIdx] = useState(0);
 
   const { data: allLines = [], isLoading } = useQuery({
     queryKey: ['customLines'],
@@ -38,6 +39,12 @@ export default function Approvals() {
   const { data: quotes = [] } = useQuery({
     queryKey: ['allQuotes'],
     queryFn: () => base44.entities.Quote.list('-created_date', 500),
+  });
+
+  const { data: quoteAttachments = [] } = useQuery({
+    queryKey: ['approvalAttachments', approveDialog?.quote_id],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: approveDialog.quote_id }),
+    enabled: !!approveDialog?.quote_id,
   });
 
   const updateMutation = useMutation({
@@ -113,6 +120,7 @@ export default function Approvals() {
     }
     setScopeDescription(parsedDesc);
     setApproveDialog(line);
+    setAttachmentIdx(0);
   };
 
   const confirmApprove = () => {
@@ -275,7 +283,7 @@ export default function Approvals() {
       )}
 
       <Dialog open={!!approveDialog} onOpenChange={() => setApproveDialog(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Approve Custom Line</DialogTitle>
           </DialogHeader>
@@ -356,6 +364,74 @@ export default function Approvals() {
               </div>
             </div>
           </div>
+          {/* Attachments Viewer */}
+          {quoteAttachments.length > 0 && (
+            <div className="border rounded-lg overflow-hidden">
+              <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <Paperclip className="w-3.5 h-3.5" />
+                  Attachments ({quoteAttachments.length})
+                </div>
+                <div className="flex items-center gap-1">
+                  {quoteAttachments.length > 1 && (
+                    <>
+                      <button
+                        onClick={() => setAttachmentIdx(i => Math.max(0, i - 1))}
+                        disabled={attachmentIdx === 0}
+                        className="p-0.5 rounded hover:bg-muted disabled:opacity-30"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="text-xs text-muted-foreground px-1">{attachmentIdx + 1} / {quoteAttachments.length}</span>
+                      <button
+                        onClick={() => setAttachmentIdx(i => Math.min(quoteAttachments.length - 1, i + 1))}
+                        disabled={attachmentIdx === quoteAttachments.length - 1}
+                        className="p-0.5 rounded hover:bg-muted disabled:opacity-30"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                  <a
+                    href={quoteAttachments[attachmentIdx]?.file_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-1 p-0.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
+                    title="Open in new tab"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+              <div className="text-xs text-muted-foreground px-3 py-1.5 border-b bg-muted/20 truncate">
+                {quoteAttachments[attachmentIdx]?.file_name}
+              </div>
+              {(() => {
+                const att = quoteAttachments[attachmentIdx];
+                if (!att) return null;
+                const isImage = att.file_type?.startsWith('image/') || /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(att.file_name);
+                const isPDF = att.file_type === 'application/pdf' || /\.pdf$/i.test(att.file_name);
+                if (isImage) {
+                  return (
+                    <div className="bg-muted/30 flex items-center justify-center p-3 min-h-[200px]">
+                      <img src={att.file_url} alt={att.file_name} className="max-w-full max-h-[300px] object-contain rounded" />
+                    </div>
+                  );
+                }
+                if (isPDF) {
+                  return <iframe src={att.file_url} className="w-full h-[300px] border-0" title={att.file_name} />;
+                }
+                return (
+                  <div className="flex flex-col items-center justify-center py-8 gap-2 text-muted-foreground bg-muted/20">
+                    <Paperclip className="w-8 h-8 opacity-40" />
+                    <p className="text-xs">Preview not available</p>
+                    <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline">Download file</a>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproveDialog(null)}>Cancel</Button>
             <Button onClick={confirmApprove} className="gap-2">
