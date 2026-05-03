@@ -34,8 +34,15 @@ Deno.serve(async (req) => {
     const now = new Date();
     const in48h = new Date(now.getTime() + 48 * 60 * 60 * 1000);
 
-    // Track which (salesRepEmail, materialId) pairs were already notified recently
-    // to avoid duplicate notifications — check existing unread notifications
+    // Get all PO orderer users to notify
+    const allUsers = await base44.asServiceRole.entities.User.list('full_name', 200);
+    const poOrderers = allUsers.filter(u => u.role === 'po_orderer');
+
+    if (poOrderers.length === 0) {
+      return Response.json({ message: 'No po_orderer users found', notified: 0 });
+    }
+
+    // Avoid duplicate notifications — check existing unread ETA notifications
     const existingNotifs = await base44.asServiceRole.entities.Notification.filter({ type: 'po_message', read: false });
     const recentlyNotified = new Set(existingNotifs.map(n => n.message?.includes('ETA') ? n.message : null).filter(Boolean));
 
@@ -50,41 +57,36 @@ Deno.serve(async (req) => {
 
       if (!isOverdue && !isWithin48h) continue;
 
-      // Determine the sales rep email and reference number
-      let salesRepEmail = null;
+      // Determine reference number and customer name for context
       let referenceNumber = null;
       let customerName = null;
 
       if (mat.quote_id && quoteMap[mat.quote_id]) {
         const q = quoteMap[mat.quote_id];
-        salesRepEmail = q.sales_rep_email;
         referenceNumber = q.quote_number;
         customerName = q.customer_name;
       } else if (mat.material_order_id && orderMap[mat.material_order_id]) {
         const o = orderMap[mat.material_order_id];
-        // Standalone POs don't have a sales rep — notify the order's created_by user
-        salesRepEmail = o.created_by;
         referenceNumber = o.order_number;
         customerName = o.customer_name;
       }
-
-      if (!salesRepEmail) continue;
 
       const etaFormatted = etaDate.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
       const status = isOverdue ? 'OVERDUE' : 'due within 48 hours';
       const notifMessage = `Material ETA ${status}: "${mat.material}"${referenceNumber ? ` (${referenceNumber})` : ''}${customerName ? ` — ${customerName}` : ''} — ETA: ${etaFormatted}`;
 
-      // Skip if we already have an unread notification with the same message
       if (recentlyNotified.has(notifMessage)) continue;
 
-      await base44.asServiceRole.entities.Notification.create({
-        user_email: salesRepEmail,
-        type: 'po_message',
-        message: notifMessage,
-        read: false,
-      });
-
-      notified++;
+      // Notify all PO orderers
+      for (const orderer of poOrderers) {
+        await base44.asServiceRole.entities.Notification.create({
+          user_email: orderer.email,
+          type: 'po_message',
+          message: notifMessage,
+          read: false,
+        });
+        notified++;
+      }
     }
 
     return Response.json({ message: `ETA notifications sent`, notified });
