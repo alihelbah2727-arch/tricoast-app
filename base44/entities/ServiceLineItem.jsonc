@@ -105,6 +105,14 @@
       "type": "boolean",
       "default": false,
       "description": "Whether the 25% management fee applies to this line item's scope pricing"
+    },
+    "assigned_contractor_name": {
+      "type": "string",
+      "description": "Name of the contractor assigned to this scope trade"
+    },
+    "assigned_contractor_trade": {
+      "type": "string",
+      "description": "The trade scope this contractor assignment is for (Labour, Plumbing, Electrical, HVAC)"
     }
   },
   "required": [

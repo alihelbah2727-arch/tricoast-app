@@ -44,6 +44,11 @@ export default function ContractorReport() {
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
   });
 
+  const { data: serviceLines = [] } = useQuery({
+    queryKey: ['service-lines-all'],
+    queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
+  });
+
   const [expandedContractor, setExpandedContractor] = useState(null);
 
   // Merge DB contractors + SP contractors (deduplicate by name)
@@ -71,21 +76,42 @@ export default function ContractorReport() {
     return map;
   }, [reports]);
 
+  // Build a map: contractor name -> set of quote_ids they're assigned to (and the trade)
+  const contractorAssignmentMap = useMemo(() => {
+    // { contractorName: { quoteId: trade } }
+    const map = {};
+    serviceLines.forEach(s => {
+      if (s.assigned_contractor_name && s.assigned_contractor_trade) {
+        if (!map[s.assigned_contractor_name]) map[s.assigned_contractor_name] = {};
+        map[s.assigned_contractor_name][s.quote_id] = s.assigned_contractor_trade;
+      }
+    });
+    return map;
+  }, [serviceLines]);
+
   const contractorStats = useMemo(() => {
     return allContractors.map(c => {
-      // Match quotes by region
-      const matched = c.region
+      const assignments = contractorAssignmentMap[c.name] || {};
+      const assignedQuoteIds = Object.keys(assignments);
+
+      // Match quotes that have a direct assignment to this contractor
+      const assignedQuotes = activeQuotes.filter(q => assignedQuoteIds.includes(q.id));
+
+      // Fall back to region-based matching if no direct assignments exist
+      const regionMatched = assignedQuotes.length === 0 && c.region
         ? activeQuotes.filter(q => q.region && q.region.toLowerCase().includes(c.region.toLowerCase()))
         : [];
 
+      const matched = assignedQuotes.length > 0 ? assignedQuotes : regionMatched;
+
       const jobs = matched.map(q => {
         const report = reportMap[q.id];
-        // Management fee = the trade-specific cost from the report
+        const assignedTrade = assignments[q.id] || c.trade;
         let mgmtFee = 0;
         if (report) {
-          if (c.trade === 'Plumbing') mgmtFee = report.plumbing_cost || 0;
-          else if (c.trade === 'Electrical') mgmtFee = report.electrical_cost || 0;
-          else if (c.trade === 'HVAC') mgmtFee = report.hvac_cost || 0;
+          if (assignedTrade === 'Plumbing') mgmtFee = report.plumbing_cost || 0;
+          else if (assignedTrade === 'Electrical') mgmtFee = report.electrical_cost || 0;
+          else if (assignedTrade === 'HVAC') mgmtFee = report.hvac_cost || 0;
           else mgmtFee = report.labour_cost || 0;
         }
         return {
@@ -96,6 +122,8 @@ export default function ContractorReport() {
           renovationType: q.renovation_type,
           total: q.total || 0,
           mgmtFee,
+          assignedTrade,
+          isDirectAssignment: assignedQuotes.length > 0,
         };
       });
 
@@ -107,7 +135,7 @@ export default function ContractorReport() {
         totalNetProfit: jobs.reduce((s, j) => s + (j.total - j.mgmtFee), 0),
       };
     });
-  }, [allContractors, activeQuotes, reportMap]);
+  }, [allContractors, activeQuotes, reportMap, contractorAssignmentMap]);
 
   const filtered = useMemo(() => {
     return contractorStats.filter(c => {
@@ -242,6 +270,7 @@ export default function ContractorReport() {
                           <th className="text-left text-xs font-semibold text-muted-foreground px-5 py-2">Quote #</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Customer</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Renovation</th>
+                          <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Trade</th>
                           <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2">Status</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2">Quote Total</th>
                           <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2">Mgmt Fee</th>
@@ -258,6 +287,13 @@ export default function ContractorReport() {
                             <td className="px-5 py-2.5 text-xs font-mono font-medium text-primary">{job.quoteNumber}</td>
                             <td className="px-4 py-2.5 text-xs font-medium">{job.customerName}</td>
                             <td className="px-4 py-2.5 text-xs text-muted-foreground">{job.renovationType || '—'}</td>
+                            <td className="px-4 py-2.5 text-xs">
+                              {job.assignedTrade && (
+                                <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${TRADE_COLORS[job.assignedTrade]?.bg || 'bg-slate-100'} ${TRADE_COLORS[job.assignedTrade]?.text || 'text-slate-700'}`}>
+                                  {job.assignedTrade}
+                                </span>
+                              )}
+                            </td>
                             <td className="px-4 py-2.5 text-xs">{job.status}</td>
                             <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>
                             <td className="px-5 py-2.5 text-xs text-right font-semibold text-primary">{job.mgmtFee > 0 ? formatCurrency(job.mgmtFee) : '—'}</td>

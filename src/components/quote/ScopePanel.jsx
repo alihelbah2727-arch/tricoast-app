@@ -37,6 +37,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [uploadingTrade, setUploadingTrade] = useState(null);
   const [selectedContractors, setSelectedContractors] = useState({});
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
+  const [savingContractor, setSavingContractor] = useState(null);
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
@@ -98,7 +99,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     try { return typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { return {}; }
   };
 
-  // Toggle expand — initialise edit items from current services
+  // Toggle expand — initialise edit items from current services, load saved contractor
   const toggleExpand = (trade) => {
     if (expandedTrade === trade) {
       setExpandedTrade(null);
@@ -107,6 +108,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     setExpandedTrade(trade);
     if (!editItems[trade]) {
       setEditItems(prev => ({ ...prev, [trade]: getTradeItems(trade).map(s => ({ ...s })) }));
+    }
+    // Load saved contractor for this trade from any service line that has one
+    if (!selectedContractors[trade]) {
+      const tradeItems = getTradeItems(trade);
+      const withContractor = tradeItems.find(s => s.assigned_contractor_name && s.assigned_contractor_trade === trade);
+      if (withContractor) {
+        const matched = contractors.find(c => c.name === withContractor.assigned_contractor_name);
+        setSelectedContractors(prev => ({ ...prev, [trade]: matched || { name: withContractor.assigned_contractor_name } }));
+      }
     }
   };
 
@@ -465,17 +475,32 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
 
                   {/* Contractor picker */}
                   <div className="border-t pt-3">
-                    <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1">
+                    <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                       <UserCheck className="w-3.5 h-3.5" /> Assigned Contractor
+                      {savingContractor === trade && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </label>
                     <select
                       className="w-full text-xs border border-input rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
                       value={selectedContractors[trade]?.name || ''}
-                      onChange={e => {
+                      onChange={async e => {
                         const chosen = contractors.find(c => c.name === e.target.value) || null;
                         setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
                         if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
                         else setContractorAssignedAt(prev => { const n = { ...prev }; delete n[trade]; return n; });
+                        // Persist to DB: update the first service line item of this trade
+                        const tradeItems = getTradeItems(trade);
+                        if (tradeItems.length > 0) {
+                          setSavingContractor(trade);
+                          // Clear assignment on all items for this trade first, then set on first
+                          await Promise.all(tradeItems.map((s, i) =>
+                            base44.entities.ServiceLineItem.update(s.id, {
+                              assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
+                              assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
+                            })
+                          ));
+                          setSavingContractor(null);
+                          toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
+                        }
                       }}
                     >
                       <option value="">— Select contractor —</option>
