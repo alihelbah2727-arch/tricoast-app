@@ -387,7 +387,7 @@ export default function Reporting() {
       )}
 
       {activeTab === 'contractors' && (
-        <ContractorWorkloadPanel soldQuotes={soldQuotes} />
+        <ContractorWorkloadPanel soldQuotes={soldQuotes} reports={reports} allServiceLines={allServiceLines} />
       )}
 
       {activeTab === 'sales' && <>

@@ -4,6 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { HardHat, Briefcase, MapPin, User, ChevronDown, ChevronRight } from 'lucide-react';
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
+} from 'recharts';
 
 const TRADE_COLORS = {
   Plumbing: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -12,7 +15,14 @@ const TRADE_COLORS = {
   General: 'bg-purple-50 text-purple-700 border-purple-200',
 };
 
-export default function ContractorWorkloadPanel({ soldQuotes }) {
+const TRADE_SCOPE_KEYS = {
+  Plumbing: 'plumbing_cost',
+  Electrical: 'electrical_cost',
+  HVAC: 'hvac_cost',
+  General: 'labour_cost',
+};
+
+export default function ContractorWorkloadPanel({ soldQuotes, reports = [], allServiceLines = [] }) {
   const [expanded, setExpanded] = useState({});
 
   const { data: contractors = [], isLoading } = useQuery({
@@ -39,6 +49,61 @@ export default function ContractorWorkloadPanel({ soldQuotes }) {
 
   const toggleExpand = (name) => setExpanded(prev => ({ ...prev, [name]: !prev[name] }));
 
+  // Build payout vs estimate chart data per contractor
+  const payoutChartData = useMemo(() => {
+    const soldQuoteIds = new Set(soldQuotes.map(q => q.id));
+
+    // reportMap: quoteId -> report
+    const reportMap = {};
+    reports.forEach(r => { reportMap[r.quote_id] = r; });
+
+    // Scope cost estimate per contractor: sum scope_labour_prices for their assigned trade
+    const scopeCostMap = {}; // contractorName -> total scope estimate
+    allServiceLines.forEach(s => {
+      if (!s.assigned_contractor_name || !s.assigned_contractor_trade || !soldQuoteIds.has(s.quote_id)) return;
+      const name = s.assigned_contractor_name;
+      const trade = s.assigned_contractor_trade;
+      const price = s.scope_labour_prices?.[trade] || 0;
+      scopeCostMap[name] = (scopeCostMap[name] || 0) + price;
+    });
+
+    // Actual payout per contractor: sum the trade cost from QuoteReport
+    const payoutMap = {}; // contractorName -> total actual payout
+    // We need to match contractor → trade → report trade cost
+    // Build: contractorName -> { quoteId -> trade }
+    const contractorQuoteTradeMap = {};
+    allServiceLines.forEach(s => {
+      if (!s.assigned_contractor_name || !s.assigned_contractor_trade || !soldQuoteIds.has(s.quote_id)) return;
+      const name = s.assigned_contractor_name;
+      if (!contractorQuoteTradeMap[name]) contractorQuoteTradeMap[name] = {};
+      contractorQuoteTradeMap[name][s.quote_id] = s.assigned_contractor_trade;
+    });
+
+    Object.entries(contractorQuoteTradeMap).forEach(([name, quoteTradeMap]) => {
+      let total = 0;
+      Object.entries(quoteTradeMap).forEach(([quoteId, trade]) => {
+        const report = reportMap[quoteId];
+        if (!report) return;
+        const key = TRADE_SCOPE_KEYS[trade] || 'labour_cost';
+        total += report[key] || 0;
+      });
+      payoutMap[name] = total;
+    });
+
+    // Merge into chart rows — only include contractors with at least one value
+    const allNames = new Set([...Object.keys(scopeCostMap), ...Object.keys(payoutMap)]);
+    return [...allNames]
+      .map(name => ({
+        name: name.split(' ')[0], // shorten for chart
+        fullName: name,
+        'Scope Estimate': Math.round((scopeCostMap[name] || 0)),
+        'Actual Payout': Math.round((payoutMap[name] || 0)),
+      }))
+      .filter(d => d['Scope Estimate'] > 0 || d['Actual Payout'] > 0)
+      .sort((a, b) => b['Scope Estimate'] - a['Scope Estimate'])
+      .slice(0, 15);
+  }, [soldQuotes, reports, allServiceLines]);
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -51,6 +116,36 @@ export default function ContractorWorkloadPanel({ soldQuotes }) {
 
   return (
     <div className="space-y-4">
+      {/* Payout vs Estimate Chart */}
+      {payoutChartData.length > 0 && (
+        <Card className="p-6">
+          <h3 className="text-sm font-semibold mb-1">Payout vs. Quote Estimate by Contractor</h3>
+          <p className="text-xs text-muted-foreground mb-4">
+            Scope estimate = sum of assigned scope prices on service line items. Actual payout = trade cost recorded in Quote Reports.
+          </p>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={payoutChartData} margin={{ top: 4, right: 16, bottom: 40, left: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 11 }}
+                angle={-30}
+                textAnchor="end"
+                interval={0}
+              />
+              <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
+              <Tooltip
+                formatter={(v, name) => [formatCurrency(v), name]}
+                labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
+              />
+              <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+              <Bar dataKey="Scope Estimate" fill="#1B2A4A" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Actual Payout" fill="#F26522" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      )}
+
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card className="p-4">
