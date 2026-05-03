@@ -21,6 +21,14 @@
     "message": {
       "type": "string",
       "description": "Comment text"
+    },
+    "mentioned_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Emails of users mentioned with @mention in this comment"
     }
   },
   "required": [

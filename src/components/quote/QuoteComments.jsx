@@ -3,9 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { MessageSquare, Send, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
+import MentionTextarea from '@/components/quote/MentionTextarea';
 
 const ROLE_COLORS = {
   admin:      'bg-purple-100 text-purple-700',
@@ -17,8 +17,14 @@ const ROLE_COLORS = {
 export default function QuoteComments({ quoteId }) {
   const { user } = useAuth();
   const [message, setMessage] = useState('');
+  const [mentionedEmails, setMentionedEmails] = useState([]);
   const queryClient = useQueryClient();
   const bottomRef = useRef(null);
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['users-for-mention'],
+    queryFn: () => base44.entities.User.list('full_name', 200),
+  });
 
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ['quoteComments', quoteId],
@@ -31,16 +37,33 @@ export default function QuoteComments({ quoteId }) {
   }, [comments.length]);
 
   const addMutation = useMutation({
-    mutationFn: (msg) => base44.entities.QuoteComment.create({
-      quote_id: quoteId,
-      author_email: user.email,
-      author_name: user.full_name || user.email,
-      author_role: user.role || 'user',
-      message: msg,
-    }),
+    mutationFn: async (msg) => {
+      const comment = await base44.entities.QuoteComment.create({
+        quote_id: quoteId,
+        author_email: user.email,
+        author_name: user.full_name || user.email,
+        author_role: user.role || 'user',
+        message: msg,
+        mentioned_emails: mentionedEmails,
+      });
+      // Create notifications for mentioned users
+      for (const email of mentionedEmails) {
+        if (email !== user.email) {
+          await base44.entities.Notification.create({
+            user_email: email,
+            quote_id: quoteId,
+            type: 'po_message',
+            message: `${user.full_name || user.email} mentioned you in a comment: "${msg.slice(0, 80)}${msg.length > 80 ? '…' : ''}"`,
+            read: false,
+          });
+        }
+      }
+      return comment;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quoteComments', quoteId] });
       setMessage('');
+      setMentionedEmails([]);
     },
   });
 
@@ -105,7 +128,11 @@ export default function QuoteComments({ quoteId }) {
                       ? 'bg-secondary text-secondary-foreground rounded-tr-none'
                       : 'bg-muted text-foreground rounded-tl-none'
                   }`}>
-                    {c.message}
+                    {c.message.split(/(@\S+)/g).map((part, i) =>
+                      /^@\S+/.test(part)
+                        ? <span key={i} className="font-semibold text-primary">{part}</span>
+                        : part
+                    )}
                     {isMe && (
                       <button
                         onClick={() => deleteMutation.mutate(c.id)}
@@ -125,12 +152,14 @@ export default function QuoteComments({ quoteId }) {
 
       {/* Input */}
       <form onSubmit={handleSubmit} className="flex gap-2 items-end border-t pt-4">
-        <Textarea
+        <MentionTextarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Add a comment… (Ctrl+Enter to send)"
-          className="resize-none text-sm flex-1 min-h-[72px]"
+          placeholder="Add a comment… (Ctrl+Enter to send, @ to mention)"
+          className="text-sm min-h-[72px]"
+          users={allUsers}
+          onMentionsChange={setMentionedEmails}
         />
         <Button
           type="submit"
