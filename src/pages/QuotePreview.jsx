@@ -301,6 +301,18 @@ export default function QuotePreview() {
     setTimeout(() => printWindow.print(), 250);
   };
 
+  const handleDownloadPDF = () => {
+    const html = buildScopeHTML();
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `scope-of-work-${quote.quote_number}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: 'Download started' });
+  };
+
   const handleSendPDFEmail = async (recipients, verbiage) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
@@ -341,6 +353,9 @@ export default function QuotePreview() {
           <ArrowLeft className="w-4 h-4" /> Back to Quote
         </Button>
         <div className="flex gap-2 flex-wrap items-center">
+          <Button variant="outline" onClick={handleDownloadPDF} className="gap-2">
+            <Download className="w-4 h-4" /> Download PDF
+          </Button>
           <ContractPDF quote={quote} services={services} materials={materials} report={report} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} className="gap-2">
