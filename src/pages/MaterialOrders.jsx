@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle } from 'lucide-react';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import { format } from 'date-fns';
@@ -328,6 +328,21 @@ export default function MaterialOrders() {
     return list;
   }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
 
+  // Count incomplete standalone POs that have at least one Online material with a past ETA
+  const overdueIncompleteCount = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return materialOrders.filter(po => {
+      if (po.status !== 'Incomplete') return false;
+      const poMats = materials.filter(m => m.material_order_id === po.id);
+      return poMats.some(m => {
+        if (m.source !== 'Online' || !m.eta) return false;
+        const etaDate = new Date(m.eta);
+        return !isNaN(etaDate) && etaDate < today;
+      });
+    }).length;
+  }, [materialOrders, materials]);
+
   const grandTotal = useMemo(() => {
     return filteredQuotes.reduce((sum, q) => {
       return sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
@@ -508,7 +523,7 @@ export default function MaterialOrders() {
 
       {/* Summary Bar */}
       {!isLoading && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           <Card className="p-4">
             <div className="text-xs text-muted-foreground mb-1">Filtered Orders</div>
             <div className="text-2xl font-bold">{filteredQuotes.length}</div>
@@ -520,6 +535,14 @@ export default function MaterialOrders() {
           <Card className="p-4 hidden sm:block">
             <div className="text-xs text-muted-foreground mb-1">Standalone POs</div>
             <div className="text-2xl font-bold">{materialOrders.length}</div>
+          </Card>
+          <Card className={`p-4 hidden sm:block ${overdueIncompleteCount > 0 ? 'border-red-300 bg-red-50' : ''}`}>
+            <div className="flex items-center gap-1.5 mb-1">
+              <AlertTriangle className={`w-3.5 h-3.5 ${overdueIncompleteCount > 0 ? 'text-red-500' : 'text-muted-foreground'}`} />
+              <div className={`text-xs font-medium ${overdueIncompleteCount > 0 ? 'text-red-600' : 'text-muted-foreground'}`}>Overdue Incomplete POs</div>
+            </div>
+            <div className={`text-2xl font-bold ${overdueIncompleteCount > 0 ? 'text-red-600' : 'text-foreground'}`}>{overdueIncompleteCount}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">past ETA, not complete</div>
           </Card>
         </div>
       )}
