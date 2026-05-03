@@ -90,6 +90,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     return quote.management_fee_enabled ? base * 1.25 : base;
   };
 
+  // Helper: parse scope_description JSON into an object
+  const parseScopeDesc = (s) => {
+    if (!s.scope_description) return {};
+    try { return typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { return {}; }
+  };
+
   // Toggle expand — initialise edit items from current services
   const toggleExpand = (trade) => {
     if (expandedTrade === trade) {
@@ -129,6 +135,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
         await base44.entities.ServiceLineItem.update(item.id, {
           line_item_name: item.line_item_name,
           description: item.description,
+          scope_description: item.scope_description,
           quantity: item.quantity,
           scope_labour_prices: item.scope_labour_prices,
           include_management_fee: item.include_management_fee ?? false,
@@ -139,6 +146,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           category: trade === 'Labour' ? 'Custom' : trade,
           line_item_name: item.line_item_name,
           description: item.description,
+          scope_description: item.scope_description,
           quantity: item.quantity || 1,
           is_custom: true,
           assigned_scopes: [trade],
@@ -377,9 +385,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                             </div>
                             <div className="col-span-4">
                               <Input
-                                value={item.description || ''}
-                                onChange={e => updateItem(trade, idx, 'description', e.target.value)}
-                                placeholder="Description"
+                                value={parseScopeDesc(item)[trade] ?? (getScopeDesc(item, trade))}
+                                onChange={e => {
+                                  const parsed = parseScopeDesc(item);
+                                  parsed[trade] = e.target.value;
+                                  updateItem(trade, idx, 'scope_description', JSON.stringify(parsed));
+                                }}
+                                placeholder="Scope description"
                                 className="h-7 text-xs"
                               />
                             </div>
