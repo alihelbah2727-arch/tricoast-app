@@ -63,7 +63,7 @@ export default function Layout() {
           </h1>
           <p className="text-xs text-sidebar-foreground/60 mt-1">Quote Management</p>
         </div>
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {navItems.map(item => {
             const active = location.pathname === item.path;
             return (
