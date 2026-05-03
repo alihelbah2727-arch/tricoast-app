@@ -4,30 +4,36 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Printer, HardHat, Plus, Trash2, Pencil, Send, Upload, Image as ImageIcon, Loader2, UserCheck } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Printer, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X
+} from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
+import { toast } from 'sonner';
 
 const TRADE_COLORS = {
-  Plumbing: '#1B6CA8',
-  Electrical: '#D4AC0D',
-  HVAC: '#1B8A4A',
-  Custom: '#8B5CF6',
+  Labour:     { hex: '#1B2A4A', bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
+  Plumbing:   { hex: '#1B6CA8', bg: 'bg-blue-50',    text: 'text-blue-700',    border: 'border-blue-200' },
+  Electrical: { hex: '#D4AC0D', bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200' },
+  HVAC:       { hex: '#1B8A4A', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
 };
 
+const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+
 export default function ScopePanel({ quote, services, onQuoteUpdate }) {
-  const [editTrade, setEditTrade] = useState(null);
-  const [editItems, setEditItems] = useState([]);
+  const [expandedTrade, setExpandedTrade] = useState(null);
+  const [editItems, setEditItems] = useState({});       // { trade: [...items] }
+  const [savingTrade, setSavingTrade] = useState(null);
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
+
+  // Global display toggles (same as before)
   const [showFinancials, setShowFinancials] = useState(true);
   const [showLineAmounts, setShowLineAmounts] = useState(true);
-  const [showMgmtFee, setShowMgmtFee] = useState(true);
   const [showTotals, setShowTotals] = useState(true);
-  const [tradeNotes, setTradeNotes] = useState({});
-  const [tradeImages, setTradeImages] = useState({});
+
   const [uploadingTrade, setUploadingTrade] = useState(null);
   const [selectedContractors, setSelectedContractors] = useState({});
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
@@ -40,7 +46,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     },
   });
 
-  const { data: attachments = [] } = useQuery({
+  const { data: attachments = [], refetch: refetchAttachments } = useQuery({
     queryKey: ['attachments', quote?.id],
     queryFn: () => quote?.id ? base44.entities.QuoteAttachment.filter({ quote_id: quote.id }) : Promise.resolve([]),
   });
@@ -53,389 +59,443 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
 
-  const groupedServices = {};
-  validServices.forEach(s => {
-    const key = s.service_type || s.category;
-    if (!groupedServices[key]) groupedServices[key] = [];
-    groupedServices[key].push(s);
+  const getTradeItems = (trade) => validServices.filter(s => {
+    if (s.is_custom && s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+    if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(s.service_type || s.category);
+    return (s.service_type || s.category) === trade;
   });
 
-  const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-  const getContractor = (trade) => selectedContractors[trade] || null;
+  const getScopeDesc = (s, trade) => {
+    let parsed = {};
+    if (s.scope_description) {
+      try { parsed = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch {}
+    }
+    if (parsed[trade]) return parsed[trade];
+    if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
+    if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
+    if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
+    if (trade === 'Labour' && s.labour_description) return s.labour_description;
+    return s.description || '';
+  };
 
-  const getTradeItems = (trade) => {
-    return validServices.filter(s => {
-      if (s.is_custom && s.assigned_scopes?.length > 0) {
-        return s.assigned_scopes.includes(trade);
-      }
-      if (trade === 'Labour') {
-        const serviceKey = s.service_type || s.category;
-        return !['Plumbing', 'Electrical', 'HVAC'].includes(serviceKey);
-      }
-      return (s.service_type || s.category) === trade;
+  const getTradePrice = (s, trade) => {
+    if (trade === 'Labour') {
+      return TRADES.reduce((sum, t) => sum + (s.scope_labour_prices?.[t] || 0), 0);
+    }
+    return s.scope_labour_prices?.[trade] || 0;
+  };
+
+  const getTradeTotal = (items, trade) => {
+    const base = items.reduce((sum, s) => sum + getTradePrice(s, trade), 0);
+    return quote.management_fee_enabled ? base * 1.25 : base;
+  };
+
+  // Toggle expand — initialise edit items from current services
+  const toggleExpand = (trade) => {
+    if (expandedTrade === trade) {
+      setExpandedTrade(null);
+      return;
+    }
+    setExpandedTrade(trade);
+    if (!editItems[trade]) {
+      setEditItems(prev => ({ ...prev, [trade]: getTradeItems(trade).map(s => ({ ...s })) }));
+    }
+  };
+
+  const updateItem = (trade, idx, field, value) => {
+    setEditItems(prev => {
+      const arr = [...(prev[trade] || [])];
+      arr[idx] = { ...arr[idx], [field]: value };
+      return { ...prev, [trade]: arr };
     });
   };
 
-  const openEdit = (trade) => {
-    const itemsToEdit = getTradeItems(trade);
-    setEditItems(itemsToEdit.map(s => ({ ...s })));
-    setEditTrade(trade);
-    const notes = itemsToEdit
-      .filter(s => s.contractor_notes)
-      .map(s => s.contractor_notes)
-      .join('\n\n');
-    setTradeNotes(prev => ({ ...prev, [trade]: notes || '' }));
+  const removeItem = (trade, idx) => {
+    setEditItems(prev => ({ ...prev, [trade]: prev[trade].filter((_, i) => i !== idx) }));
+  };
+
+  const addCustomItem = (trade) => {
+    setEditItems(prev => ({
+      ...prev,
+      [trade]: [...(prev[trade] || []), { _custom: true, line_item_name: '', description: '', quantity: 1, scope_labour_prices: {} }],
+    }));
+  };
+
+  const saveItems = async (trade) => {
+    setSavingTrade(trade);
+    const items = editItems[trade] || [];
+    for (const item of items) {
+      if (item.id && !item._custom) {
+        await base44.entities.ServiceLineItem.update(item.id, {
+          line_item_name: item.line_item_name,
+          description: item.description,
+          quantity: item.quantity,
+          scope_labour_prices: item.scope_labour_prices,
+        });
+      } else if (item._custom && item.line_item_name) {
+        await base44.entities.ServiceLineItem.create({
+          quote_id: quote.id,
+          category: trade === 'Labour' ? 'Custom' : trade,
+          line_item_name: item.line_item_name,
+          description: item.description,
+          quantity: item.quantity || 1,
+          is_custom: true,
+          assigned_scopes: [trade],
+          scope_labour_prices: item.scope_labour_prices || {},
+        });
+      }
+    }
+    setSavingTrade(null);
+    toast.success(`${trade} scope saved`);
   };
 
   const handleImageUpload = async (trade, e) => {
     const file = e.target.files?.[0];
     if (!file || !quote?.id) return;
-
     setUploadingTrade(trade);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       await base44.entities.QuoteAttachment.create({
-        quote_id: quote.id,
-        trade,
-        file_name: file.name,
-        file_url,
-        file_type: file.type,
-        file_size: file.size,
+        quote_id: quote.id, trade, file_name: file.name, file_url, file_type: file.type, file_size: file.size,
       });
-      setTradeImages(prev => ({
-        ...prev,
-        [trade]: [...(prev[trade] || []), { file_name: file.name, file_url }],
-      }));
-    } catch (error) {
-      console.error('Upload failed:', error);
-    } finally {
-      setUploadingTrade(null);
-    }
-  };
-
-  const updateItem = (idx, field, value) => {
-    setEditItems(prev => {
-      const next = [...prev];
-      next[idx] = { ...next[idx], [field]: value };
-      return next;
-    });
-  };
-
-  const removeItem = (idx) => {
-    setEditItems(prev => prev.filter((_, i) => i !== idx));
-  };
-
-  const addCustomItem = () => {
-    setEditItems(prev => [...prev, { _custom: true, line_item_name: '', description: '', quantity: 1, scope_labour_prices: {} }]);
+      refetchAttachments();
+    } catch {}
+    setUploadingTrade(null);
   };
 
   const printScope = (trade, itemsOverride) => {
-    const items = itemsOverride || groupedServices[trade];
-    const contractor = getContractor(trade);
+    const items = itemsOverride || getTradeItems(trade);
+    const contractor = selectedContractors[trade];
     const assignedAt = contractorAssignedAt[trade] ? format(new Date(contractorAssignedAt[trade]), 'MMMM d, yyyy h:mm a') : null;
-    const color = TRADE_COLORS[trade] || '#1B2A4A';
+    const color = TRADE_COLORS[trade]?.hex || '#1B2A4A';
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
-      <html>
-        <head>
-          <title>Scope of Work – ${trade} – ${quote.quote_number}</title>
-          <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: -apple-system, sans-serif; color: #1a1a2e; padding: 40px; font-size: 12px; }
-            .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; border-bottom: 4px solid ${color}; padding-bottom: 20px; }
-            .brand h1 { font-size: 20px; font-weight: 800; color: #1B2A4A; }
-            .brand h1 span { color: #F26522; }
-            .brand p { font-size: 10px; color: #888; margin-top: 4px; }
-            .trade-badge { background: ${color}; color: white; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
-            .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
-            .meta-box { background: #f8f9fa; border-radius: 8px; padding: 14px; }
-            .meta-box h3 { font-size: 10px; text-transform: uppercase; color: #888; margin-bottom: 6px; font-weight: 600; letter-spacing: 0.5px; }
-            .meta-box p { font-size: 12px; margin-bottom: 2px; }
-            .meta-box .bold { font-weight: 600; }
-            .scope-title { font-size: 15px; font-weight: 700; color: ${color}; margin-bottom: 12px; border-left: 4px solid ${color}; padding-left: 10px; }
-            .item { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; }
-            .item:last-child { border-bottom: none; }
-            .item:nth-child(even) { background: #fafafa; }
-            .item-name { font-weight: 600; font-size: 12px; color: #1B2A4A; margin-bottom: 3px; }
-            .item-desc { font-size: 11px; color: #555; line-height: 1.5; }
-            .item-qty { font-size: 11px; color: #888; margin-top: 2px; }
-            .items-wrapper { border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
-            .footer { margin-top: 40px; padding-top: 16px; border-top: 2px solid #eee; display: flex; justify-content: space-between; font-size: 10px; color: #999; }
-            .sig-box { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-            .sig-line { border-bottom: 1px solid #ccc; margin-bottom: 6px; height: 40px; }
-            .sig-label { font-size: 10px; color: #888; }
-            @media print { body { padding: 20px; } @page { margin: 0.5in; } }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="brand">
-              <h1><span>Tri Coast</span> Renovations</h1>
-              <p>Scope of Work Document</p>
-            </div>
-            <div class="trade-badge">${trade}</div>
+      <html><head>
+        <title>Scope of Work – ${trade} – ${quote.quote_number}</title>
+        <style>
+          * { margin:0;padding:0;box-sizing:border-box; }
+          body { font-family:-apple-system,sans-serif;color:#1a1a2e;padding:40px;font-size:12px; }
+          .header { display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px;border-bottom:4px solid ${color};padding-bottom:20px; }
+          .brand h1 { font-size:20px;font-weight:800;color:#1B2A4A; }
+          .brand h1 span { color:#F26522; }
+          .brand p { font-size:10px;color:#888;margin-top:4px; }
+          .trade-badge { background:${color};color:white;padding:8px 16px;border-radius:8px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px; }
+          .meta-grid { display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px; }
+          .meta-box { background:#f8f9fa;border-radius:8px;padding:14px; }
+          .meta-box h3 { font-size:10px;text-transform:uppercase;color:#888;margin-bottom:6px;font-weight:600; }
+          .meta-box p { font-size:12px;margin-bottom:2px; }
+          .meta-box .bold { font-weight:600; }
+          .scope-title { font-size:15px;font-weight:700;color:${color};margin-bottom:12px;border-left:4px solid ${color};padding-left:10px; }
+          .item { padding:10px 14px;border-bottom:1px solid #f0f0f0; }
+          .item:last-child { border-bottom:none; }
+          .item:nth-child(even) { background:#fafafa; }
+          .item-desc { font-size:11px;color:#555;line-height:1.5; }
+          .item-qty { font-size:11px;color:#888;margin-top:2px; }
+          .items-wrapper { border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:24px; }
+          .footer { margin-top:40px;padding-top:16px;border-top:2px solid #eee;display:flex;justify-content:space-between;font-size:10px;color:#999; }
+          .sig-box { margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px; }
+          .sig-line { border-bottom:1px solid #ccc;margin-bottom:6px;height:40px; }
+          .sig-label { font-size:10px;color:#888; }
+          @media print { body { padding:20px; } @page { margin:0.5in; } }
+        </style>
+      </head><body>
+        <div class="header">
+          <div class="brand"><h1><span>Tri Coast</span> Renovations</h1><p>Scope of Work Document</p></div>
+          <div class="trade-badge">${trade}</div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-box">
+            <h3>Customer</h3>
+            <p class="bold">${quote.customer_name || ''}</p>
+            <p>${quote.customer_address || ''}</p>
+            <p>${quote.customer_phone || ''}</p>
           </div>
-
-          <div class="meta-grid">
-            <div class="meta-box">
-              <h3>Customer</h3>
-              <p class="bold">${quote.customer_name || ''}</p>
-              <p>${quote.customer_address || ''}</p>
-              <p>${quote.customer_phone || ''}</p>
-            </div>
-            <div class="meta-box">
-              <h3>Quote Reference</h3>
-              <p class="bold">${quote.quote_number}</p>
-              <p>${quote.renovation_type || ''}</p>
-              <p>Date: ${quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : ''}</p>
-              <p>Sales Rep: ${quote.sales_rep_name || ''}</p>
-            </div>
+          <div class="meta-box">
+            <h3>Quote Reference</h3>
+            <p class="bold">${quote.quote_number}</p>
+            <p>${quote.renovation_type || ''}</p>
+            <p>Date: ${quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : ''}</p>
+            <p>Sales Rep: ${quote.sales_rep_name || ''}</p>
           </div>
-
-          ${contractor ? `
-          <div class="meta-grid" style="margin-bottom:24px;">
-            <div class="meta-box" style="border-left:4px solid ${color};">
-              <h3>Assigned Contractor</h3>
-              <p class="bold">${contractor.name}</p>
-              ${contractor.email ? `<p>${contractor.email}</p>` : ''}
-              ${contractor.phone ? `<p>${contractor.phone}</p>` : ''}
-              ${assignedAt ? `<p style="margin-top:6px;font-size:10px;color:#999;">Assigned: ${assignedAt}</p>` : ''}
-            </div>
-          </div>
-          ` : ''}
-
-          <div class="scope-title">${trade} Scope of Work</div>
-           <div class="items-wrapper">
-             ${items.filter(s => s.line_item_name).map((s) => {
-               let parsedScopeDesc = {};
-               if (s.scope_description) {
-                 try { parsedScopeDesc = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { parsedScopeDesc = {}; }
-               }
-
-               let scopeDesc = '';
-               if (parsedScopeDesc[trade]) scopeDesc = parsedScopeDesc[trade];
-               else if (trade === 'Plumbing' && s.plumbing_description) scopeDesc = s.plumbing_description;
-               else if (trade === 'Electrical' && s.electrical_description) scopeDesc = s.electrical_description;
-               else if (trade === 'HVAC' && s.hvac_description) scopeDesc = s.hvac_description;
-               else if (s.labour_description) scopeDesc = s.labour_description;
-               else scopeDesc = s.description || '';
-
-               const scopePrice = s.scope_labour_prices?.[trade] || 0;
-
-               return `
-               <div class="item">
-                 ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
-                 ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
-                 ${scopePrice > 0 ? `<div class="item-qty" style="font-weight:600;color:#1B2A4A;">$${scopePrice.toFixed(2)}</div>` : ''}
-               </div>
-             `;
-             }).join('')}
-           </div>
-
-          <div class="sig-box">
-            <div>
-              <div class="sig-line"></div>
-              <div class="sig-label">Contractor Signature</div>
-            </div>
-            <div>
-              <div class="sig-line"></div>
-              <div class="sig-label">Date</div>
-            </div>
-          </div>
-
-          <div class="footer">
-            <span>Tri Coast Renovations • Home Depot Authorized Contractor</span>
-            <span>Quote ${quote.quote_number} • ${trade} Scope</span>
-          </div>
-        </body>
-      </html>
+        </div>
+        ${contractor ? `<div class="meta-grid" style="margin-bottom:24px;"><div class="meta-box" style="border-left:4px solid ${color};"><h3>Assigned Contractor</h3><p class="bold">${contractor.name}</p>${contractor.email ? `<p>${contractor.email}</p>` : ''}${contractor.phone ? `<p>${contractor.phone}</p>` : ''}${assignedAt ? `<p style="margin-top:6px;font-size:10px;color:#999;">Assigned: ${assignedAt}</p>` : ''}</div></div>` : ''}
+        <div class="scope-title">${trade} Scope of Work</div>
+        <div class="items-wrapper">
+          ${items.filter(s => s.line_item_name).map(s => {
+            const scopeDesc = getScopeDesc(s, trade);
+            const scopePrice = s.scope_labour_prices?.[trade] || 0;
+            return `<div class="item">
+              ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
+              ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
+              ${scopePrice > 0 ? `<div class="item-qty" style="font-weight:600;color:#1B2A4A;">$${scopePrice.toFixed(2)}</div>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="sig-box">
+          <div><div class="sig-line"></div><div class="sig-label">Contractor Signature</div></div>
+          <div><div class="sig-line"></div><div class="sig-label">Date</div></div>
+        </div>
+        <div class="footer">
+          <span>Tri Coast Renovations • Home Depot Authorized Contractor</span>
+          <span>Quote ${quote.quote_number} • ${trade} Scope</span>
+        </div>
+      </body></html>
     `);
     printWindow.document.close();
     setTimeout(() => printWindow.print(), 250);
   };
 
   const handleToggleMgmtFee = async () => {
-    if (onQuoteUpdate) {
-      await onQuoteUpdate({ management_fee_enabled: !quote.management_fee_enabled });
-    }
+    if (onQuoteUpdate) await onQuoteUpdate({ management_fee_enabled: !quote.management_fee_enabled });
   };
 
   return (
     <div className="mt-8">
-      <div className="flex items-center justify-between mb-4">
+      {/* Global controls */}
+      <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
         <div className="flex items-center gap-2">
           <HardHat className="w-5 h-5 text-secondary" />
           <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="showFinancials"
-              checked={showFinancials}
-              onCheckedChange={setShowFinancials}
-            />
-            <label htmlFor="showFinancials" className="text-xs text-muted-foreground cursor-pointer">
-              Show financials
-            </label>
-          </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+            <Checkbox id="showFinancials" checked={showFinancials} onCheckedChange={setShowFinancials} />
+            Show financials
+          </label>
           {showFinancials && (
             <>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="showLineAmounts"
-                  checked={showLineAmounts}
-                  onCheckedChange={setShowLineAmounts}
-                />
-                <label htmlFor="showLineAmounts" className="text-xs text-muted-foreground cursor-pointer">
-                  Show line amounts
-                </label>
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="showTotals"
-                  checked={showTotals}
-                  onCheckedChange={setShowTotals}
-                />
-                <label htmlFor="showTotals" className="text-xs text-muted-foreground cursor-pointer">
-                  Show totals
-                </label>
-              </div>
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <Checkbox id="showLineAmounts" checked={showLineAmounts} onCheckedChange={setShowLineAmounts} />
+                Line amounts
+              </label>
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <Checkbox id="showTotals" checked={showTotals} onCheckedChange={setShowTotals} />
+                Totals
+              </label>
             </>
           )}
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="mgmtFee"
-              checked={quote.management_fee_enabled}
-              onCheckedChange={handleToggleMgmtFee}
-            />
-            <label htmlFor="mgmtFee" className="text-xs text-muted-foreground cursor-pointer">
-              Include MGMT fee
-            </label>
-          </div>
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+            <Checkbox id="mgmtFee" checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
+            Include MGMT fee
+          </label>
         </div>
       </div>
 
-      {/* Cards — 2 columns instead of 3 for wider cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Trade cards */}
+      <div className="space-y-3">
         {TRADES.map(trade => {
-          const contractor = getContractor(trade);
           const items = getTradeItems(trade);
-          const color = TRADE_COLORS[trade] || '#1B2A4A';
+          const edits = editItems[trade] || items.map(s => ({ ...s }));
+          const colors = TRADE_COLORS[trade];
+          const isExpanded = expandedTrade === trade;
+          const tradeAttachments = attachments.filter(a => a.trade === trade);
+          const contractor = selectedContractors[trade];
+          const total = getTradeTotal(items, trade);
+
           return (
-            <div key={trade} className="border rounded-2xl p-4 bg-white shadow-md hover:shadow-lg transition-shadow duration-200">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <div className="text-sm font-bold" style={{ color }}>{trade}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{items.length} item{items.length !== 1 ? 's' : ''}</div>
+            <div key={trade} className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${isExpanded ? 'shadow-md' : ''}`}>
+              {/* Card header — always visible */}
+              <div
+                className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/20 transition-colors"
+                onClick={() => toggleExpand(trade)}
+              >
+                <div className="flex items-center gap-3">
+                  <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${colors.bg} ${colors.text} ${colors.border} border`}>
+                    {trade}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{items.length} item{items.length !== 1 ? 's' : ''}</span>
+                  {showFinancials && showTotals && total > 0 && (
+                    <span className="text-xs font-semibold text-foreground">
+                      {formatCurrency(total)}
+                      {quote.management_fee_enabled && <span className="ml-1 text-muted-foreground font-normal">(+25% mgmt)</span>}
+                    </span>
+                  )}
+                  {tradeAttachments.length > 0 && (
+                    <span className="text-xs text-muted-foreground">📎 {tradeAttachments.length}</span>
+                  )}
                 </div>
-                <div className="flex gap-1.5">
-                  <Button size="sm" variant="ghost" className="gap-1 text-xs h-8 px-2" onClick={() => openEdit(trade)} disabled={items.length === 0}>
-                    <Pencil className="w-3.5 h-3.5" /> Edit
-                  </Button>
+                <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0}>
                     <Printer className="w-3.5 h-3.5" /> Print
                   </Button>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => {
-                    setSendScopeTrade(trade);
-                    setSendScopeOpen(true);
-                  }} disabled={items.length === 0}>
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
                   </Button>
+                  {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
                 </div>
               </div>
-              <ul className="text-xs text-muted-foreground space-y-1 mb-3">
-                {items.length > 0 ? (
-                  <>
-                    {items.slice(0, 4).map((s, i) => {
-                      const basePrice = trade === 'Labour'
-                        ? ['Labour', 'Plumbing', 'Electrical', 'HVAC'].reduce((sum, t) => sum + (s.scope_labour_prices?.[t] || 0), 0)
-                        : s.scope_labour_prices?.[trade] || 0;
-                      const scopePrice = quote.management_fee_enabled ? basePrice * 1.25 : basePrice;
-                      let parsedScopeDesc = {};
-                      if (s.scope_description) {
-                        try { parsedScopeDesc = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { parsedScopeDesc = {}; }
-                      }
-                      let scopeDesc = '';
-                      if (parsedScopeDesc[trade]) scopeDesc = parsedScopeDesc[trade];
-                      else if (trade === 'Plumbing' && s.plumbing_description) scopeDesc = s.plumbing_description;
-                      else if (trade === 'Electrical' && s.electrical_description) scopeDesc = s.electrical_description;
-                      else if (trade === 'HVAC' && s.hvac_description) scopeDesc = s.hvac_description;
-                      else if (trade === 'Labour' && s.labour_description) scopeDesc = s.labour_description;
-                      else scopeDesc = s.description || '';
+
+              {/* Collapsed preview */}
+              {!isExpanded && items.length > 0 && (
+                <div className="px-4 pb-3 border-t">
+                  <ul className="mt-2 space-y-1">
+                    {items.slice(0, 3).map((s, i) => {
+                      const price = getTradePrice(s, trade);
+                      const displayPrice = quote.management_fee_enabled ? price * 1.25 : price;
                       return (
-                        <li key={i} className="space-y-0.5">
-                          <div className="flex justify-between gap-2">
-                            <span className="truncate font-medium text-foreground">• {s.line_item_name}</span>
-                            {showFinancials && showLineAmounts && scopePrice > 0 && (
-                              <span className="shrink-0 font-medium text-foreground">{formatCurrency(scopePrice)}</span>
-                            )}
-                          </div>
-                          {scopeDesc && (
-                            <div className="text-muted-foreground pl-3 leading-relaxed">{scopeDesc}</div>
+                        <li key={i} className="flex justify-between text-xs">
+                          <span className="text-muted-foreground truncate">• {s.line_item_name}</span>
+                          {showFinancials && showLineAmounts && displayPrice > 0 && (
+                            <span className="shrink-0 font-medium text-foreground ml-2">{formatCurrency(displayPrice)}</span>
                           )}
                         </li>
                       );
                     })}
-                    {items.length > 4 && <li className="text-muted-foreground/60">+{items.length - 4} more</li>}
-                  </>
-                ) : (
-                  <li className="text-muted-foreground/50 italic">No items assigned</li>
-                )}
-              </ul>
-              {showFinancials && showTotals && items.length > 0 && (
-                <div className="text-xs font-semibold text-foreground mb-2">
-                  Scope Total: {formatCurrency(
-                    (() => {
-                      const base = trade === 'Labour'
-                        ? items.reduce((sum, s) => sum + ['Labour', 'Plumbing', 'Electrical', 'HVAC'].reduce((t, k) => t + (s.scope_labour_prices?.[k] || 0), 0), 0)
-                        : items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0), 0);
-                      return quote.management_fee_enabled ? base * 1.25 : base;
-                    })()
+                    {items.length > 3 && <li className="text-xs text-muted-foreground/60">+{items.length - 3} more — click to expand</li>}
+                  </ul>
+                </div>
+              )}
+
+              {/* Expanded edit view */}
+              {isExpanded && (
+                <div className="border-t bg-muted/10 p-4 space-y-4">
+                  {/* Line items table */}
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground px-1">
+                      <div className="col-span-5">Line Item</div>
+                      <div className="col-span-4">Description</div>
+                      <div className="col-span-1 text-center">Qty</div>
+                      {showFinancials && <div className="col-span-1 text-center">Unit Price</div>}
+                      {showFinancials && showLineAmounts && <div className="col-span-1 text-right">Total</div>}
+                    </div>
+                    {edits.map((item, idx) => {
+                      const unitPrice = item.scope_labour_prices?.[trade] || 0;
+                      const displayPrice = quote.management_fee_enabled ? unitPrice * 1.25 : unitPrice;
+                      return (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-white rounded-lg p-2 border border-border/50">
+                          <div className="col-span-5">
+                            <Input
+                              value={item.line_item_name}
+                              onChange={e => updateItem(trade, idx, 'line_item_name', e.target.value)}
+                              placeholder="Line item name"
+                              className="h-7 text-xs"
+                            />
+                          </div>
+                          <div className="col-span-4">
+                            <Input
+                              value={item.description || ''}
+                              onChange={e => updateItem(trade, idx, 'description', e.target.value)}
+                              placeholder="Description"
+                              className="h-7 text-xs"
+                            />
+                          </div>
+                          <div className="col-span-1">
+                            <Input
+                              type="number"
+                              min="1"
+                              value={item.quantity || 1}
+                              onChange={e => updateItem(trade, idx, 'quantity', parseInt(e.target.value) || 1)}
+                              className="h-7 text-xs text-center"
+                            />
+                          </div>
+                          {showFinancials && (
+                            <div className="col-span-1">
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={unitPrice}
+                                onChange={e => {
+                                  const newPrice = parseFloat(e.target.value) || 0;
+                                  updateItem(trade, idx, 'scope_labour_prices', { ...(item.scope_labour_prices || {}), [trade]: newPrice });
+                                }}
+                                className="h-7 text-xs text-center"
+                              />
+                            </div>
+                          )}
+                          {showFinancials && showLineAmounts && (
+                            <div className="col-span-1 text-right text-xs font-medium text-foreground">
+                              {displayPrice > 0 ? formatCurrency(displayPrice) : '—'}
+                            </div>
+                          )}
+                          <button className="absolute right-1 text-destructive hover:text-destructive/80" onClick={() => removeItem(trade, idx)} style={{ position: 'relative' }}>
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+
+                    <Button variant="outline" size="sm" className="gap-2 w-full text-xs" onClick={() => addCustomItem(trade)}>
+                      <Plus className="w-3.5 h-3.5" /> Add Line Item
+                    </Button>
+                  </div>
+
+                  {/* Total row */}
+                  {showFinancials && showTotals && (
+                    <div className="flex justify-end text-xs font-semibold text-foreground border-t pt-2">
+                      Scope Total: {formatCurrency(
+                        edits.reduce((sum, item) => {
+                          const p = item.scope_labour_prices?.[trade] || 0;
+                          return sum + (quote.management_fee_enabled ? p * 1.25 : p);
+                        }, 0)
+                      )}
+                      {quote.management_fee_enabled && <span className="ml-1 text-muted-foreground font-normal">(incl. 25% mgmt fee)</span>}
+                    </div>
                   )}
-                  {quote.management_fee_enabled && <span className="ml-1 text-muted-foreground font-normal">(incl. 25% mgmt fee)</span>}
-                </div>
-              )}
-              {attachments.filter(a => a.trade === trade).length > 0 && (
-                <div className="text-xs text-muted-foreground mb-2">
-                  📎 {attachments.filter(a => a.trade === trade).length} image{attachments.filter(a => a.trade === trade).length !== 1 ? 's' : ''}
-                </div>
-              )}
-              <div className="border-t pt-2">
-                <label className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                  <UserCheck className="w-3 h-3" /> Contractor
-                </label>
-                <select
-                  className="w-full text-xs border border-input rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-                  value={selectedContractors[trade]?.name || ''}
-                  onChange={e => {
-                    const chosen = contractors.find(c => c.name === e.target.value) || null;
-                    setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
-                    if (chosen) {
-                      setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
-                    } else {
-                      setContractorAssignedAt(prev => { const next = { ...prev }; delete next[trade]; return next; });
-                    }
-                  }}
-                >
-                  <option value="">— Select contractor —</option>
-                  {contractors
-                    .filter(c => trade === 'Labour' || c.trade === trade)
-                    .map(c => (
-                      <option key={c.name} value={c.name}>{c.name}</option>
-                    ))}
-                </select>
-                {contractor && (
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {contractor.email && <div>{contractor.email}</div>}
-                    {contractor.phone && <div>{contractor.phone}</div>}
-                    {contractorAssignedAt[trade] && (
-                      <div className="mt-1 text-muted-foreground/70">
-                        Assigned: {format(new Date(contractorAssignedAt[trade]), 'MMM d, yyyy h:mm a')}
+
+                  {/* Contractor picker */}
+                  <div className="border-t pt-3">
+                    <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1">
+                      <UserCheck className="w-3.5 h-3.5" /> Assigned Contractor
+                    </label>
+                    <select
+                      className="w-full text-xs border border-input rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                      value={selectedContractors[trade]?.name || ''}
+                      onChange={e => {
+                        const chosen = contractors.find(c => c.name === e.target.value) || null;
+                        setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
+                        if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
+                        else setContractorAssignedAt(prev => { const n = { ...prev }; delete n[trade]; return n; });
+                      }}
+                    >
+                      <option value="">— Select contractor —</option>
+                      {contractors.filter(c => trade === 'Labour' || c.trade === trade).map(c => (
+                        <option key={c.name} value={c.name}>{c.name}</option>
+                      ))}
+                    </select>
+                    {contractor && (
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {contractor.email && <div>{contractor.email}</div>}
+                        {contractor.phone && <div>{contractor.phone}</div>}
+                        {contractorAssignedAt[trade] && (
+                          <div className="mt-0.5 text-muted-foreground/70">Assigned: {format(new Date(contractorAssignedAt[trade]), 'MMM d, yyyy h:mm a')}</div>
+                        )}
                       </div>
                     )}
                   </div>
-                )}
-              </div>
+
+                  {/* Image upload */}
+                  <div className="border-t pt-3">
+                    <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
+                    <div className="space-y-1 mb-2">
+                      {tradeAttachments.map(img => (
+                        <div key={img.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <ImageIcon className="w-3 h-3" />
+                          <span className="truncate">{img.file_name}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="relative inline-block">
+                      <input type="file" accept="image/*" onChange={e => handleImageUpload(trade, e)} disabled={uploadingTrade === trade} className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed" />
+                      <Button variant="outline" size="sm" className="gap-2 text-xs" disabled={uploadingTrade === trade}>
+                        {uploadingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                        {uploadingTrade === trade ? 'Uploading...' : 'Add Image'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className="flex justify-end gap-2 border-t pt-3">
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => printScope(trade, edits)} disabled={edits.length === 0}>
+                      <Printer className="w-3.5 h-3.5" /> Print
+                    </Button>
+                    <Button size="sm" className="gap-1.5 text-xs" onClick={() => saveItems(trade)} disabled={savingTrade === trade}>
+                      {savingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                      {savingTrade === trade ? 'Saving...' : 'Save Changes'}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -451,132 +511,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           contractors={contractors}
         />
       )}
-
-      {/* Edit Scope Dialog */}
-      <Dialog open={!!editTrade} onOpenChange={(open) => { if (!open) setEditTrade(null); }}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Scope — {editTrade}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            {editItems.map((item, idx) => (
-              <div key={idx} className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
-                <div className="flex gap-2 items-start">
-                  <div className="flex-1">
-                    <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
-                    <Input
-                      value={item.line_item_name}
-                      onChange={e => updateItem(idx, 'line_item_name', e.target.value)}
-                      placeholder="Line item name"
-                      className="h-8 text-sm"
-                    />
-                  </div>
-                  <div className="w-16 shrink-0">
-                    <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-                    <Input
-                      type="number"
-                      min="1"
-                      value={item.quantity || 1}
-                      onChange={e => updateItem(idx, 'quantity', parseInt(e.target.value) || 1)}
-                      className="h-8 text-sm"
-                    />
-                  </div>
-                  <div className="w-28 shrink-0">
-                    <label className="text-xs text-muted-foreground mb-1 block">Unit Price ($)</label>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={item.scope_labour_prices?.[editTrade] ?? 0}
-                      onChange={e => {
-                        const newPrice = parseFloat(e.target.value) || 0;
-                        updateItem(idx, 'scope_labour_prices', {
-                          ...(item.scope_labour_prices || {}),
-                          [editTrade]: newPrice,
-                        });
-                      }}
-                      className="h-8 text-sm"
-                    />
-                  </div>
-                  <button
-                    className="mt-5 text-destructive hover:text-destructive/80 transition-colors"
-                    onClick={() => removeItem(idx)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                  <Input
-                    value={item.description || ''}
-                    onChange={e => updateItem(idx, 'description', e.target.value)}
-                    placeholder="Description (optional)"
-                    className="h-8 text-sm"
-                  />
-                </div>
-              </div>
-            ))}
-            <Button variant="outline" size="sm" onClick={addCustomItem} className="gap-2 w-full">
-              <Plus className="w-4 h-4" /> Add Line Item
-            </Button>
-          </div>
-
-          {/* Contractor Notes Section */}
-          <div className="bg-muted/30 rounded-lg p-3 border border-border/50">
-            <label className="text-xs font-semibold text-foreground mb-2 block">Contractor Notes / Special Instructions</label>
-            <textarea
-              className="w-full h-20 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
-              value={tradeNotes[editTrade] || ''}
-              onChange={e => setTradeNotes(prev => ({ ...prev, [editTrade]: e.target.value }))}
-              placeholder="Add any special instructions or notes for the contractor..."
-            />
-          </div>
-
-          {/* Trade Images Section */}
-          <div className="bg-muted/30 rounded-lg p-3 border border-border/50">
-            <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
-            <div className="space-y-2">
-              {attachments.filter(a => a.trade === editTrade).map(img => (
-                <div key={img.id} className="flex items-center justify-between bg-card rounded p-2 text-xs">
-                  <span className="truncate flex items-center gap-2">
-                    <ImageIcon className="w-3 h-3 text-muted-foreground" />
-                    {img.file_name}
-                  </span>
-                </div>
-              ))}
-              <div className="relative">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={e => handleImageUpload(editTrade, e)}
-                  disabled={uploadingTrade === editTrade}
-                  className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 w-full"
-                  disabled={uploadingTrade === editTrade}
-                >
-                  {uploadingTrade === editTrade ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Upload className="w-4 h-4" />
-                  )}
-                  {uploadingTrade === editTrade ? 'Uploading...' : 'Add Image'}
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditTrade(null)}>Cancel</Button>
-            <Button onClick={() => { printScope(editTrade, editItems); setEditTrade(null); }} className="gap-2">
-              <Printer className="w-4 h-4" /> Print Scope
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
