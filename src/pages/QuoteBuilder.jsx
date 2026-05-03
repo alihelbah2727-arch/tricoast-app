@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare } from 'lucide-react';
+import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
@@ -77,6 +78,7 @@ export default function QuoteBuilder() {
   const [hideprices, setHideprices] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
   const { runTour, completeTour } = useSalesRepTour();
+  const { openComments } = useCommentSidebar();
 
   const [report, setReport] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
@@ -389,6 +391,11 @@ export default function QuoteBuilder() {
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
           {!isNew && (
+            <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
+              <MessageSquare className="w-4 h-4" /> Comments
+            </Button>
+          )}
+          {!isNew && (
             <>
               <Button variant="outline" onClick={exportCSV} className="gap-2">
                 <FileDown className="w-4 h-4" /> Export CSV
@@ -626,19 +633,7 @@ export default function QuoteBuilder() {
         </Card>
       )}
 
-      {/* Internal Comments — visible to all roles on existing quotes */}
-      {!isNew && (
-        <Card className="p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-lg bg-muted">
-              <MessageSquare className="w-4 h-4 text-muted-foreground" />
-            </div>
-            <h3 className="text-sm font-semibold">Internal Discussion</h3>
-            <span className="text-xs text-muted-foreground">Visible to team only</span>
-          </div>
-          <QuoteComments quoteId={id} />
-        </Card>
-      )}
+
 
       {/* Activity Log — admin only */}
       {isAdmin && !isNew && (

@@ -4,6 +4,8 @@ import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settin
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
+import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
+import CommentSidebar from '@/components/CommentSidebar';
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -56,6 +58,7 @@ export default function Layout() {
   });
 
   return (
+    <CommentSidebarProvider>
     <div className="min-h-screen bg-background flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 bg-secondary text-secondary-foreground fixed inset-y-0 left-0 z-30">
@@ -145,6 +148,9 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
+
+      <CommentSidebar />
     </div>
+    </CommentSidebarProvider>
   );
 }
