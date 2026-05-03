@@ -465,7 +465,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                       }}
                     >
                       <option value="">— Select contractor —</option>
-                      {contractors.filter(c => trade === 'Labour' || c.trade === trade).map(c => (
+                      {contractors.filter(c => c.trade === trade || c.trade === 'All').map(c => (
                         <option key={c.name} value={c.name}>{c.name}</option>
                       ))}
                     </select>

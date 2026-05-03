@@ -17,7 +17,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [showPrices, setShowPrices] = useState(true);
   const [showMgmtFee, setShowMgmtFee] = useState(true);
 
-  const tradeContractors = contractors.filter(c => c.trade === trade);
+  const tradeContractors = contractors.filter(c => c.trade === trade || c.trade === 'All');
   const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
 
   const handleSend = async () => {
