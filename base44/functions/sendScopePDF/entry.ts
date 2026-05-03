@@ -204,31 +204,7 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-    // Generate PDF via DocRaptor
-    const docraptorKey = Deno.env.get('DOCRAPTOR_API_KEY');
-    const pdfRes = await fetch('https://docraptor.com/docs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_credentials: docraptorKey,
-        doc: {
-          document_content: htmlContent,
-          type: 'pdf',
-          test: false,
-          prince_options: { media: 'print' },
-        },
-      }),
-    });
-
-    if (!pdfRes.ok) {
-      const err = await pdfRes.text();
-      throw new Error(`DocRaptor error: ${err}`);
-    }
-
-    const pdfBuffer = await pdfRes.arrayBuffer();
-    const pdfBase64 = btoa(String.fromCharCode(...new Uint8Array(pdfBuffer)));
-
-    // Send email with PDF attachment via Resend
+    // Send HTML email directly via Resend
     const resendKey = Deno.env.get('RESEND_API_KEY');
     const emailRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -240,13 +216,7 @@ Deno.serve(async (req) => {
         from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
         to: [toEmail],
         subject: `${tradeTitle} – ${quote.quote_number}`,
-        html: `<p>Please find the <strong>${tradeTitle}</strong> attached for quote <strong>${quote.quote_number}</strong>.</p><p>Customer: ${quote.customer_name || ''}<br>Project: ${quote.renovation_type || ''}</p><p>Best regards,<br>${quote.sales_rep_name || 'Tri Coast Renovations'}</p>`,
-        attachments: [
-          {
-            filename: `${quote.quote_number}-${trade}-scope.pdf`,
-            content: pdfBase64,
-          },
-        ],
+        html: htmlContent,
       }),
     });
 
