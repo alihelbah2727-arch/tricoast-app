@@ -18,8 +18,8 @@ const TRADE_COLORS = {
 };
 
 export default function ScopePanel({ quote, services, onQuoteUpdate }) {
-  const [editTrade, setEditTrade] = useState(null); // which trade is being edited
-  const [editItems, setEditItems] = useState([]); // local editable copy
+  const [editTrade, setEditTrade] = useState(null);
+  const [editItems, setEditItems] = useState([]);
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
   const [showFinancials, setShowFinancials] = useState(true);
@@ -29,8 +29,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [tradeNotes, setTradeNotes] = useState({});
   const [tradeImages, setTradeImages] = useState({});
   const [uploadingTrade, setUploadingTrade] = useState(null);
-  const [selectedContractors, setSelectedContractors] = useState({}); // trade -> contractor object
-  const [contractorAssignedAt, setContractorAssignedAt] = useState({}); // trade -> ISO timestamp
+  const [selectedContractors, setSelectedContractors] = useState({});
+  const [contractorAssignedAt, setContractorAssignedAt] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
@@ -53,7 +53,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
 
-  // Group by service_type for display
   const groupedServices = {};
   validServices.forEach(s => {
     const key = s.service_type || s.category;
@@ -64,16 +63,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
   const getContractor = (trade) => selectedContractors[trade] || null;
 
-  // For a given trade, get the relevant service line items:
-  // - Non-custom items: use service_type/category grouping (Labour = all non-trade items)
-  // - Custom items with assigned_scopes: only include if this trade is in their assigned_scopes
   const getTradeItems = (trade) => {
     return validServices.filter(s => {
       if (s.is_custom && s.assigned_scopes?.length > 0) {
-        // Custom items: only show in the specific trades they are assigned to
         return s.assigned_scopes.includes(trade);
       }
-      // Non-custom items: use the existing grouping logic
       if (trade === 'Labour') {
         const serviceKey = s.service_type || s.category;
         return !['Plumbing', 'Electrical', 'HVAC'].includes(serviceKey);
@@ -86,7 +80,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     const itemsToEdit = getTradeItems(trade);
     setEditItems(itemsToEdit.map(s => ({ ...s })));
     setEditTrade(trade);
-    // Initialize trade notes from line items
     const notes = itemsToEdit
       .filter(s => s.contractor_notes)
       .map(s => s.contractor_notes)
@@ -214,7 +207,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           <div class="scope-title">${trade} Scope of Work</div>
            <div class="items-wrapper">
              ${items.filter(s => s.line_item_name).map((s) => {
-               // Parse per-scope custom description if available
                let parsedScopeDesc = {};
                if (s.scope_description) {
                  try { parsedScopeDesc = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { parsedScopeDesc = {}; }
@@ -322,7 +314,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+      {/* Cards — 2 columns instead of 3 for wider cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {TRADES.map(trade => {
           const contractor = getContractor(trade);
           const items = getTradeItems(trade);
@@ -460,7 +454,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
 
       {/* Edit Scope Dialog */}
       <Dialog open={!!editTrade} onOpenChange={(open) => { if (!open) setEditTrade(null); }}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Scope — {editTrade}</DialogTitle>
           </DialogHeader>
