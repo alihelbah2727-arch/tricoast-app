@@ -117,7 +117,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const addCustomItem = (trade) => {
     setEditItems(prev => ({
       ...prev,
-      [trade]: [...(prev[trade] || []), { _custom: true, line_item_name: '', description: '', quantity: 1, scope_labour_prices: {} }],
+      [trade]: [...(prev[trade] || []), { _custom: true, line_item_name: '', description: '', quantity: 1, scope_labour_prices: {}, include_management_fee: false }],
     }));
   };
 
@@ -131,6 +131,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           description: item.description,
           quantity: item.quantity,
           scope_labour_prices: item.scope_labour_prices,
+          include_management_fee: item.include_management_fee ?? false,
         });
       } else if (item._custom && item.line_item_name) {
         await base44.entities.ServiceLineItem.create({
@@ -142,6 +143,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           is_custom: true,
           assigned_scopes: [trade],
           scope_labour_prices: item.scope_labour_prices || {},
+          include_management_fee: item.include_management_fee ?? false,
         });
       }
     }
@@ -360,57 +362,72 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     </div>
                     {edits.map((item, idx) => {
                       const unitPrice = item.scope_labour_prices?.[trade] || 0;
-                      const displayPrice = quote.management_fee_enabled ? unitPrice * 1.25 : unitPrice;
+                      const itemMgmtFee = item.include_management_fee ?? false;
+                      const displayPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
                       return (
-                        <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-white rounded-lg p-2 border border-border/50">
-                          <div className="col-span-5">
-                            <Input
-                              value={item.line_item_name}
-                              onChange={e => updateItem(trade, idx, 'line_item_name', e.target.value)}
-                              placeholder="Line item name"
-                              className="h-7 text-xs"
-                            />
-                          </div>
-                          <div className="col-span-4">
-                            <Input
-                              value={item.description || ''}
-                              onChange={e => updateItem(trade, idx, 'description', e.target.value)}
-                              placeholder="Description"
-                              className="h-7 text-xs"
-                            />
-                          </div>
-                          <div className="col-span-1">
-                            <Input
-                              type="number"
-                              min="1"
-                              value={item.quantity || 1}
-                              onChange={e => updateItem(trade, idx, 'quantity', parseInt(e.target.value) || 1)}
-                              className="h-7 text-xs text-center"
-                            />
-                          </div>
-                          {showFinancials && (
+                        <div key={idx} className="bg-white rounded-lg p-2 border border-border/50 space-y-1.5">
+                          <div className="grid grid-cols-12 gap-2 items-center">
+                            <div className="col-span-5">
+                              <Input
+                                value={item.line_item_name}
+                                onChange={e => updateItem(trade, idx, 'line_item_name', e.target.value)}
+                                placeholder="Line item name"
+                                className="h-7 text-xs"
+                              />
+                            </div>
+                            <div className="col-span-4">
+                              <Input
+                                value={item.description || ''}
+                                onChange={e => updateItem(trade, idx, 'description', e.target.value)}
+                                placeholder="Description"
+                                className="h-7 text-xs"
+                              />
+                            </div>
                             <div className="col-span-1">
                               <Input
                                 type="number"
-                                min="0"
-                                step="0.01"
-                                value={unitPrice}
-                                onChange={e => {
-                                  const newPrice = parseFloat(e.target.value) || 0;
-                                  updateItem(trade, idx, 'scope_labour_prices', { ...(item.scope_labour_prices || {}), [trade]: newPrice });
-                                }}
+                                min="1"
+                                value={item.quantity || 1}
+                                onChange={e => updateItem(trade, idx, 'quantity', parseInt(e.target.value) || 1)}
                                 className="h-7 text-xs text-center"
                               />
                             </div>
-                          )}
-                          {showFinancials && showLineAmounts && (
-                            <div className="col-span-1 text-right text-xs font-medium text-foreground">
-                              {displayPrice > 0 ? formatCurrency(displayPrice) : '—'}
-                            </div>
-                          )}
-                          <button className="absolute right-1 text-destructive hover:text-destructive/80" onClick={() => removeItem(trade, idx)} style={{ position: 'relative' }}>
-                            <X className="w-3.5 h-3.5" />
-                          </button>
+                            {showFinancials && (
+                              <div className="col-span-1">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={unitPrice}
+                                  onChange={e => {
+                                    const newPrice = parseFloat(e.target.value) || 0;
+                                    updateItem(trade, idx, 'scope_labour_prices', { ...(item.scope_labour_prices || {}), [trade]: newPrice });
+                                  }}
+                                  className="h-7 text-xs text-center"
+                                />
+                              </div>
+                            )}
+                            {showFinancials && showLineAmounts && (
+                              <div className="col-span-1 text-right text-xs font-medium text-foreground">
+                                {displayPrice > 0 ? formatCurrency(displayPrice) : '—'}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between pl-1">
+                            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                              <Checkbox
+                                checked={itemMgmtFee}
+                                onCheckedChange={val => updateItem(trade, idx, 'include_management_fee', !!val)}
+                              />
+                              Include 25% mgmt fee
+                              {itemMgmtFee && unitPrice > 0 && (
+                                <span className="text-muted-foreground/70">(+{formatCurrency(unitPrice * 0.25)})</span>
+                              )}
+                            </label>
+                            <button className="text-destructive hover:text-destructive/80" onClick={() => removeItem(trade, idx)}>
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       );
                     })}
@@ -426,10 +443,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                       Scope Total: {formatCurrency(
                         edits.reduce((sum, item) => {
                           const p = item.scope_labour_prices?.[trade] || 0;
-                          return sum + (quote.management_fee_enabled ? p * 1.25 : p);
+                          return sum + (item.include_management_fee ? p * 1.25 : p);
                         }, 0)
                       )}
-                      {quote.management_fee_enabled && <span className="ml-1 text-muted-foreground font-normal">(incl. 25% mgmt fee)</span>}
                     </div>
                   )}
 
