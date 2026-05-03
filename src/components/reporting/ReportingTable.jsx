@@ -46,6 +46,7 @@ export default function ReportingTable({ rows, reportMap = {} }) {
             <TH right>3rd Payment</TH>
             <TH>Date Paid</TH>
             <TH>Payment Status</TH>
+            <TH right>Commission (3rd Verified)</TH>
           </tr>
         </thead>
         <tbody>
@@ -121,6 +122,9 @@ export default function ReportingTable({ rows, reportMap = {} }) {
                       <span className="text-muted-foreground">—</span>
                     )}
                   </div>
+                </TD>
+                <TD right className={report.payment_3_verified ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'}>
+                  {report.payment_3_verified ? formatCurrency(row.commission_amount || 0) : '—'}
                 </TD>
               </tr>
             );
