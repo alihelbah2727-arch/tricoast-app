@@ -204,26 +204,13 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-    // Send HTML email directly via Resend
-    const resendKey = Deno.env.get('RESEND_API_KEY');
-    const emailRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${resendKey}`,
-      },
-      body: JSON.stringify({
-        from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
-        to: [toEmail],
-        subject: `${tradeTitle} – ${quote.quote_number}`,
-        html: htmlContent,
-      }),
+    // Send HTML email via Base44 SendEmail integration
+    await base44.integrations.Core.SendEmail({
+      from_name: 'Tri Coast Renovations',
+      to: toEmail,
+      subject: `${tradeTitle} – ${quote.quote_number}`,
+      body: htmlContent,
     });
-
-    if (!emailRes.ok) {
-      const err = await emailRes.text();
-      throw new Error(`Resend error: ${err}`);
-    }
 
     return Response.json({ success: true, message: `Scope sent to ${toEmail}` });
   } catch (error) {
