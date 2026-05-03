@@ -64,8 +64,26 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
   const getContractor = (trade) => selectedContractors[trade] || null;
 
+  // For a given trade, get the relevant service line items:
+  // - Non-custom items: use service_type/category grouping (Labour = all non-trade items)
+  // - Custom items with assigned_scopes: only include if this trade is in their assigned_scopes
+  const getTradeItems = (trade) => {
+    return validServices.filter(s => {
+      if (s.is_custom && s.assigned_scopes?.length > 0) {
+        // Custom items: only show in the specific trades they are assigned to
+        return s.assigned_scopes.includes(trade);
+      }
+      // Non-custom items: use the existing grouping logic
+      if (trade === 'Labour') {
+        const serviceKey = s.service_type || s.category;
+        return !['Plumbing', 'Electrical', 'HVAC'].includes(serviceKey);
+      }
+      return (s.service_type || s.category) === trade;
+    });
+  };
+
   const openEdit = (trade) => {
-    const itemsToEdit = trade === 'Labour' ? validServices : groupedServices[trade] || [];
+    const itemsToEdit = getTradeItems(trade);
     setEditItems(itemsToEdit.map(s => ({ ...s })));
     setEditTrade(trade);
     // Initialize trade notes from line items
@@ -307,7 +325,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {TRADES.map(trade => {
           const contractor = getContractor(trade);
-          const items = trade === 'Labour' ? validServices : groupedServices[trade] || [];
+          const items = getTradeItems(trade);
           const color = TRADE_COLORS[trade] || '#1B2A4A';
           return (
             <div key={trade} className="border rounded-2xl p-4 bg-white shadow-md hover:shadow-lg transition-shadow duration-200">
