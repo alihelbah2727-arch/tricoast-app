@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
-import { toast } from 'sonner';
+import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
 import ScopePanel from '@/components/quote/ScopePanel';
@@ -25,6 +25,7 @@ export default function QuotePreview() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
   const isSalesRep = user?.role === 'user';
   const printRef = useRef(null);
   const queryClient = useQueryClient();
@@ -79,7 +80,7 @@ export default function QuotePreview() {
   const handleSaveRepSignature = async (dataUrl, date) => {
     await base44.entities.Quote.update(id, { rep_signature: dataUrl, rep_signature_date: date });
     setShowRepSigDialog(false);
-    toast.success('Signature saved to contract');
+    toast({ title: 'Signature saved to contract' });
   };
 
   const sendContractLink = async (recipients, verbiage) => {
@@ -97,9 +98,9 @@ export default function QuotePreview() {
         quoteNumber: quote.quote_number,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
-      toast.success(`Contract sent to ${recipients.join(', ')}`);
+      toast({ title: `Contract sent to ${recipients.join(', ')}` });
     } catch {
-      toast.error('Failed to send contract');
+      toast({ title: 'Failed to send contract', variant: 'destructive' });
     } finally {
       setSendingContractLink(false);
     }
@@ -258,9 +259,9 @@ export default function QuotePreview() {
         attachment_name: `scope-of-work-${quote.quote_number}.html`,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
-      toast.success(`Quote sent to ${recipients.join(', ')}`);
+      toast({ title: `Quote sent to ${recipients.join(', ')}` });
     } catch (error) {
-      toast.error('Failed to send quote');
+      toast({ title: 'Failed to send quote', variant: 'destructive' });
     } finally {
       setSending(false);
     }
@@ -322,9 +323,9 @@ export default function QuotePreview() {
         `,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
-      toast.success(`Quote sent to ${recipients.join(', ')}`);
+      toast({ title: `Quote link sent to ${recipients.join(', ')}` });
     } catch (error) {
-      toast.error('Failed to send: ' + error.message);
+      toast({ title: 'Failed to send: ' + error.message, variant: 'destructive' });
     } finally {
       setSendingPDFLink(false);
     }
