@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
@@ -17,6 +17,7 @@ const allNavItems = [
   { path: '/customers', label: 'Customers', icon: Users },
   { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
   { path: '/material-orders', label: 'Material Orders', icon: FileText },
+  { path: '/vendors', label: 'Vendors', icon: Building2, adminOnly: true },
   { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
   { path: '/users', label: 'Users', icon: Users, adminOnly: true },
   { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },

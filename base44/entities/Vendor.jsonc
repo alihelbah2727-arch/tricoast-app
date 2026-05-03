@@ -1,0 +1,33 @@
+{
+  "name": "Vendor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Vendor company name"
+    },
+    "contact_person": {
+      "type": "string",
+      "description": "Primary contact person at the vendor"
+    },
+    "email": {
+      "type": "string",
+      "description": "Vendor contact email address"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Vendor contact phone number"
+    },
+    "address": {
+      "type": "string",
+      "description": "Vendor's physical address"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes about the vendor"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

@@ -10,6 +10,14 @@
       "type": "string",
       "description": "Reference to MaterialOrder (optional if linked to Quote)"
     },
+    "vendor_id": {
+      "type": "string",
+      "description": "Reference to Vendor entity"
+    },
+    "vendor_name": {
+      "type": "string",
+      "description": "Vendor name snapshot"
+    },
     "material": {
       "type": "string"
     },

@@ -9,14 +9,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store } from 'lucide-react';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import VendorPOView from '@/components/materialorders/VendorPOView';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
   { key: 'rough', label: 'Rough Materials PO', icon: Wrench, description: 'Plumbing, electrical & labour cost breakdown by service' },
+  { key: 'vendor', label: 'Vendor POs', icon: Building2, description: 'Assign line items to vendors and generate separate POs per vendor' },
 ];
 
 export default function MaterialOrder() {
@@ -276,6 +278,11 @@ export default function MaterialOrder() {
             </>
           )}
         </Card>
+      )}
+
+      {/* ─── Vendor POs ────────────────────────────────────────────────── */}
+      {poType === 'vendor' && (
+        <VendorPOView quote={quote} materials={materials} />
       )}
 
       {/* ─── Rough Materials PO ────────────────────────────────────────── */}
