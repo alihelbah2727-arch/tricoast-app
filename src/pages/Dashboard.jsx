@@ -23,7 +23,7 @@ import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
 import ActivityFeed from '@/components/ActivityFeed';
 import RenovationPipelineTracker from '@/components/RenovationPipelineTracker';
 
-const STATUSES = ['All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+const STATUSES = ['All', 'New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');

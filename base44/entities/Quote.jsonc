@@ -73,13 +73,14 @@
     "status": {
       "type": "string",
       "enum": [
+        "New",
         "In-progress",
         "Sent",
         "Sold",
         "Sold Paid in Full",
         "Ready for Scheduling"
       ],
-      "default": "In-progress"
+      "default": "New"
     },
     "notes": {
       "type": "string"
