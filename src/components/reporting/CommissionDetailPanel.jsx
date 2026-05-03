@@ -34,6 +34,9 @@ function MilestoneStatus({ verified, date, amount }) {
 export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
   const [search, setSearch] = useState('');
   const [filterRep, setFilterRep] = useState('all');
+  const [filterReno, setFilterReno] = useState('all');
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
   const [expandedRep, setExpandedRep] = useState(null);
 
   const allReps = useMemo(() =>
@@ -41,10 +44,23 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
     [soldQuotes]
   );
 
+  const allRenoTypes = useMemo(() =>
+    [...new Set(soldQuotes.map(q => q.renovation_type).filter(Boolean))].sort(),
+    [soldQuotes]
+  );
+
+  // Pre-filter quotes by date range and reno type before grouping
+  const preFiltered = useMemo(() => soldQuotes.filter(q => {
+    if (filterReno !== 'all' && q.renovation_type !== filterReno) return false;
+    if (filterDateFrom && q.quote_date && q.quote_date < filterDateFrom) return false;
+    if (filterDateTo && q.quote_date && q.quote_date > filterDateTo) return false;
+    return true;
+  }), [soldQuotes, filterReno, filterDateFrom, filterDateTo]);
+
   // Group quotes by rep, with per-milestone commission breakdown
   const repData = useMemo(() => {
     const map = {};
-    soldQuotes.forEach(q => {
+    preFiltered.forEach(q => {
       const rep = q.sales_rep_name || 'Unknown';
       if (!map[rep]) map[rep] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0 };
 
@@ -95,7 +111,7 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
-  }, [soldQuotes, reportMap]);
+  }, [preFiltered, reportMap]);
 
   const filtered = useMemo(() => {
     return repData
@@ -111,11 +127,14 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
       .filter(r => r.quotes.length > 0);
   }, [repData, filterRep, search]);
 
-  const grandTotals = useMemo(() => ({
-    total: filtered.reduce((s, r) => s + r.totalCommission, 0),
-    verified: filtered.reduce((s, r) => s + r.verifiedCommission, 0),
-    pending: filtered.reduce((s, r) => s + r.pendingCommission, 0),
-  }), [filtered]);
+  const grandTotals = useMemo(() => {
+    const allQuotes = filtered.flatMap(r => r.quotes);
+    return {
+      total: allQuotes.reduce((s, q) => s + q.commissionTotal, 0),
+      verified: allQuotes.reduce((s, q) => s + q.verifiedCommission, 0),
+      pending: allQuotes.reduce((s, q) => s + (q.commissionTotal - q.verifiedCommission), 0),
+    };
+  }, [filtered]);
 
   return (
     <div className="space-y-5">
@@ -136,18 +155,41 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
       </div>
 
       {/* Filters */}
-      <div className="flex gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="flex gap-3 flex-wrap items-end">
+        <div className="relative flex-1 min-w-[180px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search quote or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9 text-sm" />
         </div>
         <Select value={filterRep} onValueChange={setFilterRep}>
-          <SelectTrigger className="w-48 h-9 text-sm"><SelectValue placeholder="All Reps" /></SelectTrigger>
+          <SelectTrigger className="w-44 h-9 text-sm"><SelectValue placeholder="All Reps" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Sales Reps</SelectItem>
             {allReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={filterReno} onValueChange={setFilterReno}>
+          <SelectTrigger className="w-48 h-9 text-sm"><SelectValue placeholder="All Renovation Types" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Renovation Types</SelectItem>
+            {allRenoTypes.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-muted-foreground whitespace-nowrap">From</label>
+          <Input type="date" className="h-9 text-sm w-36" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} />
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-muted-foreground whitespace-nowrap">To</label>
+          <Input type="date" className="h-9 text-sm w-36" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} />
+        </div>
+        {(filterReno !== 'all' || filterDateFrom || filterDateTo || filterRep !== 'all' || search) && (
+          <button
+            onClick={() => { setFilterRep('all'); setFilterReno('all'); setFilterDateFrom(''); setFilterDateTo(''); setSearch(''); }}
+            className="text-xs text-muted-foreground hover:text-foreground underline whitespace-nowrap h-9 flex items-center"
+          >
+            Clear filters
+          </button>
+        )}
       </div>
 
       {/* Rep accordion */}
