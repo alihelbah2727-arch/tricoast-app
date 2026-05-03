@@ -574,7 +574,12 @@ export default function QuotePreview() {
                     <div style={{ border: '2px solid #16a34a', borderRadius: '6px', padding: '8px', background: '#f0fdf4', display: 'inline-block' }}>
                       <img src={quote.customer_signature} alt="Customer Signature" style={{ maxHeight: '70px', maxWidth: '100%', display: 'block', background: 'white' }} />
                     </div>
-                    {quote.customer_signature_date && <p style={{ fontSize: '10px', color: '#555', marginTop: '6px' }}>Signed: {quote.customer_signature_date}</p>}
+                    {quote.customer_printed_name && (
+                      <p style={{ fontSize: '11px', color: '#333', marginTop: '6px', fontStyle: 'italic' }}>
+                        <span style={{ color: '#888' }}>Printed name:</span> {quote.customer_printed_name}
+                      </p>
+                    )}
+                    {quote.customer_signature_date && <p style={{ fontSize: '10px', color: '#555', marginTop: '2px' }}>Signed: {quote.customer_signature_date}</p>}
                   </>
                 ) : (
                   <p style={{ fontSize: '11px', color: '#aaa', fontStyle: 'italic' }}>Not yet signed</p>
