@@ -142,7 +142,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const saveItems = async (trade) => {
     setSavingTrade(trade);
     const items = editItems[trade] || [];
-    for (const item of items) {
+    const chosen = selectedContractors[trade] || null;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
       if (item.id && !item._custom) {
         await base44.entities.ServiceLineItem.update(item.id, {
           line_item_name: item.line_item_name,
@@ -151,6 +154,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           quantity: item.quantity,
           scope_labour_prices: item.scope_labour_prices,
           include_management_fee: item.include_management_fee ?? false,
+          // Save contractor on the first item, clear on the rest
+          assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
+          assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
         });
       } else if (item._custom && item.line_item_name) {
         await base44.entities.ServiceLineItem.create({
@@ -167,6 +173,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
         });
       }
     }
+
+    if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
     setSavingTrade(null);
     toast.success(`${trade} scope saved`);
   };
