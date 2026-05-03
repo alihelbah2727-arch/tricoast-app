@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
-import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown } from 'lucide-react';
+import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
 import ReportingTable from '@/components/reporting/ReportingTable';
@@ -99,6 +99,11 @@ export default function Reporting() {
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
     const totalCommission = soldQuotes.reduce((sum, q) => sum + (q.commission_amount || 0), 0);
+    const commissionAfter3rdPayment = soldQuotes.reduce((sum, q) => {
+      const report = reportMap[q.id];
+      if (report?.payment_3_verified) return sum + (q.commission_amount || 0);
+      return sum;
+    }, 0);
 
     const profitData = soldQuotes.map(q => {
       const sc = scopeCostMap[q.id] || {};
@@ -117,7 +122,7 @@ export default function Reporting() {
       ? ((totalProfit / totalRevenue) * 100).toFixed(1)
       : '0.0';
 
-    return { totalRevenue, totalCommission, totalProfit, avgProfitPct, soldCount: soldQuotes.length, totalQuotes: regionFilteredQuotes.length };
+    return { totalRevenue, totalCommission, commissionAfter3rdPayment, totalProfit, avgProfitPct, soldCount: soldQuotes.length, totalQuotes: regionFilteredQuotes.length };
   }, [soldQuotes, scopeCostMap, regionFilteredQuotes]);
 
   const statusBreakdown = useMemo(() => {
@@ -375,10 +380,11 @@ export default function Reporting() {
 
       {activeTab === 'sales' && <>
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <ReportingKPICard title="Total Revenue (Sold)" value={formatCurrency(kpis.totalRevenue)} icon={DollarSign} color="text-emerald-600" />
         <ReportingKPICard title="Total Profit" value={formatCurrency(kpis.totalProfit)} icon={TrendingUp} color="text-blue-600" sub={`${kpis.avgProfitPct}% avg margin`} />
         <ReportingKPICard title="Commission Paid" value={formatCurrency(kpis.totalCommission)} icon={Users} color="text-purple-600" />
+        <ReportingKPICard title="Commission (3rd Pmt Verified)" value={formatCurrency(kpis.commissionAfter3rdPayment)} icon={CheckCircle2} color="text-emerald-600" sub="When payment 3 verified" />
         <ReportingKPICard title="Quotes" value={`${kpis.soldCount} sold / ${kpis.totalQuotes} total`} icon={FileText} color="text-primary" />
       </div>
 
