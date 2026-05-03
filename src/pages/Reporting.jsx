@@ -154,6 +154,17 @@ export default function Reporting() {
     return Object.values(map).sort((a, b) => b.revenue - a.revenue);
   }, [soldQuotes]);
 
+  // Build a map of parent_quote_id -> sum of child quote totals
+  const addOnTotalMap = useMemo(() => {
+    const map = {};
+    quotes.forEach(q => {
+      if (q.parent_quote_id) {
+        map[q.parent_quote_id] = (map[q.parent_quote_id] || 0) + (q.total || 0);
+      }
+    });
+    return map;
+  }, [quotes]);
+
   const buildRow = useMemo(() => (q) => {
     const sc = scopeCostMap[q.id] || {};
     const labour = sc.Labour || 0;
@@ -167,7 +178,8 @@ export default function Reporting() {
     const hdFee = (q.subtotal || 0) * 0.125;
     const profit = (q.subtotal || 0) - totalCosts - hdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
-    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, totalCosts, hdFee, profit, profitPct };
+    const addOnTotal = addOnTotalMap[q.id] || 0;
+    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, totalCosts, hdFee, profit, profitPct, addOnTotal };
   }, [scopeCostMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);

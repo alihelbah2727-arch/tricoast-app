@@ -27,6 +27,7 @@ export default function ReportingTable({ rows, reportMap = {} }) {
             <TH>Store Number</TH>
             <TH>District</TH>
             <TH>Add On-Contract</TH>
+            <TH right>Add-On Total</TH>
             <TH>Credit</TH>
             <TH right>Total Project</TH>
             <TH right>HD Fee</TH>
@@ -71,6 +72,9 @@ export default function ReportingTable({ rows, reportMap = {} }) {
                   {isAddOn
                     ? <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-xs font-medium">Yes</span>
                     : <span className="text-muted-foreground">No</span>}
+                </TD>
+                <TD right className={row.addOnTotal > 0 ? 'text-amber-700 font-semibold' : 'text-muted-foreground'}>
+                  {row.addOnTotal > 0 ? formatCurrency(row.addOnTotal) : '—'}
                 </TD>
                 <TD className="text-muted-foreground">—</TD>
                 <TD right>{formatCurrency(row.total)}</TD>
