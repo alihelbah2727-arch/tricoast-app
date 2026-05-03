@@ -79,10 +79,61 @@ export default function ContractorWorkloadChart({ contractors, serviceLines = []
       trade: c.trade,
     }));
 
-  if (jobData.length === 0 && scopeData.length === 0) return null;
+  if (jobData.length === 0 && scopeData.length === 0 && tradeCostData.length === 0) return null;
+
+  // Dynamic height for scope chart based on number of entries
+  const scopeChartHeight = Math.max(260, scopeData.length * 28 + 80);
 
   return (
     <div className="space-y-4">
+      {/* Active Scopes — full width, shown first as primary workload tool */}
+      {scopeData.length > 0 && (
+        <Card className="p-4">
+          <div className="flex items-start justify-between mb-3">
+            <div>
+              <h3 className="text-sm font-semibold">Active Scopes by Contractor</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Scope line items currently assigned per contractor — use this to balance workload
+              </p>
+            </div>
+            {avgScopes > 0 && (
+              <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded whitespace-nowrap">
+                Avg: {avgScopes} scopes
+              </span>
+            )}
+          </div>
+          <ResponsiveContainer width="100%" height={scopeChartHeight}>
+            <BarChart
+              data={scopeData}
+              layout="vertical"
+              margin={{ top: 4, right: 40, bottom: 4, left: 80 }}
+            >
+              <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
+              <YAxis type="category" dataKey="fullName" tick={{ fontSize: 11 }} width={78} />
+              <Tooltip
+                formatter={(val, name) => [val, name]}
+              />
+              <Legend
+                wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+                iconType="square"
+                iconSize={10}
+              />
+              {avgScopes > 0 && (
+                <ReferenceLine
+                  x={avgScopes}
+                  stroke="#f97316"
+                  strokeDasharray="4 3"
+                  label={{ value: 'Avg', position: 'top', fontSize: 10, fill: '#f97316' }}
+                />
+              )}
+              {SCOPE_TRADES.map(trade => (
+                <Bar key={trade} dataKey={trade} stackId="scopes" fill={SCOPE_TRADE_COLORS[trade]} radius={[0, 0, 0, 0]} />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Active Jobs */}
         {jobData.length > 0 && (
@@ -90,7 +141,7 @@ export default function ContractorWorkloadChart({ contractors, serviceLines = []
             <h3 className="text-sm font-semibold mb-1">Active Jobs by Contractor</h3>
             <p className="text-xs text-muted-foreground mb-4">Number of active quotes assigned</p>
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={jobData} margin={{ top: 4, right: 8, bottom: 28, left: 0 }}>
+              <BarChart data={jobData} margin={{ top: 4, right: 8, bottom: 40, left: 0 }}>
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
                 <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
                 <Tooltip
@@ -113,7 +164,7 @@ export default function ContractorWorkloadChart({ contractors, serviceLines = []
             <h3 className="text-sm font-semibold mb-1">Trade Cost by Contractor</h3>
             <p className="text-xs text-muted-foreground mb-4">Total trade cost across active jobs</p>
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={tradeCostData} margin={{ top: 4, right: 8, bottom: 28, left: 0 }}>
+              <BarChart data={tradeCostData} margin={{ top: 4, right: 8, bottom: 40, left: 0 }}>
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip
@@ -130,51 +181,6 @@ export default function ContractorWorkloadChart({ contractors, serviceLines = []
           </Card>
         )}
       </div>
-
-      {/* Active Scopes — full width for readability */}
-      {scopeData.length > 0 && (
-        <Card className="p-4">
-          <div className="flex items-start justify-between mb-1">
-            <div>
-              <h3 className="text-sm font-semibold">Active Scopes by Contractor</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Number of scope line items currently assigned — use this to balance workload
-              </p>
-            </div>
-            {avgScopes > 0 && (
-              <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
-                Avg: {avgScopes} scopes
-              </span>
-            )}
-          </div>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={scopeData} margin={{ top: 8, right: 8, bottom: 28, left: 0 }}>
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
-              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-              <Tooltip
-                labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
-                formatter={(val, name) => [val, name]}
-              />
-              <Legend
-                wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
-                iconType="square"
-                iconSize={10}
-              />
-              {avgScopes > 0 && (
-                <ReferenceLine
-                  y={avgScopes}
-                  stroke="#f97316"
-                  strokeDasharray="4 3"
-                  label={{ value: 'Avg', position: 'right', fontSize: 10, fill: '#f97316' }}
-                />
-              )}
-              {SCOPE_TRADES.map(trade => (
-                <Bar key={trade} dataKey={trade} stackId="scopes" fill={SCOPE_TRADE_COLORS[trade]} radius={trade === 'HVAC' ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-      )}
     </div>
   );
 }
