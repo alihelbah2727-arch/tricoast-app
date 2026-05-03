@@ -20,10 +20,8 @@ const STATUS_STYLES = {
   Sent:               { bg: 'bg-blue-50',     text: 'text-blue-700',    dot: 'bg-blue-400' },
   Sold:               { bg: 'bg-emerald-50',  text: 'text-emerald-700', dot: 'bg-emerald-400' },
   'Sold Paid in Full':{ bg: 'bg-purple-50',   text: 'text-purple-700',  dot: 'bg-purple-400' },
-  Pending:            { bg: 'bg-amber-50',    text: 'text-amber-700',   dot: 'bg-amber-400' },
-  Ordered:            { bg: 'bg-blue-50',     text: 'text-blue-700',    dot: 'bg-blue-400' },
-  Delivered:          { bg: 'bg-emerald-50',  text: 'text-emerald-700', dot: 'bg-emerald-400' },
-  Cancelled:          { bg: 'bg-red-50',      text: 'text-red-700',     dot: 'bg-red-400' },
+  Incomplete:         { bg: 'bg-amber-50',    text: 'text-amber-700',   dot: 'bg-amber-400' },
+  Complete:           { bg: 'bg-emerald-50',  text: 'text-emerald-700', dot: 'bg-emerald-400' },
 };
 
 function StatusPill({ status }) {
@@ -144,7 +142,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                 <StatusPill status={po.status} />
               </SelectTrigger>
               <SelectContent>
-                {['Draft', 'Pending', 'Ordered', 'Delivered', 'Cancelled'].map(s => (
+                {['Incomplete', 'Complete'].map(s => (
                   <SelectItem key={s} value={s}>{s}</SelectItem>
                 ))}
               </SelectContent>

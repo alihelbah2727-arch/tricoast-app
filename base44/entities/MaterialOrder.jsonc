@@ -25,13 +25,10 @@
     "status": {
       "type": "string",
       "enum": [
-        "Draft",
-        "Pending",
-        "Ordered",
-        "Delivered",
-        "Cancelled"
+        "Incomplete",
+        "Complete"
       ],
-      "default": "Draft",
+      "default": "Incomplete",
       "description": "Current status of the material order"
     },
     "order_date": {
