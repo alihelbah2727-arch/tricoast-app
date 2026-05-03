@@ -11,6 +11,7 @@ import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronR
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
+import StatusPill from '@/components/StatusPill';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -305,10 +306,7 @@ export default function SchedulingDashboard() {
                   <div className="flex items-center gap-3 flex-wrap">
                     <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
                     <h3 className="text-base font-semibold">{q.customer_name}</h3>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700">
-                      <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
-                      Ready
-                    </span>
+                    <StatusPill status={q.status} />
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
                     {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
