@@ -2,6 +2,7 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 
 const STATUS_GROUPS = [
+  { label: 'New', statuses: ['New'], color: 'bg-gray-400' },
   { label: 'In Progress', statuses: ['In-progress'], color: 'bg-amber-400' },
   { label: 'Sent', statuses: ['Sent'], color: 'bg-blue-400' },
   { label: 'Sold', statuses: ['Sold', 'Sold Paid in Full'], color: 'bg-emerald-400' },
