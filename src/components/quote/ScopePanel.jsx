@@ -126,7 +126,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   };
 
   const addCustomItem = () => {
-    setEditItems(prev => [...prev, { _custom: true, line_item_name: '', description: '', quantity: 1 }]);
+    setEditItems(prev => [...prev, { _custom: true, line_item_name: '', description: '', quantity: 1, custom_price: 0 }]);
   };
 
   const printScope = (trade, itemsOverride) => {
@@ -486,7 +486,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                         className="h-8 text-sm"
                       />
                     </div>
-                    {scopePrice > 0 && (
+                    {item._custom ? (
+                      <div className="w-28 shrink-0">
+                        <label className="text-xs text-muted-foreground mb-1 block">Price ($)</label>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.custom_price || 0}
+                          onChange={e => updateItem(idx, 'custom_price', parseFloat(e.target.value) || 0)}
+                          className="h-8 text-sm"
+                        />
+                      </div>
+                    ) : scopePrice > 0 && (
                       <div className="shrink-0 text-right">
                         <label className="text-xs text-muted-foreground mb-1 block">Price</label>
                         <span className="text-sm font-semibold text-foreground">{formatCurrency(scopePrice)}</span>
