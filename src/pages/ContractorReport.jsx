@@ -241,7 +241,7 @@ export default function ContractorReport() {
       <ContractorSummaryCards contractors={filtered} />
 
       {/* Workload Charts */}
-      {showCharts && <ContractorWorkloadChart contractors={filtered} />}
+      {showCharts && <ContractorWorkloadChart contractors={filtered} serviceLines={serviceLines} />}
 
       {/* Filters */}
       <div className="flex gap-3 flex-wrap">

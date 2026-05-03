@@ -1,18 +1,31 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  Cell, Legend, ReferenceLine
+} from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 const TRADE_COLORS = {
-  Plumbing: '#3b82f6',
+  Plumbing:   '#3b82f6',
   Electrical: '#f59e0b',
-  HVAC: '#10b981',
-  General: '#64748b',
+  HVAC:       '#10b981',
+  General:    '#64748b',
+  Labour:     '#8b5cf6',
 };
 
-export default function ContractorWorkloadChart({ contractors }) {
-  // Top 10 by job count
-  const data = contractors
+const SCOPE_TRADE_COLORS = {
+  Labour:     '#8b5cf6',
+  Plumbing:   '#3b82f6',
+  Electrical: '#f59e0b',
+  HVAC:       '#10b981',
+};
+
+const SCOPE_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+
+export default function ContractorWorkloadChart({ contractors, serviceLines = [] }) {
+  // ── Chart 1: Active Jobs per contractor ──────────────────────────────
+  const jobData = contractors
     .filter(c => c.activeQuoteCount > 0)
     .sort((a, b) => b.activeQuoteCount - a.activeQuoteCount)
     .slice(0, 10)
@@ -20,10 +33,41 @@ export default function ContractorWorkloadChart({ contractors }) {
       name: c.name?.split(' ')[0] || 'Unknown',
       fullName: c.name,
       jobs: c.activeQuoteCount,
-      tradeCost: c.totalMgmtFee,
       trade: c.trade,
     }));
 
+  // ── Chart 2: Active Scopes per contractor (stacked by trade) ─────────
+  // Count service line items where assigned_contractor_name matches
+  const scopeCountMap = {}; // { contractorName: { Labour: 0, Plumbing: 0, ... } }
+  serviceLines.forEach(s => {
+    if (!s.assigned_contractor_name || !s.assigned_contractor_trade) return;
+    const name = s.assigned_contractor_name;
+    if (!scopeCountMap[name]) scopeCountMap[name] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 };
+    const trade = s.assigned_contractor_trade;
+    if (SCOPE_TRADES.includes(trade)) scopeCountMap[name][trade]++;
+  });
+
+  const scopeData = contractors
+    .filter(c => c.name && scopeCountMap[c.name] && Object.values(scopeCountMap[c.name]).some(v => v > 0))
+    .map(c => {
+      const counts = scopeCountMap[c.name] || {};
+      return {
+        name: c.name?.split(' ')[0] || 'Unknown',
+        fullName: c.name,
+        trade: c.trade,
+        total: Object.values(counts).reduce((a, b) => a + b, 0),
+        ...counts,
+      };
+    })
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 10);
+
+  // Average scopes for reference line
+  const avgScopes = scopeData.length > 0
+    ? Math.round(scopeData.reduce((s, d) => s + d.total, 0) / scopeData.length)
+    : 0;
+
+  // ── Chart 3: Trade Cost ───────────────────────────────────────────────
   const tradeCostData = contractors
     .filter(c => c.totalMgmtFee > 0)
     .sort((a, b) => b.totalMgmtFee - a.totalMgmtFee)
@@ -35,49 +79,102 @@ export default function ContractorWorkloadChart({ contractors }) {
       trade: c.trade,
     }));
 
-  if (data.length === 0) return null;
+  if (jobData.length === 0 && scopeData.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      {/* Workload by contractor */}
-      <Card className="p-4">
-        <h3 className="text-sm font-semibold mb-4">Workload by Contractor (Active Jobs)</h3>
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={data} margin={{ top: 4, right: 8, bottom: 24, left: 0 }}>
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
-            <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-            <Tooltip
-              formatter={(val, name, props) => [val, 'Jobs']}
-              labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
-            />
-            <Bar dataKey="jobs" radius={[4, 4, 0, 0]}>
-              {data.map((entry, i) => (
-                <Cell key={i} fill={TRADE_COLORS[entry.trade] || '#64748b'} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </Card>
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Active Jobs */}
+        {jobData.length > 0 && (
+          <Card className="p-4">
+            <h3 className="text-sm font-semibold mb-1">Active Jobs by Contractor</h3>
+            <p className="text-xs text-muted-foreground mb-4">Number of active quotes assigned</p>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={jobData} margin={{ top: 4, right: 8, bottom: 28, left: 0 }}>
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
+                <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                <Tooltip
+                  formatter={(val) => [val, 'Jobs']}
+                  labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
+                />
+                <Bar dataKey="jobs" radius={[4, 4, 0, 0]}>
+                  {jobData.map((entry, i) => (
+                    <Cell key={i} fill={TRADE_COLORS[entry.trade] || '#64748b'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
+        )}
 
-      {/* Trade cost by contractor */}
-      <Card className="p-4">
-        <h3 className="text-sm font-semibold mb-4">Trade Cost by Contractor</h3>
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={tradeCostData} margin={{ top: 4, right: 8, bottom: 24, left: 0 }}>
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
-            <Tooltip
-              formatter={(val) => [formatCurrency(val), 'Trade Cost']}
-              labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
-            />
-            <Bar dataKey="tradeCost" radius={[4, 4, 0, 0]}>
-              {tradeCostData.map((entry, i) => (
-                <Cell key={i} fill={TRADE_COLORS[entry.trade] || '#64748b'} />
+        {/* Trade Cost */}
+        {tradeCostData.length > 0 && (
+          <Card className="p-4">
+            <h3 className="text-sm font-semibold mb-1">Trade Cost by Contractor</h3>
+            <p className="text-xs text-muted-foreground mb-4">Total trade cost across active jobs</p>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={tradeCostData} margin={{ top: 4, right: 8, bottom: 28, left: 0 }}>
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
+                <Tooltip
+                  formatter={(val) => [formatCurrency(val), 'Trade Cost']}
+                  labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
+                />
+                <Bar dataKey="tradeCost" radius={[4, 4, 0, 0]}>
+                  {tradeCostData.map((entry, i) => (
+                    <Cell key={i} fill={TRADE_COLORS[entry.trade] || '#64748b'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </Card>
+        )}
+      </div>
+
+      {/* Active Scopes — full width for readability */}
+      {scopeData.length > 0 && (
+        <Card className="p-4">
+          <div className="flex items-start justify-between mb-1">
+            <div>
+              <h3 className="text-sm font-semibold">Active Scopes by Contractor</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Number of scope line items currently assigned — use this to balance workload
+              </p>
+            </div>
+            {avgScopes > 0 && (
+              <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
+                Avg: {avgScopes} scopes
+              </span>
+            )}
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={scopeData} margin={{ top: 8, right: 8, bottom: 28, left: 0 }}>
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" interval={0} />
+              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+              <Tooltip
+                labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
+                formatter={(val, name) => [val, name]}
+              />
+              <Legend
+                wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+                iconType="square"
+                iconSize={10}
+              />
+              {avgScopes > 0 && (
+                <ReferenceLine
+                  y={avgScopes}
+                  stroke="#f97316"
+                  strokeDasharray="4 3"
+                  label={{ value: 'Avg', position: 'right', fontSize: 10, fill: '#f97316' }}
+                />
+              )}
+              {SCOPE_TRADES.map(trade => (
+                <Bar key={trade} dataKey={trade} stackId="scopes" fill={SCOPE_TRADE_COLORS[trade]} radius={trade === 'HVAC' ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
               ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </Card>
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      )}
     </div>
   );
 }
