@@ -3,13 +3,15 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import CommissionDetailPanel from './CommissionDetailPanel';
 
 const COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b',
   '#ef4444', '#06b6d4', '#84cc16', '#ec4899', '#6366f1',
 ];
 
-export default function CommissionsPanel({ soldQuotes }) {
+export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
+  const [activeView, setActiveView] = useState('summary');
   const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
 
   const availableYears = useMemo(() => {
@@ -57,8 +59,25 @@ export default function CommissionsPanel({ soldQuotes }) {
 
   return (
     <div className="space-y-6">
-      {/* Year filter */}
-      <div className="flex items-center gap-3">
+      {/* View toggle */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
+          <button
+            onClick={() => setActiveView('summary')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeView === 'summary' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Summary
+          </button>
+          <button
+            onClick={() => setActiveView('detail')}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeView === 'detail' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Detailed Breakdown
+          </button>
+        </div>
+
+        {activeView === 'summary' && (
+        <div className="flex items-center gap-3">
         <label className="text-sm text-muted-foreground">Year</label>
         <Select value={selectedYear} onValueChange={setSelectedYear}>
           <SelectTrigger className="w-32 h-9 text-sm"><SelectValue /></SelectTrigger>
@@ -69,8 +88,15 @@ export default function CommissionsPanel({ soldQuotes }) {
             )}
           </SelectContent>
         </Select>
+        </div>
+        )}
       </div>
 
+      {activeView === 'detail' && (
+        <CommissionDetailPanel soldQuotes={soldQuotes} reportMap={reportMap} />
+      )}
+
+      {activeView === 'summary' && <>
       {/* Monthly stacked bar chart */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold mb-4">Monthly Commissions by Sales Rep — {selectedYear}</h3>
@@ -121,6 +147,7 @@ export default function CommissionsPanel({ soldQuotes }) {
           </div>
         )}
       </Card>
+      </>}
     </div>
   );
 }

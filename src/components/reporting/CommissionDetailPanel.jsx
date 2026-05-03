@@ -1,0 +1,274 @@
+import React, { useMemo, useState } from 'react';
+import { formatCurrency } from '@/lib/quoteUtils';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+
+const MILESTONE_CONFIG = [
+  { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified' },
+  { key: 2, label: '2nd Payment', amountKey: 'payment_2_amount', dateKey: 'payment_2_date', verifiedKey: 'payment_2_verified' },
+  { key: 3, label: '3rd Payment', amountKey: 'payment_3_amount', dateKey: 'payment_3_date', verifiedKey: 'payment_3_verified' },
+];
+
+function MilestoneStatus({ verified, date, amount }) {
+  if (!amount) return <span className="text-muted-foreground text-xs">—</span>;
+  if (verified) return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+      <CheckCircle2 className="w-3 h-3" /> Verified
+    </span>
+  );
+  if (date) return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
+      <Clock className="w-3 h-3" /> Received
+    </span>
+  );
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">
+      <AlertCircle className="w-3 h-3" /> Pending
+    </span>
+  );
+}
+
+export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
+  const [search, setSearch] = useState('');
+  const [filterRep, setFilterRep] = useState('all');
+  const [expandedRep, setExpandedRep] = useState(null);
+
+  const allReps = useMemo(() =>
+    [...new Set(soldQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(),
+    [soldQuotes]
+  );
+
+  // Group quotes by rep, with per-milestone commission breakdown
+  const repData = useMemo(() => {
+    const map = {};
+    soldQuotes.forEach(q => {
+      const rep = q.sales_rep_name || 'Unknown';
+      if (!map[rep]) map[rep] = { rep, quotes: [], totalCommission: 0, verifiedCommission: 0, pendingCommission: 0 };
+
+      const report = reportMap[q.id] || {};
+      const commissionTotal = q.commission_amount || 0;
+
+      // Split commission across milestones proportionally based on payment amounts
+      const payments = [
+        report.payment_1_amount || 0,
+        report.payment_2_amount || 0,
+        report.payment_3_amount || 0,
+      ];
+      const paymentTotal = payments.reduce((s, p) => s + p, 0);
+
+      const milestones = MILESTONE_CONFIG.map((m, i) => {
+        const amount = report[m.amountKey] || 0;
+        const commissionShare = paymentTotal > 0 && amount > 0
+          ? (amount / paymentTotal) * commissionTotal
+          : i === 0 && paymentTotal === 0 ? commissionTotal : 0;
+        return {
+          ...m,
+          paymentAmount: amount,
+          date: report[m.dateKey] || null,
+          verified: report[m.verifiedKey] || false,
+          commissionShare: Math.round(commissionShare * 100) / 100,
+        };
+      });
+
+      const verifiedCommission = milestones
+        .filter(m => m.verified)
+        .reduce((s, m) => s + m.commissionShare, 0);
+
+      map[rep].quotes.push({
+        id: q.id,
+        quoteNumber: q.quote_number,
+        customerName: q.customer_name,
+        renovationType: q.renovation_type,
+        quoteDate: q.quote_date,
+        total: q.total || 0,
+        commissionTotal,
+        milestones,
+        verifiedCommission,
+      });
+
+      map[rep].totalCommission += commissionTotal;
+      map[rep].verifiedCommission += verifiedCommission;
+      map[rep].pendingCommission += (commissionTotal - verifiedCommission);
+    });
+
+    return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
+  }, [soldQuotes, reportMap]);
+
+  const filtered = useMemo(() => {
+    return repData
+      .filter(r => filterRep === 'all' || r.rep === filterRep)
+      .map(r => ({
+        ...r,
+        quotes: r.quotes.filter(q =>
+          !search ||
+          q.quoteNumber?.toLowerCase().includes(search.toLowerCase()) ||
+          q.customerName?.toLowerCase().includes(search.toLowerCase())
+        ),
+      }))
+      .filter(r => r.quotes.length > 0);
+  }, [repData, filterRep, search]);
+
+  const grandTotals = useMemo(() => ({
+    total: filtered.reduce((s, r) => s + r.totalCommission, 0),
+    verified: filtered.reduce((s, r) => s + r.verifiedCommission, 0),
+    pending: filtered.reduce((s, r) => s + r.pendingCommission, 0),
+  }), [filtered]);
+
+  return (
+    <div className="space-y-5">
+      {/* Summary KPI strip */}
+      <div className="grid grid-cols-3 gap-4">
+        <Card className="p-4 text-center">
+          <div className="text-xs text-muted-foreground mb-1">Total Commission Earned</div>
+          <div className="text-xl font-bold text-primary">{formatCurrency(grandTotals.total)}</div>
+        </Card>
+        <Card className="p-4 text-center">
+          <div className="text-xs text-muted-foreground mb-1">Verified (3rd Pmt)</div>
+          <div className="text-xl font-bold text-emerald-600">{formatCurrency(grandTotals.verified)}</div>
+        </Card>
+        <Card className="p-4 text-center">
+          <div className="text-xs text-muted-foreground mb-1">Pending / Unverified</div>
+          <div className="text-xl font-bold text-amber-600">{formatCurrency(grandTotals.pending)}</div>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Search quote or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9 text-sm" />
+        </div>
+        <Select value={filterRep} onValueChange={setFilterRep}>
+          <SelectTrigger className="w-48 h-9 text-sm"><SelectValue placeholder="All Reps" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Sales Reps</SelectItem>
+            {allReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Rep accordion */}
+      {filtered.length === 0 ? (
+        <Card className="p-10 text-center text-muted-foreground text-sm">No data found.</Card>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map(r => {
+            const isExpanded = expandedRep === r.rep;
+            const verifiedPct = r.totalCommission > 0 ? Math.round((r.verifiedCommission / r.totalCommission) * 100) : 0;
+
+            return (
+              <Card key={r.rep} className="overflow-hidden">
+                {/* Rep header */}
+                <div
+                  className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/20 transition-colors"
+                  onClick={() => setExpandedRep(isExpanded ? null : r.rep)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                      {r.rep.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-sm">{r.rep}</div>
+                      <div className="text-xs text-muted-foreground">{r.quotes.length} project{r.quotes.length !== 1 ? 's' : ''}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-6">
+                    <div className="text-right hidden sm:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Total Commission</div>
+                      <div className="font-bold text-sm text-primary">{formatCurrency(r.totalCommission)}</div>
+                    </div>
+                    <div className="text-right hidden sm:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Verified</div>
+                      <div className="font-bold text-sm text-emerald-600">{formatCurrency(r.verifiedCommission)}</div>
+                    </div>
+                    <div className="text-right hidden md:block">
+                      <div className="text-xs text-muted-foreground mb-0.5">Pending</div>
+                      <div className="font-bold text-sm text-amber-600">{formatCurrency(r.pendingCommission)}</div>
+                    </div>
+                    {/* Progress bar */}
+                    <div className="hidden lg:flex items-center gap-2 w-28">
+                      <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${verifiedPct}%` }} />
+                      </div>
+                      <span className="text-xs text-muted-foreground w-8 text-right">{verifiedPct}%</span>
+                    </div>
+                    {isExpanded
+                      ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                      : <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    }
+                  </div>
+                </div>
+
+                {/* Expanded project details */}
+                {isExpanded && (
+                  <div className="border-t">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="bg-muted/40">
+                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">Quote #</th>
+                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">Customer</th>
+                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground hidden md:table-cell">Renovation</th>
+                            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">Date</th>
+                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Project Total</th>
+                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Commission</th>
+                            {MILESTONE_CONFIG.map(m => (
+                              <th key={m.key} className="text-center px-3 py-2.5 font-semibold text-muted-foreground">{m.label}</th>
+                            ))}
+                            <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Verified $</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {r.quotes.map((q, i) => (
+                            <tr key={q.id} className={`border-t hover:bg-muted/10 transition-colors ${i % 2 === 1 ? 'bg-muted/5' : ''}`}>
+                              <td className="px-4 py-3 font-mono font-medium text-primary">{q.quoteNumber}</td>
+                              <td className="px-4 py-3 font-medium">{q.customerName}</td>
+                              <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{q.renovationType || '—'}</td>
+                              <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{q.quoteDate || '—'}</td>
+                              <td className="px-4 py-3 text-right">{formatCurrency(q.total)}</td>
+                              <td className="px-4 py-3 text-right font-semibold text-primary">{formatCurrency(q.commissionTotal)}</td>
+                              {q.milestones.map(m => (
+                                <td key={m.key} className="px-3 py-3 text-center">
+                                  <div className="flex flex-col items-center gap-1">
+                                    <MilestoneStatus verified={m.verified} date={m.date} amount={m.paymentAmount} />
+                                    {m.paymentAmount > 0 && (
+                                      <span className="text-muted-foreground">{formatCurrency(m.paymentAmount)}</span>
+                                    )}
+                                    {m.commissionShare > 0 && (
+                                      <span className={`font-semibold ${m.verified ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                        {formatCurrency(m.commissionShare)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                              ))}
+                              <td className="px-4 py-3 text-right font-semibold text-emerald-600">
+                                {q.verifiedCommission > 0 ? formatCurrency(q.verifiedCommission) : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr className="border-t-2 bg-muted/20">
+                            <td colSpan={5} className="px-4 py-2.5 font-bold text-xs">Rep Total</td>
+                            <td className="px-4 py-2.5 text-right font-bold text-primary text-xs">{formatCurrency(r.totalCommission)}</td>
+                            <td colSpan={3} />
+                            <td className="px-4 py-2.5 text-right font-bold text-emerald-600 text-xs">{formatCurrency(r.verifiedCommission)}</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

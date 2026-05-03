@@ -383,7 +383,7 @@ export default function Reporting() {
       )}
 
       {activeTab === 'commissions' && (
-        <CommissionsPanel soldQuotes={soldQuotes} />
+        <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />
       )}
 
       {activeTab === 'contractors' && (
