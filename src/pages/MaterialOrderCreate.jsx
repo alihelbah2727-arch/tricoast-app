@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, Package } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
@@ -47,6 +47,11 @@ export default function MaterialOrderCreate() {
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
+  });
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 500),
   });
 
   const createMutation = useMutation({
@@ -314,14 +319,37 @@ export default function MaterialOrderCreate() {
                   </Button>
                 </div>
               </div>
-              <div className="mt-3">
-                <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                <Input
-                  value={m.description}
-                  onChange={e => updateMaterial(idx, 'description', e.target.value)}
-                  placeholder="Description (optional)"
-                  className="h-9 text-sm"
-                />
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                  <Input
+                    value={m.description}
+                    onChange={e => updateMaterial(idx, 'description', e.target.value)}
+                    placeholder="Description (optional)"
+                    className="h-9 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 flex items-center gap-1"><Building2 className="w-3 h-3" />Vendor</label>
+                  <Select
+                    value={m.vendor_id || ''}
+                    onValueChange={val => {
+                      const vendor = vendors.find(v => v.id === val);
+                      updateMaterial(idx, 'vendor_id', val || null);
+                      updateMaterial(idx, 'vendor_name', vendor?.name || null);
+                    }}
+                  >
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="— No vendor —" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={null}>— No vendor —</SelectItem>
+                      {vendors.map(v => (
+                        <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
           ))}

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, CheckCircle2, Building2 } from 'lucide-react';
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
@@ -21,6 +21,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const { data: materials = [] } = useQuery({
     queryKey: ['materials'],
     queryFn: () => base44.entities.Material.list('name', 500),
+  });
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 500),
   });
 
   // Only show Finished materials in the quote builder
@@ -67,9 +72,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           updated[idx].description = selectedMaterial.description || '';
         }
       }
-      // Recalculate total allowance and retail
-      updated[idx].total_allowance = (updated[idx].quantity || 0) * (updated[idx].material_allowance || 0);
-      updated[idx].retail = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
+      // Recalculate total allowance and retail (only if not a vendor field update)
+      if (!['vendor_id', 'vendor_name'].includes(field)) {
+        updated[idx].total_allowance = (updated[idx].quantity || 0) * (updated[idx].material_allowance || 0);
+        updated[idx].retail = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
+      }
       return updated;
     });
   };
@@ -182,9 +189,34 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               </div>
             </div>
 
-            <div className="mt-3">
-              <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-              <Input className="h-9 text-sm" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" />
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                <Input className="h-9 text-sm" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" />
+              </div>
+              {vendors.length > 0 && (
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 flex items-center gap-1"><Building2 className="w-3 h-3" />Vendor</label>
+                  <Select
+                    value={item.vendor_id || ''}
+                    onValueChange={val => {
+                      const vendor = vendors.find(v => v.id === val);
+                      updateRow(idx, 'vendor_id', val || null);
+                      updateRow(idx, 'vendor_name', vendor?.name || null);
+                    }}
+                  >
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="— No vendor —" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={null}>— No vendor —</SelectItem>
+                      {vendors.map(v => (
+                        <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
           </div>
         ))}
