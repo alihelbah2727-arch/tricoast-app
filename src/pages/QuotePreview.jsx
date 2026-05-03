@@ -220,7 +220,7 @@ export default function QuotePreview() {
       <tr><td style="color:#666;">TOTAL:</td><td style="text-align:right; font-weight:700;">${total.toFixed(2)}</td></tr>
     </table>
   </div>
-  <div style="color:#666; font-size:11px; margin-top:6px;">Low monthly cost on The Home Depot Project Loan: ${monthly.toFixed(2)} /month</div>
+  <div style="color:#666; font-size:11px; margin-top:6px;">Low monthly cost on The Home Depot Project Loan as low as: ${monthly.toFixed(2)} /month</div>
   ${notesHtml}
   ${optionalHtml}
   <div style="margin-top:18px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10.5px; color:#666; text-align:center;">Prices valid for 30 days • Home Services</div>
