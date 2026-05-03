@@ -30,7 +30,7 @@ import SalesRepTour from '@/components/onboarding/SalesRepTour';
 import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+const STATUSES = ['New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 const CANADIAN_REGIONS = [
   'Alberta',
   'British Columbia',
@@ -64,7 +64,7 @@ export default function QuoteBuilder() {
     store_number: '', store_name: '', district: '',
     renovation_type: '', sales_rep_name: '', sales_rep_email: '',
     quote_date: new Date().toISOString().split('T')[0],
-    status: 'In-progress', notes: '', optional_line_items: '',
+    status: 'New', notes: '', optional_line_items: '',
     management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
   });
   const [serviceItems, setServiceItems] = useState([]);
