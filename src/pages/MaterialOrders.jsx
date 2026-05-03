@@ -34,7 +34,7 @@ function StatusPill({ status }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, onQuoteStatusChange }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const preview = expanded ? materials : materials.slice(0, 3);
@@ -54,7 +54,20 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep })
             <Link to={`/quote/${quote.id}`} className="text-base font-semibold hover:text-primary transition-colors">
               {quote.quote_number}
             </Link>
-            <StatusPill status={quote.status} />
+            {!isSalesRep ? (
+              <Select value={quote.status} onValueChange={val => onQuoteStatusChange(quote.id, val)}>
+                <SelectTrigger className="h-6 text-xs px-2 w-auto border-none shadow-none p-0 focus:ring-0">
+                  <StatusPill status={quote.status} />
+                </SelectTrigger>
+                <SelectContent>
+                  {['New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'].map(s => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <StatusPill status={quote.status} />
+            )}
             {quote.renovation_type && (
               <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">{quote.renovation_type}</span>
             )}
@@ -276,6 +289,12 @@ export default function MaterialOrders() {
     await base44.entities.MaterialOrder.update(poId, { status });
     queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
     toast.success('Status updated');
+  };
+
+  const updateQuoteStatus = async (quoteId, status) => {
+    await base44.entities.Quote.update(quoteId, { status });
+    queryClient.invalidateQueries({ queryKey: ['allQuotes', user?.email] });
+    toast.success('Quote status updated');
   };
 
   const isLoading = loadingQuotes || loadingMaterials || loadingPOs;
@@ -706,6 +725,7 @@ export default function MaterialOrders() {
                 selected={selectedIds.has(quote.id)}
                 onSelect={() => toggleSelect(quote.id)}
                 isSalesRep={isSalesRep}
+                onQuoteStatusChange={updateQuoteStatus}
               />
             ))}
           </div>
