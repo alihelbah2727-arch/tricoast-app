@@ -15,6 +15,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import ContractorSummaryCards from '@/components/contractor/ContractorSummaryCards';
 import ContractorWorkloadChart from '@/components/contractor/ContractorWorkloadChart';
+import ContractorPayoutSummary from '@/components/contractor/ContractorPayoutSummary';
 import ContactContractorDialog from '@/components/contractor/ContactContractorDialog';
 import ContractorInvoiceDialog from '@/components/contractor/ContractorInvoiceDialog';
 
@@ -337,6 +338,9 @@ export default function ContractorReport() {
           )}
         </Card>
       )}
+
+      {/* Payout Summary Table */}
+      {!isLoading && <ContractorPayoutSummary contractors={filtered} reports={reports} quotes={quotes} />}
 
       {/* Contractor List */}
       {isLoading ? (
