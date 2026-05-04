@@ -207,7 +207,7 @@ export default function Dashboard() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {isAdmin && (
+          {(isAdmin || isSalesRep) && (
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
