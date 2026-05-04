@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2, ChevronDown, UserCircle2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
@@ -19,6 +19,7 @@ const allNavItems = [
   { path: '/material-orders', label: 'Material Orders', icon: FileText },
   { path: '/vendors', label: 'Vendors', icon: Building2, adminOnly: true },
   { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
+  { path: '/sales-reps', label: 'Sales Reps', icon: UserCircle2, adminOnly: true },
   { path: '/users', label: 'Users', icon: Users, adminOnly: true },
   { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
   { path: '/contractor-report', label: 'Contractor Report', icon: HardHat, adminOnly: true },
