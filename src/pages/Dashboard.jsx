@@ -35,7 +35,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
-  const { runTour, completeTour, restartTour, isSalesRep: isTourSalesRep } = useSalesRepTour();
+  const { runTour, completeTour, restartTour, continueToQuoteBuilder, isSalesRep: isTourSalesRep } = useSalesRepTour();
 
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
@@ -177,7 +177,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <SalesRepTour run={runTour} onComplete={completeTour} />
+      <SalesRepTour run={runTour} onComplete={completeTour} onContinueToQuoteBuilder={continueToQuoteBuilder} />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
