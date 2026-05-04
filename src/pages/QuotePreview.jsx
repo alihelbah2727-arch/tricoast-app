@@ -56,6 +56,8 @@ export default function QuotePreview() {
   });
   const report = reportData[0] || {};
 
+  const quote = quotes[0];
+
   const mergedFromIds = quote?.merged_from_quote_ids || [];
   const { data: sourceQuotes = [] } = useQuery({
     queryKey: ['sourceQuotes', mergedFromIds.join(',')],
@@ -63,7 +65,6 @@ export default function QuotePreview() {
     enabled: mergedFromIds.length > 0,
   });
 
-  const quote = quotes[0];
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
   const [sending, setSending] = useState(false);
