@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2, ChevronDown } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
@@ -28,7 +29,7 @@ const allNavItems = [
 ];
 
 // Items always shown in top bar (up to this many before overflow into "More")
-const PRIMARY_COUNT = 7;
+const PRIMARY_COUNT = 5;
 
 export default function Layout() {
   const location = useLocation();
@@ -39,6 +40,8 @@ export default function Layout() {
   const [isPOOrderer, setIsPOOrderer] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const moreRef = useRef(null);
+  const moreButtonRef = useRef(null);
+  const [moreDropdownPos, setMoreDropdownPos] = useState({ top: 0, left: 0 });
 
   useEffect(() => {
     base44.auth.me().then(u => {
@@ -112,7 +115,15 @@ export default function Layout() {
             {overflowItems.length > 0 && (
               <div className="relative" ref={moreRef}>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setMoreOpen(v => !v); }}
+                  ref={moreButtonRef}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!moreOpen && moreButtonRef.current) {
+                      const rect = moreButtonRef.current.getBoundingClientRect();
+                      setMoreDropdownPos({ top: rect.bottom + 8, left: rect.left });
+                    }
+                    setMoreOpen(v => !v);
+                  }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                     isOverflowActive
                       ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
@@ -121,8 +132,11 @@ export default function Layout() {
                 >
                   More <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
                 </button>
-                {moreOpen && (
-                  <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-xl py-1 z-50">
+                {moreOpen && createPortal(
+                  <div
+                    style={{ position: 'fixed', top: moreDropdownPos.top, left: moreDropdownPos.left, zIndex: 99999 }}
+                    className="w-52 bg-white border border-gray-200 rounded-lg shadow-2xl py-1"
+                  >
                     {overflowItems.map(item => {
                       const active = location.pathname === item.path;
                       return (
@@ -130,7 +144,7 @@ export default function Layout() {
                           key={item.path}
                           to={item.path}
                           onClick={() => setMoreOpen(false)}
-                          className={`flex items-center gap-3 px-4 py-2 text-sm font-medium transition-all ${
+                          className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all ${
                             active
                               ? 'bg-primary text-white'
                               : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
@@ -141,7 +155,8 @@ export default function Layout() {
                         </Link>
                       );
                     })}
-                  </div>
+                  </div>,
+                  document.body
                 )}
               </div>
             )}
