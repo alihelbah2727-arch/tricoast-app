@@ -5,6 +5,7 @@ export const STATUS_CONFIG = {
   'Sold': { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
   'Sold Paid in Full': { bg: 'bg-purple-50', text: 'text-purple-700', dot: 'bg-purple-400' },
   'Ready for Scheduling': { bg: 'bg-teal-50', text: 'text-teal-700', dot: 'bg-teal-500' },
+  'Merged': { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400' },
 };
 
 export const APPROVAL_CONFIG = {

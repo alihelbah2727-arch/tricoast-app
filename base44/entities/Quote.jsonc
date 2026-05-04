@@ -14,6 +14,14 @@
       "type": "string",
       "description": "Reference to parent quote if this is an add-on contract"
     },
+    "merged_from_quote_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "IDs of original quotes that were merged to form this quote"
+    },
     "customer_id": {
       "type": "string",
       "description": "Reference to Customer entity"
@@ -78,7 +86,8 @@
         "Sent",
         "Sold",
         "Sold Paid in Full",
-        "Ready for Scheduling"
+        "Ready for Scheduling",
+        "Merged"
       ],
       "default": "New"
     },

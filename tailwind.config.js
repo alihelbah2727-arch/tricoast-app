@@ -10,6 +10,7 @@ module.exports = {
       'bg-purple-50', 'text-purple-700', 'bg-purple-400',
       'bg-red-50', 'text-red-700',
       'bg-slate-600', 'text-slate-600',
+      'bg-teal-50', 'text-teal-700', 'bg-teal-500',
     ],
   theme: {
   	extend: {

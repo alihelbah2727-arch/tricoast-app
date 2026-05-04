@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge } from 'lucide-react';
+import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,12 +22,13 @@ import { useTour } from '@/components/onboarding/TourController';
 import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 
-const STATUSES = ['All', 'New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+const STATUSES = ['All', 'New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling', 'Merged'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All');
+  const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -205,6 +207,11 @@ export default function Dashboard() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
+              <GitMerge className="w-4 h-4" /> Merge Quotes
+            </Button>
+          )}
           <Button data-tour="create-quote-btn" onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
             <Plus className="w-4 h-4" /> New Quote
           </Button>
@@ -379,6 +386,8 @@ export default function Dashboard() {
           </div>
         </Card>
       )}
+      <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
+
       {/* Activity Feed — admin and scheduling only */}
       {(isAdmin || isEstimator) && (
         <div className="mt-6">
