@@ -14,6 +14,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import VendorPOView from '@/components/materialorders/VendorPOView';
+import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -408,6 +409,9 @@ export default function MaterialOrder() {
           )}
         </Card>
       )}
+
+      {/* Change History */}
+      {poType && <MaterialOrderHistory quoteId={id} />}
 
       <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>
         <DialogContent className="max-w-md">
