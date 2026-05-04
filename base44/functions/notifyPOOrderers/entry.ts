@@ -140,12 +140,14 @@ Deno.serve(async (req) => {
                 })
             ),
             base44.asServiceRole.integrations.Core.SendEmail({
+                from_name: 'Tri Coast Renovations',
                 to: emailTo[0],
                 subject: `[${actionLabel}] ${quoteNumber} — ${customerName}`,
                 body: emailBody,
             }),
             ...emailTo.slice(1).map(email =>
                 base44.asServiceRole.integrations.Core.SendEmail({
+                    from_name: 'Tri Coast Renovations',
                     to: email,
                     subject: `[${actionLabel}] ${quoteNumber} — ${customerName}`,
                     body: emailBody,

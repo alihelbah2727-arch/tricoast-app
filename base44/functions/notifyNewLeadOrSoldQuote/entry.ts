@@ -10,6 +10,7 @@ Deno.serve(async (req) => {
     if (event.type === 'create' && event.entity_name === 'Lead') {
       // New lead notification
       await base44.integrations.Core.SendEmail({
+        from_name: 'Tri Coast Renovations',
         to: notifyEmail,
         subject: `New Lead Added: ${data.customer_name}`,
         body: `
@@ -33,6 +34,7 @@ Deno.serve(async (req) => {
         
         // Send email to admin
         await base44.integrations.Core.SendEmail({
+          from_name: 'Tri Coast Renovations',
           to: adminEmail,
           subject: `Quote Sold: ${data.quote_number}`,
           body: `

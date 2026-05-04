@@ -54,6 +54,7 @@ Deno.serve(async (req) => {
 
     // Email notification
     await base44.asServiceRole.integrations.Core.SendEmail({
+      from_name: 'Tri Coast Renovations',
       to: user.email,
       subject,
       body: `<p>Hi ${user.full_name || user.email},</p>
