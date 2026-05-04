@@ -122,7 +122,7 @@ export default function Layout() {
                   More <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {moreOpen && (
-                  <div className="absolute top-full left-0 mt-1 w-52 bg-secondary border border-sidebar-border rounded-lg shadow-xl py-1 z-50">
+                  <div className="absolute top-full left-0 mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-xl py-1 z-50">
                     {overflowItems.map(item => {
                       const active = location.pathname === item.path;
                       return (
@@ -132,8 +132,8 @@ export default function Layout() {
                           onClick={() => setMoreOpen(false)}
                           className={`flex items-center gap-3 px-4 py-2 text-sm font-medium transition-all ${
                             active
-                              ? 'bg-primary text-primary-foreground'
-                              : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                              ? 'bg-primary text-white'
+                              : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
                           }`}
                         >
                           <item.icon className="w-4 h-4 shrink-0" />
