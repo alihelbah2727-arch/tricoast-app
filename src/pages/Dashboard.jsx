@@ -13,7 +13,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import StatusPill from '@/components/StatusPill';
 import SalesRepChart from '@/components/SalesRepChart';
 import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
-import QuoteProgressSummary from '@/components/QuoteProgressSummary';
 import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
 import CommissionsByRepChart from '@/components/CommissionsByRepChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
@@ -21,7 +20,7 @@ import { format } from 'date-fns';
 import SalesRepTour from '@/components/onboarding/SalesRepTour';
 import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
 import ActivityFeed from '@/components/ActivityFeed';
-import RenovationPipelineTracker from '@/components/RenovationPipelineTracker';
+import PipelineSummary from '@/components/PipelineSummary';
 
 const STATUSES = ['All', 'New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
@@ -215,11 +214,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Renovation Pipeline Tracker */}
-      {!isLoading && quotes.length > 0 && !isSalesRep && <RenovationPipelineTracker quotes={quotes} />}
-
-      {/* Quote Progress Summary */}
-      {!isLoading && quotes.length > 0 && (isSalesRep || !isSalesRep) && <QuoteProgressSummary quotes={quotes} />}
+      {/* Unified Pipeline Summary */}
+      {!isLoading && quotes.length > 0 && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
 
       {/* Sales Rep Chart */}
       {!isLoading && quotes.length > 0 && !isPurchaser && !isEstimator && <SalesRepChart quotes={quotes} isSalesRep={isSalesRep} />}
