@@ -30,6 +30,7 @@ import MaterialsStatus from '@/pages/MaterialsStatus';
 import SignedContracts from '@/pages/SignedContracts';
 import PaymentAlerts from '@/pages/PaymentAlerts';
 import Vendors from '@/pages/Vendors';
+import SalesRepProfile from '@/pages/SalesRepProfile';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -82,6 +83,7 @@ const AuthenticatedApp = () => {
         <Route path="/signed-contracts" element={<SignedContracts />} />
         <Route path="/payment-alerts" element={<PaymentAlerts />} />
         <Route path="/vendors" element={<Vendors />} />
+        <Route path="/sales-rep/:email" element={<SalesRepProfile />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

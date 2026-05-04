@@ -7,13 +7,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Search, Users, Plus, Trash2 } from 'lucide-react';
+import { Search, Users, Plus, Trash2, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 const REGIONS = ['GTA', 'Ontario', 'Alberta', 'British Columbia', 'Manitoba', 'Saskatchewan', 'Quebec', 'Atlantic'];
 
 export default function UsersPage() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filterRegion, setFilterRegion] = useState('All');
   const [inviteDialog, setInviteDialog] = useState(false);
@@ -230,7 +232,16 @@ export default function UsersPage() {
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                       {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-primary"
+                        title="View profile"
+                        onClick={() => navigate(`/sales-rep/${encodeURIComponent(user.email)}`)}
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
