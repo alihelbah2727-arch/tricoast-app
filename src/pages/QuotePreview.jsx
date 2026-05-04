@@ -56,6 +56,13 @@ export default function QuotePreview() {
   });
   const report = reportData[0] || {};
 
+  const mergedFromIds = quote?.merged_from_quote_ids || [];
+  const { data: sourceQuotes = [] } = useQuery({
+    queryKey: ['sourceQuotes', mergedFromIds.join(',')],
+    queryFn: () => Promise.all(mergedFromIds.map(qid => base44.entities.Quote.filter({ id: qid }).then(r => r[0]))),
+    enabled: mergedFromIds.length > 0,
+  });
+
   const quote = quotes[0];
   const [mgmtFeeEnabled, setMgmtFeeEnabled] = useState(null);
   const [savingFee, setSavingFee] = useState(false);
@@ -386,6 +393,20 @@ export default function QuotePreview() {
             </p>
           </div>
         </div>
+
+        {/* Merged From Banner */}
+        {sourceQuotes.filter(Boolean).length > 0 && (
+          <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px 16px', marginBottom: '20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Merged from:</span>
+            {sourceQuotes.filter(Boolean).map(sq => (
+              <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
+                <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
+                {sq.renovation_type && <span style={{ color: '#9ca3af' }}>·</span>}
+                {sq.renovation_type && <span>{sq.renovation_type}</span>}
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Customer & Consultant Info */}
         <Collapsible open={openSections.customer} onOpenChange={(val) => setOpenSections(p => ({ ...p, customer: val }))}>

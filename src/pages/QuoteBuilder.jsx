@@ -121,6 +121,14 @@ export default function QuoteBuilder() {
     enabled: !isNew,
   });
 
+  // Fetch source quotes for merged quotes
+  const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
+  const { data: sourceQuotes = [] } = useQuery({
+    queryKey: ['sourceQuotes', mergedFromIds.join(',')],
+    queryFn: () => Promise.all(mergedFromIds.map(qid => base44.entities.Quote.filter({ id: qid }).then(r => r[0]))),
+    enabled: mergedFromIds.length > 0,
+  });
+
   useEffect(() => {
     if (existingQuote && existingQuote.length > 0) {
       const q = existingQuote[0];
@@ -433,6 +441,20 @@ export default function QuoteBuilder() {
 
       {/* Validation Banner */}
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
+
+      {/* Merged From Banner */}
+      {sourceQuotes.filter(Boolean).length > 0 && (
+        <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Merged from:</span>
+          {sourceQuotes.filter(Boolean).map(sq => (
+            <span key={sq.id} className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700">
+              <span className="font-mono text-primary">{sq.quote_number}</span>
+              {sq.renovation_type && <span className="text-slate-400">·</span>}
+              {sq.renovation_type && <span>{sq.renovation_type}</span>}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Quote Details */}
       <Card className="overflow-hidden" data-tour="quote-details">
