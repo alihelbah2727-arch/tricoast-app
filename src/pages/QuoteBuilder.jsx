@@ -9,8 +9,9 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
+import CalculatorDialog from '@/components/quote/CalculatorDialog';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import CustomerSection from '@/components/quote/CustomerSection';
@@ -79,6 +80,7 @@ export default function QuoteBuilder() {
   const [validationErrors, setValidationErrors] = useState([]);
   const { runTour, completeTour } = useSalesRepTour();
   const { openComments } = useCommentSidebar();
+  const [calcOpen, setCalcOpen] = useState(false);
 
   const [report, setReport] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
@@ -370,6 +372,7 @@ export default function QuoteBuilder() {
   return (
     <div className="space-y-6">
       <SalesRepTour run={runTour} onComplete={completeTour} />
+      <CalculatorDialog open={calcOpen} onOpenChange={setCalcOpen} />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -385,6 +388,11 @@ export default function QuoteBuilder() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap items-center">
+          {isSalesRep && (
+            <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
+              <Calculator className="w-4 h-4" />
+            </Button>
+          )}
           <div className="flex items-center gap-2 border rounded-lg px-3 py-1.5 bg-muted/50">
             <EyeOff className="w-4 h-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Client View</span>
