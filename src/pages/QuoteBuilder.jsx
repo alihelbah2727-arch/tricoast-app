@@ -388,7 +388,7 @@ export default function QuoteBuilder() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap items-center">
-          {isSalesRep && (
+          {(isSalesRep || isAdmin) && (
             <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
               <Calculator className="w-4 h-4" />
             </Button>
