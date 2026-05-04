@@ -17,8 +17,7 @@ import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
 import CommissionsByRepChart from '@/components/CommissionsByRepChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
-import SalesRepTour from '@/components/onboarding/SalesRepTour';
-import { useSalesRepTour } from '@/components/onboarding/useSalesRepTour';
+import { useTour } from '@/components/onboarding/TourController';
 import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 
@@ -35,7 +34,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
-  const { runTour, completeTour, restartTour, continueToQuoteBuilder, isSalesRep: isTourSalesRep } = useSalesRepTour();
+  const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
 
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
@@ -177,8 +176,6 @@ export default function Dashboard() {
 
   return (
     <div>
-      <SalesRepTour run={runTour} onComplete={completeTour} onContinueToQuoteBuilder={continueToQuoteBuilder} />
-
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>

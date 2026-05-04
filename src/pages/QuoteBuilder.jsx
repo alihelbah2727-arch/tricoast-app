@@ -28,8 +28,7 @@ import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteComments from '@/components/quote/QuoteComments';
-import QuoteBuilderTour from '@/components/onboarding/QuoteBuilderTour';
-import { useQuoteBuilderTour } from '@/components/onboarding/useSalesRepTour';
+
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
@@ -78,7 +77,7 @@ export default function QuoteBuilder() {
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
-  const { runTour, completeTour } = useQuoteBuilderTour();
+
   const { openComments } = useCommentSidebar();
   const [calcOpen, setCalcOpen] = useState(false);
 
@@ -371,7 +370,6 @@ export default function QuoteBuilder() {
 
   return (
     <div className="space-y-6">
-      <QuoteBuilderTour run={runTour} onComplete={completeTour} />
       <CalculatorDialog open={calcOpen} onOpenChange={setCalcOpen} />
 
       {/* Header */}

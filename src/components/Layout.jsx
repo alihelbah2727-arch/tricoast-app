@@ -6,6 +6,7 @@ import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
+import { TourProvider } from '@/components/onboarding/TourController';
 
 const allNavItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -80,6 +81,7 @@ export default function Layout() {
   const isOverflowActive = overflowItems.some(i => i.path === location.pathname);
 
   return (
+    <TourProvider>
     <CommentSidebarProvider>
       <div className="min-h-screen bg-background flex flex-col">
 
@@ -223,5 +225,6 @@ export default function Layout() {
         <CommentSidebar />
       </div>
     </CommentSidebarProvider>
+    </TourProvider>
   );
 }
