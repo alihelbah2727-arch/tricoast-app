@@ -54,8 +54,8 @@ export default function Layout() {
     const handler = (e) => {
       if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false);
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('click', handler);
+    return () => document.removeEventListener('click', handler);
   }, []);
 
   const isUser = !isAdmin && !isScheduling && !isPOOrderer;
@@ -112,7 +112,7 @@ export default function Layout() {
             {overflowItems.length > 0 && (
               <div className="relative" ref={moreRef}>
                 <button
-                  onClick={() => setMoreOpen(v => !v)}
+                  onClick={(e) => { e.stopPropagation(); setMoreOpen(v => !v); }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                     isOverflowActive
                       ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
