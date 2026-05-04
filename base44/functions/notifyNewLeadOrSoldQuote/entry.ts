@@ -5,7 +5,7 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const { event, data } = await req.json();
 
-    const notifyEmail = 'techadmin@tricoastrenos.com';
+    const notifyEmail = 'tricoastos@tricoastrenos.com';
 
     if (event.type === 'create' && event.entity_name === 'Lead') {
       // New lead notification

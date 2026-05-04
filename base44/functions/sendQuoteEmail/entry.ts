@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
           'Authorization': `Bearer ${RESEND_API_KEY}`,
         },
         body: JSON.stringify({
-          from: 'Tricoast-OS <quotes@tricoastreno.com>',
+          from: 'Tricoast-OS <tricoastos@tricoastrenos.com>',
           to: recipient,
           subject,
           html: body,
