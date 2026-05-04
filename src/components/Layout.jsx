@@ -28,7 +28,7 @@ const allNavItems = [
 ];
 
 // Items always shown in top bar (up to this many before overflow into "More")
-const PRIMARY_COUNT = 7;
+const PRIMARY_COUNT = 5;
 
 export default function Layout() {
   const location = useLocation();
@@ -112,6 +112,7 @@ export default function Layout() {
             {overflowItems.length > 0 && (
               <div className="relative" ref={moreRef}>
                 <button
+                  type="button"
                   onClick={(e) => { e.stopPropagation(); setMoreOpen(v => !v); }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
                     isOverflowActive
@@ -122,7 +123,11 @@ export default function Layout() {
                   More <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {moreOpen && (
-                  <div className="absolute top-full left-0 mt-1 w-52 bg-secondary border border-sidebar-border rounded-lg shadow-xl py-1 z-50">
+                  <div
+                    className="absolute left-0 w-52 bg-secondary border border-sidebar-border rounded-lg shadow-2xl py-1"
+                    style={{ top: '100%', marginTop: '4px', zIndex: 9999 }}
+                    onClick={e => e.stopPropagation()}
+                  >
                     {overflowItems.map(item => {
                       const active = location.pathname === item.path;
                       return (
