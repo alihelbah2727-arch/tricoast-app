@@ -1,49 +1,85 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2, ChevronDown, UserCircle2 } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2, ChevronDown, UserCircle2, Package } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
 import { TourProvider } from '@/components/onboarding/TourController';
 
-const allNavItems = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/scheduling', label: 'Scheduling', icon: CalendarClock, schedulingOrAdmin: true },
-  { path: '/payment-alerts', label: 'Payment Alerts', icon: BellRing, schedulingOrPOOrAdmin: true },
-  { path: '/materials-status', label: 'Materials Status', icon: PackageSearch },
-  { path: '/signed-contracts', label: 'Signed Contracts', icon: FileSignature },
-  { path: '/leads', label: 'Leads', icon: UserCheck, hideFromSalesRep: true },
-  { path: '/customers', label: 'Customers', icon: Users },
-  { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
-  { path: '/material-orders', label: 'Material Orders', icon: FileText },
-  { path: '/vendors', label: 'Vendors', icon: Building2, adminOnly: true },
-  { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
-  { path: '/sales-reps', label: 'Sales Reps', icon: UserCircle2, adminOnly: true },
-  { path: '/users', label: 'Users', icon: Users, adminOnly: true },
-  { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
-  { path: '/contractor-report', label: 'Contractor Report', icon: HardHat, adminOnly: true },
-  { path: '/overdue-payments', label: 'Overdue Payments', icon: AlertTriangle, adminOnly: true },
-  { path: '/payment-summary', label: 'Payment Summary', icon: DollarSign, adminOnly: true },
-  { path: '/settings', label: 'Settings', icon: Settings, adminOnly: true },
-  { path: '/profile', label: 'My Profile', icon: UserCircle },
+// Nav groups definition — each group can be a direct link or a dropdown
+const NAV_GROUPS = [
+  {
+    type: 'link',
+    path: '/',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+  },
+  {
+    type: 'dropdown',
+    label: 'Sales',
+    icon: UserCheck,
+    items: [
+      { path: '/leads', label: 'Leads', icon: UserCheck, hideFromSalesRep: true },
+      { path: '/customers', label: 'Customers', icon: Users },
+      { path: '/signed-contracts', label: 'Signed Contracts', icon: FileSignature },
+    ],
+  },
+  {
+    type: 'dropdown',
+    label: 'Operations',
+    icon: PackageSearch,
+    items: [
+      { path: '/scheduling', label: 'Scheduling', icon: CalendarClock, schedulingOrAdmin: true },
+      { path: '/materials-status', label: 'Materials Status', icon: PackageSearch },
+      { path: '/material-orders', label: 'Material Orders', icon: FileText },
+      { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
+    ],
+  },
+  {
+    type: 'dropdown',
+    label: 'Finance',
+    icon: DollarSign,
+    items: [
+      { path: '/payment-alerts', label: 'Payment Alerts', icon: BellRing, schedulingOrPOOrAdmin: true },
+      { path: '/payment-summary', label: 'Payment Summary', icon: DollarSign, adminOnly: true },
+      { path: '/overdue-payments', label: 'Overdue Payments', icon: AlertTriangle, adminOnly: true },
+      { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
+      { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
+    ],
+  },
+  {
+    type: 'dropdown',
+    label: 'Admin',
+    icon: Settings,
+    adminOnly: true,
+    items: [
+      { path: '/users', label: 'Users', icon: Users },
+      { path: '/sales-reps', label: 'Sales Reps', icon: UserCircle2 },
+      { path: '/vendors', label: 'Vendors', icon: Building2 },
+      { path: '/contractor-report', label: 'Contractor Report', icon: HardHat },
+      { path: '/settings', label: 'Settings', icon: Settings },
+    ],
+  },
+  {
+    type: 'link',
+    path: '/profile',
+    label: 'My Profile',
+    icon: UserCircle,
+  },
 ];
-
-// Items always shown in top bar (up to this many before overflow into "More")
-const PRIMARY_COUNT = 5;
 
 export default function Layout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [isPOOrderer, setIsPOOrderer] = useState(false);
   const [userEmail, setUserEmail] = useState('');
-  const moreRef = useRef(null);
-  const moreButtonRef = useRef(null);
-  const [moreDropdownPos, setMoreDropdownPos] = useState({ top: 0, left: 0 });
+  const dropdownRefs = useRef({});
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
 
   useEffect(() => {
     base44.auth.me().then(u => {
@@ -54,10 +90,10 @@ export default function Layout() {
     });
   }, []);
 
-  // Close "More" dropdown on outside click
   useEffect(() => {
     const handler = (e) => {
-      if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false);
+      const clickedInsideAny = Object.values(dropdownRefs.current).some(ref => ref && ref.contains(e.target));
+      if (!clickedInsideAny) setOpenDropdown(null);
     };
     document.addEventListener('click', handler);
     return () => document.removeEventListener('click', handler);
@@ -65,20 +101,39 @@ export default function Layout() {
 
   const isUser = !isAdmin && !isScheduling && !isPOOrderer;
 
-  const navItems = allNavItems.filter(item => {
+  const filterItem = (item) => {
+    if (!item) return false;
     if (item.adminOnly && !isAdmin) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
-    if (isPOOrderer && !['/', '/material-orders', '/materials-status', '/profile'].includes(item.path)) return false;
-    if (isScheduling && !['/', '/scheduling', '/approvals', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
+    if (isPOOrderer && item.path && !['/', '/material-orders', '/materials-status', '/profile'].includes(item.path)) return false;
+    if (isScheduling && item.path && !['/', '/scheduling', '/approvals', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     return true;
-  });
+  };
 
-  const primaryItems = navItems.slice(0, PRIMARY_COUNT);
-  const overflowItems = navItems.slice(PRIMARY_COUNT);
-  const isOverflowActive = overflowItems.some(i => i.path === location.pathname);
+  // Build visible nav groups, filtering items inside dropdowns
+  const visibleGroups = NAV_GROUPS
+    .filter(group => {
+      if (group.adminOnly && !isAdmin) return false;
+      if (group.type === 'dropdown') {
+        const visibleItems = group.items.filter(filterItem);
+        return visibleItems.length > 0;
+      }
+      return filterItem(group);
+    })
+    .map(group => {
+      if (group.type === 'dropdown') {
+        return { ...group, items: group.items.filter(filterItem) };
+      }
+      return group;
+    });
+
+  // Flat list of all leaf paths for mobile
+  const allMobileItems = visibleGroups.flatMap(g =>
+    g.type === 'link' ? [g] : g.items
+  );
 
   return (
     <TourProvider>
@@ -96,73 +151,82 @@ export default function Layout() {
 
           {/* Desktop Nav Items */}
           <nav className="hidden lg:flex items-center gap-1 flex-1 overflow-hidden">
-            {primaryItems.map(item => {
-              const active = location.pathname === item.path;
+            {visibleGroups.map((group, idx) => {
+              if (group.type === 'link') {
+                const active = location.pathname === group.path;
+                return (
+                  <Link
+                    key={group.path}
+                    to={group.path}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                      active
+                        ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
+                        : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                    }`}
+                  >
+                    <group.icon className="w-4 h-4 shrink-0" />
+                    {group.label}
+                  </Link>
+                );
+              }
+
+              // Dropdown group
+              const isActive = group.items.some(i => i.path === location.pathname);
+              const isOpen = openDropdown === idx;
               return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
-                    active
-                      ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
-                      : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
-                  }`}
+                <div
+                  key={group.label}
+                  ref={el => dropdownRefs.current[idx] = el}
+                  className="relative"
                 >
-                  <item.icon className="w-4 h-4 shrink-0" />
-                  {item.label}
-                </Link>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!isOpen) {
+                        const rect = dropdownRefs.current[idx]?.getBoundingClientRect();
+                        setDropdownPos({ top: rect ? rect.bottom + 4 : 0, left: rect ? rect.left : 0 });
+                      }
+                      setOpenDropdown(isOpen ? null : idx);
+                    }}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
+                      isActive
+                        ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
+                        : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                    }`}
+                  >
+                    <group.icon className="w-4 h-4 shrink-0" />
+                    {group.label}
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {isOpen && createPortal(
+                    <div
+                      style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, zIndex: 99999 }}
+                      className="w-52 bg-white border border-gray-200 rounded-lg shadow-2xl py-1"
+                    >
+                      {group.items.map(item => {
+                        const active = location.pathname === item.path;
+                        return (
+                          <Link
+                            key={item.path}
+                            to={item.path}
+                            onClick={() => setOpenDropdown(null)}
+                            className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all ${
+                              active
+                                ? 'bg-primary text-white'
+                                : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                            }`}
+                          >
+                            <item.icon className="w-4 h-4 shrink-0" />
+                            {item.label}
+                          </Link>
+                        );
+                      })}
+                    </div>,
+                    document.body
+                  )}
+                </div>
               );
             })}
-
-            {/* More dropdown */}
-            {overflowItems.length > 0 && (
-              <div className="relative" ref={moreRef}>
-                <button
-                  ref={moreButtonRef}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (!moreOpen && moreButtonRef.current) {
-                      const rect = moreButtonRef.current.getBoundingClientRect();
-                      setMoreDropdownPos({ top: rect.bottom + 8, left: rect.left });
-                    }
-                    setMoreOpen(v => !v);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
-                    isOverflowActive
-                      ? 'bg-primary text-primary-foreground shadow shadow-primary/25'
-                      : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
-                  }`}
-                >
-                  More <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {moreOpen && createPortal(
-                  <div
-                    style={{ position: 'fixed', top: moreDropdownPos.top, left: moreDropdownPos.left, zIndex: 99999 }}
-                    className="w-52 bg-white border border-gray-200 rounded-lg shadow-2xl py-1"
-                  >
-                    {overflowItems.map(item => {
-                      const active = location.pathname === item.path;
-                      return (
-                        <Link
-                          key={item.path}
-                          to={item.path}
-                          onClick={() => setMoreOpen(false)}
-                          className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-all ${
-                            active
-                              ? 'bg-primary text-white'
-                              : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                          }`}
-                        >
-                          <item.icon className="w-4 h-4 shrink-0" />
-                          {item.label}
-                        </Link>
-                      );
-                    })}
-                  </div>,
-                  document.body
-                )}
-              </div>
-            )}
           </nav>
 
           {/* Right side actions */}
@@ -186,24 +250,44 @@ export default function Layout() {
         {mobileOpen && (
           <div className="lg:hidden fixed inset-0 z-30 bg-black/50 pt-14" onClick={() => setMobileOpen(false)}>
             <div className="bg-secondary w-full shadow-xl py-2 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-              {navItems.map(item => {
-                const active = location.pathname === item.path;
-                return (
+              {visibleGroups.map((group, gIdx) => (
+                group.type === 'link' ? (
                   <Link
-                    key={item.path}
-                    to={item.path}
+                    key={group.path}
+                    to={group.path}
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-all ${
-                      active
+                      location.pathname === group.path
                         ? 'bg-primary text-primary-foreground'
                         : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
                     }`}
                   >
-                    <item.icon className="w-4 h-4" />
-                    {item.label}
+                    <group.icon className="w-4 h-4" />
+                    {group.label}
                   </Link>
-                );
-              })}
+                ) : (
+                  <div key={group.label}>
+                    <div className="px-5 py-2 text-xs font-semibold text-sidebar-foreground/40 uppercase tracking-wider mt-1">
+                      {group.label}
+                    </div>
+                    {group.items.map(item => (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={() => setMobileOpen(false)}
+                        className={`flex items-center gap-3 px-7 py-2.5 text-sm font-medium transition-all ${
+                          location.pathname === item.path
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                        }`}
+                      >
+                        <item.icon className="w-4 h-4" />
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )
+              ))}
               <button
                 onClick={() => base44.auth.logout()}
                 className="flex items-center gap-3 px-5 py-3 text-sm font-medium text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all w-full border-t border-sidebar-border mt-1"
