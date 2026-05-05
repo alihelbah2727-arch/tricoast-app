@@ -24,12 +24,11 @@ const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
 export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const [expandedTrade, setExpandedTrade] = useState(null);
-  const [editItems, setEditItems] = useState({});       // { trade: [...items] }
+  const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
 
-  // Global display toggles (same as before)
   const [showFinancials, setShowFinancials] = useState(true);
   const [showLineAmounts, setShowLineAmounts] = useState(true);
   const [showTotals, setShowTotals] = useState(true);
@@ -61,11 +60,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     });
 
   const getTradeItems = (trade) => validServices.filter(s => {
-    // If item has explicit assigned_scopes, use that
     if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
-    // Also include if it has a non-zero price for this trade
     if (s.scope_labour_prices?.[trade] > 0) return true;
-    // Otherwise fall back to service_type/category
     if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(s.service_type || s.category);
     return (s.service_type || s.category) === trade;
   });
@@ -76,12 +72,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       try { parsed = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch {}
     }
     if (parsed[trade]) return parsed[trade];
-    // Fall back to trade-specific descriptions
     if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
     if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
     if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
     if (trade === 'Labour' && s.labour_description) return s.labour_description;
-    // Fall back to general description, then line item name
     return s.description || s.line_item_name || '';
   };
 
@@ -89,18 +83,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     return s.scope_labour_prices?.[trade] || 0;
   };
 
+  // Multiply scope price by quantity
   const getTradeTotal = (items, trade) => {
-    const base = items.reduce((sum, s) => sum + getTradePrice(s, trade), 0);
+    const base = items.reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1), 0);
     return quote.management_fee_enabled ? base * 1.25 : base;
   };
 
-  // Helper: parse scope_description JSON into an object
   const parseScopeDesc = (s) => {
     if (!s.scope_description) return {};
     try { return typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch { return {}; }
   };
 
-  // Toggle expand — initialise edit items from current services, load saved contractor
   const toggleExpand = (trade) => {
     if (expandedTrade === trade) {
       setExpandedTrade(null);
@@ -110,7 +103,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     if (!editItems[trade]) {
       setEditItems(prev => ({ ...prev, [trade]: getTradeItems(trade).map(s => ({ ...s })) }));
     }
-    // Load saved contractor for this trade from any service line that has one
     if (!selectedContractors[trade]) {
       const tradeItems = getTradeItems(trade);
       const withContractor = tradeItems.find(s => s.assigned_contractor_name && s.assigned_contractor_trade === trade);
@@ -145,7 +137,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     const items = editItems[trade] || [];
     const chosen = selectedContractors[trade] || null;
 
-    // Save all existing line items
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item.id && !item._custom) {
@@ -175,7 +166,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       }
     }
 
-    // If no existing items carried the contractor, persist to all real trade items from services prop
     const realTradeItems = getTradeItems(trade).filter(s => s.id);
     if (realTradeItems.length > 0 && items.filter(s => s.id && !s._custom).length === 0) {
       await Promise.all(realTradeItems.map((s, i) =>
@@ -265,10 +255,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
         <div class="items-wrapper">
           ${items.filter(s => s.line_item_name).map(s => {
             const scopeDesc = getScopeDesc(s, trade);
-            const scopePrice = s.scope_labour_prices?.[trade] || 0;
+            const qty = s.quantity || 1;
+            const scopePrice = (s.scope_labour_prices?.[trade] || 0) * qty;
             return `<div class="item">
               ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
-              ${s.quantity > 1 ? `<div class="item-qty">Quantity: ${s.quantity}</div>` : ''}
+              ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
               ${scopePrice > 0 ? `<div class="item-qty" style="font-weight:600;color:#1B2A4A;">$${scopePrice.toFixed(2)}</div>` : ''}
             </div>`;
           }).join('')}
@@ -293,7 +284,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
 
   return (
     <div className="mt-8">
-      {/* Global controls */}
       <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
         <div className="flex items-center gap-2">
           <HardHat className="w-5 h-5 text-secondary" />
@@ -323,7 +313,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
         </div>
       </div>
 
-      {/* Trade cards */}
       <div className="space-y-3">
         {TRADES.map(trade => {
           const items = getTradeItems(trade);
@@ -336,7 +325,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
 
           return (
             <div key={trade} className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${isExpanded ? 'shadow-md' : ''}`}>
-              {/* Card header — always visible */}
               <div
                 className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/20 transition-colors"
                 onClick={() => toggleExpand(trade)}
@@ -367,12 +355,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                 </div>
               </div>
 
-              {/* Collapsed preview */}
               {!isExpanded && items.length > 0 && (
                 <div className="px-4 pb-3 border-t">
                   <ul className="mt-2 space-y-1">
                     {items.slice(0, 3).map((s, i) => {
-                      const price = getTradePrice(s, trade);
+                      const price = getTradePrice(s, trade) * (s.quantity || 1);
                       const displayPrice = quote.management_fee_enabled ? price * 1.25 : price;
                       return (
                         <li key={i} className="flex justify-between text-xs">
@@ -388,10 +375,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                 </div>
               )}
 
-              {/* Expanded edit view */}
               {isExpanded && (
                 <div className="border-t bg-muted/10 p-4 space-y-4">
-                  {/* Line items table */}
                   <div className="space-y-2">
                     <div className="grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground px-1">
                       <div className="col-span-5">Line Item</div>
@@ -402,8 +387,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     </div>
                     {edits.map((item, idx) => {
                       const unitPrice = item.scope_labour_prices?.[trade] || 0;
+                      const qty = item.quantity || 1;
                       const itemMgmtFee = item.include_management_fee ?? false;
-                      const displayPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
+                      // Unit price display (before qty), total = unit * qty (+ mgmt fee)
+                      const displayUnitPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
+                      const displayTotal = displayUnitPrice * qty;
                       return (
                         <div key={idx} className="bg-white rounded-lg p-2 border border-border/50 space-y-1.5">
                           <div className="grid grid-cols-12 gap-2 items-center">
@@ -431,7 +419,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                               <Input
                                 type="number"
                                 min="1"
-                                value={item.quantity || 1}
+                                value={qty}
                                 onChange={e => updateItem(trade, idx, 'quantity', parseInt(e.target.value) || 1)}
                                 className="h-7 text-xs text-center"
                               />
@@ -453,7 +441,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                             )}
                             {showFinancials && showLineAmounts && (
                               <div className="col-span-1 text-right text-xs font-medium text-foreground">
-                                {displayPrice > 0 ? formatCurrency(displayPrice) : '—'}
+                                {displayTotal > 0 ? formatCurrency(displayTotal) : '—'}
                               </div>
                             )}
                           </div>
@@ -465,7 +453,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                               />
                               Include 25% mgmt fee
                               {itemMgmtFee && unitPrice > 0 && (
-                                <span className="text-muted-foreground/70">(+{formatCurrency(unitPrice * 0.25)})</span>
+                                <span className="text-muted-foreground/70">(+{formatCurrency(unitPrice * qty * 0.25)})</span>
                               )}
                             </label>
                             <button className="text-destructive hover:text-destructive/80" onClick={() => removeItem(trade, idx)}>
@@ -481,19 +469,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     </Button>
                   </div>
 
-                  {/* Total row */}
                   {showFinancials && showTotals && (
                     <div className="flex justify-end text-xs font-semibold text-foreground border-t pt-2">
                       Scope Total: {formatCurrency(
                         edits.reduce((sum, item) => {
                           const p = item.scope_labour_prices?.[trade] || 0;
-                          return sum + (item.include_management_fee ? p * 1.25 : p);
+                          const qty = item.quantity || 1;
+                          return sum + (item.include_management_fee ? p * 1.25 : p) * qty;
                         }, 0)
                       )}
                     </div>
                   )}
 
-                  {/* Contractor picker */}
                   <div className="border-t pt-3">
                     <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
                       <UserCheck className="w-3.5 h-3.5" /> Assigned Contractor
@@ -507,11 +494,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                         setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
                         if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
                         else setContractorAssignedAt(prev => { const n = { ...prev }; delete n[trade]; return n; });
-                        // Persist to DB: update the first service line item of this trade
                         const tradeItems = getTradeItems(trade);
                         if (tradeItems.length > 0) {
                           setSavingContractor(trade);
-                          // Clear assignment on all items for this trade first, then set on first
                           await Promise.all(tradeItems.map((s, i) =>
                             base44.entities.ServiceLineItem.update(s.id, {
                               assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
@@ -539,7 +524,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     )}
                   </div>
 
-                  {/* Image upload */}
                   <div className="border-t pt-3">
                     <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
                     <div className="space-y-1 mb-2">
@@ -559,7 +543,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     </div>
                   </div>
 
-                  {/* Action buttons */}
                   <div className="flex justify-end gap-2 border-t pt-3">
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => printScope(trade, edits)} disabled={edits.length === 0}>
                       <Printer className="w-3.5 h-3.5" /> Print
@@ -576,7 +559,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
         })}
       </div>
 
-      {/* Send Scope Dialog */}
       {sendScopeTrade && (
         <SendScopeDialog
           open={sendScopeOpen}
