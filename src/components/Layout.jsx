@@ -21,7 +21,7 @@ const NAV_GROUPS = [
     label: 'Sales',
     icon: UserCheck,
     items: [
-      { path: '/leads', label: 'Leads', icon: UserCheck, hideFromSalesRep: true },
+      { path: '/leads', label: 'Leads', icon: UserCheck },
       { path: '/customers', label: 'Customers', icon: Users },
       { path: '/signed-contracts', label: 'Signed Contracts', icon: FileSignature },
     ],
