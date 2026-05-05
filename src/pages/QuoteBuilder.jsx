@@ -741,7 +741,7 @@ export default function QuoteBuilder() {
       {isSalesRep && (
         <Card className="p-6">
           <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
-          <SalesRepQuoteSummary totals={totals} commission={commission} />
+          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} />
         </Card>
       )}
 
