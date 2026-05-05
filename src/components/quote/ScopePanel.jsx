@@ -63,6 +63,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   const getTradeItems = (trade) => validServices.filter(s => {
     // If item has explicit assigned_scopes, use that
     if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+    // Also include if it has a non-zero price for this trade
+    if (s.scope_labour_prices?.[trade] > 0) return true;
     // Otherwise fall back to service_type/category
     if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(s.service_type || s.category);
     return (s.service_type || s.category) === trade;
