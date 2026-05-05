@@ -55,8 +55,9 @@ export default function NotificationBell({ userEmail }) {
       const top = spaceBelow < dropdownHeight
         ? rect.top - dropdownHeight - 8
         : rect.bottom + 8;
-      const left = rect.right + 8; // open to the right of the button
-      setDropdownPos({ top, left });
+      const dropdownWidth = 320;
+      const left = Math.min(rect.right - dropdownWidth, window.innerWidth - dropdownWidth - 8);
+      setDropdownPos({ top, left: Math.max(8, left) });
     }
     const next = !open;
     setOpen(next);
