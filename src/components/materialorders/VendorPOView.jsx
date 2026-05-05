@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building2, Printer, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { Building2, Printer, ChevronDown, ChevronUp, Loader2, Phone, Mail } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -85,14 +85,26 @@ function VendorPOCard({ vendor, items, quote, printRef }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between p-4 bg-muted/30 border-b cursor-pointer" onClick={() => setExpanded(e => !e)}>
-        <div className="flex items-center gap-3">
-          <Building2 className="w-4 h-4 text-primary" />
-          <div>
-            <span className="font-semibold text-sm">{vendor.name}</span>
-            {vendor.contact_person && <span className="text-xs text-muted-foreground ml-2">— {vendor.contact_person}</span>}
+        <div className="flex items-center gap-3 flex-wrap">
+        <Building2 className="w-4 h-4 text-primary shrink-0" />
+        <div>
+          <span className="font-semibold text-sm">{vendor.name}</span>
+          {vendor.contact_person && <span className="text-xs text-muted-foreground ml-2">— {vendor.contact_person}</span>}
+          <div className="flex items-center gap-3 mt-0.5">
+            {vendor.phone && (
+              <a href={`tel:${vendor.phone}`} onClick={e => e.stopPropagation()} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                <Phone className="w-3 h-3" />{vendor.phone}
+              </a>
+            )}
+            {vendor.email && (
+              <a href={`mailto:${vendor.email}`} onClick={e => e.stopPropagation()} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                <Mail className="w-3 h-3" />{vendor.email}
+              </a>
+            )}
           </div>
-          <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">{items.length} item{items.length !== 1 ? 's' : ''}</span>
-          <span className="text-sm font-bold">{formatCurrency(total)}</span>
+        </div>
+        <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">{items.length} item{items.length !== 1 ? 's' : ''}</span>
+        <span className="text-sm font-bold">{formatCurrency(total)}</span>
         </div>
         <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
           <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={handlePrint}>
@@ -201,23 +213,41 @@ export default function VendorPOView({ quote, materials }) {
                     <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
                     <td className="px-3 py-2 text-right">{formatCurrency(m.unit_price)}</td>
                     <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <Select
-                          value={m.vendor_id || ''}
-                          onValueChange={val => handleVendorAssign(m.id, val || null)}
-                        >
-                          <SelectTrigger className="h-8 text-xs w-48">
-                            <SelectValue placeholder="— No vendor —" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={null}>— No vendor —</SelectItem>
-                            {vendors.map(v => (
-                              <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {savingId === m.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
-                      </div>
+                     <div className="flex items-center gap-2 flex-wrap">
+                       <Select
+                         value={m.vendor_id || ''}
+                         onValueChange={val => handleVendorAssign(m.id, val || null)}
+                       >
+                         <SelectTrigger className="h-8 text-xs w-48">
+                           <SelectValue placeholder="— No vendor —" />
+                         </SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value={null}>— No vendor —</SelectItem>
+                           {vendors.map(v => (
+                             <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                           ))}
+                         </SelectContent>
+                       </Select>
+                       {savingId === m.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+                       {m.vendor_id && (() => {
+                         const v = vendors.find(v => v.id === m.vendor_id);
+                         if (!v) return null;
+                         return (
+                           <div className="flex items-center gap-2">
+                             {v.phone && (
+                               <a href={`tel:${v.phone}`} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                                 <Phone className="w-3 h-3" />{v.phone}
+                               </a>
+                             )}
+                             {v.email && (
+                               <a href={`mailto:${v.email}`} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+                                 <Mail className="w-3 h-3" />{v.email}
+                               </a>
+                             )}
+                           </div>
+                         );
+                       })()}
+                     </div>
                     </td>
                   </tr>
                 ))}
