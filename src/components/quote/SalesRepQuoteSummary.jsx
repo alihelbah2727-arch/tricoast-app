@@ -17,12 +17,8 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
         <span className="text-sm font-medium">{formatCurrency(totals.condoCharge)}</span>
       </div>
       <div className="flex justify-between items-center pb-4 border-b">
-        <span className="text-sm text-muted-foreground">Subtotal</span>
+        <span className="text-sm text-muted-foreground">Subtotal (+HST)</span>
         <span className="text-lg font-semibold">{formatCurrency(totals.subtotal)}</span>
-      </div>
-      <div className="flex justify-between items-center pb-4 border-b">
-        <span className="text-sm text-muted-foreground">Tax</span>
-        <span className="text-lg font-semibold">{formatCurrency(totals.taxAmount)}</span>
       </div>
       <div className="flex justify-between items-center pb-4 border-b border-primary/30">
         <span className="text-sm font-semibold">Total Cost (After Tax)</span>
