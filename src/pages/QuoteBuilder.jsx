@@ -481,7 +481,7 @@ export default function QuoteBuilder() {
             <span className="text-sm text-muted-foreground">Client View</span>
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
-          {!isNew && isAdmin && (
+          {!isNew && (isAdmin || isSalesRep) && (
             <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
               <GitBranch className="w-4 h-4" /> Save Version
             </Button>
@@ -745,8 +745,8 @@ export default function QuoteBuilder() {
 
 
 
-      {/* Version History — admin only */}
-      {isAdmin && !isNew && (
+      {/* Version History — admin and sales reps */}
+      {(isAdmin || isSalesRep) && !isNew && (
         <Card className="p-6">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-3">
