@@ -17,13 +17,15 @@ import { toast } from 'sonner';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
-  Contacted: 'bg-amber-50 text-amber-700',
-  Quoted: 'bg-purple-50 text-purple-700',
-  Won: 'bg-emerald-50 text-emerald-700',
+  'In Progress': 'bg-amber-50 text-amber-700',
+  'On Hold': 'bg-slate-100 text-slate-700',
+  Pending: 'bg-purple-50 text-purple-700',
   Lost: 'bg-red-50 text-red-700',
+  Sold: 'bg-emerald-50 text-emerald-700',
+  'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-const LEAD_STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
+const LEAD_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity'];
 
 const ACTIVITY_ICONS = {
   phone_call: <PhoneCall className="w-4 h-4 text-blue-500" />,

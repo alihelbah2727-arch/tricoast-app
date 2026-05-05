@@ -55,10 +55,12 @@
       "type": "string",
       "enum": [
         "New",
-        "Contacted",
-        "Quoted",
-        "Won",
-        "Lost"
+        "In Progress",
+        "On Hold",
+        "Pending",
+        "Lost",
+        "Sold",
+        "No Opportunity"
       ],
       "default": "New",
       "description": "Current status of the lead"

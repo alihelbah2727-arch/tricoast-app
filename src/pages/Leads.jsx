@@ -14,14 +14,16 @@ import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
-const LEAD_STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
+const LEAD_STATUSES = ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity'];
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
-  Contacted: 'bg-amber-50 text-amber-700',
-  Quoted: 'bg-purple-50 text-purple-700',
-  Won: 'bg-emerald-50 text-emerald-700',
+  'In Progress': 'bg-amber-50 text-amber-700',
+  'On Hold': 'bg-slate-100 text-slate-700',
+  Pending: 'bg-purple-50 text-purple-700',
   Lost: 'bg-red-50 text-red-700',
+  Sold: 'bg-emerald-50 text-emerald-700',
+  'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
 const CANADIAN_REGIONS = ['Alberta','British Columbia','Manitoba','New Brunswick','Newfoundland and Labrador','Northwest Territories','Nova Scotia','Nunavut','Ontario','Prince Edward Island','Quebec','Saskatchewan','Yukon'];
