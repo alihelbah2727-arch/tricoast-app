@@ -286,6 +286,7 @@ export default function Dashboard() {
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-6"></th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
@@ -299,6 +300,11 @@ export default function Dashboard() {
               <tbody>
                 {filtered.map(q => (
                   <tr key={q.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/quote/${q.id}`)}>
+                    <td className="px-2 py-3 text-center">
+                      {q.merged_from_quote_ids?.length > 0 && (
+                        <span title="Merged quote" className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
                     <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
