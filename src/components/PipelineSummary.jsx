@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 const STAGES = [
@@ -14,6 +15,7 @@ const STAGES = [
 
 export default function PipelineSummary({ quotes, showDetails = true }) {
   const navigate = useNavigate();
+  const [selectedStage, setSelectedStage] = useState(null);
   const total = quotes.length;
 
   const stageData = STAGES.map(stage => {
@@ -50,7 +52,11 @@ export default function PipelineSummary({ quotes, showDetails = true }) {
       {/* Stage columns */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {stageData.map(stage => (
-          <div key={stage.key} className={`rounded-xl ${stage.light} border border-transparent p-4`}>
+          <div
+            key={stage.key}
+            onClick={() => stage.count > 0 && setSelectedStage(stage)}
+            className={`rounded-xl ${stage.light} border border-transparent p-4 ${stage.count > 0 ? 'cursor-pointer hover:shadow-md hover:border-current/20 transition-all' : ''}`}
+          >
             <div className="flex items-center gap-1.5 mb-2">
               <span className={`w-2 h-2 rounded-full ${stage.color}`} />
               <span className={`text-xs font-semibold ${stage.text}`}>{stage.label}</span>
@@ -59,25 +65,41 @@ export default function PipelineSummary({ quotes, showDetails = true }) {
             {showDetails && (
               <div className="text-xs text-muted-foreground mt-0.5">{formatCurrency(stage.totalValue)}</div>
             )}
-            {showDetails && stage.quotes.length > 0 && (
-              <div className="mt-3 space-y-1">
-                {stage.quotes.slice(0, 3).map(q => (
-                  <button
-                    key={q.id}
-                    onClick={() => navigate(`/quote/${q.id}`)}
-                    className="w-full text-left truncate text-xs text-muted-foreground hover:text-foreground transition-colors hover:underline"
-                  >
-                    {q.customer_name}
-                  </button>
-                ))}
-                {stage.quotes.length > 3 && (
-                  <p className="text-xs text-muted-foreground/60">+{stage.quotes.length - 3} more</p>
-                )}
-              </div>
+            {stage.count > 0 && (
+              <p className="text-xs text-muted-foreground/50 mt-2">Click to view</p>
             )}
           </div>
         ))}
       </div>
+
+      {/* Expanded quotes dialog */}
+      <Dialog open={!!selectedStage} onOpenChange={() => setSelectedStage(null)}>
+        <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedStage && <span className={`w-3 h-3 rounded-full ${selectedStage.color}`} />}
+              {selectedStage?.label} — {selectedStage?.count} quote{selectedStage?.count !== 1 ? 's' : ''}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+            {selectedStage?.quotes.map(q => (
+              <button
+                key={q.id}
+                onClick={() => { navigate(`/quote/${q.id}`); setSelectedStage(null); }}
+                className="w-full text-left rounded-lg border bg-card px-4 py-3 hover:shadow-sm hover:border-primary/30 transition-all"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-sm truncate">{q.customer_name}</span>
+                  <span className="text-xs text-muted-foreground shrink-0">{formatCurrency(q.total || 0)}</span>
+                </div>
+                {q.quote_number && (
+                  <p className="text-xs text-muted-foreground mt-0.5">{q.quote_number}</p>
+                )}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
