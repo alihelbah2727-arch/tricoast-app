@@ -174,12 +174,9 @@ export default function QuotePreview() {
       <div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div>
       <ul style="margin:0 0 10px 18px; padding:0;">
         ${validMats.map(m => {
-          const unitPrice = m.unit_price || 0;
           const allowance = m.material_allowance || 0;
-          const label = unitPrice > 0
-            ? `(unit price ${(unitPrice * (m.quantity || 1)).toFixed(2)})`
-            : `(allowance ${(allowance * (m.quantity || 1)).toFixed(2)})`;
-          return `<li>${m.material}${m.description ? ' – ' + m.description : ''} ${label}</li>`;
+          const label = allowance > 0 ? `(allowance ${(allowance * (m.quantity || 1)).toFixed(2)})` : '';
+          return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
         }).join('')}
       </ul>` : '';
 
