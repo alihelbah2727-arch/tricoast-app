@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import VendorPOView from '@/components/materialorders/VendorPOView';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
+import VendorDirectory from '@/components/materialorders/VendorDirectory';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -157,6 +158,7 @@ export default function MaterialOrder() {
             ))}
           </div>
         </div>
+        <VendorDirectory />
       </div>
     );
   }
