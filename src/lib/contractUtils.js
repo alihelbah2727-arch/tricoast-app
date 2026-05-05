@@ -1,6 +1,6 @@
 import { formatCurrency } from '@/lib/quoteUtils';
 
-export const buildContractHTML = (quote, services, materials, signatureData = null) => {
+export const buildContractHTML = (quote, services, materials, signatureData = null, sourceQuotes = []) => {
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name);
   const total = quote.total || 0;
@@ -95,7 +95,12 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   <div class='description-box'>${serviceDescHtml}</div>
   <div class='payment-row'>
     <div class='payment-block'><span class='payment-label'>Price quoted will be valid for 30 days</span>COMMENCEMENT DATE<br><span class='note'>Note: Subject to receipt of all necessary permits.</span></div>
-    <div class='payment-block'><span class='payment-label'>PRODUCTS AND SERVICES</span><br>SUB TOTAL ${formatCurrency(subtotal)}<br>GST / HST ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong></div>
+    <div class='payment-block'>
+      <span class='payment-label'>PRODUCTS AND SERVICES</span>
+      ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
+      ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
+      SUB TOTAL ${formatCurrency(subtotal)}<br>GST / HST ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong>
+    </div>
   </div>
   <table class='totals-table'>
     <tr><th>PAID ON SIGNING<br>Payment #1 – 40%</th><th>PAID ON JOB START<br>Payment #2 – 40%</th><th>PAID ON COMPLETION<br>Payment #3 – 20%</th><th class='right'>TOTAL PAYABLE</th></tr>

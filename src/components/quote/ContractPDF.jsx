@@ -3,9 +3,9 @@ import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import { buildContractHTML } from '@/lib/contractUtils';
 
-export default function ContractPDF({ quote, services, materials }) {
+export default function ContractPDF({ quote, services, materials, sourceQuotes = [] }) {
   const generatePDF = () => {
-    const htmlContent = buildContractHTML(quote, services, materials);
+    const htmlContent = buildContractHTML(quote, services, materials, null, sourceQuotes);
     const printWindow = window.open('', '_blank');
     printWindow.document.write(htmlContent);
     printWindow.document.close();

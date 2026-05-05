@@ -97,7 +97,7 @@ export default function QuotePreview() {
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
     const signingButtonHtml = `<br/><br/><a href="${signingUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign Your Contract</a><br/><br/><p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${signingUrl}</p>`;
     try {
-      const contractHtml = buildContractHTML(quote, services, materials);
+      const contractHtml = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
       await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
@@ -385,7 +385,7 @@ export default function QuotePreview() {
           <ArrowLeft className="w-4 h-4" /> Back to Quote
         </Button>
         <div className="flex gap-2 flex-wrap items-center">
-          <ContractPDF quote={quote} services={services} materials={materials} report={report} />
+          <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} className="gap-2">
             <Download className="w-4 h-4" /> Send PDF Link
