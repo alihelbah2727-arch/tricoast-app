@@ -74,16 +74,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       try { parsed = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch {}
     }
     if (parsed[trade]) return parsed[trade];
-    // For non-custom items, fall back to trade-specific descriptions
-    if (!s.is_custom) {
-      if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
-      if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
-      if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
-      if (trade === 'Labour' && s.labour_description) return s.labour_description;
-      return s.description || '';
-    }
-    // For custom items, only use scope_description (per-trade) — no generic description fallback
-    return '';
+    // Fall back to trade-specific descriptions
+    if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
+    if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
+    if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
+    if (trade === 'Labour' && s.labour_description) return s.labour_description;
+    // Fall back to general description, then line item name
+    return s.description || s.line_item_name || '';
   };
 
   const getTradePrice = (s, trade) => {

@@ -307,7 +307,7 @@ export default function QuoteBuilder() {
     let quoteId = id;
 
     if (isNew) {
-
+      quoteData.status = 'In-progress';
       const created = await base44.entities.Quote.create(quoteData);
       quoteId = created.id;
     } else {
