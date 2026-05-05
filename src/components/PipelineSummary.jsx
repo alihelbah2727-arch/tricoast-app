@@ -9,8 +9,8 @@ const STAGES = [
   { key: 'In-progress',          label: 'In Progress',      color: 'bg-slate-400',   text: 'text-slate-700',   light: 'bg-slate-50' },
   { key: 'Sent',                 label: 'Sent',             color: 'bg-blue-400',    text: 'text-blue-700',    light: 'bg-blue-50' },
   { key: 'Sold',                 label: 'Sold',             color: 'bg-amber-400',   text: 'text-amber-700',   light: 'bg-amber-50' },
-  { key: 'Sold Paid in Full',    label: 'Paid in Full',     color: 'bg-emerald-500', text: 'text-emerald-700', light: 'bg-emerald-50' },
   { key: 'Ready for Scheduling', label: 'Ready to Schedule',color: 'bg-purple-500',  text: 'text-purple-700',  light: 'bg-purple-50' },
+  { key: 'Sold Paid in Full',    label: 'Paid in Full',     color: 'bg-emerald-500', text: 'text-emerald-700', light: 'bg-emerald-50' },
 ];
 
 export default function PipelineSummary({ quotes, showDetails = true }) {

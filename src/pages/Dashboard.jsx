@@ -21,7 +21,7 @@ import { useTour } from '@/components/onboarding/TourController';
 import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 
-const STATUSES = ['All', 'New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling', 'Merged'];
+const STATUSES = ['All', 'New', 'In-progress', 'Sent', 'Sold', 'Ready for Scheduling', 'Sold Paid in Full', 'Merged'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
