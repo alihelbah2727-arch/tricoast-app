@@ -141,7 +141,8 @@ export default function QuotePreview() {
   };
 
   // Builds the scope-of-work HTML string (shared by Print/PDF, Send, and PDF Link)
-  const buildScopeHTML = () => {
+  const buildScopeHTML = (sourceQuotesOverride) => {
+    const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const sortedServices = services
       .filter(s => s.category && s.line_item_name)
       .sort((a, b) => {
@@ -191,6 +192,20 @@ export default function QuotePreview() {
     const total = freshTotals.total;
     const monthly = freshTotals.monthlyLoan;
     const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+
+    const mergedBreakdownHtml = mergedSources.length > 0 ? `
+      <div style="margin-top:16px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#f8f9fa;">
+        <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#888; letter-spacing:0.5px; margin-bottom:8px;">Merged From</div>
+        ${mergedSources.map(sq => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #eee; font-size:12px;">
+            <div>
+              <span style="font-family:monospace; color:#F26522; font-weight:600;">${sq.quote_number}</span>
+              ${sq.renovation_type ? `<span style="color:#6b7280; margin-left:6px;">· ${sq.renovation_type}</span>` : ''}
+            </div>
+            <span style="font-weight:600;">${(sq.total || 0).toFixed(2)}</span>
+          </div>
+        `).join('')}
+      </div>` : '';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -243,6 +258,8 @@ export default function QuotePreview() {
 
   ${serviceGroupsHtml}
   ${allowancesHtml}
+
+  ${mergedBreakdownHtml}
 
   <!-- Totals -->
   <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
