@@ -5,10 +5,12 @@ import { Users } from 'lucide-react';
 
 const STATUS_COLORS_MAP = {
   New: '#3b82f6',
-  Contacted: '#f59e0b',
-  Quoted: '#8b5cf6',
-  Won: '#10b981',
+  'In Progress': '#f59e0b',
+  'On Hold': '#6b7280',
+  Pending: '#8b5cf6',
   Lost: '#ef4444',
+  Sold: '#10b981',
+  'No Opportunity': '#9ca3af',
 };
 
 const CustomTooltip = ({ active, payload, label }) => {
@@ -30,7 +32,7 @@ export default function LeadsByRepChart({ leads, salesReps }) {
     .map(rep => {
       const repLeads = leads.filter(l => l.assigned_to_email === rep.email);
       const row = { name: rep.full_name?.split(' ')[0] || rep.email, total: repLeads.length };
-      ['New', 'Contacted', 'Quoted', 'Won', 'Lost'].forEach(s => {
+      ['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity'].forEach(s => {
         row[s] = repLeads.filter(l => l.status === s).length;
       });
       return row;
@@ -53,7 +55,7 @@ export default function LeadsByRepChart({ leads, salesReps }) {
         <div className="ml-auto flex flex-wrap gap-3">
           {Object.entries(STATUS_COLORS_MAP).map(([status, color]) => (
             <div key={status} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="w-2 h-2 rounded-full inline-block" style={{ background: color }} />
+              <span className="w-2 h-2 rounded-sm inline-block" style={{ background: color }} />
               {status}
             </div>
           ))}
@@ -64,8 +66,8 @@ export default function LeadsByRepChart({ leads, salesReps }) {
           <XAxis dataKey="name" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={28} />
           <Tooltip content={<CustomTooltip />} />
-          {['New', 'Contacted', 'Quoted', 'Won', 'Lost'].map(s => (
-            <Bar key={s} dataKey={s} stackId="a" fill={STATUS_COLORS_MAP[s]} radius={s === 'Lost' ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
+          {['New', 'In Progress', 'On Hold', 'Pending', 'Lost', 'Sold', 'No Opportunity'].map((s, i, arr) => (
+            <Bar key={s} dataKey={s} stackId="a" fill={STATUS_COLORS_MAP[s]} radius={i === arr.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
           ))}
         </BarChart>
       </ResponsiveContainer>
