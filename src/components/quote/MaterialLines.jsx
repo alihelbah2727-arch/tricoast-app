@@ -12,7 +12,10 @@ const isMaterialComplete = (item) =>
   item.sku && item.sku.trim() !== '' &&
   item.unit_price > 0;
 
-export default function MaterialLines({ materialItems, setMaterialItems, hidePrices }) {
+const hasDrawingOrPhoto = (attachments) =>
+  attachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+
+export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId }) {
   const queryClient = useQueryClient();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
@@ -21,6 +24,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const { data: materials = [] } = useQuery({
     queryKey: ['materials'],
     queryFn: () => base44.entities.Material.list('name', 500),
+  });
+
+  const { data: attachments = [] } = useQuery({
+    queryKey: ['attachments', quoteId],
+    queryFn: () => quoteId && quoteId !== 'new' ? base44.entities.QuoteAttachment.filter({ quote_id: quoteId }) : Promise.resolve([]),
+    enabled: !!quoteId && quoteId !== 'new',
   });
 
   // Only show Finished materials in the quote builder
@@ -91,6 +100,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
 
   const incompleteCount = materialItems.filter(m => !isMaterialComplete(m)).length;
+  const missingDrawing = !hasDrawingOrPhoto(attachments);
 
   return (
     <div>
@@ -98,6 +108,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span><strong>{incompleteCount}</strong> material line{incompleteCount > 1 ? 's are' : ' is'} incomplete. Fill in material name, SKU, and unit price to enable scheduling.</span>
+        </div>
+      )}
+      {missingDrawing && materialItems.length > 0 && (
+        <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>At least one <strong>Drawing or Photo</strong> attachment is required before scheduling can be triggered. Upload one in the Attachments section.</span>
         </div>
       )}
       <div className="space-y-3">

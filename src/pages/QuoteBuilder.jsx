@@ -584,7 +584,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} />
+              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} />
             </div>
           </CollapsibleContent>
         </Collapsible>
