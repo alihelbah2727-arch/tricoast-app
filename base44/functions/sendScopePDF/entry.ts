@@ -96,8 +96,7 @@ Deno.serve(async (req) => {
     }, 0);
 
     const mgmtFeeTotal = mgmtApplies
-      ? tradeServices.filter(s => s.include_management_fee)
-          .reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1) * 0.25, 0)
+      ? tradeServices.reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1) * 0.25, 0)
       : 0;
 
     const grandTotal = baseTotal + mgmtFeeTotal;

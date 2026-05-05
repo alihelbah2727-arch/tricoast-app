@@ -208,11 +208,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
       const qty = s.quantity || 1;
       return sum + (s.scope_labour_prices?.[trade] || 0) * qty;
     }, 0);
-    const mgmtFeeTotal = filteredItems.reduce((sum, s) => {
-      const qty = s.quantity || 1;
-      const base = (s.scope_labour_prices?.[trade] || 0) * qty;
-      return sum + (s.include_management_fee && mgmtEnabled ? base * 0.25 : 0);
-    }, 0);
+    const mgmtFeeTotal = mgmtEnabled
+      ? filteredItems.reduce((sum, s) => {
+          const qty = s.quantity || 1;
+          const base = (s.scope_labour_prices?.[trade] || 0) * qty;
+          return sum + base * 0.25;
+        }, 0)
+      : filteredItems.reduce((sum, s) => {
+          const qty = s.quantity || 1;
+          const base = (s.scope_labour_prices?.[trade] || 0) * qty;
+          return sum + (s.include_management_fee ? base * 0.25 : 0);
+        }, 0);
     const grandTotal = baseTotal + mgmtFeeTotal;
 
     const printWindow = window.open('', '_blank');
@@ -515,11 +521,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                       const qty = item.quantity || 1;
                       return sum + p * qty;
                     }, 0);
-                    const mgmtTotal = edits.reduce((sum, item) => {
-                      const p = item.scope_labour_prices?.[trade] || 0;
-                      const qty = item.quantity || 1;
-                      return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
-                    }, 0);
+                    const mgmtTotal = quote.management_fee_enabled
+                      ? edits.reduce((sum, item) => {
+                          const p = item.scope_labour_prices?.[trade] || 0;
+                          const qty = item.quantity || 1;
+                          return sum + p * qty * 0.25;
+                        }, 0)
+                      : edits.reduce((sum, item) => {
+                          const p = item.scope_labour_prices?.[trade] || 0;
+                          const qty = item.quantity || 1;
+                          return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
+                        }, 0);
                     const grandTotal = baseTotal + mgmtTotal;
                     return (
                       <div className="border-t pt-2 space-y-1">
