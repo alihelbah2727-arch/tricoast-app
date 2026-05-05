@@ -113,6 +113,33 @@ Deno.serve(async (req) => {
       quoteIds.map(id => base44.entities.Quote.update(id, { status: 'Merged' }))
     );
 
+    // Notify sales manager (admin users) about the merge
+    const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+    const sourceList = quotes.map(q => `<li><strong>${q.quote_number}</strong> — ${q.renovation_type || '—'} ($${(q.total || 0).toFixed(2)})</li>`).join('');
+    const notifyTargets = admins.length > 0
+      ? admins.map(a => a.email)
+      : ['tricoastos@tricoastrenos.com'];
+
+    await Promise.all(notifyTargets.map(email =>
+      base44.integrations.Core.SendEmail({
+        from_name: 'Tri Coast Renovations',
+        to: email,
+        subject: `Quotes Merged: ${mergedQuote.quote_number} — ${primary.customer_name}`,
+        body: `
+          <p>A sales rep has merged ${quoteIds.length} quotes into a new combined quote.</p>
+          <p>
+            <strong>New Quote:</strong> ${mergedQuote.quote_number}<br/>
+            <strong>Customer:</strong> ${primary.customer_name}<br/>
+            <strong>Sales Rep:</strong> ${primary.sales_rep_name || user.full_name || user.email}<br/>
+            <strong>Combined Total:</strong> $${total.toFixed(2)}
+          </p>
+          <p><strong>Source Quotes Merged:</strong></p>
+          <ul>${sourceList}</ul>
+          <p>Log in to review the merged quote.</p>
+        `,
+      })
+    ));
+
     return Response.json({ success: true, mergedQuoteId: mergedQuote.id, mergedQuoteNumber: mergedQuote.quote_number });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
