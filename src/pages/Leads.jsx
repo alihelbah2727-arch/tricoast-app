@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, Phone, Mail, MapPin, Pencil, Trash2, RefreshCw, ChevronDown } from 'lucide-react';
+import { Plus, Search, UserCheck, Phone, Mail, MapPin, Pencil, Trash2, PhoneCall, CalendarClock, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
+import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
@@ -47,6 +49,7 @@ export default function Leads() {
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [selectedLead, setSelectedLead] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: renoSettings = [] } = useQuery({
@@ -226,17 +229,9 @@ export default function Leads() {
         )}
       </div>
 
-      {/* Admin: Rep distribution stats */}
-      {isAdmin && repStats.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
-          {repStats.map(rep => (
-            <Card key={rep.id} className="p-3 text-center">
-              <p className="text-xs text-muted-foreground truncate">{rep.full_name}</p>
-              <p className="text-2xl font-bold text-primary mt-1">{rep.count}</p>
-              <p className="text-xs text-muted-foreground">leads</p>
-            </Card>
-          ))}
-        </div>
+      {/* Admin: Leads by Rep Chart */}
+      {isAdmin && salesReps.length > 0 && leads.length > 0 && (
+        <LeadsByRepChart leads={leads} salesReps={salesReps} />
       )}
 
       {/* Filters */}
@@ -282,7 +277,11 @@ export default function Leads() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map(lead => (
-            <Card key={lead.id} className="p-5 hover:shadow-md transition-shadow">
+            <Card
+              key={lead.id}
+              className="p-5 hover:shadow-md transition-shadow cursor-pointer"
+              onClick={() => setSelectedLead(lead)}
+            >
               <div className="flex items-start justify-between mb-3">
                 <div>
                   <p className="font-semibold text-sm">{lead.customer_name}</p>
@@ -290,7 +289,7 @@ export default function Leads() {
                     <p className="text-xs text-muted-foreground">{lead.renovation_type}</p>
                   )}
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLORS[lead.status] || 'bg-muted text-muted-foreground'}`}>
                     {lead.status}
                   </span>
@@ -345,24 +344,35 @@ export default function Leads() {
                 )}
               </div>
 
-              {/* Sales rep: quick status update */}
-              {!isAdmin && (
-                <div className="mt-3">
-                  <Select
-                    value={lead.status}
-                    onValueChange={v => updateMutation.mutate({ id: lead.id, data: { ...lead, status: v } })}
+              {/* Quick action buttons */}
+              <div className="mt-3 flex gap-2" onClick={e => e.stopPropagation()}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 h-8 text-xs gap-1.5"
+                  onClick={() => { setSelectedLead(lead); }}
+                >
+                  <PhoneCall className="w-3.5 h-3.5" /> Log Call
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 h-8 text-xs gap-1.5"
+                  onClick={() => { setSelectedLead(lead); }}
+                >
+                  <CalendarClock className="w-3.5 h-3.5" /> Follow-up
+                </Button>
+                {lead.email && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 h-8 text-xs gap-1.5"
+                    onClick={() => { setSelectedLead(lead); }}
                   >
-                    <SelectTrigger className="h-8 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {LEAD_STATUSES.map(s => (
-                        <SelectItem key={s} value={s}>{s}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+                    <Mail className="w-3.5 h-3.5" /> Email
+                  </Button>
+                )}
+              </div>
 
               {lead.notes && (
                 <p className="text-xs text-muted-foreground mt-2 italic line-clamp-2">{lead.notes}</p>
@@ -371,6 +381,15 @@ export default function Leads() {
           ))}
         </div>
       )}
+
+      {/* Lead Detail Dialog */}
+      <LeadDetailDialog
+        lead={selectedLead}
+        open={!!selectedLead}
+        onClose={() => setSelectedLead(null)}
+        currentUser={currentUser}
+        onLeadUpdate={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
+      />
 
       {/* Create / Edit Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>

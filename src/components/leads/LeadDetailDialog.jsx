@@ -1,0 +1,357 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import {
+  Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
+  Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight
+} from 'lucide-react';
+import { format, formatDistanceToNow } from 'date-fns';
+import { toast } from 'sonner';
+
+const STATUS_COLORS = {
+  New: 'bg-blue-50 text-blue-700',
+  Contacted: 'bg-amber-50 text-amber-700',
+  Quoted: 'bg-purple-50 text-purple-700',
+  Won: 'bg-emerald-50 text-emerald-700',
+  Lost: 'bg-red-50 text-red-700',
+};
+
+const LEAD_STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
+
+const ACTIVITY_ICONS = {
+  phone_call: <PhoneCall className="w-4 h-4 text-blue-500" />,
+  follow_up: <CalendarClock className="w-4 h-4 text-amber-500" />,
+  email: <Mail className="w-4 h-4 text-purple-500" />,
+  status_change: <ArrowRight className="w-4 h-4 text-emerald-500" />,
+  note: <MessageSquare className="w-4 h-4 text-muted-foreground" />,
+};
+
+const ACTIVITY_LABELS = {
+  phone_call: 'Phone Call',
+  follow_up: 'Follow-up Scheduled',
+  email: 'Email Sent',
+  status_change: 'Status Changed',
+  note: 'Note',
+};
+
+const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };
+const EMPTY_EMAIL = { subject: '', body: '' };
+
+export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate }) {
+  const [activeTab, setActiveTab] = useState('activity');
+  const [actionForm, setActionForm] = useState(EMPTY_ACTION);
+  const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [loggingActivity, setLoggingActivity] = useState(false);
+  const queryClient = useQueryClient();
+
+  const { data: activities = [], isLoading: loadingActivities } = useQuery({
+    queryKey: ['leadActivities', lead?.id],
+    queryFn: () => base44.entities.LeadActivity.filter({ lead_id: lead.id }, '-created_date', 100),
+    enabled: !!lead?.id && open,
+  });
+
+  const logActivity = async (activityData) => {
+    setLoggingActivity(true);
+    await base44.entities.LeadActivity.create({
+      ...activityData,
+      lead_id: lead.id,
+      actor_email: currentUser?.email || '',
+      actor_name: currentUser?.full_name || '',
+    });
+    queryClient.invalidateQueries({ queryKey: ['leadActivities', lead.id] });
+    setLoggingActivity(false);
+  };
+
+  const handleLogAction = async () => {
+    if (!actionForm.type) return;
+    await logActivity({
+      type: actionForm.type,
+      title: actionForm.title || ACTIVITY_LABELS[actionForm.type],
+      notes: actionForm.notes,
+      follow_up_date: actionForm.follow_up_date || null,
+    });
+    setActionForm(EMPTY_ACTION);
+    toast.success('Activity logged');
+  };
+
+  const handleStatusChange = async (newStatus) => {
+    const oldStatus = lead.status;
+    await base44.entities.Lead.update(lead.id, { status: newStatus });
+    await logActivity({
+      type: 'status_change',
+      title: `Status changed: ${oldStatus} → ${newStatus}`,
+      old_status: oldStatus,
+      new_status: newStatus,
+    });
+    onLeadUpdate();
+    toast.success(`Status updated to ${newStatus}`);
+  };
+
+  const handleSendEmail = async () => {
+    if (!lead.email || !emailForm.subject) return;
+    setSendingEmail(true);
+    try {
+      await base44.functions.invoke('sendEmail', {
+        to: [lead.email],
+        subject: emailForm.subject,
+        body: emailForm.body.replace(/\n/g, '<br/>'),
+      });
+      await logActivity({
+        type: 'email',
+        title: `Email sent: ${emailForm.subject}`,
+        notes: emailForm.body,
+      });
+      setEmailForm(EMPTY_EMAIL);
+      toast.success(`Email sent to ${lead.email}`);
+      setActiveTab('activity');
+    } catch (err) {
+      toast.error('Failed to send email: ' + err.message);
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
+  if (!lead) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 border-b">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">{lead.customer_name}</h2>
+              <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                {lead.renovation_type && (
+                  <span className="text-xs text-muted-foreground">{lead.renovation_type}</span>
+                )}
+                {lead.source && (
+                  <span className="text-xs text-muted-foreground">· {lead.source}</span>
+                )}
+              </div>
+            </div>
+            <Select value={lead.status} onValueChange={handleStatusChange}>
+              <SelectTrigger className={`w-36 h-8 text-xs font-medium border-0 ${STATUS_COLORS[lead.status]}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LEAD_STATUSES.map(s => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Contact info */}
+          <div className="flex flex-wrap gap-4 mt-3">
+            {lead.email && (
+              <a href={`mailto:${lead.email}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
+                <Mail className="w-3.5 h-3.5" /> {lead.email}
+              </a>
+            )}
+            {lead.phone && (
+              <a href={`tel:${lead.phone}`} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
+                <Phone className="w-3.5 h-3.5" /> {lead.phone}
+              </a>
+            )}
+            {lead.address && (
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <MapPin className="w-3.5 h-3.5" /> {lead.address}
+              </span>
+            )}
+            {lead.assigned_to_name && (
+              <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
+                <UserCheck className="w-3 h-3" /> {lead.assigned_to_name}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex border-b px-6">
+          {[
+            { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
+            { key: 'log', label: 'Log Interaction', icon: <PhoneCall className="w-3.5 h-3.5" /> },
+            { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`flex items-center gap-1.5 px-4 py-3 text-xs font-medium border-b-2 transition-colors ${
+                activeTab === tab.key
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {tab.icon} {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+
+          {/* Activity Log */}
+          {activeTab === 'activity' && (
+            <div>
+              {loadingActivities ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : activities.length === 0 ? (
+                <div className="text-center py-10 text-muted-foreground">
+                  <Clock className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No activity yet. Log your first interaction!</p>
+                </div>
+              ) : (
+                <div className="relative">
+                  <div className="absolute left-4 top-0 bottom-0 w-px bg-border" />
+                  <div className="space-y-4">
+                    {activities.map(a => (
+                      <div key={a.id} className="flex gap-4 pl-2">
+                        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 relative z-10 border-2 border-background">
+                          {ACTIVITY_ICONS[a.type] || <MessageSquare className="w-4 h-4" />}
+                        </div>
+                        <div className="flex-1 bg-muted/30 rounded-lg px-4 py-3 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-sm font-medium">{a.title || ACTIVITY_LABELS[a.type]}</p>
+                            <span className="text-xs text-muted-foreground shrink-0">
+                              {a.created_date ? formatDistanceToNow(new Date(a.created_date), { addSuffix: true }) : ''}
+                            </span>
+                          </div>
+                          {a.notes && <p className="text-xs text-muted-foreground mt-1">{a.notes}</p>}
+                          {a.follow_up_date && (
+                            <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
+                              <Calendar className="w-3 h-3" /> Follow-up: {format(new Date(a.follow_up_date), 'MMM d, yyyy')}
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground/60 mt-1">by {a.actor_name || a.actor_email}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Log Interaction */}
+          {activeTab === 'log' && (
+            <div className="space-y-4">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Interaction Type</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { type: 'phone_call', label: 'Phone Call', icon: <PhoneCall className="w-4 h-4" /> },
+                    { type: 'follow_up', label: 'Schedule Follow-up', icon: <CalendarClock className="w-4 h-4" /> },
+                    { type: 'note', label: 'Add Note', icon: <MessageSquare className="w-4 h-4" /> },
+                  ].map(opt => (
+                    <button
+                      key={opt.type}
+                      onClick={() => setActionForm(p => ({ ...p, type: opt.type }))}
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 text-xs font-medium transition-all ${
+                        actionForm.type === opt.type
+                          ? 'border-primary bg-primary/5 text-primary'
+                          : 'border-border text-muted-foreground hover:border-muted-foreground'
+                      }`}
+                    >
+                      {opt.icon}
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Title / Subject</Label>
+                <Input
+                  value={actionForm.title}
+                  onChange={e => setActionForm(p => ({ ...p, title: e.target.value }))}
+                  placeholder={ACTIVITY_LABELS[actionForm.type]}
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
+                <Textarea
+                  value={actionForm.notes}
+                  onChange={e => setActionForm(p => ({ ...p, notes: e.target.value }))}
+                  placeholder="What was discussed? Any important details..."
+                  rows={3}
+                />
+              </div>
+
+              {actionForm.type === 'follow_up' && (
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Follow-up Date</Label>
+                  <Input
+                    type="date"
+                    value={actionForm.follow_up_date}
+                    onChange={e => setActionForm(p => ({ ...p, follow_up_date: e.target.value }))}
+                  />
+                </div>
+              )}
+
+              <Button onClick={handleLogAction} disabled={loggingActivity} className="w-full gap-2">
+                {loggingActivity ? <Loader2 className="w-4 h-4 animate-spin" /> : <PhoneCall className="w-4 h-4" />}
+                Log Activity
+              </Button>
+            </div>
+          )}
+
+          {/* Send Email */}
+          {activeTab === 'email' && (
+            <div className="space-y-4">
+              {!lead.email ? (
+                <div className="text-center py-10 text-muted-foreground">
+                  <Mail className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No email address on file for this lead.</p>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">To</Label>
+                    <Input value={lead.email} readOnly className="bg-muted/50" />
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Subject</Label>
+                    <Input
+                      value={emailForm.subject}
+                      onChange={e => setEmailForm(p => ({ ...p, subject: e.target.value }))}
+                      placeholder="Enter subject..."
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Message</Label>
+                    <Textarea
+                      value={emailForm.body}
+                      onChange={e => setEmailForm(p => ({ ...p, body: e.target.value }))}
+                      placeholder="Write your message..."
+                      rows={6}
+                    />
+                  </div>
+                  <Button
+                    onClick={handleSendEmail}
+                    disabled={sendingEmail || !emailForm.subject}
+                    className="w-full gap-2"
+                  >
+                    {sendingEmail ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                    {sendingEmail ? 'Sending...' : 'Send Email'}
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

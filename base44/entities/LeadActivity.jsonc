@@ -1,0 +1,54 @@
+{
+  "name": "LeadActivity",
+  "type": "object",
+  "properties": {
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the Lead"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "phone_call",
+        "follow_up",
+        "email",
+        "status_change",
+        "note"
+      ],
+      "description": "Type of activity"
+    },
+    "title": {
+      "type": "string",
+      "description": "Short title / subject"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Details about the interaction"
+    },
+    "follow_up_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled follow-up date (if type is follow_up)"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "Email of the sales rep who logged this activity"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Name of the sales rep who logged this activity"
+    },
+    "old_status": {
+      "type": "string",
+      "description": "Previous status (for status_change type)"
+    },
+    "new_status": {
+      "type": "string",
+      "description": "New status (for status_change type)"
+    }
+  },
+  "required": [
+    "lead_id",
+    "type"
+  ]
+}
