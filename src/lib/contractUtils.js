@@ -9,7 +9,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const payment1 = total * 0.40;
   const payment2 = total * 0.40;
   const payment3 = total * 0.20;
-  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
+  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
   const address = quote.customer_address || '';
 
   const serviceDescHtml = validServices
@@ -35,7 +35,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   .page1 { min-height: 1050px; height: auto; overflow: visible; position: relative; padding-bottom: 12px; }
   .page2 { min-height: auto; height: auto; page-break-after: always; page-break-before: always; }
   .page3 { min-height: 1050px; height: auto; page-break-before: always; position: relative; }
-  .logo { height: 40px; max-width: 85px; object-fit: contain; }
+  .logo { height: 44px; max-width: 120px; object-fit: contain; }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
   .logo-box { border: 1px solid #000; padding: 4px 5px; font-weight: bold; font-size: 13px; text-align: center; }
   .title-block { text-align: center; flex: 1; font-weight: bold; font-size: 14px; }
