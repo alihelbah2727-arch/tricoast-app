@@ -28,7 +28,6 @@ export default function CustomerSection({ quote, setQuote }) {
     queryFn: async () => {
       if (!currentUser) return [];
       const allCustomers = await base44.entities.Customer.list('name', 500);
-      // Sales reps only see customers assigned to them or created by them
       if (currentUser.role === 'user') {
         return allCustomers.filter(c =>
           c.assigned_to_email === currentUser.email ||
@@ -40,7 +39,7 @@ export default function CustomerSection({ quote, setQuote }) {
     enabled: !!currentUser,
   });
 
-  const { data: stores = [], isLoading: storesLoading } = useQuery({
+  const { data: stores = [] } = useQuery({
     queryKey: ['sharepointStores'],
     queryFn: async () => {
       const res = await base44.functions.invoke('getSharePointStores', {});
@@ -67,18 +66,6 @@ export default function CustomerSection({ quote, setQuote }) {
         customer_phone: c.phone || '',
         customer_address: c.address || '',
         lead_id: c.lead_id || prev.lead_id || '',
-      }));
-    }
-  };
-
-  const selectStore = (storeNum) => {
-    const s = stores.find(x => x.store_number === storeNum);
-    if (s) {
-      setQuote(prev => ({
-        ...prev,
-        store_number: s.store_number,
-        store_name: s.store_name,
-        district: s.district,
       }));
     }
   };
@@ -174,7 +161,7 @@ export default function CustomerSection({ quote, setQuote }) {
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Lead ID</Label>
-          <Input value={quote.lead_id || ''} onChange={e => setQuote(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID (optional)" />
+          <Input value={quote.lead_id || ''} onChange={e => setQuote(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
         </div>
       </div>
 
@@ -211,7 +198,7 @@ export default function CustomerSection({ quote, setQuote }) {
             </div>
             <div>
               <Label>Lead ID</Label>
-              <Input value={newCust.lead_id} onChange={e => setNewCust(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID (optional)" />
+              <Input value={newCust.lead_id} onChange={e => setNewCust(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
             </div>
           </div>
           <DialogFooter>
