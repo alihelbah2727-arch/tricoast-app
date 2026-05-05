@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useParams, useNavigate, useBlocker } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import CalculatorDialog from '@/components/quote/CalculatorDialog';
 import { Switch } from '@/components/ui/switch';
@@ -59,7 +60,7 @@ export default function QuoteBuilder() {
   const isPOOrderer = user?.role === 'po_orderer';
   const queryClient = useQueryClient();
 
-  const [quote, setQuote] = useState({
+  const [quote, setQuote_raw] = useState({
     quote_number: generateQuoteNumber(),
     customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
     store_number: '', store_name: '', district: '',
@@ -68,8 +69,10 @@ export default function QuoteBuilder() {
     status: 'New', notes: '', optional_line_items: '',
     management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
   });
-  const [serviceItems, setServiceItems] = useState([]);
-  const [materialItems, setMaterialItems] = useState([]);
+  const [serviceItems, setServiceItems_raw] = useState([]);
+  const [materialItems, setMaterialItems_raw] = useState([]);
+  const setServiceItems = useCallback((v) => { setServiceItems_raw(v); setHasUnsavedChanges(true); }, []);
+  const setMaterialItems = useCallback((v) => { setMaterialItems_raw(v); setHasUnsavedChanges(true); }, []);
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [servicesOpen, setServicesOpen] = useState(true);
   const [materialsOpen, setMaterialsOpen] = useState(true);
@@ -81,7 +84,27 @@ export default function QuoteBuilder() {
   const { openComments } = useCommentSidebar();
   const [calcOpen, setCalcOpen] = useState(false);
 
-  const [report, setReport] = useState({
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
+  const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname
+  );
+
+  // Warn on browser tab close / refresh
+  useEffect(() => {
+    const handler = (e) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [hasUnsavedChanges]);
+
+  const [report, setReport_raw] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
     payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
     payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
@@ -132,26 +155,26 @@ export default function QuoteBuilder() {
   useEffect(() => {
     if (existingQuote && existingQuote.length > 0) {
       const q = existingQuote[0];
-      setQuote(prev => ({ ...prev, ...q }));
+      setQuote_raw(prev => ({ ...prev, ...q }));
     }
   }, [existingQuote]);
 
   useEffect(() => {
     if (existingServices.length > 0) {
-      setServiceItems(existingServices.map(s => ({ ...s, _key: s.id })));
+      setServiceItems_raw(existingServices.map(s => ({ ...s, _key: s.id })));
     }
   }, [existingServices]);
 
   useEffect(() => {
     if (existingMaterials.length > 0) {
-      setMaterialItems(existingMaterials.map(m => ({ ...m, _key: m.id })));
+      setMaterialItems_raw(existingMaterials.map(m => ({ ...m, _key: m.id })));
     }
   }, [existingMaterials]);
 
   useEffect(() => {
     if (existingReport.length > 0) {
       const { id: rid, created_date, updated_date, created_by, ...rData } = existingReport[0];
-      setReport(prev => ({ ...prev, ...rData }));
+      setReport_raw(prev => ({ ...prev, ...rData }));
     }
   }, [existingReport]);
 
@@ -169,7 +192,7 @@ export default function QuoteBuilder() {
             updates.region = me.region;
             updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13;
           }
-          setQuote(prev => ({ ...prev, ...updates }));
+          setQuote_raw(prev => ({ ...prev, ...updates }));
         }
       });
     }
@@ -361,6 +384,7 @@ export default function QuoteBuilder() {
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
 
     setSaving(false);
+    setHasUnsavedChanges(false);
     toast.success('Quote saved successfully');
 
     if (isNew) {
@@ -675,6 +699,22 @@ export default function QuoteBuilder() {
           <QuoteActivityLog quoteId={id} />
         </Card>
       )}
+
+      {/* Unsaved changes blocker dialog */}
+      <AlertDialog open={blocker.state === 'blocked'}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have unsaved changes. Are you sure you want to leave? Your changes will be lost.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => blocker.reset()}>Stay</AlertDialogCancel>
+            <AlertDialogAction onClick={() => blocker.proceed()}>Leave without saving</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Bottom Actions */}
       <div className="flex justify-end gap-3 pb-8 flex-wrap">
