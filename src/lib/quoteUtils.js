@@ -75,7 +75,7 @@ export const CONSTRUCTION_ORDER = [
   'Tub-To-Shower',
 ];
 
-export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate) {
+export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled) {
   try {
     // Exclude optional items from all financial calculations
     const billableServices = serviceItems.filter(s => !s.is_optional);
@@ -111,11 +111,15 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     }, 0);
     const managementFee = managementFeeEnabled ? totalTradeCosts * 0.25 : 0;
 
-    // 5. Base and subtotal
+    // 5. Base subtotal
     const base = serviceTotal + materialTotal + afsDifference;
-    const preTax = base;
 
-    // 6. Tax based on region
+    // 6. Condo charge (10% surcharge on service + material total)
+    const condoCharge = condoChargeEnabled ? (serviceTotal + materialTotal) * 0.10 : 0;
+
+    const preTax = base + condoCharge;
+
+    // 7. Tax based on region
     const rate = (taxRate || 0) / 100;
     const taxAmount = preTax * rate;
     const total = preTax + taxAmount;
@@ -128,6 +132,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       rawMaterialTotal,
       afsDifference,
       managementFee,
+      condoCharge,
       materialsMarkup: 0,
       subtotal: preTax,
       taxAmount,
@@ -137,7 +142,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
   } catch {
     return {
       serviceTotal: 0, materialTotal: 0, rawMaterialTotal: 0, afsDifference: 0,
-      managementFee: 0, materialsMarkup: 0, subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0,
+      managementFee: 0, condoCharge: 0, materialsMarkup: 0, subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0,
     };
   }
 }

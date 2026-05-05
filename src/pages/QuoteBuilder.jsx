@@ -226,9 +226,10 @@ export default function QuoteBuilder() {
       serviceItems, materialItems,
       quote.management_fee_enabled,
       quote.materials_markup_pct,
-      quote.tax_rate
+      quote.tax_rate,
+      quote.condo_charge_enabled
     );
-  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate]);
+  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled]);
 
   const { data: commissionSlabs = [] } = useQuery({
     queryKey: ['commissionSlabs'],
@@ -366,6 +367,7 @@ export default function QuoteBuilder() {
       service_total: totals.serviceTotal,
       material_total: totals.materialTotal,
       management_fee: totals.managementFee,
+      condo_charge: totals.condoCharge,
       subtotal: totals.subtotal,
       tax_amount: totals.taxAmount,
       total: totals.total,

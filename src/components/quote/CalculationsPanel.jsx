@@ -1,6 +1,5 @@
 import React from 'react';
 import { Switch } from '@/components/ui/switch';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/lib/quoteUtils';
 
@@ -32,6 +31,17 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             <Label className="text-sm">25% Management Fee</Label>
           </div>
           <span className="text-sm font-medium">{formatCurrency(totals.managementFee)}</span>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={quote.condo_charge_enabled || false}
+              onCheckedChange={v => setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+            />
+            <Label className="text-sm">10% Condo Charge</Label>
+          </div>
+          <span className="text-sm font-medium">{formatCurrency(totals.condoCharge)}</span>
         </div>
       </div>
 
