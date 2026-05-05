@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronRight } from 'lucide-react';
 
 export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) {
   const projects = useMemo(() => {
@@ -24,12 +24,17 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
 
   const fmt = (n) => n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: 2 });
 
+  const [open, setOpen] = useState(false);
+
   if (projects.length === 0) return null;
 
   return (
     <Card className="p-5 mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="text-sm font-semibold text-foreground">Material Cost Balance (Retail vs Allowance)</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 cursor-pointer" onClick={() => setOpen(v => !v)}>
+        <div className="flex items-center gap-2">
+          {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+          <h2 className="text-sm font-semibold text-foreground">Material Cost Balance (Retail vs Allowance)</h2>
+        </div>
         <div className="flex gap-4 text-xs">
           <div className="text-center">
             <div className="text-muted-foreground mb-0.5">Total Allowance</div>
@@ -48,7 +53,7 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {open && <><div className="mt-4 overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b bg-muted/50">
@@ -90,6 +95,7 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
         </table>
       </div>
       <p className="text-xs text-muted-foreground mt-2">Showing top 10 projects by balance magnitude. Balance = Retail − Allowance (positive = customer owes more than allowance covers).</p>
+      </div></>}
     </Card>
   );
 }
