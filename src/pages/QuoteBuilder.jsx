@@ -71,17 +71,8 @@ export default function QuoteBuilder() {
   });
   const [serviceItems, setServiceItems_raw] = useState([]);
   const [materialItems, setMaterialItems_raw] = useState([]);
-  const sortByConstructionOrder = (items) => [...items].sort((a, b) => {
-    const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
-    const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
-    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
-  });
-
   const setServiceItems = useCallback((v) => {
-    setServiceItems_raw(prev => {
-      const items = typeof v === 'function' ? v(prev) : v;
-      return sortByConstructionOrder(items);
-    });
+    setServiceItems_raw(prev => typeof v === 'function' ? v(prev) : v);
     setHasUnsavedChanges(true);
   }, []);
   const setMaterialItems = useCallback((v) => { setMaterialItems_raw(v); setHasUnsavedChanges(true); }, []);
