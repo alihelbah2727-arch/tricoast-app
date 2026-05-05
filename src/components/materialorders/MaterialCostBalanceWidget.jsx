@@ -53,7 +53,9 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
         </div>
       </div>
 
-      {open && <><div className="mt-4 overflow-x-auto">
+      {open && (
+        <div className="mt-4">
+        <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b bg-muted/50">
@@ -95,7 +97,8 @@ export default function MaterialCostBalanceWidget({ quotes, groupedMaterials }) 
         </table>
       </div>
       <p className="text-xs text-muted-foreground mt-2">Showing top 10 projects by balance magnitude. Balance = Retail − Allowance (positive = customer owes more than allowance covers).</p>
-      </div></>}
+      </div>
+      )}
     </Card>
   );
 }
