@@ -77,8 +77,11 @@ export const CONSTRUCTION_ORDER = [
 
 export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate) {
   try {
+    // Exclude optional items from all financial calculations
+    const billableServices = serviceItems.filter(s => !s.is_optional);
+
     // 1. Service Total
-    const serviceTotal = serviceItems.reduce((sum, s) => sum + (s.total_price || 0), 0);
+    const serviceTotal = billableServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
 
     // 2. Material Total: use unit_price if > 0, otherwise use material_allowance, then multiply by 1.55 (55% markup)
     const rawMaterialTotal = materialItems.reduce((sum, m) => {
@@ -100,7 +103,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
 
     // 4. Management Fee (25% of sum of Labour, Plumbing, Electrical, HVAC scope prices)
     const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-    const totalTradeCosts = serviceItems.reduce((sum, s) => {
+    const totalTradeCosts = billableServices.reduce((sum, s) => {
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
       // Fall back to total_price if no scope prices are set

@@ -61,6 +61,11 @@
       "type": "boolean",
       "default": false
     },
+    "is_optional": {
+      "type": "boolean",
+      "default": false,
+      "description": "Optional items are shown in a separate gallery and excluded from quote totals"
+    },
     "approval_status": {
       "type": "string",
       "enum": [

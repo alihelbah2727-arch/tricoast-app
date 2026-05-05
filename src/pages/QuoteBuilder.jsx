@@ -358,7 +358,7 @@ export default function QuoteBuilder() {
     // Create new service lines
     for (const s of validServices) {
       const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
-      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId });
+      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false });
     }
 
     // Save material lines - filter blank rows

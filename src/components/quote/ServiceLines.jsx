@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, Search, CheckSquare, X } from 'lucide-react';
+import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
@@ -18,6 +19,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const [bulkMode, setBulkMode] = useState(false);
   const [bulkScopes, setBulkScopes] = useState([]);
   const [bulkCategory, setBulkCategory] = useState('');
+  const [optionalGalleryOpen, setOptionalGalleryOpen] = useState(false);
+  const [optionalSearch, setOptionalSearch] = useState('');
+  const [optionalServiceType, setOptionalServiceType] = useState('');
+  const [optionalExpanded, setOptionalExpanded] = useState(true);
 
   const toggleBulkMode = () => {
     setBulkMode(v => !v);
@@ -195,6 +200,35 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     setServiceItems(prev => prev.filter((_, i) => i !== idx));
   };
 
+  const addOptionalFromCatalog = (catalogItem) => {
+    const basePrice = catalogItem.unit_price ?? 0;
+    setServiceItems(prev => [...prev, {
+      _key: Date.now(),
+      category: catalogItem.service_type || 'Custom',
+      service_type: catalogItem.service_type || '',
+      line_item_name: catalogItem.line_item || '',
+      description: catalogItem.description || '',
+      labour_description: catalogItem.labour_description || '',
+      plumbing_description: catalogItem.plumbing_description || '',
+      electrical_description: catalogItem.electrical_description || '',
+      hvac_description: catalogItem.hvac_description || '',
+      quantity: 1,
+      unit_price: basePrice * (1 + salesRepPriceAdjustment / 100),
+      total_price: basePrice * (1 + salesRepPriceAdjustment / 100),
+      is_custom: false,
+      is_optional: true,
+      approval_status: 'N/A',
+      sort_order: 999,
+      quote_id: '',
+      scope_labour_prices: {
+        Labour: catalogItem.labour || 0,
+        Plumbing: catalogItem.plumbing || 0,
+        Electrical: catalogItem.electrical || 0,
+        HVAC: catalogItem.hvac || 0,
+      },
+    }]);
+  };
+
   const getFilteredCatalog = (serviceType) => {
     return catalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
@@ -276,9 +310,21 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
 
 
+  const regularItems = serviceItems.filter(s => !s.is_optional);
+  const optionalItems = serviceItems.filter(s => s.is_optional);
+
+  // Gallery catalog items filtered by service type / reno / region
+  const galleryCatalog = catalog.filter(c => {
+    const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+    const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+    const matchType = !optionalServiceType || c.service_type === optionalServiceType;
+    const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
+    return matchRenovation && matchRegion && matchType && matchSearch && c.line_item;
+  });
+
   if (serviceItems.length === 0) {
     return (
-      <div className="text-center py-6">
+      <div className="text-center py-6 space-y-2">
         <Button variant="outline" onClick={addRow} className="gap-2">
           <Plus className="w-4 h-4" /> Add Service Line
         </Button>
@@ -351,7 +397,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       )}
 
       <div className="space-y-3">
-        {serviceItems.map((item, idx) => (
+        {regularItems.map((item) => {
+          const idx = serviceItems.indexOf(item);
+          return (
           <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-xl p-4 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : 'border-border/50'}`}>
             {bulkMode && (
               <div className="flex items-center gap-2 mb-2">
@@ -490,10 +538,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex gap-2 flex-wrap">
         <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
           <Plus className="w-4 h-4" /> Add Service Line
         </Button>
@@ -508,6 +557,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             unit_price: 0,
             total_price: 0,
             is_custom: true,
+            is_optional: false,
             approval_status: 'Pending',
             sort_order: 4,
             quote_id: '',
@@ -516,7 +566,116 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         }}>
           <Plus className="w-4 h-4" /> Add Custom Item
         </Button>
+        <Button variant="outline" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={() => setOptionalGalleryOpen(true)}>
+          <BookOpen className="w-4 h-4" /> Add Optional Item
+        </Button>
       </div>
+
+      {/* Optional Items Section */}
+      {optionalItems.length > 0 && (
+        <div className="mt-6">
+          <div
+            className="flex items-center gap-2 cursor-pointer mb-2"
+            onClick={() => setOptionalExpanded(v => !v)}
+          >
+            {optionalExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+            <h4 className="text-sm font-semibold text-muted-foreground">Optional Items</h4>
+            <span className="text-xs bg-amber-100 text-amber-700 rounded-full px-2 py-0.5 font-medium">Not included in total</span>
+            <span className="text-xs text-muted-foreground">({optionalItems.length} item{optionalItems.length !== 1 ? 's' : ''})</span>
+          </div>
+          {optionalExpanded && (
+            <div className="space-y-2 border border-dashed border-amber-300 rounded-xl p-3 bg-amber-50/40">
+              {optionalItems.map((item) => {
+                const idx = serviceItems.indexOf(item);
+                return (
+                  <div key={item._key || item.id || idx} className="bg-white rounded-lg p-3 border border-amber-200 flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-medium text-foreground truncate">{item.line_item_name || 'Unnamed'}</span>
+                        {item.service_type && <span className="text-xs text-muted-foreground bg-muted rounded px-1.5 py-0.5">{item.service_type}</span>}
+                        {!hidePrices && item.unit_price > 0 && (
+                          <span className="text-xs font-semibold text-amber-700">${(item.unit_price * (item.quantity || 1)).toFixed(2)}</span>
+                        )}
+                      </div>
+                      {item.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{item.description}</p>}
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
+                      onClick={() => removeRow(idx)}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                );
+              })}
+              <Button variant="outline" size="sm" className="gap-2 text-xs w-full border-dashed border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => setOptionalGalleryOpen(true)}>
+                <Plus className="w-3.5 h-3.5" /> Add Another Optional Item
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Optional Items Gallery Dialog */}
+      <Dialog open={optionalGalleryOpen} onOpenChange={setOptionalGalleryOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-primary" /> Optional Items Gallery
+            </DialogTitle>
+            <p className="text-xs text-muted-foreground">These items will be shown separately and <strong>not included in the quote total</strong>.</p>
+          </DialogHeader>
+          <div className="flex gap-2 flex-wrap">
+            <Input
+              placeholder="Search items..."
+              value={optionalSearch}
+              onChange={e => setOptionalSearch(e.target.value)}
+              className="h-8 text-sm flex-1 min-w-40"
+            />
+            <select
+              className="text-xs border border-input rounded-md px-2 py-1 bg-transparent focus:outline-none h-8"
+              value={optionalServiceType}
+              onChange={e => setOptionalServiceType(e.target.value)}
+            >
+              <option value="">All services</option>
+              {availableServiceTypes.filter(t => t !== 'Custom').map(t => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+          <div className="overflow-y-auto flex-1 space-y-1 mt-1 pr-1">
+            {galleryCatalog.length === 0 ? (
+              <div className="text-center py-8 text-sm text-muted-foreground">No items found</div>
+            ) : (
+              galleryCatalog.map(c => {
+                const alreadyAdded = optionalItems.some(i => i.line_item_name === c.line_item);
+                return (
+                  <div
+                    key={c.id}
+                    className={`flex items-center justify-between px-3 py-2 rounded-lg border text-sm transition-colors ${alreadyAdded ? 'bg-amber-50 border-amber-200' : 'bg-white border-border hover:bg-muted/30 cursor-pointer'}`}
+                    onClick={() => { if (!alreadyAdded) { addOptionalFromCatalog(c); } }}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium truncate">{c.line_item}</div>
+                      <div className="text-xs text-muted-foreground">{c.service_type}</div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 ml-2">
+                      {!hidePrices && c.unit_price > 0 && <span className="text-xs font-semibold text-foreground">${c.unit_price.toFixed(2)}</span>}
+                      {alreadyAdded ? (
+                        <span className="text-xs text-amber-600 font-medium">Added</span>
+                      ) : (
+                        <Plus className="w-4 h-4 text-primary" />
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
