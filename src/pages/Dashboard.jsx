@@ -15,7 +15,6 @@ import StatusPill from '@/components/StatusPill';
 import SalesRepChart from '@/components/SalesRepChart';
 import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
 import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
-import CommissionsByRepChart from '@/components/CommissionsByRepChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { useTour } from '@/components/onboarding/TourController';
@@ -226,9 +225,6 @@ export default function Dashboard() {
 
       {/* Leads by Renovation Type */}
       <LeadsByRenoTypeChart />
-
-      {/* Commissions by Rep — admin only */}
-      {isAdmin && !isLoading && quotes.length > 0 && <CommissionsByRepChart quotes={quotes} />}
 
       {/* Material Orders by Status — admin/estimator/purchaser */}
       {(!isSalesRep || isPurchaser) && <MaterialOrderStatusChart />}
