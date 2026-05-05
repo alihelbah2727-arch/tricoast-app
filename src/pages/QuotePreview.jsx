@@ -219,7 +219,7 @@ export default function QuotePreview() {
       <div style="font-size:16px; font-weight:800; color:#1B2A4A;">QUOTATION</div>
       <div style="font-size:12px; color:#555; margin-top:2px;">${quote.quote_number || ''}</div>
       <div style="font-size:11px; color:#888;">${quoteDate}</div>
-      <img src="https://logos-world.net/wp-content/uploads/2020/08/Home-Depot-Logo.png" alt="Home Depot" style="height:36px; width:auto; margin-top:6px;" />
+      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png" alt="Home Depot" style="height:36px; width:auto; margin-top:6px;" />
     </div>
   </div>
 
@@ -419,7 +419,7 @@ export default function QuotePreview() {
             <p style={{ fontSize: '11px', color: '#888' }}>
               {quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : ''}
             </p>
-            <img src="https://logos-world.net/wp-content/uploads/2020/08/Home-Depot-Logo.png" alt="Home Depot" style={{ height: '32px', width: 'auto', marginTop: '6px' }} />
+            <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png" alt="Home Depot" style={{ height: '40px', width: 'auto', marginTop: '6px' }} />
           </div>
         </div>
 
