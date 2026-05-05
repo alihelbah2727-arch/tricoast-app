@@ -9,8 +9,9 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import CalculatorDialog from '@/components/quote/CalculatorDialog';
 import { Switch } from '@/components/ui/switch';
@@ -29,6 +30,7 @@ import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteComments from '@/components/quote/QuoteComments';
+import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -90,6 +92,9 @@ export default function QuoteBuilder() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
+  const [savingVersion, setSavingVersion] = useState(false);
+  const [versionLabel, setVersionLabel] = useState('');
+  const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
 
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
@@ -307,6 +312,36 @@ export default function QuoteBuilder() {
     URL.revokeObjectURL(url);
   };
 
+  const saveVersion = async (label) => {
+    setSavingVersion(true);
+    const me = await base44.auth.me();
+    const existingVersions = await base44.entities.QuoteVersion.filter({ quote_id: id });
+    const nextVersion = (existingVersions.length > 0 ? Math.max(...existingVersions.map(v => v.version_number || 0)) : 0) + 1;
+    await base44.entities.QuoteVersion.create({
+      quote_id: id,
+      version_number: nextVersion,
+      label: label || '',
+      saved_by_name: me?.full_name || '',
+      saved_by_email: me?.email || '',
+      quote_snapshot: JSON.stringify(quote),
+      services_snapshot: JSON.stringify(serviceItems),
+      materials_snapshot: JSON.stringify(materialItems),
+      total: totals.total,
+    });
+    queryClient.invalidateQueries({ queryKey: ['quoteVersions', id] });
+    setSavingVersion(false);
+    setVersionLabel('');
+    setShowVersionLabelDialog(false);
+    toast.success(`Version ${nextVersion} saved`);
+  };
+
+  const handleRestore = ({ quoteSnapshot, servicesSnapshot, materialsSnapshot }) => {
+    setQuote_raw(prev => ({ ...prev, ...quoteSnapshot }));
+    setServiceItems_raw(servicesSnapshot.map(s => ({ ...s, _key: s.id || s._key || Date.now() + Math.random() })));
+    setMaterialItems_raw(materialsSnapshot.map(m => ({ ...m, _key: m.id || m._key || Date.now() + Math.random() })));
+    setHasUnsavedChanges(true);
+  };
+
   const saveQuote = async () => {
     const errors = [];
     if (!quote.customer_name) errors.push('Customer name is required');
@@ -446,6 +481,11 @@ export default function QuoteBuilder() {
             <span className="text-sm text-muted-foreground">Client View</span>
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
+          {!isNew && isAdmin && (
+            <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
+              <GitBranch className="w-4 h-4" /> Save Version
+            </Button>
+          )}
           {!isNew && (
             <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Comments
@@ -705,6 +745,24 @@ export default function QuoteBuilder() {
 
 
 
+      {/* Version History — admin only */}
+      {isAdmin && !isNew && (
+        <Card className="p-6">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted">
+                <GitBranch className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <h3 className="text-sm font-semibold">Version History</h3>
+            </div>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
+              <GitBranch className="w-3.5 h-3.5" /> Save Version
+            </Button>
+          </div>
+          <QuoteVersionHistory quoteId={id} onRestore={handleRestore} />
+        </Card>
+      )}
+
       {/* Activity Log — admin only */}
       {isAdmin && !isNew && (
         <Card className="p-6">
@@ -717,6 +775,34 @@ export default function QuoteBuilder() {
           <QuoteActivityLog quoteId={id} />
         </Card>
       )}
+
+      {/* Save Version dialog */}
+      <Dialog open={showVersionLabelDialog} onOpenChange={setShowVersionLabelDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save Version</DialogTitle>
+            <DialogDescription>
+              Capture a snapshot of the current quote state so you can restore it later.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Label (optional)</Label>
+            <Input
+              placeholder="e.g. Before client revision, Original scope..."
+              value={versionLabel}
+              onChange={e => setVersionLabel(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && saveVersion(versionLabel)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowVersionLabelDialog(false)}>Cancel</Button>
+            <Button onClick={() => saveVersion(versionLabel)} disabled={savingVersion} className="gap-2">
+              {savingVersion ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
+              Save Version
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Unsaved changes dialog */}
       <AlertDialog open={showLeaveDialog}>

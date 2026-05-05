@@ -1,0 +1,46 @@
+{
+  "name": "QuoteVersion",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote"
+    },
+    "version_number": {
+      "type": "number",
+      "description": "Auto-incremented version number"
+    },
+    "label": {
+      "type": "string",
+      "description": "Optional user-provided label for this version"
+    },
+    "saved_by_name": {
+      "type": "string",
+      "description": "Name of the user who saved this version"
+    },
+    "saved_by_email": {
+      "type": "string",
+      "description": "Email of the user who saved this version"
+    },
+    "quote_snapshot": {
+      "type": "string",
+      "description": "JSON snapshot of the Quote fields"
+    },
+    "services_snapshot": {
+      "type": "string",
+      "description": "JSON snapshot of ServiceLineItems"
+    },
+    "materials_snapshot": {
+      "type": "string",
+      "description": "JSON snapshot of MaterialLineItems"
+    },
+    "total": {
+      "type": "number",
+      "default": 0,
+      "description": "Total at time of snapshot for display"
+    }
+  },
+  "required": [
+    "quote_id"
+  ]
+}
