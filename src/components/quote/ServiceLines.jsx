@@ -474,6 +474,21 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 </div>
               )}
 
+              {!isSalesRep && !isPOOrderer && !hidePrices && (() => {
+                const scopeTotal = Object.values(item.scope_labour_prices || {}).reduce((s, v) => s + (v || 0), 0);
+                const unitPrice = item.unit_price || 0;
+                const margin = unitPrice > 0 ? ((unitPrice - scopeTotal) / unitPrice) * 100 : null;
+                const marginColor = margin === null ? 'text-muted-foreground' : margin >= 30 ? 'text-emerald-600' : margin >= 15 ? 'text-amber-600' : 'text-red-500';
+                return (
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Margin</label>
+                    <div className={`h-9 flex items-center text-sm font-bold ${marginColor}`}>
+                      {margin === null ? '—' : `${margin.toFixed(1)}%`}
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="flex items-end gap-2">
                 <div className="flex-1">
                   {!hidePrices && (
