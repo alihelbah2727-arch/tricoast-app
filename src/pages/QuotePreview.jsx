@@ -264,8 +264,7 @@ export default function QuotePreview() {
   <!-- Totals -->
   <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
     <table style="width:100%; border-collapse:collapse; font-size:12px;">
-      <tr><td style="color:#666; padding:3px 0;">SUBTOTAL:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)}</td></tr>
-      <tr><td style="color:#666; padding:3px 0;">HST (${taxRate}%):</td><td style="text-align:right; font-weight:600;">${taxAmount.toFixed(2)}</td></tr>
+      <tr><td style="color:#666; padding:3px 0;">SUBTOTAL (+HST):</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)}</td></tr>
       <tr><td style="color:#1B2A4A; font-weight:700; padding:6px 0 3px 0; border-top:1px solid #ddd;">TOTAL:</td><td style="text-align:right; font-weight:800; font-size:14px; color:#F26522; border-top:1px solid #ddd;">${total.toFixed(2)}</td></tr>
     </table>
   </div>
@@ -593,12 +592,8 @@ export default function QuotePreview() {
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>Subtotal</span>
+                <span>Subtotal (+HST)</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>HST ({quote.tax_rate || 13}%)</span>
-                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.taxAmount)}</span>
               </div>
               <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
                 <span>TOTAL</span>
