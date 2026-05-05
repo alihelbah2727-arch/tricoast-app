@@ -200,39 +200,66 @@ export default function QuotePreview() {
 <head>
   <meta charset="UTF-8" />
   <title>Quote ${quote.quote_number}</title>
-  <style>@media print { @page { margin: 0.5in; } }</style>
+  <style>
+    @media print {
+      @page { size: portrait; margin: 0.5in; }
+      body { margin: 0 !important; }
+    }
+  </style>
 </head>
-<body style="font-family: Arial, sans-serif; margin: 20px 42px; color:#111; font-size:12px; line-height:1.35;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <div style="width:250px;">
-      <div style="font-size:13px; font-weight:700; color:#f96302;">The Home Depot's<br>Trusted National Renovator</div>
-      <div style="font-size:12px; margin-top:4px;">1-888-510-RENO (7366)</div>
+<body style="font-family: Arial, sans-serif; margin: 0; padding: 32px 40px; color:#111; font-size:12px; line-height:1.4; max-width: 720px; margin-left: auto; margin-right: auto;">
+  <!-- Header -->
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:14px; border-bottom:3px solid #F26522;">
+    <div>
+      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:60px; width:auto;" />
+      <div style="font-size:10px; color:#f96302; font-weight:700; margin-top:4px;">The Home Depot's Trusted National Renovator</div>
+      <div style="font-size:10px; color:#555;">1-888-510-RENO (7366)</div>
     </div>
-    <div style="flex:1; text-align:center;">
-      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:160px; max-width:200px;" />
-    </div>
-    <div style="width:250px; text-align:right;">
-      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/TheHomeDepot.svg/320px-TheHomeDepot.svg.png" alt="Home Depot Logo" style="height:55px; max-width:100px;" />
+    <div style="text-align:right;">
+      <div style="font-size:16px; font-weight:800; color:#1B2A4A;">QUOTATION</div>
+      <div style="font-size:12px; color:#555; margin-top:2px;">${quote.quote_number || ''}</div>
+      <div style="font-size:11px; color:#888;">${quoteDate}</div>
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/TheHomeDepot.svg/320px-TheHomeDepot.svg.png" alt="Home Depot" style="height:32px; width:auto; margin-top:6px;" />
     </div>
   </div>
-  <div style="display:flex; justify-content:space-between; gap:18px; margin-bottom:14px;">
-    <table style="width:50%;"><tr><td style="color:#666; width:110px;">Customer:</td><td>${quote.customer_name || ''}</td></tr><tr><td style="color:#666;">Address:</td><td>${quote.customer_address || ''}</td></tr><tr><td style="color:#666;">Email:</td><td>${quote.customer_email || ''}</td></tr></table>
-    <table style="width:50%;"><tr><td style="color:#666; width:110px;">Consultant:</td><td>${quote.sales_rep_name || ''}</td></tr><tr><td style="color:#666;">Phone:</td><td>${quote.sales_rep_phone || ''}</td></tr><tr><td style="color:#666;">Email:</td><td>${quote.sales_rep_email || ''}</td></tr></table>
+
+  <!-- Customer & Consultant -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+    <div style="background:#f6f7f8; border-radius:6px; padding:12px;">
+      <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">Customer</div>
+      <div style="font-weight:700; font-size:12px;">${quote.customer_name || ''}</div>
+      ${quote.customer_address ? `<div style="font-size:11px; color:#555; margin-top:2px;">${quote.customer_address}</div>` : ''}
+      ${quote.customer_email ? `<div style="font-size:11px; color:#555;">${quote.customer_email}</div>` : ''}
+      ${quote.customer_phone ? `<div style="font-size:11px; color:#555;">${quote.customer_phone}</div>` : ''}
+    </div>
+    <div style="background:#f6f7f8; border-radius:6px; padding:12px;">
+      <div style="font-size:9px; text-transform:uppercase; color:#999; font-weight:700; margin-bottom:4px;">Consultant</div>
+      <div style="font-weight:700; font-size:12px;">${quote.sales_rep_name || ''}</div>
+      ${quote.sales_rep_email ? `<div style="font-size:11px; color:#555; margin-top:2px;">${quote.sales_rep_email}</div>` : ''}
+      ${quote.sales_rep_phone ? `<div style="font-size:11px; color:#555;">${quote.sales_rep_phone}</div>` : ''}
+      ${quote.store_name ? `<div style="font-size:11px; color:#555;">Store: ${quote.store_name} (${quote.store_number || ''})</div>` : ''}
+    </div>
   </div>
-  <div style="text-align:center; font-weight:700; margin:10px 0 14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9;">SCOPE OF WORK – ${quote.renovation_type || ''} – ${quoteDate}</div>
+
+  <!-- Scope Title -->
+  <div style="text-align:center; font-weight:700; font-size:13px; margin:14px 0; padding:8px 0; border-top:1px solid #d9d9d9; border-bottom:1px solid #d9d9d9; color:#1B2A4A;">SCOPE OF WORK – ${quote.renovation_type || ''} – ${quoteDate}</div>
+
   ${serviceGroupsHtml}
   ${allowancesHtml}
-  <div style="margin-top:10px; border-top:1px solid #d9d9d9; padding-top:10px;">
-    <table style="width:100%;">
-      <tr><td style="color:#666;">SUBTOTAL:</td><td style="text-align:right; font-weight:700;">${subtotal.toFixed(2)}</td></tr>
-      <tr><td style="color:#666;">HST (${taxRate}%):</td><td style="text-align:right; font-weight:700;">${taxAmount.toFixed(2)}</td></tr>
-      <tr><td style="color:#666;">TOTAL:</td><td style="text-align:right; font-weight:700;">${total.toFixed(2)}</td></tr>
+
+  <!-- Totals -->
+  <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
+    <table style="width:100%; border-collapse:collapse; font-size:12px;">
+      <tr><td style="color:#666; padding:3px 0;">SUBTOTAL:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)}</td></tr>
+      <tr><td style="color:#666; padding:3px 0;">HST (${taxRate}%):</td><td style="text-align:right; font-weight:600;">${taxAmount.toFixed(2)}</td></tr>
+      <tr><td style="color:#1B2A4A; font-weight:700; padding:6px 0 3px 0; border-top:1px solid #ddd;">TOTAL:</td><td style="text-align:right; font-weight:800; font-size:14px; color:#F26522; border-top:1px solid #ddd;">${total.toFixed(2)}</td></tr>
     </table>
   </div>
-  <div style="color:#666; font-size:11px; margin-top:6px;">Low monthly cost on The Home Depot Project Loan as low as: ${monthly.toFixed(2)} /month</div>
+  <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan as low as: <strong>${monthly.toFixed(2)} /month</strong></div>
+
   ${notesHtml}
   ${optionalHtml}
-  <div style="margin-top:18px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10.5px; color:#666; text-align:center;">Prices valid for 30 days • Home Services</div>
+  <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">Prices valid for 30 days • Home Services</div>
 </body>
 </html>`;
   };
