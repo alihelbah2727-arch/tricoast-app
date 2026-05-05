@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-export default function CalculationsPanel({ totals, quote, setQuote }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [] }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-between text-sm">
@@ -56,6 +56,28 @@ export default function CalculationsPanel({ totals, quote, setQuote }) {
           <span className="font-medium">{formatCurrency(totals.monthlyLoan)}</span>
         </div>
       </div>
+
+      {/* Overall Profit Margin */}
+      {(() => {
+        const totalScopeCosts = serviceItems.reduce((sum, item) => {
+          return sum + Object.values(item.scope_labour_prices || {}).reduce((s, v) => s + (v || 0), 0) * (item.quantity || 1);
+        }, 0);
+        const profit = totals.subtotal - totalScopeCosts;
+        const margin = totals.subtotal > 0 ? (profit / totals.subtotal) * 100 : null;
+        const marginColor = margin === null ? 'text-muted-foreground' : margin >= 30 ? 'text-emerald-600' : margin >= 15 ? 'text-amber-600' : 'text-red-500';
+        return (
+          <div className="border-t pt-3 space-y-1">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Est. Profit</span>
+              <span className="font-medium">{formatCurrency(profit)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="font-semibold">Overall Margin</span>
+              <span className={`font-bold text-base ${marginColor}`}>{margin !== null ? `${margin.toFixed(1)}%` : '—'}</span>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
