@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 const LOGO_URL = 'https://tricoastrenovations.com/wp-content/uploads/2023/01/Tri-Coast-Renovations-Logo.png';
 
 function fmt(val) {
-  return Number(val || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return '$' + Number(val || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function escapeHtml(str) {
@@ -15,7 +15,6 @@ function lineBreaks(str) {
 }
 
 function getScopeDesc(s, trade) {
-  // Check scope_description JSON first
   if (s.scope_description) {
     try {
       const parsed = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description;
@@ -48,84 +47,76 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Fetch data
     const quotes = await base44.entities.Quote.filter({ id: quoteId });
     const quote = quotes[0];
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
     const allServices = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
 
-    // Standard services for this trade (not custom, or custom assigned to this trade)
     const tradeServices = allServices.filter(s => {
       if (!s.line_item_name) return false;
-      if (s.is_custom) return s.assigned_scopes?.includes(trade);
+      if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+      if (s.scope_labour_prices?.[trade] > 0) return true;
       if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(s.service_type || s.category);
       return (s.service_type || s.category) === trade;
     });
 
-    // Title
     const tradeTitle = trade === 'Plumbing' ? 'Plumbing Scope'
       : trade === 'Electrical' ? 'Electrical Scope'
       : trade === 'HVAC' ? 'HVAC Scope'
       : 'Scope of Work';
 
-    // Build standard rows
-    const standardRows = tradeServices.filter(s => !s.is_custom).map(s => {
-      const desc = getScopeDesc(s, trade);
-      const price = getTradePrice(s, trade) * (s.quantity || 1);
-      return `
-        <tr>
-          <td style='border:1px solid #000; padding:8px;'>${lineBreaks(desc) || escapeHtml(s.line_item_name)}</td>
-          ${showPrices ? `<td style='border:1px solid #000; padding:8px; text-align:right;'>${fmt(price)}</td>` : ''}
-        </tr>`;
-    }).join('');
+    const mgmtApplies = showMgmtFee && quote.management_fee_enabled;
 
-    // Build custom rows
-    const customRows = tradeServices.filter(s => s.is_custom).map(s => {
+    // Build item rows — show mgmt fee per line when applicable
+    const itemRows = tradeServices.map(s => {
       const desc = getScopeDesc(s, trade);
-      const price = getTradePrice(s, trade);
-      const noMgmt = !s.include_management_fee;
+      const qty = s.quantity || 1;
+      const basePrice = getTradePrice(s, trade) * qty;
+      const itemMgmt = mgmtApplies && s.include_management_fee ? basePrice * 0.25 : 0;
+      const lineTotal = basePrice + itemMgmt;
+
       return `
         <tr>
           <td style='border:1px solid #000; padding:8px;'>
             ${lineBreaks(desc) || escapeHtml(s.line_item_name)}
-            ${noMgmt ? " <span style='font-style:italic; color:#666;'>(No MGMT)</span>" : ''}
+            ${qty > 1 ? `<div style='font-size:11px; color:#666; margin-top:2px;'>Qty: ${qty}</div>` : ''}
+            ${itemMgmt > 0 ? `<div style='font-size:11px; color:#666; margin-top:2px;'>MGMT Fee (25%): ${fmt(itemMgmt)}</div>` : ''}
           </td>
-          ${showPrices ? `<td style='border:1px solid #000; padding:8px; text-align:right;'>${fmt(price)}</td>` : ''}
+          ${showPrices ? `<td style='border:1px solid #000; padding:8px; text-align:right; vertical-align:top;'>
+            ${fmt(lineTotal)}
+            ${itemMgmt > 0 ? `<div style='font-size:11px; color:#888;'>Base: ${fmt(basePrice)}</div>` : ''}
+          </td>` : ''}
         </tr>`;
     }).join('');
 
     // Financial totals
-    const standardSubtotal = tradeServices.filter(s => !s.is_custom)
-      .reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1), 0);
+    const baseTotal = tradeServices.reduce((sum, s) => {
+      return sum + getTradePrice(s, trade) * (s.quantity || 1);
+    }, 0);
 
-    const customWithMgmt = tradeServices.filter(s => s.is_custom && s.include_management_fee)
-      .reduce((sum, s) => sum + getTradePrice(s, trade), 0);
-
-    const customNoMgmt = tradeServices.filter(s => s.is_custom && !s.include_management_fee)
-      .reduce((sum, s) => sum + getTradePrice(s, trade), 0);
-
-    const subtotal = standardSubtotal + customWithMgmt + customNoMgmt;
-    const mgmtFee = showMgmtFee && quote.management_fee_enabled
-      ? (standardSubtotal + customWithMgmt) * 0.25
+    const mgmtFeeTotal = mgmtApplies
+      ? tradeServices.filter(s => s.include_management_fee)
+          .reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1) * 0.25, 0)
       : 0;
-    const total = subtotal + mgmtFee;
+
+    const grandTotal = baseTotal + mgmtFeeTotal;
 
     const totalsHtml = showPrices ? `
       <div style='text-align:right; margin-top:20px;'>
         <table style='width:30%; margin-left:auto; border-collapse:collapse;'>
           <tr>
             <td style='padding:6px 10px; font-weight:bold;'>Subtotal:</td>
-            <td style='padding:6px 10px; text-align:right;'>${fmt(subtotal)}</td>
+            <td style='padding:6px 10px; text-align:right;'>${fmt(baseTotal)}</td>
           </tr>
-          ${mgmtFee > 0 ? `
+          ${mgmtFeeTotal > 0 ? `
           <tr>
-            <td style='padding:6px 10px; font-weight:bold;'>MGMT Fee:</td>
-            <td style='padding:6px 10px; text-align:right;'>${fmt(mgmtFee)}</td>
+            <td style='padding:6px 10px; font-weight:bold;'>MGMT Fee (25%):</td>
+            <td style='padding:6px 10px; text-align:right;'>${fmt(mgmtFeeTotal)}</td>
           </tr>` : ''}
           <tr>
             <td style='padding:6px 10px; font-weight:bold; border-top:1px solid #000;'>Total:</td>
-            <td style='padding:6px 10px; text-align:right; border-top:1px solid #000;'>${fmt(total)}</td>
+            <td style='padding:6px 10px; text-align:right; font-weight:bold; border-top:1px solid #000;'>${fmt(grandTotal)}</td>
           </tr>
         </table>
       </div>` : '';
@@ -177,10 +168,9 @@ Deno.serve(async (req) => {
   <table style='width:100%; border-collapse:collapse; border:1px solid #000;'>
     <tr>
       <td style='background:#ddd; border:1px solid #000; padding:8px; font-weight:bold;'>Quote</td>
-      ${showPrices ? "<td style='background:#ddd; border:1px solid #000; padding:8px; text-align:right; font-weight:bold;'>Amount</td>" : ''}
+      ${showPrices ? "<td style='background:#ddd; border:1px solid #000; padding:8px; text-align:right; font-weight:bold; width:130px;'>Amount</td>" : ''}
     </tr>
-    ${standardRows}
-    ${customRows}
+    ${itemRows}
   </table>
 
   ${totalsHtml}
@@ -204,7 +194,6 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-    // Send HTML email via Base44 SendEmail integration
     await base44.integrations.Core.SendEmail({
       from_name: 'Tri Coast Renovations',
       to: toEmail,
