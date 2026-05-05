@@ -82,6 +82,14 @@ export default function QuoteBuilder() {
   const [validationErrors, setValidationErrors] = useState([]);
 
   const { openComments } = useCommentSidebar();
+  const [calcOpen, setCalcOpen] = useState(false);
+
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
+
+  const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
+  const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
 
   const safeNavigate = useCallback((path) => {
     if (hasUnsavedChanges) {
@@ -91,14 +99,6 @@ export default function QuoteBuilder() {
       navigate(path);
     }
   }, [hasUnsavedChanges, navigate]);
-  const [calcOpen, setCalcOpen] = useState(false);
-
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
-  const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
-
-  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
-  const [pendingNavigation, setPendingNavigation] = useState(null);
 
   // Warn on browser tab close / refresh
   useEffect(() => {
