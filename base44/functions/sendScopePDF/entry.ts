@@ -68,25 +68,29 @@ Deno.serve(async (req) => {
 
     const mgmtApplies = showMgmtFee && quote.management_fee_enabled;
 
-    // Build item rows — base price only per line, mgmt fee shown in totals only
+    // Build item rows — show mgmt fee per line when applicable
     const itemRows = tradeServices.map(s => {
       const desc = getScopeDesc(s, trade);
       const qty = s.quantity || 1;
       const basePrice = getTradePrice(s, trade) * qty;
+      const itemMgmt = mgmtApplies && s.include_management_fee ? basePrice * 0.25 : 0;
+      const lineTotal = basePrice + itemMgmt;
 
       return `
         <tr>
           <td style='border:1px solid #000; padding:8px;'>
             ${lineBreaks(desc) || escapeHtml(s.line_item_name)}
             ${qty > 1 ? `<div style='font-size:11px; color:#666; margin-top:2px;'>Qty: ${qty}</div>` : ''}
+            ${itemMgmt > 0 ? `<div style='font-size:11px; color:#666; margin-top:2px;'>MGMT Fee (25%): ${fmt(itemMgmt)}</div>` : ''}
           </td>
           ${showPrices ? `<td style='border:1px solid #000; padding:8px; text-align:right; vertical-align:top;'>
-            ${fmt(basePrice)}
+            ${fmt(lineTotal)}
+            ${itemMgmt > 0 ? `<div style='font-size:11px; color:#888;'>Base: ${fmt(basePrice)}</div>` : ''}
           </td>` : ''}
         </tr>`;
     }).join('');
 
-    // Financial totals — mgmt fee in summary only
+    // Financial totals
     const baseTotal = tradeServices.reduce((sum, s) => {
       return sum + getTradePrice(s, trade) * (s.quantity || 1);
     }, 0);
