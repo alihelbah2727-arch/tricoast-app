@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, Phone, Mail, MapPin, Pencil, Trash2, PhoneCall, CalendarClock, ExternalLink } from 'lucide-react';
+import { Plus, Search, UserCheck, Phone, Mail, MapPin, Pencil, Trash2, PhoneCall, CalendarClock, ExternalLink, LayoutList, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Badge } from '@/components/ui/badge';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
+import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
@@ -52,6 +53,7 @@ export default function Leads() {
   const [editingLead, setEditingLead] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedLead, setSelectedLead] = useState(null);
+  const [activeView, setActiveView] = useState('leads');
   const queryClient = useQueryClient();
 
   const { data: renoSettings = [] } = useQuery({
@@ -224,13 +226,44 @@ export default function Leads() {
             {filtered.length} {isAdmin ? 'total' : 'assigned'} leads
           </p>
         </div>
-        {isAdmin && (
-          <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
-            <Plus className="w-4 h-4" /> Add Lead
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {/* View toggle */}
+          <div className="flex bg-muted rounded-lg p-1 gap-1">
+            <button
+              onClick={() => setActiveView('leads')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                activeView === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <LayoutList className="w-3.5 h-3.5" /> Leads
+            </button>
+            <button
+              onClick={() => setActiveView('calendar')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                activeView === 'calendar' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" /> Calendar
+            </button>
+          </div>
+          {isAdmin && (
+            <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
+              <Plus className="w-4 h-4" /> Add Lead
+            </Button>
+          )}
+        </div>
       </div>
 
+      {/* Calendar View */}
+      {activeView === 'calendar' && (
+        <FollowUpCalendar
+          currentUser={currentUser}
+          leads={leads}
+          onLeadClick={setSelectedLead}
+        />
+      )}
+
+      {activeView === 'leads' && <>
       {/* Admin: Leads by Rep Chart */}
       {isAdmin && salesReps.length > 0 && leads.length > 0 && (
         <LeadsByRepChart leads={leads} salesReps={salesReps} />
@@ -383,6 +416,8 @@ export default function Leads() {
           ))}
         </div>
       )}
+
+      </> }
 
       {/* Lead Detail Dialog */}
       <LeadDetailDialog
