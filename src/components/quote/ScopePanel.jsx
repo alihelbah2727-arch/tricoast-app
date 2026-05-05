@@ -200,6 +200,21 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
     const contractor = selectedContractors[trade];
     const assignedAt = contractorAssignedAt[trade] ? format(new Date(contractorAssignedAt[trade]), 'MMMM d, yyyy h:mm a') : null;
     const color = TRADE_COLORS[trade]?.hex || '#1B2A4A';
+    const mgmtEnabled = quote.management_fee_enabled;
+
+    // Calculate totals for the footer summary
+    const filteredItems = items.filter(s => s.line_item_name);
+    const baseTotal = filteredItems.reduce((sum, s) => {
+      const qty = s.quantity || 1;
+      return sum + (s.scope_labour_prices?.[trade] || 0) * qty;
+    }, 0);
+    const mgmtFeeTotal = filteredItems.reduce((sum, s) => {
+      const qty = s.quantity || 1;
+      const base = (s.scope_labour_prices?.[trade] || 0) * qty;
+      return sum + (s.include_management_fee && mgmtEnabled ? base * 0.25 : 0);
+    }, 0);
+    const grandTotal = baseTotal + mgmtFeeTotal;
+
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
       <html><head>
@@ -221,9 +236,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
           .item { padding:10px 14px;border-bottom:1px solid #f0f0f0; }
           .item:last-child { border-bottom:none; }
           .item:nth-child(even) { background:#fafafa; }
-          .item-desc { font-size:11px;color:#555;line-height:1.5; }
+          .item-header { display:flex;justify-content:space-between;align-items:flex-start;gap:12px; }
+          .item-name { font-size:12px;font-weight:600;color:#1B2A4A; }
+          .item-price-col { text-align:right;min-width:100px; }
+          .item-desc { font-size:11px;color:#555;line-height:1.5;margin-top:3px; }
           .item-qty { font-size:11px;color:#888;margin-top:2px; }
-          .items-wrapper { border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:24px; }
+          .item-mgmt { font-size:10px;color:#888;margin-top:2px; }
+          .items-wrapper { border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:16px; }
+          .totals-box { border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:24px;background:#f8f9fa; }
+          .totals-row { display:flex;justify-content:space-between;font-size:12px;padding:3px 0; }
+          .totals-row.divider { border-top:1px solid #ddd;margin-top:6px;padding-top:6px; }
+          .totals-row.grand { font-weight:700;font-size:13px;color:${color}; }
+          .totals-row .label { color:#555; }
+          .totals-row .amount { font-weight:600; }
           .footer { margin-top:40px;padding-top:16px;border-top:2px solid #eee;display:flex;justify-content:space-between;font-size:10px;color:#999; }
           .sig-box { margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px; }
           .sig-line { border-bottom:1px solid #ccc;margin-bottom:6px;height:40px; }
@@ -253,16 +278,32 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
         ${contractor ? `<div class="meta-grid" style="margin-bottom:24px;"><div class="meta-box" style="border-left:4px solid ${color};"><h3>Assigned Contractor</h3><p class="bold">${contractor.name}</p>${contractor.email ? `<p>${contractor.email}</p>` : ''}${contractor.phone ? `<p>${contractor.phone}</p>` : ''}${assignedAt ? `<p style="margin-top:6px;font-size:10px;color:#999;">Assigned: ${assignedAt}</p>` : ''}</div></div>` : ''}
         <div class="scope-title">${trade} Scope of Work</div>
         <div class="items-wrapper">
-          ${items.filter(s => s.line_item_name).map(s => {
+          ${filteredItems.map(s => {
             const scopeDesc = getScopeDesc(s, trade);
             const qty = s.quantity || 1;
-            const scopePrice = (s.scope_labour_prices?.[trade] || 0) * qty;
+            const basePrice = (s.scope_labour_prices?.[trade] || 0) * qty;
+            const itemMgmt = s.include_management_fee && mgmtEnabled ? basePrice * 0.25 : 0;
+            const lineTotal = basePrice + itemMgmt;
             return `<div class="item">
-              ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
-              ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
-              ${scopePrice > 0 ? `<div class="item-qty" style="font-weight:600;color:#1B2A4A;">$${scopePrice.toFixed(2)}</div>` : ''}
+              <div class="item-header">
+                <div class="flex-1">
+                  <div class="item-name">${s.line_item_name}</div>
+                  ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
+                  ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
+                  ${itemMgmt > 0 ? `<div class="item-mgmt">MGMT Fee (25%): $${itemMgmt.toFixed(2)}</div>` : ''}
+                </div>
+                ${lineTotal > 0 ? `<div class="item-price-col">
+                  <div style="font-weight:600;color:#1B2A4A;font-size:12px;">$${lineTotal.toFixed(2)}</div>
+                  ${itemMgmt > 0 ? `<div style="font-size:10px;color:#888;">Base: $${basePrice.toFixed(2)}</div>` : ''}
+                </div>` : ''}
+              </div>
             </div>`;
           }).join('')}
+        </div>
+        <div class="totals-box">
+          <div class="totals-row"><span class="label">Subtotal (Labour)</span><span class="amount">$${baseTotal.toFixed(2)}</span></div>
+          ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span class="label">Management Fee (25%)</span><span class="amount">$${mgmtFeeTotal.toFixed(2)}</span></div>` : ''}
+          <div class="totals-row divider grand"><span class="label">Total – ${trade}</span><span class="amount">$${grandTotal.toFixed(2)}</span></div>
         </div>
         <div class="sig-box">
           <div><div class="sig-line"></div><div class="sig-label">Contractor Signature</div></div>
@@ -389,7 +430,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                       const unitPrice = item.scope_labour_prices?.[trade] || 0;
                       const qty = item.quantity || 1;
                       const itemMgmtFee = item.include_management_fee ?? false;
-                      // Unit price display (before qty), total = unit * qty (+ mgmt fee)
                       const displayUnitPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
                       const displayTotal = displayUnitPrice * qty;
                       return (
@@ -469,17 +509,37 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                     </Button>
                   </div>
 
-                  {showFinancials && showTotals && (
-                    <div className="flex justify-end text-xs font-semibold text-foreground border-t pt-2">
-                      Scope Total: {formatCurrency(
-                        edits.reduce((sum, item) => {
-                          const p = item.scope_labour_prices?.[trade] || 0;
-                          const qty = item.quantity || 1;
-                          return sum + (item.include_management_fee ? p * 1.25 : p) * qty;
-                        }, 0)
-                      )}
-                    </div>
-                  )}
+                  {showFinancials && showTotals && (() => {
+                    const baseTotal = edits.reduce((sum, item) => {
+                      const p = item.scope_labour_prices?.[trade] || 0;
+                      const qty = item.quantity || 1;
+                      return sum + p * qty;
+                    }, 0);
+                    const mgmtTotal = edits.reduce((sum, item) => {
+                      const p = item.scope_labour_prices?.[trade] || 0;
+                      const qty = item.quantity || 1;
+                      return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
+                    }, 0);
+                    const grandTotal = baseTotal + mgmtTotal;
+                    return (
+                      <div className="border-t pt-2 space-y-1">
+                        <div className="flex justify-between text-xs text-muted-foreground">
+                          <span>Subtotal</span>
+                          <span>{formatCurrency(baseTotal)}</span>
+                        </div>
+                        {mgmtTotal > 0 && (
+                          <div className="flex justify-between text-xs text-muted-foreground">
+                            <span>Management Fee (25%)</span>
+                            <span>{formatCurrency(mgmtTotal)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-xs font-semibold text-foreground border-t pt-1">
+                          <span>Scope Total</span>
+                          <span>{formatCurrency(grandTotal)}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   <div className="border-t pt-3">
                     <label className="text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
