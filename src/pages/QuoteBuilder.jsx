@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, useNavigate, useBlocker } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -82,15 +82,23 @@ export default function QuoteBuilder() {
   const [validationErrors, setValidationErrors] = useState([]);
 
   const { openComments } = useCommentSidebar();
+
+  const safeNavigate = useCallback((path) => {
+    if (hasUnsavedChanges) {
+      setPendingNavigation(path);
+      setShowLeaveDialog(true);
+    } else {
+      navigate(path);
+    }
+  }, [hasUnsavedChanges, navigate]);
   const [calcOpen, setCalcOpen] = useState(false);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
 
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname
-  );
+  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
 
   // Warn on browser tab close / refresh
   useEffect(() => {
@@ -407,7 +415,7 @@ export default function QuoteBuilder() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+          <Button variant="ghost" size="icon" onClick={() => safeNavigate('/')}>
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
@@ -700,8 +708,8 @@ export default function QuoteBuilder() {
         </Card>
       )}
 
-      {/* Unsaved changes blocker dialog */}
-      <AlertDialog open={blocker.state === 'blocked'}>
+      {/* Unsaved changes dialog */}
+      <AlertDialog open={showLeaveDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
@@ -710,15 +718,15 @@ export default function QuoteBuilder() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => blocker.reset()}>Stay</AlertDialogCancel>
-            <AlertDialogAction onClick={() => blocker.proceed()}>Leave without saving</AlertDialogAction>
+            <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>Stay</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setShowLeaveDialog(false); setHasUnsavedChanges(false); if (pendingNavigation) navigate(pendingNavigation); }}>Leave without saving</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       {/* Bottom Actions */}
       <div className="flex justify-end gap-3 pb-8 flex-wrap">
-        <Button variant="outline" onClick={() => navigate('/')}>Cancel</Button>
+        <Button variant="outline" onClick={() => safeNavigate('/')}>Cancel</Button>
         {!isNew && (
           <>
             <Button variant="outline" onClick={exportCSV} className="gap-2">
