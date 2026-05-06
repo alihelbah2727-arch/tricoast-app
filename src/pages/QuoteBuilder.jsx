@@ -812,12 +812,26 @@ export default function QuoteBuilder() {
           <AlertDialogHeader>
             <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
             <AlertDialogDescription>
-              You have unsaved changes. Are you sure you want to leave? Your changes will be lost.
+              You have unsaved changes. Would you like to save before leaving?
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
             <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>Stay</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setShowLeaveDialog(false); setHasUnsavedChanges(false); if (pendingNavigation) navigate(pendingNavigation); }}>Leave without saving</AlertDialogAction>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { setShowLeaveDialog(false); setHasUnsavedChanges(false); if (pendingNavigation) navigate(pendingNavigation); }}
+            >
+              Exit without saving
+            </AlertDialogAction>
+            <AlertDialogAction
+              onClick={async () => {
+                setShowLeaveDialog(false);
+                await saveQuote();
+                if (pendingNavigation) navigate(pendingNavigation);
+              }}
+            >
+              Save and Exit
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
