@@ -203,6 +203,7 @@ export default function UsersPage() {
                          <SelectItem value="scheduling">Scheduling</SelectItem>
                          <SelectItem value="po_orderer">PO Orderer</SelectItem>
                          <SelectItem value="project_manager">Project Manager</SelectItem>
+                         <SelectItem value="contractor">Contractor</SelectItem>
                          <SelectItem value="admin">Admin</SelectItem>
                          </SelectContent>
                       </Select>
@@ -314,6 +315,7 @@ export default function UsersPage() {
                    <SelectItem value="scheduling">Scheduling</SelectItem>
                    <SelectItem value="po_orderer">PO Orderer</SelectItem>
                    <SelectItem value="project_manager">Project Manager</SelectItem>
+                   <SelectItem value="contractor">Contractor</SelectItem>
                    <SelectItem value="admin">Admin</SelectItem>
                  </SelectContent>
               </Select>
