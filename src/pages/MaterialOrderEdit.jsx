@@ -187,11 +187,11 @@ export default function MaterialOrderEdit() {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Delivery Time</Label>
-            <Input value={po.delivery_time || ''} onChange={e => setPO(p => ({ ...p, delivery_time: e.target.value }))} placeholder="e.g. 9am – 12pm" />
+            <Input value={po.delivery_time || ''} onChange={e => setPO(p => ({ ...p, delivery_time: e.target.value }))} placeholder="e.g. 9am–12pm" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Buzz Code</Label>
-            <Input value={po.buzz_code || ''} onChange={e => setPO(p => ({ ...p, buzz_code: e.target.value }))} placeholder="Access/buzz code" />
+            <Input value={po.buzz_code || ''} onChange={e => setPO(p => ({ ...p, buzz_code: e.target.value }))} placeholder="Building access code" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Target Store</Label>
