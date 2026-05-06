@@ -5,8 +5,10 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -54,6 +56,41 @@ export default function ContractorDashboard() {
   const handleMaterialReceived = async (materialId, checked) => {
     await base44.entities.MaterialLineItem.update(materialId, { received_on_site: checked });
     queryClient.invalidateQueries({ queryKey: ['contractorMaterials', quoteIds.join(',')] });
+  };
+
+  // Fetch contractor-uploaded photos (attachments tagged as Photo)
+  const { data: allAttachments = [] } = useQuery({
+    queryKey: ['contractorAttachments', quoteIds.join(',')],
+    queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.QuoteAttachment.filter({ quote_id: qid, attachment_type: 'Photo' }))).then(r => r.flat()),
+    enabled: quoteIds.length > 0,
+  });
+
+  const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
+
+  const handlePhotoUpload = async (quoteId, files) => {
+    if (!files.length) return;
+    setUploadingQuoteId(quoteId);
+    for (const file of Array.from(files)) {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      await base44.entities.QuoteAttachment.create({
+        quote_id: quoteId,
+        file_name: file.name,
+        file_url,
+        file_type: file.type,
+        file_size: file.size,
+        attachment_type: 'Photo',
+        trade: 'General',
+      });
+    }
+    queryClient.invalidateQueries({ queryKey: ['contractorAttachments', quoteIds.join(',')] });
+    setUploadingQuoteId(null);
+    toast.success('Photo(s) uploaded successfully');
+  };
+
+  const handleDeletePhoto = async (attachmentId) => {
+    await base44.entities.QuoteAttachment.delete(attachmentId);
+    queryClient.invalidateQueries({ queryKey: ['contractorAttachments', quoteIds.join(',')] });
+    toast.success('Photo removed');
   };
 
   const quotesMap = Object.fromEntries(quotes.filter(Boolean).map(q => [q.id, q]));
@@ -213,6 +250,71 @@ export default function ContractorDashboard() {
                         </div>
                       ))}
                     </div>
+                  </div>
+                );
+              })()}
+
+              {/* Photos Section */}
+              {(() => {
+                const quotePhotos = allAttachments.filter(a => a.quote_id === quote.id);
+                const isUploading = uploadingQuoteId === quote.id;
+                return (
+                  <div className="px-6 py-4 border-t">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Camera className="w-4 h-4 text-slate-500" />
+                        <span className="text-sm font-semibold text-slate-700">Site Photos</span>
+                        {quotePhotos.length > 0 && (
+                          <span className="text-xs text-muted-foreground">({quotePhotos.length})</span>
+                        )}
+                      </div>
+                      <label className="cursor-pointer">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={e => handlePhotoUpload(quote.id, e.target.files)}
+                          disabled={isUploading}
+                        />
+                        <Button variant="outline" size="sm" className="gap-1.5 text-xs pointer-events-none" asChild>
+                          <span>
+                            {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                            {isUploading ? 'Uploading...' : 'Upload Photo'}
+                          </span>
+                        </Button>
+                      </label>
+                    </div>
+                    {quotePhotos.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">No photos uploaded yet.</p>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                        {quotePhotos.map(photo => (
+                          <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-border aspect-square bg-muted">
+                            <img
+                              src={photo.file_url}
+                              alt={photo.file_name}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                              <a href={photo.file_url} target="_blank" rel="noopener noreferrer">
+                                <Button variant="secondary" size="icon" className="h-7 w-7">
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </Button>
+                              </a>
+                              <Button
+                                variant="destructive"
+                                size="icon"
+                                className="h-7 w-7"
+                                onClick={() => handleDeletePhoto(photo.id)}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })()}
