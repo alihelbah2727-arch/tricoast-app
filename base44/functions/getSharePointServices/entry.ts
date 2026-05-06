@@ -42,9 +42,18 @@ Deno.serve(async (req) => {
     );
     const itemsData = await itemsRes.json();
 
-    const items = (itemsData.value || []).map(item => item.fields);
+    // Paginate through all items using @odata.nextLink
+    let allItems = (itemsData.value || []).map(item => item.fields);
+    let nextLink = itemsData['@odata.nextLink'];
 
-    return Response.json({ items, count: items.length });
+    while (nextLink) {
+      const nextRes = await fetch(nextLink, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const nextData = await nextRes.json();
+      allItems = allItems.concat((nextData.value || []).map(item => item.fields));
+      nextLink = nextData['@odata.nextLink'];
+    }
+
+    return Response.json({ items: allItems, count: allItems.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
