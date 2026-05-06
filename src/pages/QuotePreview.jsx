@@ -210,7 +210,7 @@ export default function QuotePreview() {
 
     const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesListHtml = optionalServiceItems.length > 0
-      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span style="color:#555;">${s.description || s.line_item_name}</span>${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">$${(s.unit_price).toFixed(2)}</span>` : ''}</div>`).join('')
+      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span style="color:#555;">${s.description || s.line_item_name}</span>${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">${(s.unit_price).toFixed(2)}</span>` : ''}</div>`).join('')
       : '';
     const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
       ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}</div>`
@@ -680,7 +680,7 @@ export default function QuotePreview() {
                       <span style={{ color: '#555' }}>{s.description || s.line_item_name}</span>
                       {s.unit_price > 0 && (
                         <span style={{ fontWeight: '600', color: '#1B2A4A', marginLeft: '12px', whiteSpace: 'nowrap' }}>
-                          ${(s.unit_price).toFixed(2)}
+                          {(s.unit_price).toFixed(2)}
                         </span>
                       )}
                     </div>
