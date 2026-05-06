@@ -29,7 +29,7 @@ export default function AttachmentsPanel({ quoteId }) {
   const { data: attachments = [], isLoading } = useQuery({
     queryKey: ['attachments', quoteId],
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
-    enabled: !!quoteId,
+    enabled: !!quoteId && quoteId !== 'new',
   });
 
   const handleFileChange = (e) => {
