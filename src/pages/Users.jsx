@@ -62,18 +62,11 @@ export default function UsersPage() {
     setInviting(true);
     try {
       await base44.users.inviteUser(inviteEmail, inviteRole);
-      // Update region and phone after invite
-      setTimeout(async () => {
-        const invitedUsers = await base44.entities.User.filter({ email: inviteEmail });
-        if (invitedUsers.length > 0) {
-          await updateMutation.mutateAsync({
-            id: invitedUsers[0].id,
-            data: { region: inviteRegion, phone: invitePhone }
-          });
-        }
-        queryClient.invalidateQueries({ queryKey: ['users'] });
-      }, 1000);
-
+      const invitedUsers = await base44.entities.User.filter({ email: inviteEmail });
+      if (invitedUsers.length > 0) {
+        await base44.entities.User.update(invitedUsers[0].id, { region: inviteRegion, phone: invitePhone });
+      }
+      await queryClient.invalidateQueries({ queryKey: ['users'] });
       setInviteEmail('');
       setInvitePhone('');
       setInviteRegion('');
