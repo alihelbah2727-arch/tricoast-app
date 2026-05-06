@@ -64,7 +64,7 @@ export default function UsersPage() {
       await base44.users.inviteUser(inviteEmail, inviteRole);
       const invitedUsers = await base44.entities.User.filter({ email: inviteEmail });
       if (invitedUsers.length > 0) {
-        await base44.entities.User.update(invitedUsers[0].id, { region: inviteRegion, phone: invitePhone });
+        await base44.entities.User.update(invitedUsers[0].id, { region: inviteRegion, phone: invitePhone, role: inviteRole });
       }
       await queryClient.invalidateQueries({ queryKey: ['users'] });
       setInviteEmail('');
