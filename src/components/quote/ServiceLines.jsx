@@ -590,25 +590,66 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               {optionalItems.map((item) => {
                 const idx = serviceItems.indexOf(item);
                 return (
-                  <div key={item._key || item.id || idx} className="bg-white rounded-lg p-3 border border-amber-200 flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium text-foreground truncate">{item.line_item_name || 'Unnamed'}</span>
-                        {item.service_type && <span className="text-xs text-muted-foreground bg-muted rounded px-1.5 py-0.5">{item.service_type}</span>}
-                        {!hidePrices && item.unit_price > 0 && (
-                          <span className="text-xs font-semibold text-amber-700">${(item.unit_price * (item.quantity || 1)).toFixed(2)}</span>
-                        )}
+                  <div key={item._key || item.id || idx} className="bg-white rounded-lg p-3 border border-amber-200 space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-7 gap-2 items-start">
+                      <div className="sm:col-span-3">
+                        <label className="text-xs text-muted-foreground mb-1 block">Name</label>
+                        <Input
+                          className="h-8 text-sm"
+                          value={item.line_item_name || ''}
+                          onChange={e => updateRow(idx, 'line_item_name', e.target.value)}
+                          placeholder="Line item name"
+                        />
                       </div>
-                      {item.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{item.description}</p>}
+                      <div className="sm:col-span-2">
+                        <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                        <Input
+                          className="h-8 text-sm"
+                          value={item.description || ''}
+                          onChange={e => updateRow(idx, 'description', e.target.value)}
+                          placeholder="Description"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
+                        <Input
+                          type="number"
+                          min="1"
+                          className="h-8 text-sm"
+                          value={item.quantity || 1}
+                          onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
+                        />
+                      </div>
+                      {!hidePrices && (
+                        <div>
+                          <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            className="h-8 text-sm"
+                            value={item.unit_price || 0}
+                            onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
+                          />
+                        </div>
+                      )}
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
-                      onClick={() => removeRow(idx)}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </Button>
+                    <div className="flex items-center justify-between">
+                      {item.service_type && <span className="text-xs text-muted-foreground bg-muted rounded px-1.5 py-0.5">{item.service_type}</span>}
+                      {!hidePrices && item.unit_price > 0 && (
+                        <span className="text-xs font-semibold text-amber-700 ml-auto mr-2">
+                          Total: ${(item.unit_price * (item.quantity || 1)).toFixed(2)}
+                        </span>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
+                        onClick={() => removeRow(idx)}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
