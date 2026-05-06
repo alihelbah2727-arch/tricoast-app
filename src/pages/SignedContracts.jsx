@@ -6,7 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign } from 'lucide-react';
 import { format } from 'date-fns';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -18,6 +19,7 @@ export default function SignedContracts() {
   const isSalesRep = user?.role === 'user';
 
   const [search, setSearch] = useState('');
+  const [renovationFilter, setRenovationFilter] = useState('all');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
@@ -34,14 +36,26 @@ export default function SignedContracts() {
     [quotes]
   );
 
+  const renovationTypes = useMemo(() =>
+    [...new Set(signedQuotes.map(q => q.renovation_type).filter(Boolean))].sort(),
+    [signedQuotes]
+  );
+
+  const totalValue = useMemo(() =>
+    signedQuotes.reduce((sum, q) => sum + (q.total || 0), 0),
+    [signedQuotes]
+  );
+
   const filtered = useMemo(() =>
-    signedQuotes.filter(q =>
-      !search ||
-      q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
-      q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
-      q.sales_rep_name?.toLowerCase().includes(search.toLowerCase())
-    ),
-    [signedQuotes, search]
+    signedQuotes.filter(q => {
+      const matchSearch = !search ||
+        q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+        q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
+        q.sales_rep_name?.toLowerCase().includes(search.toLowerCase());
+      const matchReno = renovationFilter === 'all' || q.renovation_type === renovationFilter;
+      return matchSearch && matchReno;
+    }),
+    [signedQuotes, search, renovationFilter]
   );
 
   const downloadContract = async (quote) => {
@@ -71,7 +85,7 @@ export default function SignedContracts() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card className="p-4 flex items-center gap-4">
           <div className="p-2 rounded-lg bg-emerald-100">
             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -99,18 +113,42 @@ export default function SignedContracts() {
             <p className="text-xs text-muted-foreground">Total customer-signed</p>
           </div>
         </Card>
+        <Card className="p-4 flex items-center gap-4">
+          <div className="p-2 rounded-lg bg-purple-100">
+            <DollarSign className="w-5 h-5 text-purple-600" />
+          </div>
+          <div>
+            <p className="text-2xl font-bold">{formatCurrency(totalValue)}</p>
+            <p className="text-xs text-muted-foreground">Total contract value</p>
+          </div>
+        </Card>
       </div>
 
-      {/* Search */}
+      {/* Search & Filters */}
       <Card className="p-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by customer, quote #, or sales rep..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex gap-3 flex-wrap">
+          <div className="relative flex-1 min-w-48">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by customer, quote #, or sales rep..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          {renovationTypes.length > 0 && (
+            <Select value={renovationFilter} onValueChange={setRenovationFilter}>
+              <SelectTrigger className="w-52">
+                <SelectValue placeholder="All renovation types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All renovation types</SelectItem>
+                {renovationTypes.map(r => (
+                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </Card>
 
@@ -189,7 +227,10 @@ export default function SignedContracts() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         {q.customer_signature && (
-                          <img src={q.customer_signature} alt="Customer sig" className="h-8 w-20 object-contain border rounded bg-white" />
+                          <div className="flex flex-col gap-0.5">
+                            <img src={q.customer_signature} alt="Customer sig" className="h-8 w-20 object-contain border rounded bg-white" />
+                            {q.customer_printed_name && <span className="text-xs text-muted-foreground italic">{q.customer_printed_name}</span>}
+                          </div>
                         )}
                         {q.rep_signature && (
                           <img src={q.rep_signature} alt="Rep sig" className="h-8 w-20 object-contain border rounded bg-white" />
