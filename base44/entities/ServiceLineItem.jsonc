@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Reference to Quote"
     },
+    "source_renovation_type": {
+      "type": "string",
+      "description": "Renovation type of the source quote (used for merged quotes)"
+    },
     "category": {
       "type": "string",
       "enum": [

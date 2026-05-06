@@ -12,17 +12,53 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
   const address = quote.customer_address || '';
 
-  const serviceDescHtml = validServices
-    .map(s => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`)
-    .join('');
+  // Group services by source_renovation_type (for merged quotes) or flat list
+  const isMerged = sourceQuotes && sourceQuotes.length > 0;
+  let serviceDescHtml = '';
+  if (isMerged) {
+    const renoGroups = {};
+    validServices.forEach(s => {
+      const key = s.source_renovation_type || quote.renovation_type || 'Services';
+      if (!renoGroups[key]) renoGroups[key] = [];
+      renoGroups[key].push(s);
+    });
+    serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) =>
+      `<div style="font-weight:bold; margin: 6px 0 3px 0; text-decoration:underline;">${renoType}</div>` +
+      items.map(s => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`).join('')
+    ).join('');
+  } else {
+    serviceDescHtml = validServices
+      .map(s => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`)
+      .join('');
+  }
 
-  const materialRowsHtml = validMaterials.map((m) => {
-    const qty = m.quantity || 1;
-    const unitPrice = m.unit_price || 0;
-    const allowance = m.material_allowance || 0;
-    const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
-    return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
-  }).join('');
+  let materialRowsHtml = '';
+  if (isMerged && validMaterials.some(m => m.source_renovation_type)) {
+    const matRenoGroups = {};
+    validMaterials.forEach(m => {
+      const key = m.source_renovation_type || quote.renovation_type || 'Materials';
+      if (!matRenoGroups[key]) matRenoGroups[key] = [];
+      matRenoGroups[key].push(m);
+    });
+    materialRowsHtml = Object.entries(matRenoGroups).map(([renoType, items]) =>
+      `<tr><td colspan="4" style="background:#f0f0f0; font-weight:bold; border-left:3px solid #F26522; padding-left:6px;">${renoType}</td></tr>` +
+      items.map(m => {
+        const qty = m.quantity || 1;
+        const unitPrice = m.unit_price || 0;
+        const allowance = m.material_allowance || 0;
+        const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
+        return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
+      }).join('')
+    ).join('');
+  } else {
+    materialRowsHtml = validMaterials.map((m) => {
+      const qty = m.quantity || 1;
+      const unitPrice = m.unit_price || 0;
+      const allowance = m.material_allowance || 0;
+      const priceValue = unitPrice > 0 ? formatCurrency(unitPrice * qty) + ' (Unit Price)' : formatCurrency(allowance * qty) + ' (Allowance)';
+      return `<tr><td>${qty}</td><td>${m.sku || ''}</td><td><strong>${m.material}</strong></td><td>${priceValue}</td></tr>`;
+    }).join('');
+  }
 
   return `<!DOCTYPE html>
 <html>

@@ -96,16 +96,22 @@ Deno.serve(async (req) => {
       merged_from_quote_ids: quoteIds,
     });
 
-    // Copy all service line items to merged quote
-    for (const s of combinedServices) {
-      const { id, created_date, updated_date, created_by, ...sData } = s;
-      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: mergedQuote.id });
+    // Copy all service line items to merged quote, stamping source renovation type
+    for (let qi = 0; qi < quoteIds.length; qi++) {
+      const sourceRenovationType = quotes[qi].renovation_type || '';
+      for (const s of allServices[qi]) {
+        const { id, created_date, updated_date, created_by, ...sData } = s;
+        await base44.entities.ServiceLineItem.create({ ...sData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType });
+      }
     }
 
-    // Copy all material line items to merged quote
-    for (const m of combinedMaterials) {
-      const { id, created_date, updated_date, created_by, ...mData } = m;
-      await base44.entities.MaterialLineItem.create({ ...mData, quote_id: mergedQuote.id });
+    // Copy all material line items to merged quote, stamping source renovation type
+    for (let qi = 0; qi < quoteIds.length; qi++) {
+      const sourceRenovationType = quotes[qi].renovation_type || '';
+      for (const m of allMaterials[qi]) {
+        const { id, created_date, updated_date, created_by, ...mData } = m;
+        await base44.entities.MaterialLineItem.create({ ...mData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType });
+      }
     }
 
     // Mark original quotes as Merged

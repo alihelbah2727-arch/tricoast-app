@@ -160,16 +160,41 @@ export default function QuotePreview() {
 
     const validMats = materials.filter(m => m.material);
 
-    const serviceGroupsHtml = CONSTRUCTION_ORDER
-      .filter(key => grouped[key])
-      .map(key => {
-        const items = grouped[key];
-        const itemsHtml = items.map(s => {
-          const desc = s.description || s.line_item_name;
-          return `<li>${desc}</li>`;
-        }).join('');
-        return `<div style="font-weight:700; margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
+    // If merged quote, group first by source_renovation_type, then by service type
+    const isMergedQuote = mergedSources.length > 0;
+    let serviceGroupsHtml = '';
+    if (isMergedQuote) {
+      // Collect unique renovation types in order
+      const renoTypes = [...new Set(sortedServices.map(s => s.source_renovation_type || quote.renovation_type || ''))];
+      serviceGroupsHtml = renoTypes.map(renoType => {
+        const renoServices = sortedServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
+        const renoGrouped = {};
+        renoServices.forEach(s => {
+          const key = s.service_type || s.category;
+          if (!renoGrouped[key]) renoGrouped[key] = [];
+          renoGrouped[key].push(s);
+        });
+        const innerHtml = CONSTRUCTION_ORDER
+          .filter(key => renoGrouped[key])
+          .map(key => {
+            const items = renoGrouped[key];
+            const itemsHtml = items.map(s => `<li>${s.description || s.line_item_name}</li>`).join('');
+            return `<div style="font-weight:700; margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
+          }).join('');
+        return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${renoType}</div>${innerHtml}`;
       }).join('');
+    } else {
+      serviceGroupsHtml = CONSTRUCTION_ORDER
+        .filter(key => grouped[key])
+        .map(key => {
+          const items = grouped[key];
+          const itemsHtml = items.map(s => {
+            const desc = s.description || s.line_item_name;
+            return `<li>${desc}</li>`;
+          }).join('');
+          return `<div style="font-weight:700; margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
+        }).join('');
+    }
 
     const allowancesHtml = validMats.length > 0 ? `
       <div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div>
@@ -489,26 +514,57 @@ export default function QuotePreview() {
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            {Object.keys(groupedServices).length > 0 && (
+            {validServices.length > 0 && (
               <div style={{ marginBottom: '24px' }}>
-                {CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(key => (
-                  { scope: key, items: groupedServices[key] }
-                )).map(({ scope, items }) => (
-                  <div key={scope} style={{ marginBottom: '16px' }}>
-                    <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                      {scope}
-                    </div>
-                    <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
-                      {items.map((s, i) => (
-                        <div key={i} style={{ padding: '8px 12px', borderBottom: i < items.length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                          {s.description && (
-                            <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>
-                          )}
+                {sourceQuotes.filter(Boolean).length > 0 ? (
+                  // Merged quote: group by renovation type first, then by trade
+                  [...new Set(validServices.map(s => s.source_renovation_type || quote.renovation_type || ''))].map(renoType => {
+                    const renoServices = validServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
+                    const renoGrouped = {};
+                    renoServices.forEach(s => {
+                      const key = s.service_type || s.category;
+                      if (!renoGrouped[key]) renoGrouped[key] = [];
+                      renoGrouped[key].push(s);
+                    });
+                    return (
+                      <div key={renoType} style={{ marginBottom: '20px' }}>
+                        <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
+                          {renoType}
                         </div>
-                      ))}
+                        {CONSTRUCTION_ORDER.filter(key => renoGrouped[key]).map(scope => (
+                          <div key={scope} style={{ marginBottom: '12px' }}>
+                            <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                              {scope}
+                            </div>
+                            <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                              {renoGrouped[scope].map((s, i) => (
+                                <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                                  {s.description && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })
+                ) : (
+                  // Single quote: group by trade only
+                  CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(scope => (
+                    <div key={scope} style={{ marginBottom: '16px' }}>
+                      <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                        {scope}
+                      </div>
+                      <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                        {groupedServices[scope].map((s, i) => (
+                          <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                            {s.description && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>}
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             )}
           </CollapsibleContent>
