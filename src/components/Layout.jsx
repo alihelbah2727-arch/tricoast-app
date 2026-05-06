@@ -64,6 +64,13 @@ const NAV_GROUPS = [
   },
   {
     type: 'link',
+    path: '/contractor-dashboard',
+    label: 'My Work',
+    icon: HardHat,
+    contractorOnly: true,
+  },
+  {
+    type: 'link',
     path: '/profile',
     label: 'My Profile',
     icon: UserCircle,
@@ -77,6 +84,7 @@ export default function Layout() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [isPOOrderer, setIsPOOrderer] = useState(false);
+  const [isContractor, setIsContractor] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
@@ -86,6 +94,7 @@ export default function Layout() {
       setIsAdmin(u?.role === 'admin');
       setIsScheduling(u?.role === 'scheduling');
       setIsPOOrderer(u?.role === 'po_orderer');
+      setIsContractor(u?.role === 'contractor');
       setUserEmail(u?.email || '');
     });
   }, []);
@@ -99,17 +108,19 @@ export default function Layout() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
-  const isUser = !isAdmin && !isScheduling && !isPOOrderer;
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor;
 
   const filterItem = (item) => {
     if (!item) return false;
     if (item.adminOnly && !isAdmin) return false;
+    if (item.contractorOnly && !isContractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
     if (isPOOrderer && item.path && !['/', '/material-orders', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/scheduling', '/approvals', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
+    if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
     return true;
   };
 

@@ -9,27 +9,32 @@
         "user",
         "scheduling",
         "po_orderer",
-        "project_manager"
+        "contractor"
       ],
-      "default": "user",
-      "description": "User role: admin, user (sales rep), scheduling, po_orderer (purchase orderer), or project_manager"
+      "default": "user"
     },
     "region": {
       "type": "string",
       "description": "Region this user operates in"
     },
-    "commission_rate": {
-      "type": "number",
-      "description": "Override commission rate percentage for this sales rep"
-    },
     "service_price_adjustment_pct": {
       "type": "number",
       "default": 0,
       "description": "Percentage adjustment applied to service prices for this sales rep"
+    },
+    "commission_rate": {
+      "type": "number",
+      "description": "Custom commission rate override for this sales rep"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC"
+      ],
+      "description": "Trade type for contractor users"
     }
-  },
-  "required": [
-    "region",
-    "commission_rate"
-  ]
+  }
 }
