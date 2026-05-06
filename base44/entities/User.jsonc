@@ -9,7 +9,9 @@
         "user",
         "scheduling",
         "po_orderer",
-        "contractor"
+        "contractor",
+        "sales_manager",
+        "project_manager"
       ],
       "default": "user"
     },
@@ -36,5 +38,6 @@
       ],
       "description": "Trade type for contractor users"
     }
-  }
+  },
+  "required": []
 }

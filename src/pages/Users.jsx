@@ -200,6 +200,7 @@ export default function UsersPage() {
                         </SelectTrigger>
                         <SelectContent>
                          <SelectItem value="user">Sales Rep</SelectItem>
+                         <SelectItem value="sales_manager">Sales Manager</SelectItem>
                          <SelectItem value="scheduling">Scheduling</SelectItem>
                          <SelectItem value="po_orderer">PO Orderer</SelectItem>
                          <SelectItem value="project_manager">Project Manager</SelectItem>
@@ -312,6 +313,7 @@ export default function UsersPage() {
                 </SelectTrigger>
                 <SelectContent>
                    <SelectItem value="user">Sales Rep</SelectItem>
+                   <SelectItem value="sales_manager">Sales Manager</SelectItem>
                    <SelectItem value="scheduling">Scheduling</SelectItem>
                    <SelectItem value="po_orderer">PO Orderer</SelectItem>
                    <SelectItem value="project_manager">Project Manager</SelectItem>
