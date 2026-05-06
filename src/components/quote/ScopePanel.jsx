@@ -52,7 +52,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
   });
 
   const validServices = services
-    .filter(s => s.category && s.line_item_name)
+    .filter(s => s.category && s.line_item_name && !s.is_optional)
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);

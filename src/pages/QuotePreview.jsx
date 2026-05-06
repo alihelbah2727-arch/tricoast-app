@@ -144,7 +144,7 @@ export default function QuotePreview() {
   const buildScopeHTML = (sourceQuotesOverride) => {
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const sortedServices = services
-      .filter(s => s.category && s.line_item_name)
+      .filter(s => s.category && s.line_item_name && !s.is_optional)
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -207,7 +207,14 @@ export default function QuotePreview() {
       </ul>` : '';
 
     const notesHtml = quote.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>` : '';
-    const optionalHtml = quote.optional_line_items ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Optional Line Items:</strong><br>${quote.optional_line_items.replace(/\n/g, '<br>')}</div>` : '';
+
+    const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
+    const optionalServicesListHtml = optionalServiceItems.length > 0
+      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span><strong>${s.line_item_name}</strong>${s.description ? ' – ' + s.description : ''}</span>${s.unit_price > 0 ? `<span style="font-weight:700;">$${(s.unit_price * (s.quantity || 1)).toFixed(2)}</span>` : ''}</div>`).join('')
+      : '';
+    const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
+      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}</div>`
+      : '';
 
     // Always recalculate to ensure correct HST
     const freshTotals = getFreshTotals();
@@ -347,9 +354,9 @@ export default function QuotePreview() {
     );
   }
 
-  // Filter blank and sort by construction order
+  // Filter blank, exclude optional items, and sort by construction order
   const validServices = services
-    .filter(s => s.category && s.line_item_name)
+    .filter(s => s.category && s.line_item_name && !s.is_optional)
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -659,12 +666,34 @@ export default function QuotePreview() {
         </Collapsible>
 
         {/* Optional Line Items — shown below totals */}
-        {quote.optional_line_items && (
-          <div style={{ background: '#f0f8ff', border: '1px solid #b3d9ff', borderRadius: '8px', padding: '16px', marginTop: '8px' }}>
-            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>Optional Line Items</h3>
-            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.optional_line_items}</p>
-          </div>
-        )}
+        {(() => {
+          const optionalServices = services.filter(s => s.is_optional && s.line_item_name);
+          const hasOptional = optionalServices.length > 0 || quote.optional_line_items;
+          if (!hasOptional) return null;
+          return (
+            <div style={{ background: '#f0f8ff', border: '1px solid #b3d9ff', borderRadius: '8px', padding: '16px', marginTop: '8px' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px', color: '#1B2A4A' }}>Optional Line Items</h3>
+              {optionalServices.length > 0 && (
+                <div style={{ marginBottom: quote.optional_line_items ? '12px' : '0' }}>
+                  {optionalServices.map((s, i) => (
+                    <div key={s.id || i} style={{ padding: '6px 10px', borderBottom: i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
+                      <span style={{ fontWeight: '600', color: '#1B2A4A' }}>{s.line_item_name}</span>
+                      {s.description && <span style={{ color: '#555', marginLeft: '6px' }}>– {s.description}</span>}
+                      {s.unit_price > 0 && (
+                        <span style={{ float: 'right', fontWeight: '600', color: '#1B2A4A' }}>
+                          ${(s.unit_price * (s.quantity || 1)).toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {quote.optional_line_items && (
+                <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.optional_line_items}</p>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Notes */}
         {quote.notes && (

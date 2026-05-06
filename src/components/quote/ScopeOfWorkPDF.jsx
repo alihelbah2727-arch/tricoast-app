@@ -8,9 +8,9 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
 
   const generatePDF = () => {
-    // Valid services grouped by service_type
+    // Valid services grouped by service_type (exclude optional items)
     const validServices = services
-      .filter(s => s.service_type && s.line_item_name)
+      .filter(s => s.service_type && s.line_item_name && !s.is_optional)
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -41,8 +41,26 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
       ? `<div class="notes-box"><strong>Notes:</strong><p>${quote.notes.replace(/\n/g, '<br/>')}</p></div>`
       : '';
 
-    const optionalHtml = quote.optional_line_items
-      ? `<div class="notes-box optional-box"><strong>Optional Line Items:</strong><p>${quote.optional_line_items.replace(/\n/g, '<br/>')}</p></div>`
+    const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
+    const optionalServicesHtml = optionalServiceItems.length > 0
+      ? `<div class="optional-services">
+          ${optionalServiceItems.map(s => `
+            <div class="optional-item">
+              <div class="optional-item-left">
+                <strong>${s.line_item_name}</strong>
+                ${s.description ? ` – <span style="color:#555;font-weight:400">${s.description}</span>` : ''}
+              </div>
+              ${s.unit_price > 0 ? `<div class="optional-item-price">$${(s.unit_price * (s.quantity || 1)).toFixed(2)}</div>` : ''}
+            </div>`).join('')}
+        </div>`
+      : '';
+
+    const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
+      ? `<div class="notes-box optional-box">
+          <strong>Optional Line Items</strong>
+          ${optionalServicesHtml}
+          ${quote.optional_line_items ? `<p>${quote.optional_line_items.replace(/\n/g, '<br/>')}</p>` : ''}
+        </div>`
       : '';
 
     const scopeGroupsHtml = CONSTRUCTION_ORDER
@@ -313,6 +331,19 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
               border-color: #a0c8f0;
               background: #f0f8ff;
             }
+            .optional-services { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+            .optional-item {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 5px 8px;
+              background: white;
+              border-radius: 4px;
+              border: 1px solid #d9eeff;
+              font-size: 11px;
+            }
+            .optional-item-left { flex: 1; }
+            .optional-item-price { font-weight: 700; color: #1B2A4A; white-space: nowrap; margin-left: 8px; }
 
             /* Footer */
             .footer {
