@@ -110,11 +110,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const availableServiceTypes = [...new Set([
     ...catalog
       .filter(c => {
-      const tubToShowerBathroomTypes = ['3PC Bathroom', '4 Piece Bathroom'];
-      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType ||
-        (tubToShowerBathroomTypes.includes(renovationType) && c.renovation_type === 'Tub to Shower Conversion');
-      const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
-      return matchRenovation && matchRegion && c.service_type;
+        const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+        const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+        return matchRenovation && matchRegion && c.service_type;
       })
       .map(c => c.service_type),
     'Custom'
@@ -232,11 +230,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const getFilteredCatalog = (serviceType) => {
-    const tubToShowerBathroomTypes = ['3PC Bathroom', '4 Piece Bathroom'];
     return catalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
-      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType ||
-        (tubToShowerBathroomTypes.includes(renovationType) && c.renovation_type === 'Tub to Shower Conversion');
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
       const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
       return matchServiceType && matchRenovation && matchRegion;
     });
