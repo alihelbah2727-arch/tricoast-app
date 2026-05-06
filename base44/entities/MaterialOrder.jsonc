@@ -22,6 +22,10 @@
       "type": "string",
       "description": "Customer shipping address"
     },
+    "buzz_code": {
+      "type": "string",
+      "description": "Buzz/access code for delivery"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -40,6 +44,10 @@
       "type": "string",
       "format": "date",
       "description": "Expected delivery date for this purchase order"
+    },
+    "delivery_time": {
+      "type": "string",
+      "description": "Preferred delivery time window (e.g. 9am - 12pm)"
     },
     "notes": {
       "type": "string",
