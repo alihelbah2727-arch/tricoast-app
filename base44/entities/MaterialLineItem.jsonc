@@ -71,6 +71,11 @@
     },
     "description": {
       "type": "string"
+    },
+    "received_on_site": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the contractor has confirmed receiving this material on-site"
     }
   },
   "required": [

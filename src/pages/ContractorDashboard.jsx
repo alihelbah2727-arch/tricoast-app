@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package } from 'lucide-react';
 import { format } from 'date-fns';
 
 const SCOPE_COLORS = {
@@ -24,6 +25,7 @@ const STATUS_CONFIG = {
 
 export default function ContractorDashboard() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   // Fetch all service line items assigned to this contractor
   const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
@@ -42,6 +44,18 @@ export default function ContractorDashboard() {
     enabled: quoteIds.length > 0,
   });
 
+  // Fetch material line items for all assigned quotes
+  const { data: allMaterials = [], isLoading: loadingMaterials } = useQuery({
+    queryKey: ['contractorMaterials', quoteIds.join(',')],
+    queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.MaterialLineItem.filter({ quote_id: qid }))).then(results => results.flat()),
+    enabled: quoteIds.length > 0,
+  });
+
+  const handleMaterialReceived = async (materialId, checked) => {
+    await base44.entities.MaterialLineItem.update(materialId, { received_on_site: checked });
+    queryClient.invalidateQueries({ queryKey: ['contractorMaterials', quoteIds.join(',')] });
+  };
+
   const quotesMap = Object.fromEntries(quotes.filter(Boolean).map(q => [q.id, q]));
 
   // Group items by quote
@@ -50,7 +64,7 @@ export default function ContractorDashboard() {
     items: assignedItems.filter(i => i.quote_id === qid),
   })).filter(g => g.quote);
 
-  const isLoading = loadingItems || loadingQuotes;
+  const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
   if (isLoading) {
     return (
@@ -165,6 +179,43 @@ export default function ContractorDashboard() {
                   );
                 })}
               </div>
+
+              {/* Materials Section */}
+              {(() => {
+                const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
+                if (quoteMaterials.length === 0) return null;
+                return (
+                  <div className="px-6 py-4 border-t bg-slate-50/60">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Package className="w-4 h-4 text-slate-500" />
+                      <span className="text-sm font-semibold text-slate-700">Materials</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({quoteMaterials.filter(m => m.received_on_site).length}/{quoteMaterials.length} received)
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {quoteMaterials.map((mat) => (
+                        <div key={mat.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg border transition-colors ${mat.received_on_site ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-border'}`}>
+                          <Checkbox
+                            checked={!!mat.received_on_site}
+                            onCheckedChange={(checked) => handleMaterialReceived(mat.id, checked)}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <span className={`text-sm font-medium ${mat.received_on_site ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
+                              {mat.material}
+                            </span>
+                            {mat.description && <p className="text-xs text-muted-foreground truncate">{mat.description}</p>}
+                          </div>
+                          {mat.quantity > 1 && <span className="text-xs text-muted-foreground shrink-0">Qty: {mat.quantity}</span>}
+                          {mat.received_on_site && (
+                            <span className="text-xs font-medium text-emerald-600 shrink-0">Received ✓</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Store/Rep Info Footer */}
               <div className="px-6 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
