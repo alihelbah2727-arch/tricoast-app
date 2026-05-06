@@ -210,7 +210,7 @@ export default function QuotePreview() {
 
     const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesListHtml = optionalServiceItems.length > 0
-      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span><strong>${s.line_item_name}</strong>${s.description ? ' – ' + s.description : ''}</span>${s.unit_price > 0 ? `<span style="font-weight:700;">$${(s.unit_price * (s.quantity || 1)).toFixed(2)}</span>` : ''}</div>`).join('')
+      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span style="color:#555;">${s.description || s.line_item_name}</span>${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">$${(s.unit_price).toFixed(2)}</span>` : ''}</div>`).join('')
       : '';
     const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
       ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}</div>`
@@ -676,12 +676,11 @@ export default function QuotePreview() {
               {optionalServices.length > 0 && (
                 <div style={{ marginBottom: quote.optional_line_items ? '12px' : '0' }}>
                   {optionalServices.map((s, i) => (
-                    <div key={s.id || i} style={{ padding: '6px 10px', borderBottom: i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
-                      <span style={{ fontWeight: '600', color: '#1B2A4A' }}>{s.line_item_name}</span>
-                      {s.description && <span style={{ color: '#555', marginLeft: '6px' }}>– {s.description}</span>}
+                    <div key={s.id || i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', borderBottom: i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
+                      <span style={{ color: '#555' }}>{s.description || s.line_item_name}</span>
                       {s.unit_price > 0 && (
-                        <span style={{ float: 'right', fontWeight: '600', color: '#1B2A4A' }}>
-                          ${(s.unit_price * (s.quantity || 1)).toFixed(2)}
+                        <span style={{ fontWeight: '600', color: '#1B2A4A', marginLeft: '12px', whiteSpace: 'nowrap' }}>
+                          ${(s.unit_price).toFixed(2)}
                         </span>
                       )}
                     </div>
