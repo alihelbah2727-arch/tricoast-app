@@ -96,6 +96,10 @@ export default function Layout() {
       setIsPOOrderer(u?.role === 'po_orderer');
       setIsContractor(u?.role === 'contractor');
       setUserEmail(u?.email || '');
+      // Record first sign-in if not yet set
+      if (u && !u.first_sign_in_date) {
+        base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
+      }
     });
   }, []);
 

@@ -172,6 +172,7 @@ export default function UsersPage() {
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">First Sign-in</th>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
@@ -233,6 +234,17 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                       {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      {user.first_sign_in_date ? (
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+                          ✓ {format(new Date(user.first_sign_in_date), 'MMM d, yyyy')}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-600">
+                          Pending
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 flex items-center gap-1">
                       <Button
