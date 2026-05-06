@@ -182,6 +182,10 @@ export default function MaterialOrderEdit() {
             <Input type="date" value={po.order_date} onChange={e => setPO(p => ({ ...p, order_date: e.target.value }))} />
           </div>
           <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Delivery Date</Label>
+            <Input type="date" value={po.delivery_date || ''} onChange={e => setPO(p => ({ ...p, delivery_date: e.target.value }))} />
+          </div>
+          <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Target Store</Label>
             <Select value={po.target_store_number || ''} onValueChange={val => {
               const store = storeCatalog.find(s => s.store_number === val);

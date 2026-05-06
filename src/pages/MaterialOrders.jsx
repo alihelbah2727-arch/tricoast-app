@@ -166,6 +166,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
             <span className="font-medium text-foreground">{po.customer_name}</span>
             {po.customer_email && <span>{po.customer_email}</span>}
             {po.order_date && <span>{format(new Date(po.order_date), 'MMM d, yyyy')}</span>}
+            {po.delivery_date && <span className="text-amber-600 font-medium">Delivery: {format(new Date(po.delivery_date), 'MMM d, yyyy')}</span>}
           </div>
         </div>
         <div className="flex gap-2 shrink-0">

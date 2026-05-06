@@ -36,6 +36,11 @@
       "format": "date",
       "description": "Date the material order was created"
     },
+    "delivery_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Expected delivery date for this purchase order"
+    },
     "notes": {
       "type": "string",
       "description": "Additional notes for the order"

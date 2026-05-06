@@ -39,6 +39,7 @@ export default function MaterialOrderCreate() {
     customer_address: '',
     status: 'Draft',
     order_date: new Date().toISOString().split('T')[0],
+    delivery_date: '',
     notes: '',
   });
 
@@ -199,6 +200,10 @@ export default function MaterialOrderCreate() {
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Order Date</Label>
             <Input type="date" value={po.order_date} onChange={e => setPO(p => ({ ...p, order_date: e.target.value }))} />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Delivery Date</Label>
+            <Input type="date" value={po.delivery_date || ''} onChange={e => setPO(p => ({ ...p, delivery_date: e.target.value }))} />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Target Store</Label>
