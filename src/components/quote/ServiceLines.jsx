@@ -594,12 +594,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div className="grid grid-cols-1 sm:grid-cols-7 gap-2 items-start">
                       <div className="sm:col-span-3">
                         <label className="text-xs text-muted-foreground mb-1 block">Name</label>
-                        <Input
-                          className="h-8 text-sm"
-                          value={item.line_item_name || ''}
-                          onChange={e => updateRow(idx, 'line_item_name', e.target.value)}
-                          placeholder="Line item name"
-                        />
+                        <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground font-medium truncate">
+                          {item.line_item_name || '—'}
+                        </div>
                       </div>
                       <div className="sm:col-span-2">
                         <label className="text-xs text-muted-foreground mb-1 block">Description</label>
@@ -623,14 +620,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       {!hidePrices && (
                         <div>
                           <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                          <Input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            className="h-8 text-sm"
-                            value={item.unit_price || 0}
-                            onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
-                          />
+                          <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm font-semibold">
+                            ${(item.unit_price || 0).toFixed(2)}
+                          </div>
                         </div>
                       )}
                     </div>
