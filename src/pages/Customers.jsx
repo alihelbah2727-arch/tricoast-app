@@ -27,13 +27,14 @@ export default function Customers() {
   }, []);
 
   const isAdmin = currentUser?.role === 'admin';
+  const isSalesManager = currentUser?.role === 'sales_manager';
   const isScheduling = currentUser?.role === 'scheduling';
 
   const { data: customers = [], isLoading } = useQuery({
     queryKey: ['customers', currentUser?.email],
     queryFn: () => {
       if (!currentUser) return [];
-      if (isAdmin || isScheduling) {
+      if (isAdmin || isSalesManager || isScheduling) {
         return base44.entities.Customer.list('name', 500);
       }
       // Sales reps only see customers they created

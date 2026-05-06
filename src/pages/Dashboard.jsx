@@ -31,6 +31,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
@@ -52,7 +53,7 @@ export default function Dashboard() {
     queryKey: ['quotes', user?.email],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin || isEstimator || isPurchaser) return base44.entities.Quote.list('-created_date', 200);
+      if (isAdmin || isSalesManager || isEstimator || isPurchaser) return base44.entities.Quote.list('-created_date', 200);
       // Sales rep: only their own quotes
       return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
     },
