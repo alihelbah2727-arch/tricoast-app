@@ -96,6 +96,10 @@ export const AuthProvider = ({ children }) => {
       const currentUser = await base44.auth.me();
       setUser(currentUser);
       setIsAuthenticated(true);
+      // Record first sign-in date if not already set
+      if (!currentUser.first_sign_in_date) {
+        base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
+      }
       setIsLoadingAuth(false);
       setAuthChecked(true);
     } catch (error) {

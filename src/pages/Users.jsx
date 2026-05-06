@@ -62,10 +62,19 @@ export default function UsersPage() {
     setInviting(true);
     try {
       await base44.users.inviteUser(inviteEmail, inviteRole);
-      const invitedUsers = await base44.entities.User.filter({ email: inviteEmail });
-      if (invitedUsers.length > 0) {
-        await base44.entities.User.update(invitedUsers[0].id, { region: inviteRegion, phone: invitePhone, role: inviteRole });
+
+      // Retry loop to find the newly created user record (may take a moment to appear)
+      let invitedUser = null;
+      for (let i = 0; i < 5; i++) {
+        await new Promise(r => setTimeout(r, 800));
+        const found = await base44.entities.User.filter({ email: inviteEmail });
+        if (found.length > 0) { invitedUser = found[0]; break; }
       }
+
+      if (invitedUser) {
+        await base44.entities.User.update(invitedUser.id, { region: inviteRegion, phone: invitePhone, role: inviteRole });
+      }
+
       await queryClient.invalidateQueries({ queryKey: ['users'] });
       setInviteEmail('');
       setInvitePhone('');
