@@ -266,7 +266,7 @@ export default function BulkImportDialog({ open, onClose, existingLeads, salesRe
                   <table className="w-full text-xs">
                     <thead className="bg-muted sticky top-0">
                       <tr>
-                        {['Name', 'Email', 'Phone', 'Address', 'Reno Type', 'Region', 'Status'].map(h => (
+                        {['Name', 'Email', 'Phone', 'Address', 'City', 'Postal Code', 'Reno Type', 'Project Type', 'Region', 'District', 'Store #', 'Store Name', 'Date Captured', 'Notes', 'Source', 'Status'].map(h => (
                           <th key={h} className="px-3 py-2 text-left font-semibold text-muted-foreground whitespace-nowrap">{h}</th>
                         ))}
                       </tr>
@@ -278,8 +278,17 @@ export default function BulkImportDialog({ open, onClose, existingLeads, salesRe
                           <td className="px-3 py-2 text-muted-foreground truncate max-w-[120px]">{lead.email || '—'}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{lead.phone || '—'}</td>
                           <td className="px-3 py-2 text-muted-foreground truncate max-w-[140px]">{lead.address || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.city || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.postal_code || '—'}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{lead.renovation_type || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.project_type || '—'}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{lead.region || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.district || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.store_number || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.store_name || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.date_lead_captured || '—'}</td>
+                          <td className="px-3 py-2 text-muted-foreground truncate max-w-[140px]">{lead.notes || '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{lead.source || '—'}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{lead.status}</td>
                         </tr>
                       ))}
