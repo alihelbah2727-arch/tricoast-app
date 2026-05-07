@@ -33,8 +33,11 @@ export default function UsersPage() {
   });
 
   const { data: stores = [] } = useQuery({
-    queryKey: ['stores'],
-    queryFn: () => base44.entities.StoreCatalog.list('store_number', 200),
+    queryKey: ['sharepoint-stores'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getSharePointStores', {});
+      return (res.data?.items || []).map(s => ({ store_number: s.StoreNumber, store_name: s.StoreName }));
+    },
   });
 
   const updateMutation = useMutation({
