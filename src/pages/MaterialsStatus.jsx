@@ -50,9 +50,8 @@ export default function MaterialsStatus() {
   }, [allMaterials]);
 
   const relevantQuotes = useMemo(() => {
-    if (isAdmin) return quotes;
     return quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
-  }, [quotes, isAdmin]);
+  }, [quotes]);
 
   const rows = useMemo(() => {
     return relevantQuotes.map(q => {
