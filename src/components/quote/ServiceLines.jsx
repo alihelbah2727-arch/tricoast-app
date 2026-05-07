@@ -411,7 +411,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 <span className="text-xs text-muted-foreground">{item.line_item_name || 'Unnamed item'}</span>
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Service</label>
                 {item.is_custom ? (
@@ -430,7 +430,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 )}
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-3">
                 <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
                 {item.is_custom ? (
                   <textarea
