@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -14,7 +15,7 @@ function PaymentStatusBadge({ received, outstanding }) {
   return <span className="flex items-center gap-1 text-red-500 text-xs font-medium"><AlertCircle className="w-3.5 h-3.5" /> Unpaid</span>;
 }
 
-export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
+export default function FinancePanel({ soldQuotes, reportMap, combinedRows, groupedMaterials = {} }) {
   // Payment tracking: for each sold quote, sum up payments vs total
   const paymentRows = useMemo(() => {
     return soldQuotes.map(q => {
@@ -54,6 +55,7 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
 
   return (
     <div className="space-y-6">
+      <MaterialCostBalanceWidget quotes={soldQuotes} groupedMaterials={groupedMaterials} />
       {/* Cash Flow KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="p-5">

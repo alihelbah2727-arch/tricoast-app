@@ -55,6 +55,22 @@ export default function Reporting() {
     enabled: user?.role === 'admin',
   });
 
+  const { data: allMaterialLines = [] } = useQuery({
+    queryKey: ['allMaterialLines'],
+    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 3000),
+    enabled: user?.role === 'admin',
+  });
+
+  const groupedMaterials = useMemo(() => {
+    const map = {};
+    allMaterialLines.forEach(m => {
+      if (!m.quote_id) return;
+      if (!map[m.quote_id]) map[m.quote_id] = [];
+      map[m.quote_id].push(m);
+    });
+    return map;
+  }, [allMaterialLines]);
+
   const reportMap = useMemo(() => {
     const map = {};
     reports.forEach(r => { map[r.quote_id] = r; });
@@ -379,7 +395,7 @@ export default function Reporting() {
       </div>
 
       {activeTab === 'finance' && (
-        <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} />
+        <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} groupedMaterials={groupedMaterials} />
       )}
 
       {activeTab === 'commissions' && (
