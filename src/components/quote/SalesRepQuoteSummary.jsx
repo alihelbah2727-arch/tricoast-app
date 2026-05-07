@@ -28,10 +28,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
         <span className="text-sm text-muted-foreground">Home Depot Project Loan (Monthly)</span>
         <span className="text-lg font-semibold">{formatCurrency(totals.monthlyLoan)}</span>
       </div>
-      <div className="flex justify-between items-center pt-2 border-t mt-4">
-        <span className="text-sm text-muted-foreground">Sales Rep Commission</span>
-        <span className="text-lg font-semibold text-primary">{formatCurrency(commission?.amount || 0)}</span>
-      </div>
+
     </div>
   );
 }
