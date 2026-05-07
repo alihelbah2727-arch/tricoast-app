@@ -10,10 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
-  Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight
+  Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
+  User, FileText, ExternalLink
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
+import { formatCurrency } from '@/lib/quoteUtils';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -53,11 +56,34 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [sendingEmail, setSendingEmail] = useState(false);
   const [loggingActivity, setLoggingActivity] = useState(false);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: activities = [], isLoading: loadingActivities } = useQuery({
     queryKey: ['leadActivities', lead?.id],
     queryFn: () => base44.entities.LeadActivity.filter({ lead_id: lead.id }, '-created_date', 100),
     enabled: !!lead?.id && open,
+  });
+
+  // Fetch linked customer — try by customer_id first, then by lead_id
+  const { data: linkedCustomers = [], isLoading: loadingCustomer } = useQuery({
+    queryKey: ['leadCustomer', lead?.id, lead?.customer_id],
+    queryFn: async () => {
+      if (lead.customer_id) {
+        const r = await base44.entities.Customer.filter({ id: lead.customer_id });
+        return r;
+      }
+      return base44.entities.Customer.filter({ lead_id: lead.id });
+    },
+    enabled: !!lead?.id && open,
+  });
+
+  const linkedCustomer = linkedCustomers[0] || null;
+
+  // Fetch quotes for linked customer
+  const { data: customerQuotes = [] } = useQuery({
+    queryKey: ['customerQuotes', linkedCustomer?.id],
+    queryFn: () => base44.entities.Quote.filter({ customer_id: linkedCustomer.id }, '-created_date', 50),
+    enabled: !!linkedCustomer?.id,
   });
 
   const logActivity = async (activityData) => {
@@ -181,6 +207,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         <div className="flex border-b px-6">
           {[
             { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
+            { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
             { key: 'log', label: 'Log Interaction', icon: <PhoneCall className="w-3.5 h-3.5" /> },
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
           ].map(tab => (
@@ -306,6 +333,93 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 {loggingActivity ? <Loader2 className="w-4 h-4 animate-spin" /> : <PhoneCall className="w-4 h-4" />}
                 Log Activity
               </Button>
+            </div>
+          )}
+
+          {/* Customer */}
+          {activeTab === 'customer' && (
+            <div>
+              {loadingCustomer ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : !linkedCustomer ? (
+                <div className="text-center py-10 text-muted-foreground">
+                  <User className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No customer linked to this lead yet.</p>
+                  <p className="text-xs mt-1">A customer record is created when a quote is made for this lead.</p>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {/* Customer Info */}
+                  <div className="bg-muted/30 rounded-xl p-4 space-y-2">
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                      <User className="w-4 h-4 text-primary" /> Customer Profile
+                    </h3>
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Name</p>
+                        <p className="font-medium">{linkedCustomer.name || '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Region</p>
+                        <p className="font-medium">{linkedCustomer.region || '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Email</p>
+                        {linkedCustomer.email
+                          ? <a href={`mailto:${linkedCustomer.email}`} className="text-primary hover:underline font-medium">{linkedCustomer.email}</a>
+                          : <p className="font-medium">—</p>
+                        }
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Phone</p>
+                        {linkedCustomer.phone
+                          ? <a href={`tel:${linkedCustomer.phone}`} className="text-primary hover:underline font-medium">{linkedCustomer.phone}</a>
+                          : <p className="font-medium">—</p>
+                        }
+                      </div>
+                      <div className="col-span-2">
+                        <p className="text-xs text-muted-foreground">Address</p>
+                        <p className="font-medium">{linkedCustomer.address || '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Assigned Rep</p>
+                        <p className="font-medium">{linkedCustomer.assigned_to_name || '—'}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Customer Quotes */}
+                  <div>
+                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-primary" /> Quotes ({customerQuotes.length})
+                    </h3>
+                    {customerQuotes.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-4">No quotes found for this customer.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {customerQuotes.map(q => (
+                          <div
+                            key={q.id}
+                            className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                            onClick={() => { onClose(); navigate(`/quote/${q.id}`); }}
+                          >
+                            <div>
+                              <p className="text-sm font-medium font-mono text-primary">{q.quote_number}</p>
+                              <p className="text-xs text-muted-foreground">{q.renovation_type} · {q.status}</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <p className="text-sm font-semibold">{formatCurrency(q.total)}</p>
+                              <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

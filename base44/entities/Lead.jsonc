@@ -72,6 +72,10 @@
     "source": {
       "type": "string",
       "description": "Where the lead came from (e.g. Walk-in, Phone, Online)"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "Reference to the linked Customer entity record"
     }
   },
   "required": [
