@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
@@ -24,6 +25,7 @@ export default function AttachmentsPanel({ quoteId }) {
   const [uploading, setUploading] = useState(false);
   const [pendingFiles, setPendingFiles] = useState(null);
   const [selectedType, setSelectedType] = useState(null);
+  const [editingNames, setEditingNames] = useState({});
   const queryClient = useQueryClient();
 
   const { data: attachments = [], isLoading } = useQuery({
@@ -65,6 +67,20 @@ export default function AttachmentsPanel({ quoteId }) {
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
     toast.success('Attachment removed');
   };
+
+  const handleNameChange = (id, value) => {
+    setEditingNames(prev => ({ ...prev, [id]: value }));
+  };
+
+  const handleNameBlur = async (att) => {
+    const newName = editingNames[att.id];
+    if (newName === undefined || newName === att.file_name) return;
+    await base44.entities.QuoteAttachment.update(att.id, { file_name: newName });
+    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+    setEditingNames(prev => { const n = { ...prev }; delete n[att.id]; return n; });
+  };
+
+  const getDisplayName = (att) => editingNames[att.id] !== undefined ? editingNames[att.id] : att.file_name;
 
   return (
     <div>
@@ -143,33 +159,38 @@ export default function AttachmentsPanel({ quoteId }) {
             const cfg = TYPE_CONFIG[typeKey] || TYPE_CONFIG.Other;
             const Icon = cfg.icon;
             return (
-            <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
-              <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{att.file_name}</p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${cfg.color}`}>
-                    <Icon className="w-3 h-3" />{cfg.label}
-                  </span>
-                  {att.file_size && (
-                    <p className="text-xs text-muted-foreground">{formatFileSize(att.file_size)}</p>
-                  )}
+              <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
+                <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <Input
+                    value={getDisplayName(att)}
+                    onChange={e => handleNameChange(att.id, e.target.value)}
+                    onBlur={() => handleNameBlur(att)}
+                    className="h-7 text-sm px-2 py-0 font-medium border-transparent hover:border-input focus:border-input bg-transparent"
+                  />
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${cfg.color}`}>
+                      <Icon className="w-3 h-3" />{cfg.label}
+                    </span>
+                    {att.file_size && (
+                      <p className="text-xs text-muted-foreground">{formatFileSize(att.file_size)}</p>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <a href={att.file_url} target="_blank" rel="noopener noreferrer">
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
-                  <ExternalLink className="w-4 h-4" />
+                <a href={att.file_url} target="_blank" rel="noopener noreferrer">
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                    <ExternalLink className="w-4 h-4" />
+                  </Button>
+                </a>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive hover:text-destructive"
+                  onClick={() => handleDelete(att)}
+                >
+                  <Trash2 className="w-4 h-4" />
                 </Button>
-              </a>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-destructive hover:text-destructive"
-                onClick={() => handleDelete(att)}
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            </div>
+              </div>
             );
           })}
           <button
