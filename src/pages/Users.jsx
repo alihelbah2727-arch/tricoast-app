@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Search, Users, Plus, Trash2, ExternalLink } from 'lucide-react';
+import { Search, Users, Plus, Trash2, ExternalLink, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -30,6 +30,11 @@ export default function UsersPage() {
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list('-created_date', 100),
+  });
+
+  const { data: stores = [] } = useQuery({
+    queryKey: ['stores'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 200),
   });
 
   const updateMutation = useMutation({
@@ -111,6 +116,15 @@ export default function UsersPage() {
     updateMutation.mutate({ id: userId, data: { service_price_adjustment_pct: parseFloat(value) || 0 } });
   };
 
+  const handleAddStore = (userId, storeNum, currentStores) => {
+    if (!storeNum || currentStores.includes(storeNum)) return;
+    updateMutation.mutate({ id: userId, data: { assigned_stores: [...currentStores, storeNum] } });
+  };
+
+  const handleRemoveStore = (userId, storeNum, currentStores) => {
+    updateMutation.mutate({ id: userId, data: { assigned_stores: currentStores.filter(s => s !== storeNum) } });
+  };
+
   return (
     <div>
       <div className="flex items-center gap-3 mb-8">
@@ -173,6 +187,7 @@ export default function UsersPage() {
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Stores</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">First Sign-in</th>
                   <th className="px-4 py-3"></th>
@@ -233,6 +248,28 @@ export default function UsersPage() {
                         onChange={e => handleUpdatePriceAdjustment(user.id, e.target.value)}
                         className="w-20 h-8 text-xs"
                       />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1 mb-1">
+                        {(user.assigned_stores || []).map(sNum => (
+                          <span key={sNum} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-secondary/10 text-secondary font-medium">
+                            #{sNum}
+                            <button onClick={() => handleRemoveStore(user.id, sNum, user.assigned_stores || [])} className="hover:text-destructive">
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      <Select onValueChange={v => handleAddStore(user.id, v, user.assigned_stores || [])}>
+                        <SelectTrigger className="w-32 h-7 text-xs">
+                          <SelectValue placeholder="+ Add store" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {stores.filter(s => !(user.assigned_stores || []).includes(s.store_number)).map(s => (
+                            <SelectItem key={s.store_number} value={s.store_number}>#{s.store_number} – {s.store_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                       {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}

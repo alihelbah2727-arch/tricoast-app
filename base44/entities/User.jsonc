@@ -37,6 +37,19 @@
       "type": "string",
       "format": "date-time",
       "description": "Timestamp of the user's first sign-in to the app"
+    },
+    "assigned_stores": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "List of store numbers this sales rep is responsible for"
     }
-  }
+  },
+  "required": [
+    "region",
+    "phone",
+    "first_sign_in_date"
+  ]
 }
