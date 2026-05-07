@@ -14,7 +14,7 @@ const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0 }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
   const [bulkMode, setBulkMode] = useState(false);
   const [bulkScopes, setBulkScopes] = useState([]);
@@ -323,6 +323,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   });
 
   if (serviceItems.length === 0) {
+    if (readOnly) return <div className="text-sm text-muted-foreground py-4">No service lines.</div>;
     return (
       <div className="text-center py-6 space-y-2">
         <Button variant="outline" onClick={addRow} className="gap-2">

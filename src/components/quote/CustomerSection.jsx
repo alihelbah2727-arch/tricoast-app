@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { UserPlus, User } from 'lucide-react';
 
-export default function CustomerSection({ quote, setQuote }) {
+export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
 
@@ -101,35 +101,41 @@ export default function CustomerSection({ quote, setQuote }) {
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Customer</Label>
           <div className="flex gap-2">
-            <Select value={quote.customer_id || ''} onValueChange={selectCustomer}>
-              <SelectTrigger className="flex-1">
-                <SelectValue placeholder="Select customer" />
-              </SelectTrigger>
-              <SelectContent>
-                {allCustomers.map(c => (
-                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
-              <UserPlus className="w-4 h-4" />
-            </Button>
-          </div>
+             {readOnly ? (
+               <Input value={quote.customer_name || ''} readOnly className="bg-muted/50 flex-1" />
+             ) : (
+               <>
+                 <Select value={quote.customer_id || ''} onValueChange={selectCustomer}>
+                   <SelectTrigger className="flex-1">
+                     <SelectValue placeholder="Select customer" />
+                   </SelectTrigger>
+                   <SelectContent>
+                     {allCustomers.map(c => (
+                       <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                     ))}
+                   </SelectContent>
+                 </Select>
+                 <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
+                   <UserPlus className="w-4 h-4" />
+                 </Button>
+               </>
+             )}
+           </div>
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</Label>
-          <Input value={quote.customer_email || ''} onChange={e => setQuote(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@email.com" />
+          <Input value={quote.customer_email || ''} onChange={e => setQuote(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@email.com" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Phone</Label>
-          <Input value={quote.customer_phone || ''} onChange={e => setQuote(p => ({ ...p, customer_phone: e.target.value }))} placeholder="(555) 555-5555" />
+          <Input value={quote.customer_phone || ''} onChange={e => setQuote(p => ({ ...p, customer_phone: e.target.value }))} placeholder="(555) 555-5555" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div className="md:col-span-2 lg:col-span-3">
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Address</Label>
-          <Input value={quote.customer_address || ''} onChange={e => setQuote(p => ({ ...p, customer_address: e.target.value }))} placeholder="Full address" />
+          <Input value={quote.customer_address || ''} onChange={e => setQuote(p => ({ ...p, customer_address: e.target.value }))} placeholder="Full address" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div>
@@ -146,6 +152,8 @@ export default function CustomerSection({ quote, setQuote }) {
             }}
             placeholder="e.g. 7002"
             list="store-list"
+            readOnly={readOnly}
+            disabled={readOnly}
           />
           <datalist id="store-list">
             {stores.map(s => (
@@ -156,17 +164,17 @@ export default function CustomerSection({ quote, setQuote }) {
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Name</Label>
-          <Input value={quote.store_name || ''} onChange={e => setQuote(p => ({ ...p, store_name: e.target.value }))} placeholder="Store name" />
+          <Input value={quote.store_name || ''} onChange={e => setQuote(p => ({ ...p, store_name: e.target.value }))} placeholder="Store name" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">District</Label>
-          <Input value={quote.district || ''} onChange={e => setQuote(p => ({ ...p, district: e.target.value }))} placeholder="District" />
+          <Input value={quote.district || ''} onChange={e => setQuote(p => ({ ...p, district: e.target.value }))} placeholder="District" readOnly={readOnly} disabled={readOnly} />
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Lead ID</Label>
-          <Input value={quote.lead_id || ''} onChange={e => setQuote(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
+          <Input value={quote.lead_id || ''} onChange={e => setQuote(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" readOnly={readOnly} disabled={readOnly} />
         </div>
       </div>
 
