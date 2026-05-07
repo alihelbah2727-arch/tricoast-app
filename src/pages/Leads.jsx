@@ -138,7 +138,12 @@ export default function Leads() {
 
   const openCreate = () => {
     setEditingLead(null);
-    setForm(EMPTY_FORM);
+    setForm({
+      ...EMPTY_FORM,
+      // Pre-assign to self if sales rep
+      assigned_to_email: !isAdmin && currentUser ? currentUser.email : '',
+      assigned_to_name: !isAdmin && currentUser ? currentUser.full_name : '',
+    });
     setShowForm(true);
   };
 
@@ -246,11 +251,9 @@ export default function Leads() {
               <Calendar className="w-3.5 h-3.5" /> Calendar
             </button>
           </div>
-          {isAdmin && (
-            <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
-              <Plus className="w-4 h-4" /> Add Lead
-            </Button>
-          )}
+          <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
+            <Plus className="w-4 h-4" /> Add Lead
+          </Button>
         </div>
       </div>
 
