@@ -624,18 +624,20 @@ export default function QuotePreview() {
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            {/* Management Fee Toggle */}
-            <div style={{ maxWidth: '360px', marginLeft: 'auto', marginBottom: '8px' }} className="flex items-center justify-between py-2 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <Switch
-                  checked={mgmtFeeEnabled ?? false}
-                  onCheckedChange={toggleMgmtFee}
-                  disabled={savingFee}
-                />
-                <Label className="text-sm cursor-pointer">25% Management Fee</Label>
+            {/* Management Fee Toggle — hidden from sales reps */}
+            {!isSalesRep && (
+              <div style={{ maxWidth: '360px', marginLeft: 'auto', marginBottom: '8px' }} className="flex items-center justify-between py-2 border-b border-gray-100">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={mgmtFeeEnabled ?? false}
+                    onCheckedChange={toggleMgmtFee}
+                    disabled={savingFee}
+                  />
+                  <Label className="text-sm cursor-pointer">25% Management Fee</Label>
+                </div>
+                {savingFee && <span className="text-xs text-muted-foreground">Saving...</span>}
               </div>
-              {savingFee && <span className="text-xs text-muted-foreground">Saving...</span>}
-            </div>
+            )}
 
             {/* Totals — using fresh calculated values */}
             <div style={{ maxWidth: '360px', marginLeft: 'auto' }}>
