@@ -32,8 +32,8 @@ const NAV_GROUPS = [
     icon: PackageSearch,
     items: [
       { path: '/scheduling', label: 'Scheduling', icon: CalendarClock, schedulingOrAdmin: true },
-      { path: '/materials-status', label: 'Materials Status', icon: PackageSearch },
-      { path: '/material-orders', label: 'Material Orders', icon: FileText },
+      { path: '/materials-status', label: 'Materials Status', icon: PackageSearch, hideFromSalesRep: true },
+      { path: '/material-orders', label: 'Material Orders', icon: FileText, hideFromSalesRep: true },
       { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
     ],
   },
