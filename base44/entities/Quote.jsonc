@@ -91,6 +91,11 @@
       ],
       "default": "New"
     },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the quote is active. Inactive quotes are hidden by default."
+    },
     "notes": {
       "type": "string"
     },

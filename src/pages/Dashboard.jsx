@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye } from 'lucide-react';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ export default function Dashboard() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All');
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -120,6 +121,15 @@ export default function Dashboard() {
     },
   });
 
+  const toggleActiveMutation = useMutation({
+    mutationFn: async ({ quoteId, is_active }) => {
+      await base44.entities.Quote.update(quoteId, { is_active });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    },
+  });
+
   const { data: customers = [] } = useQuery({
     queryKey: ['customers-export'],
     queryFn: () => base44.entities.Customer.list('-created_date', 500),
@@ -132,7 +142,8 @@ export default function Dashboard() {
     const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || q.status === statusFilter;
     const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
-    return matchSearch && matchStatus && matchRegion;
+    const matchActive = showInactive ? q.is_active === false : q.is_active !== false;
+    return matchSearch && matchStatus && matchRegion && matchActive;
   });
 
   const exportCSV = (rows, headers, filename) => {
@@ -181,7 +192,9 @@ export default function Dashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Quotes</h1>
-          <p className="text-sm text-muted-foreground mt-1">{quotes.length} total quotes</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {showInactive ? `${quotes.filter(q => q.is_active === false).length} inactive` : `${quotes.filter(q => q.is_active !== false).length} active`} quotes
+          </p>
         </div>
         <div className="flex items-center gap-2">
           {isTourSalesRep && (
@@ -206,6 +219,14 @@ export default function Dashboard() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+          <Button
+            variant="outline"
+            onClick={() => setShowInactive(v => !v)}
+            className={`gap-2 ${showInactive ? 'border-amber-400 text-amber-700 bg-amber-50' : ''}`}
+          >
+            {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+            {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
+          </Button>
           {(isAdmin || isSalesRep) && (
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> Merge Quotes
@@ -297,7 +318,7 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {filtered.map(q => (
-                  <tr key={q.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => navigate(`/quote/${q.id}`)}>
+                  <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''}`} onClick={() => navigate(`/quote/${q.id}`)}>
                     <td className="px-2 py-3 text-center">
                       {q.merged_from_quote_ids?.length > 0 && (
                         <span title="Merged quote" className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
@@ -307,7 +328,12 @@ export default function Dashboard() {
                     <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
-                    <td className="px-4 py-3"><StatusPill status={q.status} /></td>
+                    <td className="px-4 py-3">
+                      <StatusPill status={q.status} />
+                      {q.is_active === false && (
+                        <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Inactive</span>
+                      )}
+                    </td>
                     {!isPurchaser && <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
@@ -357,6 +383,12 @@ export default function Dashboard() {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}>
                             <Package className="w-4 h-4 mr-2" /> Material Order
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ quoteId: q.id, is_active: q.is_active === false ? true : false })}>
+                            {q.is_active === false
+                              ? <><Eye className="w-4 h-4 mr-2" /> Mark Active</>
+                              : <><EyeOff className="w-4 h-4 mr-2" /> Mark Inactive</>
+                            }
                           </DropdownMenuItem>
                           {isAdmin && <AlertDialog>
                             <AlertDialogTrigger asChild>
