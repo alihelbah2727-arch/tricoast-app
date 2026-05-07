@@ -4,44 +4,42 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PhoneCall, CalendarClock, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, subMonths, isSameMonth, isSameDay, isToday, parseISO } from 'date-fns';
+import {
+  format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
+  addDays, addMonths, subMonths, addWeeks, subWeeks,
+  isSameMonth, isToday, parseISO, isSameDay
+} from 'date-fns';
 
 const TYPE_CONFIG = {
   follow_up: { icon: CalendarClock, color: 'bg-amber-100 text-amber-700 border-amber-200', dot: 'bg-amber-400' },
   phone_call: { icon: PhoneCall, color: 'bg-blue-100 text-blue-700 border-blue-200', dot: 'bg-blue-400' },
 };
 
-export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+const VIEWS = ['Day', 'Week', 'Month'];
 
-  // Fetch follow-up activities for leads the user can see
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+
+export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [view, setView] = useState('Month');
+
   const leadIds = leads.map(l => l.id);
 
   const { data: activities = [] } = useQuery({
     queryKey: ['leadActivities-calendar', currentUser?.email],
     queryFn: async () => {
       if (!leadIds.length) return [];
-      // Fetch all follow_up activities, filter client-side to relevant leads
-      const all = await base44.entities.LeadActivity.filter(
-        { type: 'follow_up' },
-        'follow_up_date',
-        500
-      );
+      const all = await base44.entities.LeadActivity.filter({ type: 'follow_up' }, 'follow_up_date', 500);
       return all.filter(a => leadIds.includes(a.lead_id) && a.follow_up_date);
     },
     enabled: !!currentUser && leads.length > 0,
   });
 
-  // Also include phone_call activities that have a follow_up_date set
   const { data: callActivities = [] } = useQuery({
     queryKey: ['leadCallActivities-calendar', currentUser?.email],
     queryFn: async () => {
       if (!leadIds.length) return [];
-      const all = await base44.entities.LeadActivity.filter(
-        { type: 'phone_call' },
-        'follow_up_date',
-        500
-      );
+      const all = await base44.entities.LeadActivity.filter({ type: 'phone_call' }, 'follow_up_date', 500);
       return all.filter(a => leadIds.includes(a.lead_id) && a.follow_up_date);
     },
     enabled: !!currentUser && leads.length > 0,
@@ -49,7 +47,6 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
 
   const allActivities = [...activities, ...callActivities];
 
-  // Build a map: date string -> activities[]
   const activityMap = {};
   allActivities.forEach(a => {
     const key = a.follow_up_date.split('T')[0];
@@ -57,20 +54,173 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
     activityMap[key].push(a);
   });
 
-  // Build calendar grid
-  const monthStart = startOfMonth(currentMonth);
-  const monthEnd = endOfMonth(currentMonth);
-  const calStart = startOfWeek(monthStart, { weekStartsOn: 0 });
-  const calEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
+  const getLeadForActivity = (a) => leads.find(l => l.id === a.lead_id);
 
-  const days = [];
-  let day = calStart;
-  while (day <= calEnd) {
-    days.push(day);
-    day = addDays(day, 1);
-  }
+  // Navigation
+  const goBack = () => {
+    if (view === 'Month') setCurrentDate(d => subMonths(d, 1));
+    else if (view === 'Week') setCurrentDate(d => subWeeks(d, 1));
+    else setCurrentDate(d => addDays(d, -1));
+  };
+  const goForward = () => {
+    if (view === 'Month') setCurrentDate(d => addMonths(d, 1));
+    else if (view === 'Week') setCurrentDate(d => addWeeks(d, 1));
+    else setCurrentDate(d => addDays(d, 1));
+  };
 
-  // Upcoming list (next 14 days)
+  const headerLabel = () => {
+    if (view === 'Month') return format(currentDate, 'MMMM yyyy');
+    if (view === 'Week') {
+      const wStart = startOfWeek(currentDate, { weekStartsOn: 0 });
+      const wEnd = endOfWeek(currentDate, { weekStartsOn: 0 });
+      return `${format(wStart, 'MMM d')} – ${format(wEnd, 'MMM d, yyyy')}`;
+    }
+    return format(currentDate, 'EEEE, MMMM d, yyyy');
+  };
+
+  // Activity pill shared component
+  const ActivityPill = ({ a, compact = false }) => {
+    const lead = getLeadForActivity(a);
+    const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
+    const Icon = cfg.icon;
+    return (
+      <div
+        onClick={() => lead && onLeadClick(lead)}
+        className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded border cursor-pointer hover:opacity-80 transition-opacity ${cfg.color} ${compact ? 'text-xs truncate' : 'text-xs'}`}
+        title={`${lead?.customer_name}: ${a.title || a.notes || ''}`}
+      >
+        <Icon className="w-3 h-3 shrink-0" />
+        <span className="truncate">{compact ? (lead?.customer_name?.split(' ')[0] || '?') : (lead?.customer_name || 'Unknown')}</span>
+        {!compact && (a.title || a.notes) && (
+          <span className="truncate opacity-75 ml-1">· {a.title || a.notes}</span>
+        )}
+      </div>
+    );
+  };
+
+  // --- MONTH VIEW ---
+  const MonthView = () => {
+    const monthStart = startOfMonth(currentDate);
+    const monthEnd = endOfMonth(currentDate);
+    const calStart = startOfWeek(monthStart, { weekStartsOn: 0 });
+    const calEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
+    const days = [];
+    let d = calStart;
+    while (d <= calEnd) { days.push(d); d = addDays(d, 1); }
+
+    return (
+      <>
+        <div className="grid grid-cols-7 mb-1">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+            <div key={day} className="text-center text-xs font-semibold text-muted-foreground py-1">{day}</div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden">
+          {days.map((day, i) => {
+            const key = format(day, 'yyyy-MM-dd');
+            const dayActs = activityMap[key] || [];
+            const inMonth = isSameMonth(day, currentDate);
+            return (
+              <div key={i} className={`min-h-[80px] p-1.5 bg-card flex flex-col ${!inMonth ? 'opacity-40' : ''}`}>
+                <span className={`text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full mb-1 ${
+                  isToday(day) ? 'bg-primary text-primary-foreground' : 'text-foreground'
+                }`}>
+                  {format(day, 'd')}
+                </span>
+                <div className="flex flex-col gap-0.5 overflow-hidden">
+                  {dayActs.slice(0, 3).map(a => <ActivityPill key={a.id} a={a} compact />)}
+                  {dayActs.length > 3 && (
+                    <span className="text-xs text-muted-foreground px-1">+{dayActs.length - 3} more</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </>
+    );
+  };
+
+  // --- WEEK VIEW ---
+  const WeekView = () => {
+    const wStart = startOfWeek(currentDate, { weekStartsOn: 0 });
+    const weekDays = Array.from({ length: 7 }, (_, i) => addDays(wStart, i));
+
+    return (
+      <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden">
+        {weekDays.map((day, i) => {
+          const key = format(day, 'yyyy-MM-dd');
+          const dayActs = activityMap[key] || [];
+          return (
+            <div key={i} className="bg-card flex flex-col min-h-[200px]">
+              {/* Day header */}
+              <div className={`text-center py-2 border-b ${isToday(day) ? 'bg-primary/10' : ''}`}>
+                <p className="text-xs text-muted-foreground">{format(day, 'EEE')}</p>
+                <p className={`text-sm font-semibold mt-0.5 w-7 h-7 flex items-center justify-center rounded-full mx-auto ${
+                  isToday(day) ? 'bg-primary text-primary-foreground' : ''
+                }`}>
+                  {format(day, 'd')}
+                </p>
+              </div>
+              {/* Activities */}
+              <div className="flex flex-col gap-1 p-1.5 overflow-hidden">
+                {dayActs.length === 0 && (
+                  <p className="text-xs text-muted-foreground text-center mt-2 opacity-50">—</p>
+                )}
+                {dayActs.map(a => <ActivityPill key={a.id} a={a} compact />)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // --- DAY VIEW ---
+  const DayView = () => {
+    const key = format(currentDate, 'yyyy-MM-dd');
+    const dayActs = activityMap[key] || [];
+
+    return (
+      <div className="rounded-lg border overflow-hidden">
+        <div className={`px-4 py-3 border-b ${isToday(currentDate) ? 'bg-primary/10' : 'bg-muted/30'}`}>
+          <p className="text-sm font-semibold">{format(currentDate, 'EEEE, MMMM d, yyyy')}</p>
+          <p className="text-xs text-muted-foreground">{dayActs.length} activity{dayActs.length !== 1 ? 's' : ''} scheduled</p>
+        </div>
+        {dayActs.length === 0 ? (
+          <div className="py-12 text-center text-muted-foreground text-sm">No activities scheduled for this day.</div>
+        ) : (
+          <div className="divide-y">
+            {dayActs.map(a => {
+              const lead = getLeadForActivity(a);
+              const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
+              const Icon = cfg.icon;
+              return (
+                <div
+                  key={a.id}
+                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors`}
+                  onClick={() => lead && onLeadClick(lead)}
+                >
+                  <div className={`p-2 rounded-lg ${cfg.color}`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold truncate">{lead?.customer_name || 'Unknown Lead'}</p>
+                    <p className="text-xs text-muted-foreground truncate">{a.title || a.notes || '—'}</p>
+                  </div>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${cfg.color}`}>
+                    {a.type === 'follow_up' ? 'Follow-up' : 'Phone Call'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Upcoming strip
   const today = new Date();
   const in14 = addDays(today, 14);
   const upcoming = allActivities
@@ -79,8 +229,6 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
       return d >= today && d <= in14;
     })
     .sort((a, b) => a.follow_up_date.localeCompare(b.follow_up_date));
-
-  const getLeadForActivity = (a) => leads.find(l => l.id === a.lead_id);
 
   return (
     <div className="space-y-6">
@@ -120,70 +268,42 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
 
       {/* Calendar */}
       <Card className="p-4">
-        {/* Calendar Header */}
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold">{format(currentMonth, 'MMMM yyyy')}</h3>
-          <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={goBack}>
               <ChevronLeft className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="h-7 text-xs px-2" onClick={() => setCurrentMonth(new Date())}>
-              Today
-            </Button>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>
+            <h3 className="text-sm font-semibold px-1 min-w-[180px] text-center">{headerLabel()}</h3>
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={goForward}>
               <ChevronRight className="w-4 h-4" />
             </Button>
+            <Button variant="ghost" size="sm" className="h-7 text-xs px-2 ml-1" onClick={() => setCurrentDate(new Date())}>
+              Today
+            </Button>
+          </div>
+          {/* View switcher */}
+          <div className="flex rounded-lg border overflow-hidden self-start sm:self-auto">
+            {VIEWS.map(v => (
+              <button
+                key={v}
+                onClick={() => setView(v)}
+                className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                  view === v
+                    ? 'bg-secondary text-secondary-foreground'
+                    : 'bg-card text-muted-foreground hover:bg-muted'
+                }`}
+              >
+                {v}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Day of week headers */}
-        <div className="grid grid-cols-7 mb-1">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-            <div key={d} className="text-center text-xs font-semibold text-muted-foreground py-1">{d}</div>
-          ))}
-        </div>
-
-        {/* Days grid */}
-        <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden">
-          {days.map((d, i) => {
-            const key = format(d, 'yyyy-MM-dd');
-            const dayActivities = activityMap[key] || [];
-            const isCurrentMonth = isSameMonth(d, currentMonth);
-            const todayDay = isToday(d);
-
-            return (
-              <div
-                key={i}
-                className={`min-h-[72px] p-1.5 bg-card flex flex-col ${!isCurrentMonth ? 'opacity-40' : ''}`}
-              >
-                <span className={`text-xs font-medium w-6 h-6 flex items-center justify-center rounded-full mb-1 ${
-                  todayDay ? 'bg-primary text-primary-foreground' : 'text-foreground'
-                }`}>
-                  {format(d, 'd')}
-                </span>
-                <div className="flex flex-col gap-0.5 overflow-hidden">
-                  {dayActivities.slice(0, 3).map(a => {
-                    const lead = getLeadForActivity(a);
-                    const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
-                    return (
-                      <div
-                        key={a.id}
-                        onClick={() => lead && onLeadClick(lead)}
-                        className={`text-xs px-1.5 py-0.5 rounded cursor-pointer truncate border ${cfg.color} hover:opacity-80`}
-                        title={`${lead?.customer_name}: ${a.title || a.notes || ''}`}
-                      >
-                        {lead?.customer_name?.split(' ')[0] || '?'}
-                      </div>
-                    );
-                  })}
-                  {dayActivities.length > 3 && (
-                    <span className="text-xs text-muted-foreground px-1">+{dayActivities.length - 3} more</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {/* View content */}
+        {view === 'Month' && <MonthView />}
+        {view === 'Week' && <WeekView />}
+        {view === 'Day' && <DayView />}
 
         {/* Legend */}
         <div className="flex gap-4 mt-3">
