@@ -384,12 +384,14 @@ export default function Dashboard() {
                           <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}>
                             <Package className="w-4 h-4 mr-2" /> Material Order
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ quoteId: q.id, is_active: q.is_active === false ? true : false })}>
-                            {q.is_active === false
-                              ? <><Eye className="w-4 h-4 mr-2" /> Mark Active</>
-                              : <><EyeOff className="w-4 h-4 mr-2" /> Mark Inactive</>
-                            }
-                          </DropdownMenuItem>
+                          {!['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status) || q.is_active === false ? (
+                            <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ quoteId: q.id, is_active: q.is_active === false ? true : false })}>
+                              {q.is_active === false
+                                ? <><Eye className="w-4 h-4 mr-2" /> Mark Active</>
+                                : <><EyeOff className="w-4 h-4 mr-2" /> Mark Inactive</>
+                              }
+                            </DropdownMenuItem>
+                          ) : null}
                           {isAdmin && <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive cursor-pointer">
