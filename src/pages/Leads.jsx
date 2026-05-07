@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, Phone, Mail, MapPin, Pencil, Trash2, PhoneCall, CalendarClock, ExternalLink, LayoutList, Calendar, AlertTriangle } from 'lucide-react';
+import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
+import LeadCard from '@/components/leads/LeadCard';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
@@ -195,18 +196,34 @@ export default function Leads() {
       updateMutation.mutate({ id: editingLead.id, data: form });
       return;
     }
-    // Duplicate check: same name + address
-    if (form.customer_name.trim() && form.address.trim()) {
-      const duplicate = leads.find(l =>
-        l.customer_name?.toLowerCase().trim() === form.customer_name.toLowerCase().trim() &&
-        l.address?.toLowerCase().trim() === form.address.toLowerCase().trim()
+
+    const nameLower = form.customer_name.toLowerCase().trim();
+    const addrLower = form.address.toLowerCase().trim();
+
+    // Exact duplicate: same name + same address
+    if (nameLower && addrLower) {
+      const exactDupe = leads.find(l =>
+        l.customer_name?.toLowerCase().trim() === nameLower &&
+        l.address?.toLowerCase().trim() === addrLower
       );
-      if (duplicate) {
-        setDuplicateWarning(duplicate);
+      if (exactDupe) {
+        setDuplicateWarning(exactDupe);
         return;
       }
     }
-    createMutation.mutate(form);
+
+    // Same name, different address → link as child under the earliest matching lead
+    const parentLead = nameLower
+      ? leads.find(l =>
+          l.customer_name?.toLowerCase().trim() === nameLower &&
+          !l.parent_lead_id // only link to top-level leads
+        )
+      : null;
+
+    createMutation.mutate({
+      ...form,
+      parent_lead_id: parentLead ? parentLead.id : undefined,
+    });
   };
 
   const filtered = leads.filter(l => {
@@ -326,109 +343,19 @@ export default function Leads() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map(lead => (
-            <Card
-              key={lead.id}
-              className="p-5 hover:shadow-md transition-shadow cursor-pointer"
-              onClick={() => setSelectedLead(lead)}
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <p className="font-semibold text-sm">{lead.customer_name}</p>
-                  {lead.renovation_type && (
-                    <p className="text-xs text-muted-foreground">{lead.renovation_type}</p>
-                  )}
-                </div>
-                <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLORS[lead.status] || 'bg-muted text-muted-foreground'}`}>
-                    {lead.status}
-                  </span>
-                  {isAdmin && (
-                    <>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(lead)}>
-                        <Pencil className="w-3 h-3" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteMutation.mutate(lead.id)}>
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                    </>
-                  )}
-                  {!isAdmin && (
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(lead)}>
-                      <Pencil className="w-3 h-3" />
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-1.5 text-sm text-muted-foreground mb-3">
-                {lead.email && (
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{lead.email}</span>
+          {filtered.filter(l => !l.parent_lead_id).map(lead => {
+            const children = filtered.filter(l => l.parent_lead_id === lead.id);
+            return (
+              <div key={lead.id} className="flex flex-col gap-2">
+                <LeadCard lead={lead} isAdmin={isAdmin} onOpen={setSelectedLead} onEdit={openEdit} onDelete={id => deleteMutation.mutate(id)} />
+                {children.map(child => (
+                  <div key={child.id} className="ml-4 pl-3 border-l-2 border-primary/30">
+                    <LeadCard lead={child} isAdmin={isAdmin} onOpen={setSelectedLead} onEdit={openEdit} onDelete={id => deleteMutation.mutate(id)} isChild />
                   </div>
-                )}
-                {lead.phone && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 shrink-0" />
-                    <span>{lead.phone}</span>
-                  </div>
-                )}
-                {lead.address && (
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{lead.address}</span>
-                  </div>
-                )}
+                ))}
               </div>
-
-              <div className="border-t pt-2 flex items-center justify-between">
-                <div className="text-xs text-muted-foreground">
-                  {lead.store_name && <span>Store: {lead.store_number}</span>}
-                </div>
-                {lead.assigned_to_name && (
-                  <div className="flex items-center gap-1 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
-                    <UserCheck className="w-3 h-3" />
-                    {lead.assigned_to_name}
-                  </div>
-                )}
-              </div>
-
-              {/* Quick action buttons */}
-              <div className="mt-3 flex gap-2" onClick={e => e.stopPropagation()}>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 h-8 text-xs gap-1.5"
-                  onClick={() => { setSelectedLead(lead); }}
-                >
-                  <PhoneCall className="w-3.5 h-3.5" /> Log Call
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 h-8 text-xs gap-1.5"
-                  onClick={() => { setSelectedLead(lead); }}
-                >
-                  <CalendarClock className="w-3.5 h-3.5" /> Follow-up
-                </Button>
-                {lead.email && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 h-8 text-xs gap-1.5"
-                    onClick={() => { setSelectedLead(lead); }}
-                  >
-                    <Mail className="w-3.5 h-3.5" /> Email
-                  </Button>
-                )}
-              </div>
-
-              {lead.notes && (
-                <p className="text-xs text-muted-foreground mt-2 italic line-clamp-2">{lead.notes}</p>
-              )}
-            </Card>
-          ))}
+            );
+          })}
         </div>
       )}
 

@@ -76,6 +76,10 @@
     "customer_id": {
       "type": "string",
       "description": "Reference to the linked Customer entity record"
+    },
+    "parent_lead_id": {
+      "type": "string",
+      "description": "ID of the parent lead if this lead belongs to the same customer at a different address"
     }
   },
   "required": [
