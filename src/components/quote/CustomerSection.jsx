@@ -23,6 +23,8 @@ export default function CustomerSection({ quote, setQuote }) {
     base44.auth.me().then(setCurrentUser);
   }, []);
 
+  const [extraCustomers, setExtraCustomers] = useState([]);
+
   const { data: customers = [], refetch } = useQuery({
     queryKey: ['customers', currentUser?.email],
     queryFn: async () => {
@@ -55,8 +57,10 @@ export default function CustomerSection({ quote, setQuote }) {
     staleTime: 0,
   });
 
+  const allCustomers = [...customers, ...extraCustomers.filter(e => !customers.find(c => c.id === e.id))];
+
   const selectCustomer = (custId) => {
-    const c = customers.find(x => x.id === custId);
+    const c = allCustomers.find(x => x.id === custId);
     if (c) {
       setQuote(prev => ({
         ...prev,
@@ -77,7 +81,7 @@ export default function CustomerSection({ quote, setQuote }) {
       custData.assigned_to_name = currentUser.full_name || '';
     }
     const created = await base44.entities.Customer.create(custData);
-    await refetch();
+    setExtraCustomers(prev => [...prev, created]);
     setQuote(prev => ({
       ...prev,
       customer_id: created.id,
@@ -88,6 +92,7 @@ export default function CustomerSection({ quote, setQuote }) {
     }));
     setShowNewCustomer(false);
     setNewCust({ name: '', email: '', phone: '', address: '', region: '' });
+    refetch();
   };
 
   return (
@@ -101,7 +106,7 @@ export default function CustomerSection({ quote, setQuote }) {
                 <SelectValue placeholder="Select customer" />
               </SelectTrigger>
               <SelectContent>
-                {customers.map(c => (
+                {allCustomers.map(c => (
                   <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                 ))}
               </SelectContent>
