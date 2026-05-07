@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle } from 'lucide-react';
+import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -13,6 +13,7 @@ import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import LeadCard from '@/components/leads/LeadCard';
+import BulkImportDialog from '@/components/leads/BulkImportDialog';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
@@ -56,6 +57,7 @@ export default function Leads() {
   const [selectedLead, setSelectedLead] = useState(null);
   const [activeView, setActiveView] = useState('leads');
   const [duplicateWarning, setDuplicateWarning] = useState(null);
+  const [showImport, setShowImport] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: renoSettings = [] } = useQuery({
@@ -280,6 +282,11 @@ export default function Leads() {
               <Calendar className="w-3.5 h-3.5" /> Calendar
             </button>
           </div>
+          {isAdmin && (
+            <Button variant="outline" onClick={() => setShowImport(true)} className="gap-2">
+              <Upload className="w-4 h-4" /> Import CSV
+            </Button>
+          )}
           <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
             <Plus className="w-4 h-4" /> Add Lead
           </Button>
@@ -360,6 +367,18 @@ export default function Leads() {
       )}
 
       </> }
+
+      {/* Bulk Import Dialog */}
+      {isAdmin && (
+        <BulkImportDialog
+          open={showImport}
+          onClose={() => setShowImport(false)}
+          existingLeads={leads}
+          salesReps={salesReps}
+          stores={stores}
+          onImportComplete={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
+        />
+      )}
 
       {/* Lead Detail Dialog */}
       <LeadDetailDialog
