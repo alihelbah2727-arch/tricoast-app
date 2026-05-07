@@ -60,7 +60,6 @@ export default function QuoteBuilder() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPOOrderer = user?.role === 'po_orderer';
-  const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
   const queryClient = useQueryClient();
 
   const [quote, setQuote_raw] = useState({
@@ -99,6 +98,8 @@ export default function QuoteBuilder() {
 
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
+
+  const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
   const safeNavigate = useCallback((path) => {
     if (hasUnsavedChanges) {
