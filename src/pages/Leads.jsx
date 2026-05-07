@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, Phone, Mail, MapPin, Pencil, Trash2, PhoneCall, CalendarClock, ExternalLink, LayoutList, Calendar } from 'lucide-react';
+import { Plus, Search, UserCheck, Phone, Mail, MapPin, Pencil, Trash2, PhoneCall, CalendarClock, ExternalLink, LayoutList, Calendar, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -54,6 +54,7 @@ export default function Leads() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedLead, setSelectedLead] = useState(null);
   const [activeView, setActiveView] = useState('leads');
+  const [duplicateWarning, setDuplicateWarning] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: renoSettings = [] } = useQuery({
@@ -167,7 +168,7 @@ export default function Leads() {
     setShowForm(true);
   };
 
-  const closeForm = () => { setShowForm(false); setEditingLead(null); };
+  const closeForm = () => { setShowForm(false); setEditingLead(null); setDuplicateWarning(null); };
 
   const handleStoreChange = (storeNum) => {
     const store = stores.find(s => s.store_number === storeNum);
@@ -192,9 +193,20 @@ export default function Leads() {
     if (!form.customer_name.trim()) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form });
-    } else {
-      createMutation.mutate(form);
+      return;
     }
+    // Duplicate check: same name + address
+    if (form.customer_name.trim() && form.address.trim()) {
+      const duplicate = leads.find(l =>
+        l.customer_name?.toLowerCase().trim() === form.customer_name.toLowerCase().trim() &&
+        l.address?.toLowerCase().trim() === form.address.toLowerCase().trim()
+      );
+      if (duplicate) {
+        setDuplicateWarning(duplicate);
+        return;
+      }
+    }
+    createMutation.mutate(form);
   };
 
   const filtered = leads.filter(l => {
@@ -444,7 +456,7 @@ export default function Leads() {
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
                 <Label>Customer Name *</Label>
-                <Input value={form.customer_name} onChange={e => setForm(p => ({ ...p, customer_name: e.target.value }))} placeholder="Full name" />
+                <Input value={form.customer_name} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
               </div>
               <div>
                 <Label>Email</Label>
@@ -456,7 +468,7 @@ export default function Leads() {
               </div>
               <div className="col-span-2">
                 <Label>Address</Label>
-                <Input value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} placeholder="Full address" />
+                <Input value={form.address} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, address: e.target.value })); }} placeholder="Full address" />
               </div>
               <div>
                 <Label>Renovation Type</Label>
@@ -524,9 +536,20 @@ export default function Leads() {
               </div>
             </div>
           </div>
+          {duplicateWarning && (
+            <div className="flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg text-sm">
+              <AlertTriangle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
+              <div>
+                <p className="font-semibold text-red-700">Duplicate lead detected</p>
+                <p className="text-red-600 text-xs mt-0.5">
+                  A lead for <strong>{duplicateWarning.customer_name}</strong> at <strong>{duplicateWarning.address}</strong> already exists (Status: {duplicateWarning.status}).
+                </p>
+              </div>
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
               {editingLead ? 'Save Changes' : 'Add Lead'}
             </Button>
           </DialogFooter>
