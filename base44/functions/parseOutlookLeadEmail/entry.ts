@@ -32,8 +32,13 @@ Deno.serve(async (req) => {
       const messageId = notification.resourceData?.id;
       if (!messageId) continue;
 
-      // Fetch the full email
-      const message = await graphRequest(accessToken, `/me/messages/${messageId}`);
+      // Fetch the full email — try shared mailbox first, fallback to /me
+      let message = null;
+      try {
+        message = await graphRequest(accessToken, `/users/Leads@tricoastrenos.com/messages/${messageId}`);
+      } catch {
+        message = await graphRequest(accessToken, `/me/messages/${messageId}`);
+      }
       if (!message) continue;
 
       const subject = message.subject || '';
