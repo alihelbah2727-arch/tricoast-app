@@ -17,6 +17,11 @@ Deno.serve(async (req) => {
             return Response.json({ status: 'skipped', message: 'Quote not found.' });
         }
 
+        // Only notify for Sold quotes
+        if (quote.status !== 'Sold') {
+            return Response.json({ status: 'skipped', message: 'Notification only sent for Sold quotes.' });
+        }
+
         // Skip if already notified
         if (quote.scheduling_notified) {
             return Response.json({ status: 'skipped', message: 'Scheduling already notified for this quote.' });
@@ -57,11 +62,12 @@ Deno.serve(async (req) => {
             scheduling_notified: true,
         });
 
-        // Find all scheduling users
-        const schedulingUsers = await base44.asServiceRole.entities.User.filter({ role: 'scheduling' });
+        // Find all scheduling, PO orderer, and admin users
+        const allUsers = await base44.asServiceRole.entities.User.list();
+        const relevantUsers = allUsers.filter(u => ['scheduling', 'po_orderer', 'admin'].includes(u.role));
 
-        if (!schedulingUsers || schedulingUsers.length === 0) {
-            return Response.json({ status: 'success', message: 'Quote updated but no scheduling users to notify.' });
+        if (!relevantUsers || relevantUsers.length === 0) {
+            return Response.json({ status: 'success', message: 'Quote updated but no relevant users to notify.' });
         }
 
         const message = `Material list has been completed for ${quote.customer_name} — ${quote.sales_rep_name || 'Sales Rep'}. Quote #${quote.quote_number} is ready for scheduling.`;
@@ -158,11 +164,11 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-        // Notify each scheduling user
-        for (const scheduler of schedulingUsers) {
+        // Notify each relevant user (scheduling, po_orderer, admin)
+        for (const user of relevantUsers) {
             // In-app notification
             await base44.asServiceRole.entities.Notification.create({
-                user_email: scheduler.email,
+                user_email: user.email,
                 type: 'scheduling',
                 message,
                 quote_id: quoteId,
@@ -172,7 +178,7 @@ Deno.serve(async (req) => {
 
             // Email notification via Resend
             const resendKey = Deno.env.get('RESEND_API_KEY');
-            if (resendKey && scheduler.email) {
+            if (resendKey && user.email) {
                 await fetch('https://api.resend.com/emails', {
                     method: 'POST',
                     headers: {
@@ -181,7 +187,7 @@ Deno.serve(async (req) => {
                     },
                     body: JSON.stringify({
                         from: 'Tri Coast OS <notifications@tricoastrenovations.ca>',
-                        to: scheduler.email,
+                        to: user.email,
                         subject: `Ready for Scheduling — Quote #${quote.quote_number} — ${quote.customer_name}`,
                         html: emailBody,
                     }),
@@ -191,7 +197,7 @@ Deno.serve(async (req) => {
 
         return Response.json({
             status: 'success',
-            message: `Notified ${schedulingUsers.length} scheduling user(s) for quote ${quote.quote_number}.`,
+            message: `Notified ${relevantUsers.length} relevant user(s) for quote ${quote.quote_number}.`,
         });
 
     } catch (error) {
