@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Plus, Trash2, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
@@ -110,11 +110,12 @@ export default function MaterialOrderEdit() {
     }
   };
 
-  const addMaterial = () => {
+  const addMaterial = (type = 'Finished') => {
     setMaterials([
       ...materials,
       {
         _key: Date.now(),
+        material_type: type,
         material: '',
         sku: '',
         store: '',
@@ -153,6 +154,8 @@ export default function MaterialOrderEdit() {
   }
 
   const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+  const finishedMats = materials.filter(m => m.material_type !== 'Rough');
+  const roughMats = materials.filter(m => m.material_type === 'Rough');
 
   return (
     <div className="space-y-6">
@@ -242,76 +245,57 @@ export default function MaterialOrderEdit() {
 
       {/* Materials */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Materials</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold text-foreground">Materials</h3>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-muted border border-border/50 inline-block" /> Finished: {finishedMats.length}</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-blue-100 border border-blue-200 inline-block" /> Rough: {roughMats.length}</span>
+          </div>
+        </div>
         <div className="space-y-3">
           {materials.map((m, idx) => (
-            <div key={m._key || m.id} className="bg-muted/30 rounded-xl p-4 border border-border/50">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+            <div key={m._key || m.id} className={`rounded-xl p-4 border ${m.material_type === 'Rough' ? 'bg-blue-50/40 border-blue-200' : 'bg-muted/30 border-border/50'}`}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Type</label>
+                  <Select value={m.material_type || 'Finished'} onValueChange={v => updateMaterial(idx, 'material_type', v)}>
+                    <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Finished">Finished</SelectItem>
+                      <SelectItem value="Rough">Rough</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Material</label>
-                  <Input
-                    value={m.material}
-                    onChange={e => updateMaterial(idx, 'material', e.target.value)}
-                    placeholder="Material name"
-                    className="h-9 text-sm"
-                  />
+                  <Input value={m.material} onChange={e => updateMaterial(idx, 'material', e.target.value)} placeholder="Material name" className="h-9 text-sm" />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">SKU</label>
-                  <Input
-                    value={m.sku}
-                    onChange={e => updateMaterial(idx, 'sku', e.target.value)}
-                    placeholder="SKU"
-                    className="h-9 text-sm"
-                  />
+                  <Input value={m.sku} onChange={e => updateMaterial(idx, 'sku', e.target.value)} placeholder="SKU" className="h-9 text-sm" />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Store</label>
                   <Select value={m.store || ''} onValueChange={val => updateMaterial(idx, 'store', val)}>
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="Select store..." />
-                    </SelectTrigger>
+                    <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select store..." /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={null}>— None —</SelectItem>
                       {storeCatalog.map(s => (
-                        <SelectItem key={s.store_number} value={s.store_number}>
-                          #{s.store_number} — {s.store_name}
-                        </SelectItem>
+                        <SelectItem key={s.store_number} value={s.store_number}>#{s.store_number} — {s.store_name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={m.quantity}
-                    onChange={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)}
-                    className="h-9 text-sm"
-                  />
+                  <Input type="number" min="1" value={m.quantity} onChange={e => updateMaterial(idx, 'quantity', parseInt(e.target.value) || 1)} className="h-9 text-sm" />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={m.unit_price}
-                    onChange={e => updateMaterial(idx, 'unit_price', parseFloat(e.target.value) || 0)}
-                    className="h-9 text-sm"
-                  />
+                  <Input type="number" min="0" step="0.01" value={m.unit_price} onChange={e => updateMaterial(idx, 'unit_price', parseFloat(e.target.value) || 0)} className="h-9 text-sm" />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={m.material_allowance}
-                    onChange={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)}
-                    className="h-9 text-sm"
-                  />
+                  <Input type="number" min="0" step="0.01" value={m.material_allowance} onChange={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)} className="h-9 text-sm" />
                 </div>
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
@@ -325,20 +309,70 @@ export default function MaterialOrderEdit() {
               </div>
               <div className="mt-3">
                 <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                <Input
-                  value={m.description}
-                  onChange={e => updateMaterial(idx, 'description', e.target.value)}
-                  placeholder="Description (optional)"
-                  className="h-9 text-sm"
-                />
+                <Input value={m.description} onChange={e => updateMaterial(idx, 'description', e.target.value)} placeholder="Description (optional)" className="h-9 text-sm" />
               </div>
             </div>
           ))}
         </div>
+        <div className="flex gap-2 mt-4">
+          <Button variant="outline" size="sm" onClick={() => addMaterial('Finished')} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Finished Material
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => addMaterial('Rough')} className="gap-2 text-blue-700 border-blue-300 hover:bg-blue-50">
+            <Plus className="w-4 h-4" /> Add Rough Material
+          </Button>
+        </div>
+      </Card>
 
-        <Button variant="outline" size="sm" onClick={addMaterial} className="gap-2 mt-4">
-          <Plus className="w-4 h-4" /> Add Material
-        </Button>
+      {/* Home Depot Order Info */}
+      <Card className="p-6">
+        <div className="flex items-center gap-2 mb-5">
+          <PackageCheck className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-semibold text-foreground">Home Depot Order Info</h3>
+          <span className="text-xs text-muted-foreground ml-1">— Record order details received from Home Depot</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Finished Materials Order */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-2 border-b">
+              <span className="w-2.5 h-2.5 rounded-sm bg-muted border border-border inline-block" />
+              <h4 className="text-xs font-semibold text-foreground uppercase tracking-wide">Finished Materials Order</h4>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">HD Order Number</Label>
+              <Input value={po.finished_vendor_order_number || ''} onChange={e => setPO(p => ({ ...p, finished_vendor_order_number: e.target.value }))} placeholder="e.g. HD-123456789" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Order Confirmed Date</Label>
+              <Input type="date" value={po.finished_vendor_order_date || ''} onChange={e => setPO(p => ({ ...p, finished_vendor_order_date: e.target.value }))} />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Order Details / Notes</Label>
+              <Textarea value={po.finished_vendor_order_details || ''} onChange={e => setPO(p => ({ ...p, finished_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
+            </div>
+          </div>
+
+          {/* Rough Materials Order */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-2 border-b">
+              <span className="w-2.5 h-2.5 rounded-sm bg-blue-100 border border-blue-300 inline-block" />
+              <h4 className="text-xs font-semibold text-foreground uppercase tracking-wide">Rough Materials Order</h4>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">HD Order Number</Label>
+              <Input value={po.rough_vendor_order_number || ''} onChange={e => setPO(p => ({ ...p, rough_vendor_order_number: e.target.value }))} placeholder="e.g. HD-987654321" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Order Confirmed Date</Label>
+              <Input type="date" value={po.rough_vendor_order_date || ''} onChange={e => setPO(p => ({ ...p, rough_vendor_order_date: e.target.value }))} />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Order Details / Notes</Label>
+              <Textarea value={po.rough_vendor_order_details || ''} onChange={e => setPO(p => ({ ...p, rough_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
+            </div>
+          </div>
+        </div>
       </Card>
 
       {/* Summary */}
