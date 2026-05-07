@@ -569,8 +569,8 @@ export default function MaterialOrders() {
         </div>
       )}
 
-      {/* Material Cost Balance Widget */}
-      {!isLoading && (
+      {/* Material Cost Balance Widget — Admin only */}
+      {!isLoading && !isSalesRep && (
         <MaterialCostBalanceWidget quotes={filteredQuotes} groupedMaterials={groupedMaterials} />
       )}
 
