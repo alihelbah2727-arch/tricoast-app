@@ -336,7 +336,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   return (
     <div>
       {/* Bulk edit toolbar */}
-      {!isSalesRep && !isPOOrderer && (
+      {!isSalesRep && !isPOOrderer && !readOnly && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
           <Button
             variant={bulkMode ? 'secondary' : 'outline'}
@@ -488,9 +488,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     </>
                   )}
                 </div>
-                <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                {!readOnly && (
+                  <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -545,7 +547,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         })}
       </div>
 
-      <div className="mt-4 flex gap-2 flex-wrap">
+      {!readOnly && <div className="mt-4 flex gap-2 flex-wrap">
         <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
           <Plus className="w-4 h-4" /> Add Service Line
         </Button>
@@ -572,7 +574,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <Button variant="outline" size="sm" className="gap-2 text-muted-foreground border-dashed" onClick={() => setOptionalGalleryOpen(true)}>
           <BookOpen className="w-4 h-4" /> Add Optional Item
         </Button>
-      </div>
+      </div>}
 
       {/* Optional Items Section */}
       {optionalItems.length > 0 && (

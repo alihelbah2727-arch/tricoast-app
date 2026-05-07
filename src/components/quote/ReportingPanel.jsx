@@ -4,10 +4,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
 
-export default function ReportingPanel({ report, setReport }) {
+export default function ReportingPanel({ report, setReport, readOnly = false }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
-  const set = (field, value) => setReport(prev => ({ ...prev, [field]: value }));
+  const set = (field, value) => { if (!readOnly) setReport(prev => ({ ...prev, [field]: value })); };
 
   return (
     <div className="space-y-6">
@@ -18,19 +18,19 @@ export default function ReportingPanel({ report, setReport }) {
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Labour Cost</Label>
-              <Input type="number" min="0" step="0.01" value={report.labour_cost || ''} onChange={e => set('labour_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+              <Input type="number" min="0" step="0.01" value={report.labour_cost || ''} onChange={e => set('labour_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" readOnly={readOnly} disabled={readOnly} />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Plumbing Cost</Label>
-              <Input type="number" min="0" step="0.01" value={report.plumbing_cost || ''} onChange={e => set('plumbing_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+              <Input type="number" min="0" step="0.01" value={report.plumbing_cost || ''} onChange={e => set('plumbing_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" readOnly={readOnly} disabled={readOnly} />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Electrical Cost</Label>
-              <Input type="number" min="0" step="0.01" value={report.electrical_cost || ''} onChange={e => set('electrical_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+              <Input type="number" min="0" step="0.01" value={report.electrical_cost || ''} onChange={e => set('electrical_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" readOnly={readOnly} disabled={readOnly} />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">HVAC Cost</Label>
-              <Input type="number" min="0" step="0.01" value={report.hvac_cost || ''} onChange={e => set('hvac_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" />
+              <Input type="number" min="0" step="0.01" value={report.hvac_cost || ''} onChange={e => set('hvac_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" readOnly={readOnly} disabled={readOnly} />
             </div>
           </div>
         </div>
@@ -40,7 +40,7 @@ export default function ReportingPanel({ report, setReport }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Lead ID</Label>
-          <Input value={report.lead_id || ''} onChange={e => set('lead_id', e.target.value)} placeholder="Lead reference ID" />
+          <Input value={report.lead_id || ''} onChange={e => set('lead_id', e.target.value)} placeholder="Lead reference ID" readOnly={readOnly} disabled={readOnly} />
         </div>
       </div>
 
@@ -57,6 +57,7 @@ export default function ReportingPanel({ report, setReport }) {
                   value={report[`payment_${n}_amount`] || ''}
                   onChange={e => set(`payment_${n}_amount`, parseFloat(e.target.value) || 0)}
                   placeholder="0.00"
+                  readOnly={readOnly} disabled={readOnly}
                 />
               </div>
               <div>
@@ -65,6 +66,7 @@ export default function ReportingPanel({ report, setReport }) {
                   type="date"
                   value={report[`payment_${n}_date`] || ''}
                   onChange={e => set(`payment_${n}_date`, e.target.value)}
+                  readOnly={readOnly} disabled={readOnly}
                 />
               </div>
             </div>
@@ -75,7 +77,7 @@ export default function ReportingPanel({ report, setReport }) {
       {/* Comments */}
       <div>
         <Label className="text-xs text-muted-foreground mb-1.5 block">Comments</Label>
-        <Textarea value={report.comments || ''} onChange={e => set('comments', e.target.value)} placeholder="Internal comments..." rows={3} />
+        <Textarea value={report.comments || ''} onChange={e => set('comments', e.target.value)} placeholder="Internal comments..." rows={3} readOnly={readOnly} disabled={readOnly} />
       </div>
     </div>
   );

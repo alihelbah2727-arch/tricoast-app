@@ -15,7 +15,7 @@ const isMaterialComplete = (item) =>
 const hasDrawingOrPhoto = (attachments) =>
   attachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
 
-export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId }) {
+export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false }) {
   const queryClient = useQueryClient();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
@@ -88,6 +88,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   };
 
   if (materialItems.length === 0) {
+    if (readOnly) return <div className="text-sm text-muted-foreground py-4">No material lines.</div>;
     return (
       <div className="text-center py-6">
         <Button variant="outline" onClick={addRow} className="gap-2">
@@ -129,7 +130,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-xs text-muted-foreground mb-1 block">Material</label>
                 <div className="flex gap-1">
-                  <Select value={item.material} onValueChange={v => updateRow(idx, 'material', v)}>
+                  <Select value={item.material} onValueChange={v => !readOnly && updateRow(idx, 'material', v)} disabled={readOnly}>
                     <SelectTrigger className="h-9 text-sm flex-1">
                       <SelectValue placeholder="Select material" />
                     </SelectTrigger>
@@ -139,33 +140,35 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-9 w-9 shrink-0"
-                    title="Add new material"
-                    onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
+                  {!readOnly && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9 shrink-0"
+                      title="Add new material"
+                      onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">SKU</label>
-                <Input className="h-9 text-sm" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" />
+                <Input className="h-9 text-sm" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Store</label>
-                <Input className="h-9 text-sm" value={item.store} onChange={e => updateRow(idx, 'store', e.target.value)} placeholder="Store" />
+                <Input className="h-9 text-sm" value={item.store} onChange={e => updateRow(idx, 'store', e.target.value)} placeholder="Store" readOnly={readOnly} disabled={readOnly} />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-                <Input type="number" min="1" className="h-9 text-sm" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} />
+                <Input type="number" min="1" className="h-9 text-sm" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
               </div>
               {!hidePrices && (
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                  <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
+                  <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                 </div>
               )}
             </div>
@@ -173,7 +176,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-3">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
-                <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} />
+                <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
               </div>
               {!hidePrices && (
                 <>
@@ -183,7 +186,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">Price/Unit Sold</label>
-                    <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} />
+                    <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                   </div>
                 </>
               )}
@@ -191,26 +194,30 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 <label className="text-xs text-muted-foreground mb-1 block">Total Allow.</label>
                 <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
               </div>
-              <div className="flex items-end">
-                <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
+              {!readOnly && (
+                <div className="flex items-end">
+                  <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="mt-3">
               <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-              <Input className="h-9 text-sm" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" />
+              <Input className="h-9 text-sm" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-4">
-        <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Material Line
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className="mt-4">
+          <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Material Line
+          </Button>
+        </div>
+      )}
 
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
         <DialogContent className="max-w-sm">

@@ -3,7 +3,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [] }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-between text-sm">
@@ -26,7 +26,8 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           <div className="flex items-center gap-2">
             <Switch
               checked={quote.management_fee_enabled || false}
-              onCheckedChange={v => setQuote(p => ({ ...p, management_fee_enabled: v }))}
+              onCheckedChange={v => !readOnly && setQuote(p => ({ ...p, management_fee_enabled: v }))}
+              disabled={readOnly}
             />
             <Label className="text-sm">25% Management Fee</Label>
           </div>
@@ -37,7 +38,8 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           <div className="flex items-center gap-2">
             <Switch
               checked={quote.condo_charge_enabled || false}
-              onCheckedChange={v => setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+              onCheckedChange={v => !readOnly && setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+              disabled={readOnly}
             />
             <Label className="text-sm">10% Condo Charge</Label>
           </div>

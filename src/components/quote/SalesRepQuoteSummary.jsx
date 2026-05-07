@@ -3,14 +3,15 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-export default function SalesRepQuoteSummary({ totals, commission, quote, setQuote }) {
+export default function SalesRepQuoteSummary({ totals, commission, quote, setQuote, readOnly = false }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between pb-3 border-b">
         <div className="flex items-center gap-2">
           <Switch
             checked={quote?.condo_charge_enabled || false}
-            onCheckedChange={v => setQuote && setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+            onCheckedChange={v => !readOnly && setQuote && setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+            disabled={readOnly}
           />
           <Label className="text-sm">10% Condo Charge</Label>
         </div>
