@@ -18,6 +18,14 @@
       "type": "string",
       "description": "Lead address"
     },
+    "city": {
+      "type": "string",
+      "description": "City"
+    },
+    "postal_code": {
+      "type": "string",
+      "description": "Postal code"
+    },
     "renovation_type": {
       "type": "string",
       "enum": [
@@ -32,9 +40,17 @@
       ],
       "description": "Type of renovation interested in"
     },
+    "project_type": {
+      "type": "string",
+      "description": "Project type (e.g. Supply & Install, Labour Only)"
+    },
     "region": {
       "type": "string",
       "description": "Canadian province/territory for this lead"
+    },
+    "district": {
+      "type": "string",
+      "description": "District this lead belongs to"
     },
     "store_number": {
       "type": "string",
@@ -64,6 +80,11 @@
       ],
       "default": "New",
       "description": "Current status of the lead"
+    },
+    "date_lead_captured": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the lead was originally captured"
     },
     "notes": {
       "type": "string",

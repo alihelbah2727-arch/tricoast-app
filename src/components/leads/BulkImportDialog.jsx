@@ -10,11 +10,16 @@ const COLUMN_MAP = {
   email: ['email', 'email address', 'e-mail'],
   phone: ['phone', 'phone number', 'telephone', 'tel', 'mobile'],
   address: ['address', 'full address', 'street address'],
+  city: ['city', 'town'],
+  postal_code: ['postal_code', 'postal', 'postal code', 'zip', 'zip code'],
   renovation_type: ['renovation_type', 'renovation type', 'reno type', 'type'],
+  project_type: ['project_type', 'project type'],
   region: ['region', 'province', 'territory'],
+  district: ['district'],
   store_number: ['store_number', 'store number', 'store #', 'store'],
   store_name: ['store_name', 'store name'],
   status: ['status'],
+  date_lead_captured: ['date_lead_captured', 'date lead captured', 'lead date', 'capture date', 'date captured'],
   notes: ['notes', 'note', 'comments'],
   source: ['source', 'lead source'],
 };
@@ -61,11 +66,16 @@ function mapRow(row) {
     email: resolveField(row, 'email'),
     phone: resolveField(row, 'phone'),
     address: resolveField(row, 'address'),
+    city: resolveField(row, 'city'),
+    postal_code: resolveField(row, 'postal_code'),
     renovation_type: resolveField(row, 'renovation_type'),
+    project_type: resolveField(row, 'project_type'),
     region: resolveField(row, 'region'),
+    district: resolveField(row, 'district'),
     store_number: resolveField(row, 'store_number'),
     store_name: resolveField(row, 'store_name'),
     status: resolveField(row, 'status') || 'New',
+    date_lead_captured: resolveField(row, 'date_lead_captured'),
     notes: resolveField(row, 'notes'),
     source: resolveField(row, 'source'),
   };
@@ -89,9 +99,9 @@ function autoAssignRep(lead, salesReps, existingLeads, assignCounts) {
   return { assigned_to_email: minRep.email, assigned_to_name: minRep.full_name };
 }
 
-const SAMPLE_CSV = `customer_name,email,phone,address,renovation_type,region,store_number,notes,source
-John Smith,john@example.com,416-555-1234,123 Main St Toronto ON,3PC Bathroom,Ontario,7001,Interested in spring start,Walk-in
-Jane Doe,jane@example.com,604-555-5678,456 Oak Ave Vancouver BC,Full Kitchen Renovation,British Columbia,7002,,Online`;
+const SAMPLE_CSV = `customer_name,email,phone,address,city,postal_code,renovation_type,project_type,region,district,store_number,store_name,date_lead_captured,notes,source
+John Smith,john@example.com,416-555-1234,123 Main St,Toronto,M5V 3A8,3PC Bathroom,Supply & Install,Ontario,GTA,7001,Home Depot Toronto,2026-01-15,Interested in spring start,Walk-in
+Jane Doe,jane@example.com,604-555-5678,456 Oak Ave,Vancouver,V6B 1A1,Full Kitchen Renovation,Labour Only,British Columbia,Lower Mainland,7002,Home Depot Vancouver,2026-02-01,,Online`;
 
 export default function BulkImportDialog({ open, onClose, existingLeads, salesReps, stores, onImportComplete }) {
   const [file, setFile] = useState(null);
