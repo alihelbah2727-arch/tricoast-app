@@ -10,7 +10,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle } from 'lucide-react';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
-import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -567,11 +566,6 @@ export default function MaterialOrders() {
             <div className="text-xs text-muted-foreground mt-0.5">past ETA, not complete</div>
           </Card>
         </div>
-      )}
-
-      {/* Material Cost Balance Widget */}
-      {!isLoading && (
-        <MaterialCostBalanceWidget quotes={filteredQuotes} groupedMaterials={groupedMaterials} />
       )}
 
       {/* Summary by Status & Store */}
