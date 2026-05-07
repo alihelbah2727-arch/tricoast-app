@@ -390,34 +390,73 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                     </div>
                   </div>
 
-                  {/* Customer Quotes */}
-                  <div>
-                    <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary" /> Quotes ({customerQuotes.length})
-                    </h3>
-                    {customerQuotes.length === 0 ? (
-                      <p className="text-xs text-muted-foreground text-center py-4">No quotes found for this customer.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {customerQuotes.map(q => (
-                          <div
-                            key={q.id}
-                            className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => { onClose(); navigate(`/quote/${q.id}`); }}
-                          >
-                            <div>
-                              <p className="text-sm font-medium font-mono text-primary">{q.quote_number}</p>
-                              <p className="text-xs text-muted-foreground">{q.renovation_type} · {q.status}</p>
+                  {/* Signed Contracts */}
+                  {(() => {
+                    const contracts = customerQuotes.filter(q => q.status === 'Sold' && q.customer_signature);
+                    const otherQuotes = customerQuotes.filter(q => !(q.status === 'Sold' && q.customer_signature));
+                    return (
+                      <>
+                        <div>
+                          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-emerald-600" /> Signed Contracts ({contracts.length})
+                          </h3>
+                          {contracts.length === 0 ? (
+                            <p className="text-xs text-muted-foreground text-center py-3">No signed contracts yet.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {contracts.map(q => (
+                                <div
+                                  key={q.id}
+                                  className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-100 rounded-lg hover:bg-emerald-100 cursor-pointer transition-colors"
+                                  onClick={() => { onClose(); navigate(`/quote/${q.id}`); }}
+                                >
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <p className="text-sm font-medium font-mono text-emerald-700">{q.quote_number}</p>
+                                      <span className="text-xs bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">Signed</span>
+                                    </div>
+                                    <p className="text-xs text-emerald-600 mt-0.5">{q.renovation_type}</p>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <p className="text-sm font-semibold text-emerald-700">{formatCurrency(q.total)}</p>
+                                    <ExternalLink className="w-3.5 h-3.5 text-emerald-500" />
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                            <div className="flex items-center gap-3">
-                              <p className="text-sm font-semibold">{formatCurrency(q.total)}</p>
-                              <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+                          )}
+                        </div>
+
+                        <div>
+                          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-primary" /> Other Quotes ({otherQuotes.length})
+                          </h3>
+                          {otherQuotes.length === 0 ? (
+                            <p className="text-xs text-muted-foreground text-center py-3">No other quotes.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {otherQuotes.map(q => (
+                                <div
+                                  key={q.id}
+                                  className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                                  onClick={() => { onClose(); navigate(`/quote/${q.id}`); }}
+                                >
+                                  <div>
+                                    <p className="text-sm font-medium font-mono text-primary">{q.quote_number}</p>
+                                    <p className="text-xs text-muted-foreground">{q.renovation_type} · {q.status}</p>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <p className="text-sm font-semibold">{formatCurrency(q.total)}</p>
+                                    <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
             </div>
