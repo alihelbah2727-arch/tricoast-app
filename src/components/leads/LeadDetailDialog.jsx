@@ -11,8 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight
 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -56,6 +57,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
   const [sendingEmail, setSendingEmail] = useState(false);
   const [loggingActivity, setLoggingActivity] = useState(false);
+  const [selectedTransferAttachments, setSelectedTransferAttachments] = useState([]);
+  const [transferring, setTransferring] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -145,6 +148,33 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     });
     onLeadUpdate();
     toast.success(`Status updated to ${newStatus}`);
+  };
+
+  const handleTransferAttachments = async () => {
+    if (!selectedTransferAttachments.length || !customerQuotes.length) return;
+    setTransferring(true);
+    // Find the most recent quote for this lead's customer
+    const targetQuote = customerQuotes[0];
+    for (const att of selectedTransferAttachments) {
+      await base44.entities.QuoteAttachment.create({
+        quote_id: targetQuote.id,
+        file_name: att.name,
+        file_url: att.url,
+        file_type: att.content_type || (att.url?.match(/\.(png|jpg|jpeg|gif|webp)/i) ? 'image/' + att.url.split('.').pop() : 'application/octet-stream'),
+        attachment_type: att.content_type?.startsWith('image') ? 'Photo' : 'Other',
+      });
+    }
+    setSelectedTransferAttachments([]);
+    setTransferring(false);
+    toast.success(`${selectedTransferAttachments.length} attachment(s) transferred to quote ${targetQuote.quote_number}`);
+  };
+
+  const toggleTransferAttachment = (att) => {
+    setSelectedTransferAttachments(prev =>
+      prev.some(a => a.url === att.url)
+        ? prev.filter(a => a.url !== att.url)
+        : [...prev, att]
+    );
   };
 
   const handleSiteVisitDateChange = async (date) => {
@@ -586,28 +616,52 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <p className="text-sm">No attachments from the lead email.</p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {(lead.email_attachments || []).map((att, i) => (
-                    <div key={i} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg border">
-                      <div className="p-2 bg-red-50 rounded-lg shrink-0">
-                        <FileText className="w-5 h-5 text-red-500" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{att.name}</p>
-                        <p className="text-xs text-muted-foreground">{att.content_type}</p>
-                      </div>
-                      <a
-                        href={att.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download={att.name}
-                        className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline shrink-0"
-                      >
-                        <Download className="w-3.5 h-3.5" /> Download
-                      </a>
+                <>
+                  {customerQuotes.length > 0 && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-700">
+                      Select attachments below to transfer them to quote <strong>{customerQuotes[0]?.quote_number}</strong>.
                     </div>
-                  ))}
-                </div>
+                  )}
+                  <div className="space-y-2">
+                    {(lead.email_attachments || []).map((att, i) => (
+                      <div key={i} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg border">
+                        {customerQuotes.length > 0 && (
+                          <Checkbox
+                            checked={selectedTransferAttachments.some(a => a.url === att.url)}
+                            onCheckedChange={() => toggleTransferAttachment({ ...att })}
+                          />
+                        )}
+                        <div className="p-2 bg-red-50 rounded-lg shrink-0">
+                          <FileText className="w-5 h-5 text-red-500" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{att.name}</p>
+                          <p className="text-xs text-muted-foreground">{att.content_type}</p>
+                        </div>
+                        <a
+                          href={att.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          download={att.name}
+                          className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                  {customerQuotes.length > 0 && (
+                    <Button
+                      onClick={handleTransferAttachments}
+                      disabled={transferring || selectedTransferAttachments.length === 0}
+                      size="sm"
+                      className="w-full gap-2"
+                    >
+                      {transferring ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpRight className="w-4 h-4" />}
+                      {transferring ? 'Transferring...' : `Transfer ${selectedTransferAttachments.length || ''} to Quote`.trim()}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -631,22 +685,53 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   <p className="text-sm">No photos uploaded yet.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-3">
-                  {(lead.project_photos || []).map((photo, i) => (
-                    <div key={i} className="relative group rounded-lg overflow-hidden border bg-muted aspect-square">
-                      <img src={photo.url} alt={photo.name} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <a href={photo.url} target="_blank" rel="noopener noreferrer" className="p-1.5 bg-white/20 rounded-lg hover:bg-white/40 transition-colors">
-                          <ExternalLink className="w-4 h-4 text-white" />
-                        </a>
-                        <button onClick={() => handlePhotoDelete(i)} className="p-1.5 bg-white/20 rounded-lg hover:bg-red-500/70 transition-colors">
-                          <Trash2 className="w-4 h-4 text-white" />
-                        </button>
-                      </div>
-                      <p className="absolute bottom-0 left-0 right-0 px-2 py-1 text-xs text-white bg-black/40 truncate">{photo.name}</p>
+                <>
+                  {customerQuotes.length > 0 && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-700">
+                      Click photos to select them, then transfer to quote <strong>{customerQuotes[0]?.quote_number}</strong>.
                     </div>
-                  ))}
-                </div>
+                  )}
+                  <div className="grid grid-cols-3 gap-3">
+                    {(lead.project_photos || []).map((photo, i) => {
+                      const isSelected = selectedTransferAttachments.some(a => a.url === photo.url);
+                      return (
+                        <div
+                          key={i}
+                          className={`relative group rounded-lg overflow-hidden border bg-muted aspect-square cursor-pointer transition-all ${isSelected ? 'ring-2 ring-primary ring-offset-1' : ''}`}
+                          onClick={() => customerQuotes.length > 0 && toggleTransferAttachment({ url: photo.url, name: photo.name, content_type: 'image/jpeg' })}
+                        >
+                          <img src={photo.url} alt={photo.name} className="w-full h-full object-cover" />
+                          {isSelected && (
+                            <div className="absolute top-1.5 right-1.5 w-5 h-5 bg-primary rounded-full flex items-center justify-center">
+                              <span className="text-white text-[10px] font-bold">✓</span>
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
+                            onClick={e => e.stopPropagation()}>
+                            <a href={photo.url} target="_blank" rel="noopener noreferrer" className="p-1.5 bg-white/20 rounded-lg hover:bg-white/40 transition-colors">
+                              <ExternalLink className="w-4 h-4 text-white" />
+                            </a>
+                            <button onClick={() => handlePhotoDelete(i)} className="p-1.5 bg-white/20 rounded-lg hover:bg-red-500/70 transition-colors">
+                              <Trash2 className="w-4 h-4 text-white" />
+                            </button>
+                          </div>
+                          <p className="absolute bottom-0 left-0 right-0 px-2 py-1 text-xs text-white bg-black/40 truncate">{photo.name}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {customerQuotes.length > 0 && selectedTransferAttachments.some(a => a.content_type?.startsWith('image')) && (
+                    <Button
+                      onClick={handleTransferAttachments}
+                      disabled={transferring}
+                      size="sm"
+                      className="w-full gap-2"
+                    >
+                      {transferring ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpRight className="w-4 h-4" />}
+                      {transferring ? 'Transferring...' : `Transfer ${selectedTransferAttachments.filter(a => a.content_type?.startsWith('image')).length} photo(s) to Quote`}
+                    </Button>
+                  )}
+                </>
               )}
 
               {/* Email photo links from parsed email */}
