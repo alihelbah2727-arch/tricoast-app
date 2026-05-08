@@ -22,7 +22,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false }) {
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -353,10 +353,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
               </label>
             </>
           )}
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-            <Checkbox id="mgmtFee" checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
-            Include MGMT fee
-          </label>
+          {!isSalesRep && (
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+              <Checkbox id="mgmtFee" checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
+              Include MGMT fee
+            </label>
+          )}
         </div>
       </div>
 
@@ -384,7 +386,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                   {showFinancials && showTotals && total > 0 && (
                     <span className="text-xs font-semibold text-foreground">
                       {formatCurrency(total)}
-                      {quote.management_fee_enabled && <span className="ml-1 text-muted-foreground font-normal">(+25% mgmt)</span>}
+                      {quote.management_fee_enabled && !isSalesRep && <span className="ml-1 text-muted-foreground font-normal">(+25% mgmt)</span>}
                     </span>
                   )}
                   {tradeAttachments.length > 0 && (
@@ -492,6 +494,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                             )}
                           </div>
                           <div className="flex items-center justify-between pl-1">
+                            {!isSalesRep && (
                             <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                               <Checkbox
                                 checked={itemMgmtFee}
@@ -502,6 +505,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                                 <span className="text-muted-foreground/70">(+{formatCurrency(unitPrice * qty * 0.25)})</span>
                               )}
                             </label>
+                            )}
                             <button className="text-destructive hover:text-destructive/80" onClick={() => removeItem(trade, idx)}>
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -539,7 +543,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate }) {
                           <span>Subtotal</span>
                           <span>{formatCurrency(baseTotal)}</span>
                         </div>
-                        {mgmtTotal > 0 && (
+                        {mgmtTotal > 0 && !isSalesRep && (
                           <div className="flex justify-between text-xs text-muted-foreground">
                             <span>Management Fee (25%)</span>
                             <span>{formatCurrency(mgmtTotal)}</span>
