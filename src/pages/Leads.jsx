@@ -32,11 +32,13 @@ const STATUS_COLORS = {
 const CANADIAN_REGIONS = ['Alberta','British Columbia','Manitoba','New Brunswick','Newfoundland and Labrador','Northwest Territories','Nova Scotia','Nunavut','Ontario','Prince Edward Island','Quebec','Saskatchewan','Yukon'];
 
 const EMPTY_FORM = {
+  booking_id: '',
   customer_name: '',
   email: '',
   phone: '',
   address: '',
   renovation_type: '',
+  project_type: '',
   region: '',
   store_number: '',
   store_name: '',
@@ -159,11 +161,13 @@ export default function Leads() {
   const openEdit = (lead) => {
     setEditingLead(lead);
     setForm({
+      booking_id: lead.booking_id || '',
       customer_name: lead.customer_name || '',
       email: lead.email || '',
       phone: lead.phone || '',
       address: lead.address || '',
       renovation_type: lead.renovation_type || '',
+      project_type: lead.project_type || '',
       region: lead.region || '',
       store_number: lead.store_number || '',
       store_name: lead.store_name || '',
@@ -411,6 +415,14 @@ export default function Leads() {
               <div className="col-span-2">
                 <Label>Customer Name *</Label>
                 <Input value={form.customer_name} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
+              </div>
+              <div>
+                <Label>Booking ID</Label>
+                <Input value={form.booking_id} onChange={e => setForm(p => ({ ...p, booking_id: e.target.value }))} placeholder="e.g. 701697076" />
+              </div>
+              <div>
+                <Label>Service Name</Label>
+                <Input value={form.project_type} onChange={e => setForm(p => ({ ...p, project_type: e.target.value }))} placeholder="e.g. Supply & Install" />
               </div>
               <div>
                 <Label>Email</Label>

@@ -83,7 +83,7 @@ Sections to look for in the email:
 - "Store": This is the store_number.
 - "Your Customer Information": Contains customer name, phone, and email.
 - "Project Location": Contains street address, city, province (region), and postal code.
-- "Service Details": Contains the type of bathroom/kitchen renovation.
+- "Service Details": Contains the type of bathroom/kitchen renovation and the service name (e.g. "Supply & Install", "Labour Only").
 - "Additional Information": Specific customer requests or notes.
 
 Fields to extract:
@@ -95,6 +95,7 @@ Fields to extract:
 - city: City name
 - postal_code: Postal code (e.g. "K0E 1T0")
 - renovation_type: Type of renovation (pick the closest match from: "3PC Bathroom", "4 Piece Bathroom", "Powder Room", "Basement Bath New Build", "Full Kitchen Renovation", "Miscellaneous Fees", "Tub to Shower Conversion", "Tile Install"). "3 Piece Bathroom" maps to "3PC Bathroom", "4 Piece Bathroom" stays as is.
+- project_type: The service name/type from Service Details (e.g. "Supply & Install", "Labour Only"). Extract the exact text as it appears.
 - store_number: The Home Depot store number (digits only, e.g. "7085")
 - store_name: The Home Depot store name or location if available
 - region: Canadian province full name (e.g. "Ontario", "British Columbia", "Alberta")
@@ -111,6 +112,7 @@ Fields to extract:
             city: { type: 'string' },
             postal_code: { type: 'string' },
             renovation_type: { type: 'string' },
+            project_type: { type: 'string' },
             store_number: { type: 'string' },
             store_name: { type: 'string' },
             region: { type: 'string' },
@@ -174,6 +176,7 @@ Fields to extract:
         city: parsed.city || '',
         postal_code: parsed.postal_code || '',
         renovation_type: parsed.renovation_type || '',
+        project_type: parsed.project_type || '',
         store_number: parsed.store_number || '',
         store_name: parsed.store_name || '',
         region: parsed.region || '',
