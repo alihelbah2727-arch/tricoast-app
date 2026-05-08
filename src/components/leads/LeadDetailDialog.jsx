@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image
+  User, FileText, ExternalLink, Image, Upload, Trash2
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -51,6 +51,7 @@ const EMPTY_EMAIL = { subject: '', body: '' };
 
 export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate }) {
   const [activeTab, setActiveTab] = useState('activity');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [actionForm, setActionForm] = useState(EMPTY_ACTION);
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
   const [sendingEmail, setSendingEmail] = useState(false);
@@ -85,6 +86,29 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     queryFn: () => base44.entities.Quote.filter({ customer_id: linkedCustomer.id }, '-created_date', 50),
     enabled: !!linkedCustomer?.id,
   });
+
+  const handlePhotoUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    setUploadingPhoto(true);
+    const existing = lead.project_photos || [];
+    const newPhotos = [];
+    for (const file of files) {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      newPhotos.push({ url: file_url, name: file.name });
+    }
+    await base44.entities.Lead.update(lead.id, { project_photos: [...existing, ...newPhotos] });
+    onLeadUpdate();
+    setUploadingPhoto(false);
+    toast.success(`${newPhotos.length} photo(s) uploaded`);
+    e.target.value = '';
+  };
+
+  const handlePhotoDelete = async (idx) => {
+    const updated = (lead.project_photos || []).filter((_, i) => i !== idx);
+    await base44.entities.Lead.update(lead.id, { project_photos: updated });
+    onLeadUpdate();
+  };
 
   const logActivity = async (activityData) => {
     setLoggingActivity(true);
@@ -230,6 +254,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
             { key: 'log', label: 'Log Interaction', icon: <PhoneCall className="w-3.5 h-3.5" /> },
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
+            { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
           ].map(tab => (
             <button
               key={tab.key}
@@ -522,6 +547,58 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                     {sendingEmail ? 'Sending...' : 'Send Email'}
                   </Button>
                 </>
+              )}
+            </div>
+          )}
+          {/* Photos */}
+          {activeTab === 'photos' && (
+            <div className="space-y-4">
+              {/* Upload button */}
+              <label className={`flex items-center justify-center gap-2 w-full border-2 border-dashed rounded-xl p-5 cursor-pointer transition-colors hover:border-primary/50 hover:bg-primary/5 ${uploadingPhoto ? 'opacity-50 pointer-events-none' : ''}`}>
+                <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoUpload} />
+                {uploadingPhoto
+                  ? <><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /><span className="text-sm text-muted-foreground">Uploading...</span></>
+                  : <><Upload className="w-5 h-5 text-muted-foreground" /><span className="text-sm text-muted-foreground">Click to upload project photos</span></>
+                }
+              </label>
+
+              {/* Uploaded photos grid */}
+              {(lead.project_photos || []).length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Image className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No photos uploaded yet.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-3">
+                  {(lead.project_photos || []).map((photo, i) => (
+                    <div key={i} className="relative group rounded-lg overflow-hidden border bg-muted aspect-square">
+                      <img src={photo.url} alt={photo.name} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <a href={photo.url} target="_blank" rel="noopener noreferrer" className="p-1.5 bg-white/20 rounded-lg hover:bg-white/40 transition-colors">
+                          <ExternalLink className="w-4 h-4 text-white" />
+                        </a>
+                        <button onClick={() => handlePhotoDelete(i)} className="p-1.5 bg-white/20 rounded-lg hover:bg-red-500/70 transition-colors">
+                          <Trash2 className="w-4 h-4 text-white" />
+                        </button>
+                      </div>
+                      <p className="absolute bottom-0 left-0 right-0 px-2 py-1 text-xs text-white bg-black/40 truncate">{photo.name}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Email photo links from parsed email */}
+              {(lead.project_photo_urls || []).length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Links from Email</p>
+                  <div className="space-y-1">
+                    {lead.project_photo_urls.map((url, i) => (
+                      <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs text-primary hover:underline">
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {url}
+                      </a>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}

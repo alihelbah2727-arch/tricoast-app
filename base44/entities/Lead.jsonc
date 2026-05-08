@@ -113,6 +113,22 @@
       },
       "default": [],
       "description": "Links to project photos provided in the lead email"
+    },
+    "project_photos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "Project photos uploaded by sales reps"
     }
   },
   "required": [
