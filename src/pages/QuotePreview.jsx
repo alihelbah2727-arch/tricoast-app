@@ -141,6 +141,9 @@ export default function QuotePreview() {
   };
 
   // Builds the scope-of-work HTML string (shared by Print/PDF, Send, and PDF Link)
+  // Returns the best available description for a service line item
+  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+
   const buildScopeHTML = (sourceQuotesOverride) => {
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const sortedServices = services
@@ -178,7 +181,7 @@ export default function QuotePreview() {
           .filter(key => renoGrouped[key])
           .map(key => {
             const items = renoGrouped[key];
-            const itemsHtml = items.map(s => `<li>${s.description || s.line_item_name}</li>`).join('');
+            const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
             return `<div style="font-weight:700; margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
           }).join('');
         return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${renoType}</div>${innerHtml}`;
@@ -188,10 +191,7 @@ export default function QuotePreview() {
         .filter(key => grouped[key])
         .map(key => {
           const items = grouped[key];
-          const itemsHtml = items.map(s => {
-            const desc = s.description || s.line_item_name;
-            return `<li>${desc}</li>`;
-          }).join('');
+          const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
           return `<div style="font-weight:700; margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
         }).join('');
     }
@@ -551,7 +551,7 @@ export default function QuotePreview() {
                             <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                               {renoGrouped[scope].map((s, i) => (
                                 <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                  {s.description && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>}
+                                  {getDesc(s) && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
                                 </div>
                               ))}
                             </div>
@@ -570,7 +570,7 @@ export default function QuotePreview() {
                       <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                         {groupedServices[scope].map((s, i) => (
                           <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                            {s.description && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>}
+                            {getDesc(s) && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
                           </div>
                         ))}
                       </div>

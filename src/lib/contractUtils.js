@@ -24,11 +24,11 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
     });
     serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) =>
       `<div style="font-weight:bold; margin: 6px 0 3px 0; text-decoration:underline;">${renoType}</div>` +
-      items.map(s => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`).join('')
+      items.map(s => { const d = s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || ''; return `${s.line_item_name}${d ? ' – ' + d : ''}<br>`; }).join('')
     ).join('');
   } else {
     serviceDescHtml = validServices
-      .map(s => `${s.line_item_name}${s.description ? ' – ' + s.description : ''}<br>`)
+      .map(s => { const d = s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || ''; return `${s.line_item_name}${d ? ' – ' + d : ''}<br>`; })
       .join('');
   }
 
