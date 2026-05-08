@@ -7,6 +7,8 @@ import { format } from 'date-fns';
 export default function ScopeOfWorkPDF({ quote, services, materials }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
 
+  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+
   const generatePDF = () => {
     // Valid services grouped by service_type (exclude optional items)
     const validServices = services
@@ -48,7 +50,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             <div class="optional-item">
               <div class="optional-item-left">
                 <strong>${s.line_item_name}</strong>
-                ${s.description ? ` – <span style="color:#555;font-weight:400">${s.description}</span>` : ''}
+                ${getDesc(s) ? ` – <span style="color:#555;font-weight:400">${getDesc(s)}</span>` : ''}
               </div>
               ${s.unit_price > 0 ? `<div class="optional-item-price">$${(s.unit_price * (s.quantity || 1)).toFixed(2)}</div>` : ''}
             </div>`).join('')}
@@ -68,9 +70,9 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
       .map(key => {
         const items = groupedServices[key];
         const bullets = items.map(s => {
-          const desc = s.description ? ` – <span style="color:#555;font-weight:400">${s.description}</span>` : '';
+          const desc = getDesc(s);
           const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-          return `<li><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
+          return `<li><strong>${s.line_item_name}${qty}</strong>${desc ? ` – <span style="color:#555;font-weight:400">${desc}</span>` : ''}</li>`;
         }).join('');
         return `
           <div class="scope-group">
