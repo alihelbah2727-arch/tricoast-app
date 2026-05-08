@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { X, Plus, Loader2, Eye, EyeOff, Paperclip } from 'lucide-react';
+import { X, Plus, Loader2, Paperclip, RotateCcw } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -81,10 +81,26 @@ Tri Coast Renovations`,
 export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
   const [extraEmails, setExtraEmails] = useState([]);
   const [newEmail, setNewEmail] = useState('');
-  const [verbiageType, setVerbiageType] = useState('generated');
-  const [customVerbiage, setCustomVerbiage] = useState('');
-  const [showPreview, setShowPreview] = useState(false);
+  const [message, setMessage] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState([]);
+
+  const getGeneratedVerbiage = () => {
+    const verbiage = DEFAULT_VERBIAGE[type]?.generated || '';
+    return verbiage
+      .replace('{customerName}', quoteData.customer_name || 'Customer')
+      .replace('{quoteNumber}', quoteData.quote_number || '#')
+      .replace('{renovationType}', quoteData.renovation_type || '')
+      .replace('{total}', quoteData.total ? `$${quoteData.total.toFixed(2)}` : '')
+      .replace('{salesRepName}', quoteData.sales_rep_name || 'Your Consultant')
+      .replace('{salesRepEmail}', quoteData.sales_rep_email || '');
+  };
+
+  // Initialize message with generated verbiage when dialog opens
+  useEffect(() => {
+    if (open) {
+      setMessage(getGeneratedVerbiage());
+    }
+  }, [open, type, JSON.stringify(quoteData)]);
 
   const addEmail = () => {
     const trimmed = newEmail.trim();
@@ -102,21 +118,6 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     if (e.key === 'Enter') { e.preventDefault(); addEmail(); }
   };
 
-  const getGeneratedVerbiage = () => {
-    const verbiage = DEFAULT_VERBIAGE[type]?.generated || '';
-    return verbiage
-      .replace('{customerName}', quoteData.customer_name || 'Customer')
-      .replace('{quoteNumber}', quoteData.quote_number || '#')
-      .replace('{renovationType}', quoteData.renovation_type || '')
-      .replace('{total}', quoteData.total ? `$${quoteData.total.toFixed(2)}` : '')
-      .replace('{salesRepName}', quoteData.sales_rep_name || 'Your Consultant')
-      .replace('{salesRepEmail}', quoteData.sales_rep_email || '');
-  };
-
-  const getCurrentVerbiage = () => {
-    return verbiageType === 'generated' ? getGeneratedVerbiage() : customVerbiage;
-  };
-
   const toggleAttachment = (att) => {
     setSelectedAttachments(prev =>
       prev.some(a => a.file_url === att.file_url)
@@ -126,15 +127,13 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   };
 
   const handleSend = () => {
-    onSend([primaryEmail, ...extraEmails].filter(Boolean), getCurrentVerbiage(), selectedAttachments);
+    onSend([primaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments);
   };
 
   const handleClose = () => {
     setExtraEmails([]);
     setNewEmail('');
-    setVerbiageType('generated');
-    setCustomVerbiage('');
-    setShowPreview(false);
+    setMessage('');
     setSelectedAttachments([]);
     onClose();
   };
@@ -191,57 +190,21 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
             </div>
           </TabsContent>
 
-          <TabsContent value="verbiage" className="space-y-4 py-2">
-            <div>
-              <Label className="text-xs text-muted-foreground mb-2 block">Message Type</Label>
-              <div className="flex gap-2">
-                <Button
-                  variant={verbiageType === 'generated' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setVerbiageType('generated')}
-                  className="flex-1"
-                >
-                  Generated
-                </Button>
-                <Button
-                  variant={verbiageType === 'custom' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setVerbiageType('custom')}
-                  className="flex-1"
-                >
-                  Custom
-                </Button>
-              </div>
-            </div>
-
-            {verbiageType === 'custom' && (
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Custom Message</Label>
-                <textarea
-                  className="w-full h-40 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
-                  placeholder="Enter your custom message..."
-                  value={customVerbiage}
-                  onChange={e => setCustomVerbiage(e.target.value)}
-                />
-              </div>
-            )}
-
+          <TabsContent value="verbiage" className="space-y-3 py-2">
+            <Label className="text-xs text-muted-foreground block">Edit the message before sending</Label>
+            <textarea
+              className="w-full h-64 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+            />
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
-              onClick={() => setShowPreview(!showPreview)}
-              className="w-full gap-2"
+              onClick={() => setMessage(getGeneratedVerbiage())}
+              className="text-xs text-muted-foreground h-7 px-2"
             >
-              {showPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              {showPreview ? 'Hide' : 'Show'} Preview
+              Reset to default
             </Button>
-
-            {showPreview && (
-              <div className="bg-muted/30 rounded-lg p-3 border border-border/50 max-h-48 overflow-y-auto">
-                <p className="text-xs font-semibold text-foreground mb-2">Preview:</p>
-                <p className="text-xs whitespace-pre-wrap text-muted-foreground">{getCurrentVerbiage()}</p>
-              </div>
-            )}
           </TabsContent>
 
           {attachments.length > 0 && (
@@ -266,7 +229,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || !primaryEmail || (verbiageType === 'custom' && !customVerbiage.trim())}>
+          <Button onClick={handleSend} disabled={sending || !primaryEmail || !message.trim()}>
             {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             {sending ? 'Sending...' : 'Send'}
           </Button>
