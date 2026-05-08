@@ -11,6 +11,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const payment3 = total * 0.20;
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
   const address = quote.customer_address || '';
+  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
   // Group services by source_renovation_type (for merged quotes) or flat list
   const isMerged = sourceQuotes && sourceQuotes.length > 0;
@@ -24,11 +25,11 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
     });
     serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) =>
       `<div style="font-weight:bold; margin: 6px 0 3px 0; text-decoration:underline;">${renoType}</div>` +
-      items.map(s => { const d = s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || ''; return `${s.line_item_name}${d ? ' – ' + d : ''}<br>`; }).join('')
+      items.map(s => { const d = getDesc(s); return `${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}<br>`; }).join('')
     ).join('');
   } else {
     serviceDescHtml = validServices
-      .map(s => { const d = s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || ''; return `${s.line_item_name}${d ? ' – ' + d : ''}<br>`; })
+      .map(s => { const d = getDesc(s); return `${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}<br>`; })
       .join('');
   }
 

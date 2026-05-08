@@ -684,7 +684,7 @@ export default function QuotePreview() {
                 <div style={{ marginBottom: quote.optional_line_items ? '12px' : '0' }}>
                   {optionalServices.map((s, i) => (
                     <div key={s.id || i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', borderBottom: i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
-                      <span style={{ color: '#555' }}>{s.description || s.line_item_name}</span>
+                      <span style={{ color: '#555' }}>{s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name}</span>
                       {s.unit_price > 0 && (
                         <span style={{ fontWeight: '600', color: '#1B2A4A', marginLeft: '12px', whiteSpace: 'nowrap' }}>
                           {(s.unit_price).toFixed(2)}

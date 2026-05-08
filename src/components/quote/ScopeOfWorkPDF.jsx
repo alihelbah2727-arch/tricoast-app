@@ -41,6 +41,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
       ? `<div class="notes-box"><strong>Notes:</strong><p>${quote.notes.replace(/\n/g, '<br/>')}</p></div>`
       : '';
 
+    const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || '';
     const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesHtml = optionalServiceItems.length > 0
       ? `<div class="optional-services">
@@ -48,7 +49,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             <div class="optional-item">
               <div class="optional-item-left">
                 <strong>${s.line_item_name}</strong>
-                ${s.description ? ` – <span style="color:#555;font-weight:400">${s.description}</span>` : ''}
+                ${getDesc(s) ? ` – <span style="color:#555;font-weight:400">${getDesc(s)}</span>` : ''}
               </div>
               ${s.unit_price > 0 ? `<div class="optional-item-price">$${(s.unit_price * (s.quantity || 1)).toFixed(2)}</div>` : ''}
             </div>`).join('')}
@@ -68,7 +69,8 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
       .map(key => {
         const items = groupedServices[key];
         const bullets = items.map(s => {
-          const desc = s.description ? ` – <span style="color:#555;font-weight:400">${s.description}</span>` : '';
+          const d = getDesc(s);
+          const desc = d ? ` – <span style="color:#555;font-weight:400">${d}</span>` : '';
           const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
           return `<li><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
         }).join('');
