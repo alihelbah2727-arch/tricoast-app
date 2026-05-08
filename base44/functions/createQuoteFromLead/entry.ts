@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     const quote = await base44.asServiceRole.entities.Quote.create({
       customer_id: customerId,
       quote_number: generateQuoteNumber(),
-      lead_id: lead_id,
+      lead_id: lead.booking_id || lead_id,
       customer_name: lead.customer_name || '',
       customer_email: lead.email || '',
       customer_phone: lead.phone || '',
