@@ -10,7 +10,7 @@ import {
   CheckCircle2, Clock, DollarSign, BarChart2, AlertCircle,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts';
 
 const STATUS_COLORS_MAP = {
   New: '#3b82f6',
@@ -81,6 +81,17 @@ export default function SalesDashboard() {
   const awaitingRep = signedQuotes.filter(q => q.customer_signature && !q.rep_signature).length;
   const contractValue = signedQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
   const recentContracts = [...signedQuotes].slice(0, 5);
+
+  // --- Leads by status pie chart ---
+  const leadsByStatus = useMemo(() => {
+    const counts = {};
+    leads.forEach(l => { counts[l.status] = (counts[l.status] || 0) + 1; });
+    return Object.entries(counts).map(([status, count]) => ({
+      name: status,
+      value: count,
+      color: STATUS_COLORS_MAP[status] || '#9ca3af',
+    }));
+  }, [leads]);
 
   // --- Lead Performance chart ---
   const repChartData = useMemo(() => {
@@ -212,6 +223,46 @@ export default function SalesDashboard() {
           </div>
         </Card>
       </div>
+
+      {/* Leads by Status Pie Chart */}
+      <Card className="overflow-hidden">
+        <div className="px-5 py-4 border-b flex items-center gap-2">
+          <div className="p-1.5 rounded-lg bg-blue-100">
+            <UserCheck className="w-4 h-4 text-blue-600" />
+          </div>
+          <h2 className="font-semibold text-sm">Leads by Status</h2>
+        </div>
+        <div className="p-5">
+          {leadsByStatus.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+              <AlertCircle className="w-10 h-10 mb-2 opacity-30" />
+              <p className="text-sm">No lead data available</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={260}>
+              <PieChart>
+                <Pie
+                  data={leadsByStatus}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={3}
+                  dataKey="value"
+                  label={({ name, value }) => `${name}: ${value}`}
+                  labelLine={false}
+                >
+                  {leadsByStatus.map((entry, i) => (
+                    <Cell key={i} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(value, name) => [value, name]} />
+                <Legend iconType="circle" iconSize={8} formatter={(value) => <span className="text-xs">{value}</span>} />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </Card>
 
       {/* Bottom row: Lead Performance chart + Signed Contracts widget */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
