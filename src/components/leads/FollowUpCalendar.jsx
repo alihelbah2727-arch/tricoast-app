@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PhoneCall, CalendarClock, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { PhoneCall, CalendarClock, ChevronLeft, ChevronRight, Clock, Calendar } from 'lucide-react';
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   addDays, addMonths, subMonths, addWeeks, subWeeks,
@@ -13,6 +13,7 @@ import {
 const TYPE_CONFIG = {
   follow_up: { icon: CalendarClock, color: 'bg-amber-100 text-amber-700 border-amber-200', dot: 'bg-amber-400' },
   phone_call: { icon: PhoneCall, color: 'bg-blue-100 text-blue-700 border-blue-200', dot: 'bg-blue-400' },
+  outlook_event: { icon: Calendar, color: 'bg-purple-100 text-purple-700 border-purple-200', dot: 'bg-purple-400' },
 };
 
 const VIEWS = ['Day', 'Week', 'Month'];
@@ -45,13 +46,22 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
     enabled: !!currentUser && leads.length > 0,
   });
 
-  const allActivities = [...activities, ...callActivities];
+  const { data: outlookEvents = [] } = useQuery({
+    queryKey: ['outlookCalendarEvents', currentUser?.email],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getOutlookCalendarEvents', {});
+      return res.data.events || [];
+    },
+    enabled: !!currentUser,
+  });
+
+  const allActivities = [...activities, ...callActivities, ...outlookEvents];
 
   const activityMap = {};
   allActivities.forEach(a => {
-    const key = a.follow_up_date.split('T')[0];
-    if (!activityMap[key]) activityMap[key] = [];
-    activityMap[key].push(a);
+    const dateKey = a.follow_up_date ? a.follow_up_date.split('T')[0] : a.start.split('T')[0];
+    if (!activityMap[dateKey]) activityMap[dateKey] = [];
+    activityMap[dateKey].push(a);
   });
 
   const getLeadForActivity = (a) => leads.find(l => l.id === a.lead_id);
@@ -80,19 +90,21 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
 
   // Activity pill shared component
   const ActivityPill = ({ a, compact = false }) => {
-    const lead = getLeadForActivity(a);
+    const lead = a.type === 'outlook_event' ? null : getLeadForActivity(a);
     const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
     const Icon = cfg.icon;
+    const displayName = a.type === 'outlook_event' ? a.title : (lead?.customer_name || 'Unknown');
+    const displayNotes = a.type === 'outlook_event' ? '' : (a.title || a.notes || '');
     return (
       <div
         onClick={() => lead && onLeadClick(lead)}
-        className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded border cursor-pointer hover:opacity-80 transition-opacity ${cfg.color} ${compact ? 'text-xs truncate' : 'text-xs'}`}
-        title={`${lead?.customer_name}: ${a.title || a.notes || ''}`}
+        className={`flex items-center gap-1.5 px-1.5 py-0.5 rounded border ${a.type === 'outlook_event' ? '' : 'cursor-pointer hover:opacity-80'} transition-opacity ${cfg.color} ${compact ? 'text-xs truncate' : 'text-xs'}`}
+        title={`${displayName}: ${displayNotes}`}
       >
         <Icon className="w-3 h-3 shrink-0" />
-        <span className="truncate">{compact ? (lead?.customer_name?.split(' ')[0] || '?') : (lead?.customer_name || 'Unknown')}</span>
-        {!compact && (a.title || a.notes) && (
-          <span className="truncate opacity-75 ml-1">· {a.title || a.notes}</span>
+        <span className="truncate">{compact ? (displayName?.split(' ')[0] || '?') : displayName}</span>
+        {!compact && displayNotes && (
+          <span className="truncate opacity-75 ml-1">· {displayNotes}</span>
         )}
       </div>
     );
@@ -192,24 +204,27 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
         ) : (
           <div className="divide-y">
             {dayActs.map(a => {
-              const lead = getLeadForActivity(a);
+              const lead = a.type === 'outlook_event' ? null : getLeadForActivity(a);
               const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
               const Icon = cfg.icon;
+              const displayName = a.type === 'outlook_event' ? a.title : (lead?.customer_name || 'Unknown Lead');
+              const displayNotes = a.type === 'outlook_event' ? '' : (a.title || a.notes || '—');
+              const typeLabel = a.type === 'follow_up' ? 'Follow-up' : a.type === 'phone_call' ? 'Phone Call' : 'Calendar Event';
               return (
                 <div
                   key={a.id}
-                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors`}
+                  className={`flex items-center gap-3 px-4 py-3 ${a.type !== 'outlook_event' ? 'cursor-pointer hover:bg-muted/30' : ''} transition-colors`}
                   onClick={() => lead && onLeadClick(lead)}
                 >
                   <div className={`p-2 rounded-lg ${cfg.color}`}>
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold truncate">{lead?.customer_name || 'Unknown Lead'}</p>
-                    <p className="text-xs text-muted-foreground truncate">{a.title || a.notes || '—'}</p>
+                    <p className="text-sm font-semibold truncate">{displayName}</p>
+                    <p className="text-xs text-muted-foreground truncate">{displayNotes}</p>
                   </div>
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${cfg.color}`}>
-                    {a.type === 'follow_up' ? 'Follow-up' : 'Phone Call'}
+                    {typeLabel}
                   </span>
                 </div>
               );
@@ -306,14 +321,17 @@ export default function FollowUpCalendar({ currentUser, leads, onLeadClick }) {
         {view === 'Day' && <DayView />}
 
         {/* Legend */}
-        <div className="flex gap-4 mt-3">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block" /> Follow-up
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" /> Phone Call
-          </div>
-        </div>
+         <div className="flex gap-4 mt-3 flex-wrap">
+           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+             <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block" /> Follow-up
+           </div>
+           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+             <span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" /> Phone Call
+           </div>
+           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+             <span className="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block" /> Outlook Event
+           </div>
+         </div>
       </Card>
     </div>
   );
