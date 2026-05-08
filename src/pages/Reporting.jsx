@@ -19,7 +19,7 @@ import ContractorWorkloadPanel from '@/components/reporting/ContractorWorkloadPa
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
-  'In-progress': '#f59e0b',
+  'Pending': '#f59e0b',
   'Sent': '#3b82f6',
   'Sold': '#10b981',
   'Sold Paid in Full': '#8b5cf6',
@@ -189,7 +189,7 @@ export default function Reporting() {
 
   const allReps = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [regionFilteredQuotes]);
   const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
-  const allStatuses = ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
+  const allStatuses = ['Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {

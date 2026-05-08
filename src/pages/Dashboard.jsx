@@ -19,7 +19,7 @@ import { useTour } from '@/components/onboarding/TourController';
 import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 
-const STATUSES = ['All', 'New', 'In-progress', 'Sent', 'Sold', 'Ready for Scheduling', 'Sold Paid in Full', 'Merged'];
+const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Ready for Scheduling', 'Sold Paid in Full', 'Merged'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
@@ -66,7 +66,7 @@ export default function Dashboard() {
       const newQuote = await base44.entities.Quote.create({
         ...rest,
         quote_number: generateQuoteNumber(),
-        status: 'In-progress',
+        status: 'Pending',
         quote_date: new Date().toISOString().split('T')[0],
       });
       // Duplicate service lines
@@ -93,7 +93,7 @@ export default function Dashboard() {
         ...rest,
         quote_number: generateQuoteNumber(),
         parent_quote_id: id,
-        status: 'In-progress',
+        status: 'Pending',
         quote_date: new Date().toISOString().split('T')[0],
         service_total: 0,
         material_total: 0,

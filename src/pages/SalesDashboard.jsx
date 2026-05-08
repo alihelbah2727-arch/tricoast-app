@@ -230,7 +230,7 @@ export default function SalesDashboard() {
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                     q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'bg-emerald-50 text-emerald-700' :
                     q.status === 'Sent' ? 'bg-blue-50 text-blue-700' :
-                    q.status === 'In-progress' ? 'bg-amber-50 text-amber-700' :
+                    q.status === 'Pending' ? 'bg-amber-50 text-amber-700' :
                     'bg-muted text-muted-foreground'
                   }`}>
                     {q.status}
