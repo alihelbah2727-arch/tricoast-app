@@ -90,6 +90,16 @@
       "format": "date",
       "description": "Date the lead was originally captured"
     },
+    "site_visit_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled date for the site visit. Setting this auto-creates a quote."
+    },
+    "quote_created_from_site_visit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether a quote has already been auto-created from the site visit date"
+    },
     "notes": {
       "type": "string",
       "description": "Additional notes about the lead"

@@ -1,0 +1,65 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+function generateQuoteNumber() {
+  const now = new Date();
+  const y = now.getFullYear().toString().slice(-2);
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `Q${y}${m}${d}-${rand}`;
+}
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const body = await req.json();
+    // Support both direct invocation (lead_id) and entity automation payload (event.entity_id)
+    const lead_id = body.lead_id || body.event?.entity_id;
+
+    if (!lead_id) {
+      return Response.json({ error: 'lead_id is required' }, { status: 400 });
+    }
+
+    // Fetch the lead
+    const leads = await base44.asServiceRole.entities.Lead.filter({ id: lead_id });
+    const lead = leads[0];
+
+    if (!lead) {
+      return Response.json({ error: 'Lead not found' }, { status: 404 });
+    }
+
+    // Guard: don't create duplicate quote
+    if (lead.quote_created_from_site_visit) {
+      return Response.json({ message: 'Quote already created for this lead', skipped: true });
+    }
+
+    // Create the quote
+    const quote = await base44.asServiceRole.entities.Quote.create({
+      quote_number: generateQuoteNumber(),
+      customer_name: lead.customer_name || '',
+      customer_email: lead.email || '',
+      customer_phone: lead.phone || '',
+      customer_address: lead.address || '',
+      store_number: lead.store_number || '',
+      store_name: lead.store_name || '',
+      district: lead.district || '',
+      region: lead.region || '',
+      renovation_type: lead.renovation_type || '',
+      sales_rep_name: lead.assigned_to_name || '',
+      sales_rep_email: lead.assigned_to_email || '',
+      quote_date: new Date().toISOString().split('T')[0],
+      status: 'New',
+      is_active: true,
+      notes: lead.notes ? `Created from lead site visit on ${lead.site_visit_date}.\n\n${lead.notes}` : `Created from lead site visit on ${lead.site_visit_date}.`,
+    });
+
+    // Mark the lead so we don't create duplicates
+    await base44.asServiceRole.entities.Lead.update(lead_id, {
+      quote_created_from_site_visit: true,
+    });
+
+    return Response.json({ success: true, quote_id: quote.id, quote_number: quote.quote_number });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});

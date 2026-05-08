@@ -1,7 +1,8 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch } from 'lucide-react';
+import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck } from 'lucide-react';
+import { format } from 'date-fns';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -71,6 +72,16 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
           </div>
         )}
       </div>
+
+      {lead.site_visit_date && (
+        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg mb-2">
+          <CalendarCheck className="w-3.5 h-3.5 shrink-0" />
+          Site Visit: {format(new Date(lead.site_visit_date + 'T00:00:00'), 'MMM d, yyyy')}
+          {lead.quote_created_from_site_visit && (
+            <span className="ml-1 bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded-full leading-none">Quote Created</span>
+          )}
+        </div>
+      )}
 
       <div className="border-t pt-2 flex items-center justify-between">
         <div className="text-xs text-muted-foreground">

@@ -147,6 +147,14 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     toast.success(`Status updated to ${newStatus}`);
   };
 
+  const handleSiteVisitDateChange = async (date) => {
+    await base44.entities.Lead.update(lead.id, { site_visit_date: date || null });
+    onLeadUpdate();
+    if (date) {
+      toast.success(`Site visit scheduled for ${date}. A quote will be auto-created.`);
+    }
+  };
+
   const handleSendEmail = async () => {
     if (!lead.email || !emailForm.subject) return;
     setSendingEmail(true);
@@ -223,6 +231,21 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               <span className="flex items-center gap-1.5 text-xs font-medium text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
                 <UserCheck className="w-3 h-3" /> {lead.assigned_to_name}
               </span>
+            )}
+          </div>
+
+          {/* Site Visit Date */}
+          <div className="flex items-center gap-2 mt-3">
+            <CalendarClock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            <span className="text-xs text-muted-foreground">Site Visit:</span>
+            <input
+              type="date"
+              defaultValue={lead.site_visit_date || ''}
+              onBlur={e => handleSiteVisitDateChange(e.target.value)}
+              className="text-xs border border-input rounded-md px-2 py-0.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+            />
+            {lead.site_visit_date && lead.quote_created_from_site_visit && (
+              <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
             )}
           </div>
 
