@@ -64,7 +64,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
         </div>`
       : '';
 
-    const scopeGroupsHtml = CONSTRUCTION_ORDER
+    const scopeGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])]
       .filter(key => groupedServices[key])
       .map(key => {
         const items = groupedServices[key];

@@ -177,7 +177,7 @@ export default function QuotePreview() {
           if (!renoGrouped[key]) renoGrouped[key] = [];
           renoGrouped[key].push(s);
         });
-        const innerHtml = CONSTRUCTION_ORDER
+        const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])]
           .filter(key => renoGrouped[key])
           .map(key => {
             const items = renoGrouped[key];
@@ -187,7 +187,7 @@ export default function QuotePreview() {
         return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${renoType}</div>${innerHtml}`;
       }).join('');
     } else {
-      serviceGroupsHtml = CONSTRUCTION_ORDER
+      serviceGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])]
         .filter(key => grouped[key])
         .map(key => {
           const items = grouped[key];
@@ -562,7 +562,7 @@ export default function QuotePreview() {
                   })
                 ) : (
                   // Single quote: group by trade only
-                  CONSTRUCTION_ORDER.filter(key => groupedServices[key]).map(scope => (
+                  [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])].filter(key => groupedServices[key]).map(scope => (
                     <div key={scope} style={{ marginBottom: '16px' }}>
                       <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                         {scope}
