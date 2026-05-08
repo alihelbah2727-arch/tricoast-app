@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   UserCheck, Users, TrendingUp, FileSignature, ArrowRight,
-  CheckCircle2, Clock, DollarSign, BarChart2, AlertCircle,
+  CheckCircle2, Clock, DollarSign, BarChart2, AlertCircle, FileText,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
@@ -231,6 +231,48 @@ export default function SalesDashboard() {
           </div>
         </Card>
       </div>
+
+      {/* Recent Quotes Widget */}
+      <Card className="overflow-hidden">
+        <div className="px-5 py-4 border-b flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-secondary/10">
+              <FileText className="w-4 h-4 text-secondary" />
+            </div>
+            <h2 className="font-semibold text-sm">Recent Quotes</h2>
+          </div>
+          <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/')}>
+            View All <ArrowRight className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+        <div className="divide-y">
+          {quotes.slice(0, 8).length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No quotes yet</p>
+          ) : quotes.slice(0, 8).map(q => (
+            <div
+              key={q.id}
+              className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer"
+              onClick={() => navigate(`/quote-preview/${q.id}`)}
+            >
+              <div>
+                <p className="text-sm font-medium">{q.customer_name}</p>
+                <p className="text-xs text-muted-foreground font-mono">{q.quote_number} · {q.renovation_type || '—'}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-semibold">{formatCurrency(q.total || 0)}</span>
+                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                  q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'bg-emerald-50 text-emerald-700' :
+                  q.status === 'Sent' ? 'bg-blue-50 text-blue-700' :
+                  q.status === 'In-progress' ? 'bg-amber-50 text-amber-700' :
+                  'bg-muted text-muted-foreground'
+                }`}>
+                  {q.status}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {/* Leads by Renovation Type */}
       <LeadsByRenoTypeChart />
