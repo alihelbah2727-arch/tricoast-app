@@ -68,7 +68,6 @@ Deno.serve(async (req) => {
 
     const mgmtApplies = showMgmtFee && quote.management_fee_enabled;
 
-    // Build item rows — show mgmt fee per line when applicable
     const itemRows = tradeServices.map(s => {
       const desc = getScopeDesc(s, trade);
       const qty = s.quantity || 1;
@@ -90,15 +89,10 @@ Deno.serve(async (req) => {
         </tr>`;
     }).join('');
 
-    // Financial totals
-    const baseTotal = tradeServices.reduce((sum, s) => {
-      return sum + getTradePrice(s, trade) * (s.quantity || 1);
-    }, 0);
-
+    const baseTotal = tradeServices.reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1), 0);
     const mgmtFeeTotal = mgmtApplies
       ? tradeServices.reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1) * 0.25, 0)
       : 0;
-
     const grandTotal = baseTotal + mgmtFeeTotal;
 
     const totalsHtml = showPrices ? `
@@ -131,39 +125,21 @@ Deno.serve(async (req) => {
   <title>${escapeHtml(tradeTitle)} – ${escapeHtml(quote.quote_number || '')}</title>
 </head>
 <body style='font-family: Arial, sans-serif; margin: 40px;'>
-
   <div style='text-align:center; margin-bottom:20px;'>
     <h2 style='margin:0;'>The Home Depot's<br>Trusted National Renovator</h2>
     <p>+1 (888) 510-RENO (7366)</p>
     <img src='${LOGO_URL}' style='height:50px; margin:8px 0;' onerror="this.style.display='none'" />
     <h3 style='margin:8px 0 0;'>${escapeHtml(tradeTitle)}</h3>
   </div>
-
   ${notesHtml}
-
   <br>
-
   <table style='width:50%; border-collapse:collapse;'>
-    <tr>
-      <td style='font-weight:bold; padding:4px 10px 4px 0;'>Customer:</td>
-      <td>${escapeHtml(quote.customer_name || '')}</td>
-    </tr>
-    <tr>
-      <td style='font-weight:bold; padding:4px 10px 4px 0;'>Area:</td>
-      <td>${escapeHtml(quote.renovation_type || '')}</td>
-    </tr>
-    <tr>
-      <td style='font-weight:bold; padding:4px 10px 4px 0;'>Address:</td>
-      <td>${escapeHtml(quote.customer_address || '')}</td>
-    </tr>
-    <tr>
-      <td style='font-weight:bold; padding:4px 10px 4px 0;'>Sales Rep:</td>
-      <td>${escapeHtml(quote.sales_rep_name || '')}</td>
-    </tr>
+    <tr><td style='font-weight:bold; padding:4px 10px 4px 0;'>Customer:</td><td>${escapeHtml(quote.customer_name || '')}</td></tr>
+    <tr><td style='font-weight:bold; padding:4px 10px 4px 0;'>Area:</td><td>${escapeHtml(quote.renovation_type || '')}</td></tr>
+    <tr><td style='font-weight:bold; padding:4px 10px 4px 0;'>Address:</td><td>${escapeHtml(quote.customer_address || '')}</td></tr>
+    <tr><td style='font-weight:bold; padding:4px 10px 4px 0;'>Sales Rep:</td><td>${escapeHtml(quote.sales_rep_name || '')}</td></tr>
   </table>
-
   <br>
-
   <table style='width:100%; border-collapse:collapse; border:1px solid #000;'>
     <tr>
       <td style='background:#ddd; border:1px solid #000; padding:8px; font-weight:bold;'>Quote</td>
@@ -171,9 +147,7 @@ Deno.serve(async (req) => {
     </tr>
     ${itemRows}
   </table>
-
   ${totalsHtml}
-
   <div style='margin-top:60px; display:table; width:100%;'>
     <div style='display:table-cell; width:50%; padding-right:40px;'>
       <div style='border-bottom:1px solid #000; height:40px;'></div>
@@ -184,21 +158,41 @@ Deno.serve(async (req) => {
       <div style='font-size:10px; color:#888; margin-top:4px;'>Date</div>
     </div>
   </div>
-
   <div style='margin-top:40px; padding-top:16px; border-top:2px solid #eee; font-size:10px; color:#999; display:table; width:100%;'>
     <span style='display:table-cell;'>Tri Coast Renovations • Home Depot Authorized Contractor</span>
     <span style='display:table-cell; text-align:right;'>Quote ${escapeHtml(quote.quote_number || '')} • ${escapeHtml(trade)} Scope</span>
   </div>
-
 </body>
 </html>`;
 
-    await base44.integrations.Core.SendEmail({
-      from_name: 'Tri Coast Renovations',
-      to: toEmail,
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+
+    const encoder = new TextEncoder();
+    const htmlBytes = encoder.encode(htmlContent);
+    const base64Html = btoa(String.fromCharCode(...htmlBytes));
+
+    const message = {
       subject: `${tradeTitle} – ${quote.quote_number}`,
-      body: htmlContent,
+      body: { contentType: 'HTML', content: `Please find the ${tradeTitle} for quote ${quote.quote_number} attached.` },
+      toRecipients: [{ emailAddress: { address: toEmail } }],
+      attachments: [{
+        '@odata.type': '#microsoft.graph.fileAttachment',
+        name: `scope-${trade}-${quote.quote_number}.html`,
+        contentType: 'text/html',
+        contentBytes: base64Html,
+      }],
+    };
+
+    const sendRes = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
     });
+
+    if (!sendRes.ok) {
+      const error = await sendRes.text();
+      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
+    }
 
     return Response.json({ success: true, message: `Scope sent to ${toEmail}` });
   } catch (error) {

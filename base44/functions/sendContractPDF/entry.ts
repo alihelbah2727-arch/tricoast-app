@@ -14,13 +14,11 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Encode the HTML contract as a base64 attachment
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+
     const encoder = new TextEncoder();
     const htmlBytes = encoder.encode(contractHtml);
     const base64Html = btoa(String.fromCharCode(...htmlBytes));
-
-    // Send via Outlook
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
 
     const recipients = Array.isArray(to) ? to : [to];
 
@@ -28,11 +26,9 @@ Deno.serve(async (req) => {
       subject: subject || `Contract for Signing – ${quoteNumber}`,
       body: {
         contentType: 'HTML',
-        content: verbiage ? verbiage.replace(/\n/g, '<br/>') : '',
+        content: verbiage || '',
       },
-      toRecipients: recipients.map(email => ({
-        emailAddress: { address: email },
-      })),
+      toRecipients: recipients.map(email => ({ emailAddress: { address: email } })),
       attachments: [{
         '@odata.type': '#microsoft.graph.fileAttachment',
         name: `contract-${quoteNumber}.html`,
@@ -43,10 +39,7 @@ Deno.serve(async (req) => {
 
     const sendRes = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ message }),
     });
 

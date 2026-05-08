@@ -8,51 +8,43 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { recipients, subject, body } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
     }
 
-    // Use Resend API if available, or use Base44's email with a workaround
-    // For now, we'll use Deno's built-in fetch to call a third-party email service
-    // If you have a Resend integration, use that. Otherwise, configure an email service.
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
 
-    // Option 1: Using a generic SMTP or HTTP-based email service
-    // You'll need to set SMTP_SERVICE_URL environment variable or use Resend
-
-    const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-    
-    if (!RESEND_API_KEY) {
-      return Response.json(
-        { error: 'Email service not configured. Please set RESEND_API_KEY.' },
-        { status: 500 }
-      );
+    let attachmentPayload = undefined;
+    if (attachment_url) {
+      const fileRes = await fetch(attachment_url);
+      const arrayBuffer = await fileRes.arrayBuffer();
+      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+      attachmentPayload = [{
+        '@odata.type': '#microsoft.graph.fileAttachment',
+        name: attachment_name || 'attachment',
+        contentBytes: base64,
+      }];
     }
 
-    // Send via Resend
-    for (const recipient of recipients) {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
-        },
-        body: JSON.stringify({
-          from: 'Tricoast-OS <tricoastos@tricoastrenos.com>',
-          to: recipient,
-          subject,
-          html: body,
-        }),
-      });
+    const message = {
+      subject,
+      body: { contentType: 'HTML', content: body },
+      toRecipients: recipients.map(email => ({ emailAddress: { address: email } })),
+    };
 
-      if (!response.ok) {
-        const error = await response.text();
-        return Response.json(
-          { error: `Failed to send email to ${recipient}`, details: error },
-          { status: 500 }
-        );
-      }
+    if (attachmentPayload) message.attachments = attachmentPayload;
+
+    const res = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    });
+
+    if (!res.ok) {
+      const error = await res.text();
+      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
     }
 
     return Response.json({ success: true, message: `Email sent to ${recipients.length} recipient(s)` });
