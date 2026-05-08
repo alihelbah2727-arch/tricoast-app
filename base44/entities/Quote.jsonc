@@ -22,6 +22,10 @@
       "default": [],
       "description": "IDs of original quotes that were merged to form this quote"
     },
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to the originating Lead entity"
+    },
     "customer_id": {
       "type": "string",
       "description": "Reference to Customer entity"
@@ -77,6 +81,11 @@
     "quote_date": {
       "type": "string",
       "format": "date"
+    },
+    "site_visit_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Site visit date carried over from the lead"
     },
     "status": {
       "type": "string",

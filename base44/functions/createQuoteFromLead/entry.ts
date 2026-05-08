@@ -36,6 +36,7 @@ Deno.serve(async (req) => {
     // Create the quote
     const quote = await base44.asServiceRole.entities.Quote.create({
       quote_number: generateQuoteNumber(),
+      lead_id: lead_id,
       customer_name: lead.customer_name || '',
       customer_email: lead.email || '',
       customer_phone: lead.phone || '',
@@ -48,6 +49,7 @@ Deno.serve(async (req) => {
       sales_rep_name: lead.assigned_to_name || '',
       sales_rep_email: lead.assigned_to_email || '',
       quote_date: new Date().toISOString().split('T')[0],
+      site_visit_date: lead.site_visit_date || '',
       status: 'New',
       is_active: true,
       notes: lead.notes ? `Created from lead site visit on ${lead.site_visit_date}.\n\n${lead.notes}` : `Created from lead site visit on ${lead.site_visit_date}.`,
