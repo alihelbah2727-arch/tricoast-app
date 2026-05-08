@@ -81,12 +81,18 @@ function mapRow(row) {
   };
 }
 
-// Auto-assign a lead to a sales rep based on region (fewest leads in region, fallback all reps)
+// Auto-assign a lead to a sales rep based on store number first, then region, then all reps
 function autoAssignRep(lead, salesReps, existingLeads, assignCounts) {
   if (!salesReps.length) return { assigned_to_email: '', assigned_to_name: '' };
-  const region = lead.region;
-  const regionReps = salesReps.filter(r => r.region === region);
-  const eligibleReps = regionReps.length > 0 ? regionReps : salesReps;
+
+  // 1. Reps with this store in their assigned_stores
+  const storeReps = lead.store_number
+    ? salesReps.filter(r => (r.assigned_stores || []).includes(lead.store_number))
+    : [];
+  // 2. Fallback: reps in the same region
+  const regionReps = salesReps.filter(r => r.region === lead.region);
+  // 3. Final fallback: all reps
+  const eligibleReps = storeReps.length > 0 ? storeReps : regionReps.length > 0 ? regionReps : salesReps;
 
   // Use a live counter that updates as we assign (so bulk import distributes evenly)
   const minRep = eligibleReps.reduce((prev, curr) => {
@@ -300,7 +306,7 @@ export default function BulkImportDialog({ open, onClose, existingLeads, salesRe
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Each lead will be auto-assigned to a sales rep based on region (fewest leads first). Exact duplicates (same name + address) will be skipped. Same name, different address will be linked as a child lead.
+                  Each lead will be auto-assigned to a sales rep based on store number (then region as fallback), fewest leads first. Exact duplicates (same name + address) will be skipped. Same name, different address will be linked as a child lead.
                 </p>
               </div>
             )}

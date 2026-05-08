@@ -101,15 +101,20 @@ export default function Leads() {
 
   const salesReps = allUsers.filter(u => u.role !== 'admin');
 
-  // Auto-assign: round-robin among reps in the matching region, fallback to all reps
-  const autoAssign = (region) => {
+  // Auto-assign: match by store number first, then region, then all reps (fewest leads wins)
+  const autoAssign = (region, storeNumber) => {
     if (!salesReps.length) return { email: '', name: '' };
 
-    // Filter reps by region, fallback to all reps if none match
+    // 1. Reps with this store in their assigned_stores
+    const storeReps = storeNumber
+      ? salesReps.filter(r => (r.assigned_stores || []).includes(storeNumber))
+      : [];
+    // 2. Fallback: reps in the same region
     const regionReps = salesReps.filter(r => r.region === region);
-    const eligibleReps = regionReps.length > 0 ? regionReps : salesReps;
+    // 3. Final fallback: all reps
+    const eligibleReps = storeReps.length > 0 ? storeReps : regionReps.length > 0 ? regionReps : salesReps;
 
-    // Count leads per eligible rep, pick the one with fewest
+    // Pick the rep with fewest leads
     const repCounts = {};
     eligibleReps.forEach(r => { repCounts[r.email] = 0; });
     leads.forEach(l => {
@@ -175,15 +180,18 @@ export default function Leads() {
 
   const handleStoreChange = (storeNum) => {
     const store = stores.find(s => s.store_number === storeNum);
+    const assigned = autoAssign(form.region, storeNum);
     setForm(p => ({
       ...p,
       store_number: storeNum,
       store_name: store?.store_name || '',
+      assigned_to_email: assigned.email,
+      assigned_to_name: assigned.name,
     }));
   };
 
   const handleRegionChange = (region) => {
-    const assigned = autoAssign(region);
+    const assigned = autoAssign(region, form.store_number);
     setForm(p => ({
       ...p,
       region,
