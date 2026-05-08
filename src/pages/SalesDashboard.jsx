@@ -156,7 +156,7 @@ export default function SalesDashboard() {
         </Card>
       </div>
 
-      {/* Middle row: Leads + Customers widgets */}
+      {/* Middle row: Leads + Recent Quotes widgets */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Leads Widget */}
@@ -199,76 +199,76 @@ export default function SalesDashboard() {
           </div>
         </Card>
 
-        {/* Customers Widget */}
+        {/* Recent Quotes Widget */}
         <Card className="overflow-hidden">
           <div className="px-5 py-4 border-b flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-primary/10">
-                <Users className="w-4 h-4 text-primary" />
+              <div className="p-1.5 rounded-lg bg-secondary/10">
+                <FileText className="w-4 h-4 text-secondary" />
               </div>
-              <h2 className="font-semibold text-sm">Recent Customers</h2>
+              <h2 className="font-semibold text-sm">Recent Quotes</h2>
             </div>
-            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/customers')}>
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/')}>
               View All <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </div>
-          <div className="px-5 py-3 flex gap-4 border-b bg-muted/30">
-            <span className="text-xs text-muted-foreground font-medium">{customers.length} Total</span>
-            <span className="text-xs text-primary font-medium">+{newCustomersThisMonth} this month</span>
-          </div>
           <div className="divide-y">
-            {recentCustomers.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">No customers yet</p>
-            ) : recentCustomers.map(c => (
-              <div key={c.id} className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer" onClick={() => navigate('/customers')}>
+            {quotes.slice(0, 8).length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No quotes yet</p>
+            ) : quotes.slice(0, 8).map(q => (
+              <div
+                key={q.id}
+                className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer"
+                onClick={() => navigate(`/quote-preview/${q.id}`)}
+              >
                 <div>
-                  <p className="text-sm font-medium">{c.name}</p>
-                  <p className="text-xs text-muted-foreground">{c.email || '—'}</p>
+                  <p className="text-sm font-medium">{q.customer_name}</p>
+                  <p className="text-xs text-muted-foreground font-mono">{q.quote_number} · {q.renovation_type || '—'}</p>
                 </div>
-                <span className="text-xs text-muted-foreground">{c.region || '—'}</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold">{formatCurrency(q.total || 0)}</span>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                    q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'bg-emerald-50 text-emerald-700' :
+                    q.status === 'Sent' ? 'bg-blue-50 text-blue-700' :
+                    q.status === 'In-progress' ? 'bg-amber-50 text-amber-700' :
+                    'bg-muted text-muted-foreground'
+                  }`}>
+                    {q.status}
+                  </span>
+                </div>
               </div>
             ))}
           </div>
         </Card>
       </div>
 
-      {/* Recent Quotes Widget */}
+      {/* Recent Customers Widget */}
       <Card className="overflow-hidden">
         <div className="px-5 py-4 border-b flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-secondary/10">
-              <FileText className="w-4 h-4 text-secondary" />
+            <div className="p-1.5 rounded-lg bg-primary/10">
+              <Users className="w-4 h-4 text-primary" />
             </div>
-            <h2 className="font-semibold text-sm">Recent Quotes</h2>
+            <h2 className="font-semibold text-sm">Recent Customers</h2>
           </div>
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/')}>
+          <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/customers')}>
             View All <ArrowRight className="w-3.5 h-3.5" />
           </Button>
         </div>
+        <div className="px-5 py-3 flex gap-4 border-b bg-muted/30">
+          <span className="text-xs text-muted-foreground font-medium">{customers.length} Total</span>
+          <span className="text-xs text-primary font-medium">+{newCustomersThisMonth} this month</span>
+        </div>
         <div className="divide-y">
-          {quotes.slice(0, 8).length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No quotes yet</p>
-          ) : quotes.slice(0, 8).map(q => (
-            <div
-              key={q.id}
-              className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer"
-              onClick={() => navigate(`/quote-preview/${q.id}`)}
-            >
+          {recentCustomers.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No customers yet</p>
+          ) : recentCustomers.map(c => (
+            <div key={c.id} className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer" onClick={() => navigate('/customers')}>
               <div>
-                <p className="text-sm font-medium">{q.customer_name}</p>
-                <p className="text-xs text-muted-foreground font-mono">{q.quote_number} · {q.renovation_type || '—'}</p>
+                <p className="text-sm font-medium">{c.name}</p>
+                <p className="text-xs text-muted-foreground">{c.email || '—'}</p>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold">{formatCurrency(q.total || 0)}</span>
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                  q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'bg-emerald-50 text-emerald-700' :
-                  q.status === 'Sent' ? 'bg-blue-50 text-blue-700' :
-                  q.status === 'In-progress' ? 'bg-amber-50 text-amber-700' :
-                  'bg-muted text-muted-foreground'
-                }`}>
-                  {q.status}
-                </span>
-              </div>
+              <span className="text-xs text-muted-foreground">{c.region || '—'}</span>
             </div>
           ))}
         </div>
