@@ -516,7 +516,7 @@ export default function QuoteBuilder() {
               </Button>
             </>
           )}
-          {!isPOOrderer && !isSold && (
+          {!isPOOrderer && (
             <Button data-tour="save-quote-btn" onClick={saveQuote} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving...' : 'Save Quote'}
@@ -524,7 +524,7 @@ export default function QuoteBuilder() {
           )}
           {isSold && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-sm font-medium">
-              <Eye className="w-4 h-4" /> View Only — Quote Sold
+              <Eye className="w-4 h-4" /> Sold — Materials Editable
             </div>
           )}
         </div>
@@ -683,7 +683,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={isSold} />
+              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -875,7 +875,7 @@ export default function QuoteBuilder() {
             </Button>
           </>
         )}
-        {!isPOOrderer && !isSold && (
+        {!isPOOrderer && (
           <Button onClick={saveQuote} disabled={saving} className="gap-2">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {saving ? 'Saving...' : 'Save Quote'}
