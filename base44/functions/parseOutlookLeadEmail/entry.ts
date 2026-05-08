@@ -45,6 +45,30 @@ Deno.serve(async (req) => {
       const bodyContent = message.body?.content || '';
       const bodyText = bodyContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
+      // Fetch email attachments
+      let emailAttachments = [];
+      try {
+        let attachmentsData = null;
+        try {
+          attachmentsData = await graphRequest(accessToken, `/users/techadmin@tricoastrenos.com/messages/${messageId}/attachments`);
+        } catch {
+          attachmentsData = await graphRequest(accessToken, `/me/messages/${messageId}/attachments`);
+        }
+        const attachments = attachmentsData?.value || [];
+        for (const att of attachments) {
+          if (!att.contentBytes) continue;
+          // Decode base64 to binary
+          const binaryStr = atob(att.contentBytes);
+          const bytes = new Uint8Array(binaryStr.length);
+          for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+          const blob = new Blob([bytes], { type: att.contentType || 'application/octet-stream' });
+          const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: blob });
+          emailAttachments.push({ url: file_url, name: att.name, content_type: att.contentType || 'application/octet-stream' });
+        }
+      } catch (attErr) {
+        console.log('Could not fetch attachments:', attErr.message);
+      }
+
       // Use AI to parse lead info from the email
       const parsed = await base44.asServiceRole.integrations.Core.InvokeLLM({
         prompt: `You are parsing a lead email from a Home Depot store for a renovation company.
@@ -155,6 +179,7 @@ Fields to extract:
         region: parsed.region || '',
         notes: parsed.notes || `Parsed from email: "${subject}"`,
         project_photo_urls: parsed.project_photo_urls || [],
+        email_attachments: emailAttachments,
         source: 'Online',
         status: 'New',
         assigned_to_email: assignedRep?.email || '',

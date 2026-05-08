@@ -129,6 +129,25 @@
       },
       "default": [],
       "description": "Project photos uploaded by sales reps"
+    },
+    "email_attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "Attachments from the original lead email (e.g. PDFs)"
     }
   },
   "required": [

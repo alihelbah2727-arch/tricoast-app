@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -255,6 +255,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'log', label: 'Log Interaction', icon: <PhoneCall className="w-3.5 h-3.5" /> },
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
             { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
+            { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
           ].map(tab => (
             <button
               key={tab.key}
@@ -266,6 +267,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               }`}
             >
               {tab.icon} {tab.label}
+              {tab.badge > 0 && (
+                <span className="ml-0.5 bg-primary text-primary-foreground text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">{tab.badge}</span>
+              )}
             </button>
           ))}
         </div>
@@ -550,6 +554,41 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               )}
             </div>
           )}
+          {/* Attachments */}
+          {activeTab === 'attachments' && (
+            <div className="space-y-3">
+              {(lead.email_attachments || []).length === 0 ? (
+                <div className="text-center py-10 text-muted-foreground">
+                  <Paperclip className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No attachments from the lead email.</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {(lead.email_attachments || []).map((att, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg border">
+                      <div className="p-2 bg-red-50 rounded-lg shrink-0">
+                        <FileText className="w-5 h-5 text-red-500" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{att.name}</p>
+                        <p className="text-xs text-muted-foreground">{att.content_type}</p>
+                      </div>
+                      <a
+                        href={att.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={att.name}
+                        className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline shrink-0"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Download
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Photos */}
           {activeTab === 'photos' && (
             <div className="space-y-4">
