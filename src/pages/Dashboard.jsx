@@ -12,7 +12,6 @@ import { Card } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import StatusPill from '@/components/StatusPill';
-import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
 import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -241,8 +240,7 @@ export default function Dashboard() {
       {/* Unified Pipeline Summary */}
       {!isLoading && quotes.length > 0 && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
 
-      {/* Leads by Renovation Type */}
-      <LeadsByRenoTypeChart />
+
 
       {/* Material Orders by Status — admin/estimator/purchaser */}
       {(!isSalesRep || isPurchaser) && <MaterialOrderStatusChart />}

@@ -10,6 +10,7 @@ import {
   CheckCircle2, Clock, DollarSign, BarChart2, AlertCircle,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts';
 
 const STATUS_COLORS_MAP = {
@@ -223,6 +224,9 @@ export default function SalesDashboard() {
           </div>
         </Card>
       </div>
+
+      {/* Leads by Renovation Type */}
+      <LeadsByRenoTypeChart />
 
       {/* Leads by Status Pie Chart */}
       <Card className="overflow-hidden">
