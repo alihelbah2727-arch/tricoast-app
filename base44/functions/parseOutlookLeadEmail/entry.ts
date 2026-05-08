@@ -74,7 +74,8 @@ Fields to extract:
 - store_number: The Home Depot store number (digits only, e.g. "7085")
 - store_name: The Home Depot store name or location if available
 - region: Canadian province full name (e.g. "Ontario", "British Columbia", "Alberta")
-- notes: Combine the Additional Information text and any emergency status`,
+- notes: Combine the Additional Information text and any emergency status
+- project_photo_urls: Array of any URLs in the email that link to project photos or a photo gallery (e.g. links containing "photo", "image", "gallery", "picture", or similar). Return as an array of strings. If none, return an empty array.`,
         response_json_schema: {
           type: 'object',
           properties: {
@@ -90,6 +91,7 @@ Fields to extract:
             store_name: { type: 'string' },
             region: { type: 'string' },
             notes: { type: 'string' },
+            project_photo_urls: { type: 'array', items: { type: 'string' } },
           },
         },
       });
@@ -152,6 +154,7 @@ Fields to extract:
         store_name: parsed.store_name || '',
         region: parsed.region || '',
         notes: parsed.notes || `Parsed from email: "${subject}"`,
+        project_photo_urls: parsed.project_photo_urls || [],
         source: 'Online',
         status: 'New',
         assigned_to_email: assignedRep?.email || '',

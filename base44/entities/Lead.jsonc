@@ -105,6 +105,14 @@
     "parent_lead_id": {
       "type": "string",
       "description": "ID of the parent lead if this lead belongs to the same customer at a different address"
+    },
+    "project_photo_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Links to project photos provided in the lead email"
     }
   },
   "required": [

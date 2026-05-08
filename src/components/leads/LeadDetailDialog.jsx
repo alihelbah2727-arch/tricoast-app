@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink
+  User, FileText, ExternalLink, Image
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -201,6 +201,26 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               </span>
             )}
           </div>
+
+          {/* Project Photo Links */}
+          {lead.project_photo_urls?.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Image className="w-3.5 h-3.5" /> Project Photos:
+              </span>
+              {lead.project_photo_urls.map((url, i) => (
+                <a
+                  key={i}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  <ExternalLink className="w-3 h-3" /> Photo {i + 1}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Tabs */}
