@@ -17,15 +17,10 @@ const NAV_GROUPS = [
     icon: LayoutDashboard,
   },
   {
-    type: 'dropdown',
+    type: 'link',
+    path: '/sales',
     label: 'Sales',
     icon: UserCheck,
-    items: [
-      { path: '/leads', label: 'Leads', icon: UserCheck },
-      { path: '/lead-performance', label: 'Lead Performance', icon: BarChart2, adminOnly: true },
-      { path: '/customers', label: 'Customers', icon: Users },
-      { path: '/signed-contracts', label: 'Signed Contracts', icon: FileSignature },
-    ],
   },
   {
     type: 'dropdown',

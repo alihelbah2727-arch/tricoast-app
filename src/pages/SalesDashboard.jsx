@@ -1,0 +1,325 @@
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  UserCheck, Users, TrendingUp, FileSignature, ArrowRight,
+  CheckCircle2, Clock, DollarSign, BarChart2, AlertCircle,
+} from 'lucide-react';
+import { formatCurrency } from '@/lib/quoteUtils';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+
+const STATUS_COLORS_MAP = {
+  New: '#3b82f6',
+  'In Progress': '#f59e0b',
+  'On Hold': '#6b7280',
+  Pending: '#8b5cf6',
+  Lost: '#ef4444',
+  Sold: '#10b981',
+  'No Opportunity': '#9ca3af',
+};
+
+const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
+
+export default function SalesDashboard() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isAdmin = user?.role === 'admin';
+
+  const { data: leads = [], isLoading: leadsLoading } = useQuery({
+    queryKey: ['sales-dash-leads', user?.email],
+    queryFn: () => {
+      if (!user) return [];
+      if (isAdmin) return base44.entities.Lead.list('-created_date', 500);
+      return base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 500);
+    },
+    enabled: !!user,
+  });
+
+  const { data: customers = [], isLoading: customersLoading } = useQuery({
+    queryKey: ['sales-dash-customers'],
+    queryFn: () => base44.entities.Customer.list('-created_date', 200),
+    enabled: !!user,
+  });
+
+  const { data: quotes = [], isLoading: quotesLoading } = useQuery({
+    queryKey: ['sales-dash-quotes', user?.email],
+    queryFn: () => {
+      if (isAdmin) return base44.entities.Quote.list('-updated_date', 500);
+      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-updated_date', 500);
+    },
+    enabled: !!user,
+  });
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['sales-dash-users'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: isAdmin,
+  });
+
+  const salesReps = useMemo(() => allUsers.filter(u => ['user', 'sales_manager'].includes(u.role)), [allUsers]);
+
+  // --- Leads stats ---
+  const newLeads = leads.filter(l => l.status === 'New').length;
+  const inProgressLeads = leads.filter(l => l.status === 'In Progress').length;
+  const soldLeads = leads.filter(l => l.status === 'Sold').length;
+  const conversionRate = leads.length > 0 ? Math.round((soldLeads / leads.length) * 100) : 0;
+  const recentLeads = [...leads].slice(0, 5);
+
+  // --- Customers stats ---
+  const thisMonth = new Date();
+  thisMonth.setDate(1);
+  const newCustomersThisMonth = customers.filter(c => c.created_date && new Date(c.created_date) >= thisMonth).length;
+  const recentCustomers = [...customers].slice(0, 5);
+
+  // --- Signed Contracts stats ---
+  const signedQuotes = useMemo(() => quotes.filter(q => q.customer_signature), [quotes]);
+  const bothSigned = signedQuotes.filter(q => q.customer_signature && q.rep_signature).length;
+  const awaitingRep = signedQuotes.filter(q => q.customer_signature && !q.rep_signature).length;
+  const contractValue = signedQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
+  const recentContracts = [...signedQuotes].slice(0, 5);
+
+  // --- Lead Performance chart ---
+  const repChartData = useMemo(() => {
+    return salesReps.map(rep => {
+      const repLeads = leads.filter(l => l.assigned_to_email === rep.email);
+      return {
+        name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
+        total: repLeads.length,
+        Sold: repLeads.filter(l => l.status === 'Sold').length,
+        'In Progress': repLeads.filter(l => l.status === 'In Progress').length,
+      };
+    }).filter(r => r.total > 0).sort((a, b) => b.total - a.total).slice(0, 8);
+  }, [salesReps, leads]);
+
+  const isLoading = leadsLoading || customersLoading || quotesLoading;
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold">Sales Dashboard</h1>
+        <p className="text-sm text-muted-foreground mt-1">Overview of leads, customers, performance & contracts</p>
+      </div>
+
+      {/* Top KPI row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Total Leads</p>
+          <p className="text-3xl font-bold">{leads.length}</p>
+          <p className="text-xs text-blue-600 mt-1">{newLeads} new</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
+          <p className="text-3xl font-bold text-emerald-600">{conversionRate}%</p>
+          <p className="text-xs text-muted-foreground mt-1">{soldLeads} sold</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Total Customers</p>
+          <p className="text-3xl font-bold">{customers.length}</p>
+          <p className="text-xs text-primary mt-1">+{newCustomersThisMonth} this month</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Contract Value</p>
+          <p className="text-3xl font-bold text-purple-600">{formatCurrency(contractValue)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{signedQuotes.length} signed</p>
+        </Card>
+      </div>
+
+      {/* Middle row: Leads + Customers widgets */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* Leads Widget */}
+        <Card className="overflow-hidden">
+          <div className="px-5 py-4 border-b flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-blue-100">
+                <UserCheck className="w-4 h-4 text-blue-600" />
+              </div>
+              <h2 className="font-semibold text-sm">Recent Leads</h2>
+            </div>
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/leads')}>
+              View All <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          <div className="px-5 py-3 flex gap-4 border-b bg-muted/30">
+            <span className="text-xs text-blue-600 font-medium">{newLeads} New</span>
+            <span className="text-xs text-amber-600 font-medium">{inProgressLeads} In Progress</span>
+            <span className="text-xs text-emerald-600 font-medium">{soldLeads} Sold</span>
+          </div>
+          <div className="divide-y">
+            {recentLeads.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No leads yet</p>
+            ) : recentLeads.map(lead => (
+              <div key={lead.id} className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer" onClick={() => navigate('/leads')}>
+                <div>
+                  <p className="text-sm font-medium">{lead.customer_name}</p>
+                  <p className="text-xs text-muted-foreground">{lead.renovation_type || '—'} · {lead.region || '—'}</p>
+                </div>
+                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                  lead.status === 'New' ? 'bg-blue-50 text-blue-700' :
+                  lead.status === 'Sold' ? 'bg-emerald-50 text-emerald-700' :
+                  lead.status === 'In Progress' ? 'bg-amber-50 text-amber-700' :
+                  'bg-muted text-muted-foreground'
+                }`}>
+                  {lead.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Customers Widget */}
+        <Card className="overflow-hidden">
+          <div className="px-5 py-4 border-b flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-primary/10">
+                <Users className="w-4 h-4 text-primary" />
+              </div>
+              <h2 className="font-semibold text-sm">Recent Customers</h2>
+            </div>
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/customers')}>
+              View All <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          <div className="px-5 py-3 flex gap-4 border-b bg-muted/30">
+            <span className="text-xs text-muted-foreground font-medium">{customers.length} Total</span>
+            <span className="text-xs text-primary font-medium">+{newCustomersThisMonth} this month</span>
+          </div>
+          <div className="divide-y">
+            {recentCustomers.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No customers yet</p>
+            ) : recentCustomers.map(c => (
+              <div key={c.id} className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer" onClick={() => navigate('/customers')}>
+                <div>
+                  <p className="text-sm font-medium">{c.name}</p>
+                  <p className="text-xs text-muted-foreground">{c.email || '—'}</p>
+                </div>
+                <span className="text-xs text-muted-foreground">{c.region || '—'}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* Bottom row: Lead Performance chart + Signed Contracts widget */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* Lead Performance Chart */}
+        <Card className="overflow-hidden">
+          <div className="px-5 py-4 border-b flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-amber-100">
+                <TrendingUp className="w-4 h-4 text-amber-600" />
+              </div>
+              <h2 className="font-semibold text-sm">Lead Performance by Rep</h2>
+            </div>
+            {isAdmin && (
+              <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/lead-performance')}>
+                Full Report <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            )}
+          </div>
+          <div className="p-5">
+            {repChartData.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+                <BarChart2 className="w-10 h-10 mb-2 opacity-30" />
+                <p className="text-sm">No rep data available</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={repChartData} barCategoryGap="30%">
+                  <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={24} />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const d = payload[0]?.payload;
+                      return (
+                        <div className="bg-card border rounded-lg shadow-lg p-3 text-xs">
+                          <p className="font-semibold mb-1">{d.name}</p>
+                          <p>Total: <span className="font-medium">{d.total}</span></p>
+                          <p className="text-emerald-600">Sold: {d.Sold}</p>
+                          <p className="text-amber-600">In Progress: {d['In Progress']}</p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="total" radius={[4, 4, 0, 0]}>
+                    {repChartData.map((_, i) => (
+                      <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </Card>
+
+        {/* Signed Contracts Widget */}
+        <Card className="overflow-hidden">
+          <div className="px-5 py-4 border-b flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-emerald-100">
+                <FileSignature className="w-4 h-4 text-emerald-600" />
+              </div>
+              <h2 className="font-semibold text-sm">Signed Contracts</h2>
+            </div>
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/signed-contracts')}>
+              View All <ArrowRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+          <div className="px-5 py-3 flex gap-5 border-b bg-muted/30">
+            <div className="flex items-center gap-1.5 text-xs">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="text-emerald-700 font-medium">{bothSigned} Fully Signed</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <Clock className="w-3.5 h-3.5 text-amber-500" />
+              <span className="text-amber-600 font-medium">{awaitingRep} Awaiting Rep</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <DollarSign className="w-3.5 h-3.5 text-purple-500" />
+              <span className="text-purple-700 font-medium">{formatCurrency(contractValue)}</span>
+            </div>
+          </div>
+          <div className="divide-y">
+            {recentContracts.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No signed contracts yet</p>
+            ) : recentContracts.map(q => (
+              <div
+                key={q.id}
+                className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer"
+                onClick={() => navigate(`/quote-preview/${q.id}`)}
+              >
+                <div>
+                  <p className="text-sm font-medium">{q.customer_name}</p>
+                  <p className="text-xs text-muted-foreground font-mono">{q.quote_number} · {q.renovation_type || '—'}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold">{formatCurrency(q.total)}</span>
+                  {q.rep_signature ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  ) : (
+                    <Clock className="w-4 h-4 text-amber-400" />
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
