@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('outlook');
 
     const encoder = new TextEncoder();
     const htmlBytes = encoder.encode(contractHtml);

@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
     }
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('outlook');
 
     let attachmentPayload = undefined;
     if (attachment_url) {
