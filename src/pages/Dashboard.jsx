@@ -202,32 +202,6 @@ export default function Dashboard() {
               🎓 Start Tour
             </Button>
           )}
-          {isAdmin && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <DollarSign className="w-4 h-4" /> Finance <ChevronDown className="w-3.5 h-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem onClick={() => navigate('/reporting')}>
-                  <BarChart2 className="w-4 h-4 mr-2" /> Reporting
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/overdue-payments')}>
-                  <AlertTriangle className="w-4 h-4 mr-2" /> Overdue Payments
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/payment-summary')}>
-                  <DollarSign className="w-4 h-4 mr-2" /> Payment Summary
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/payment-alerts')}>
-                  <BellRing className="w-4 h-4 mr-2" /> Payment Alerts
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/receipts')}>
-                  <Receipt className="w-4 h-4 mr-2" /> Receipt Breakdown
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
           {(isAdmin || isEstimator) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

@@ -35,6 +35,7 @@ import SalesReps from '@/pages/SalesReps';
 import ContractorDashboard from '@/pages/ContractorDashboard';
 import LeadPerformance from '@/pages/LeadPerformance';
 import SalesDashboard from '@/pages/SalesDashboard';
+import FinanceDashboard from '@/pages/FinanceDashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -92,6 +93,7 @@ const AuthenticatedApp = () => {
         <Route path="/contractor-dashboard" element={<ContractorDashboard />} />
         <Route path="/lead-performance" element={<LeadPerformance />} />
         <Route path="/sales" element={<SalesDashboard />} />
+        <Route path="/finance" element={<FinanceDashboard />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

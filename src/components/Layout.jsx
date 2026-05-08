@@ -34,16 +34,11 @@ const NAV_GROUPS = [
     ],
   },
   {
-    type: 'dropdown',
+    type: 'link',
+    path: '/finance',
     label: 'Finance',
     icon: DollarSign,
-    items: [
-      { path: '/payment-alerts', label: 'Payment Alerts', icon: BellRing, schedulingOrPOOrAdmin: true },
-      { path: '/payment-summary', label: 'Payment Summary', icon: DollarSign, adminOnly: true },
-      { path: '/overdue-payments', label: 'Overdue Payments', icon: AlertTriangle, adminOnly: true },
-      { path: '/reporting', label: 'Reporting', icon: BarChart2, adminOnly: true },
-      { path: '/receipts', label: 'Receipt Breakdown', icon: FileText, adminOnly: true },
-    ],
+    adminOnly: true,
   },
   {
     type: 'dropdown',
