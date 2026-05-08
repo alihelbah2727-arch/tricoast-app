@@ -5,7 +5,15 @@ import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 
-const logoUrl = 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/TheHomeDepot.svg/2560px-TheHomeDepot.svg.png';
+const HD_LOGO = (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+    <div style={{ background: '#F47920', color: 'white', fontWeight: 900, fontSize: '28px', padding: '6px 12px', borderRadius: '6px', lineHeight: 1, letterSpacing: '-1px' }}>HD</div>
+    <div>
+      <div style={{ fontWeight: 800, fontSize: '16px', color: '#1a1a1a', lineHeight: 1 }}>The Home Depot</div>
+      <div style={{ fontSize: '10px', color: '#888', marginTop: '2px' }}>Home Services</div>
+    </div>
+  </div>
+);
 
 export default function SignContract() {
   const { id } = useParams();
@@ -154,7 +162,7 @@ export default function SignContract() {
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
         <div className="bg-white rounded-xl shadow p-6 flex items-center justify-between">
-          <img src={logoUrl} alt="The Home Depot" className="h-10" />
+          {HD_LOGO}
           <div className="text-right">
             <div className="text-lg font-bold text-gray-800">CONTRACT FOR SIGNING</div>
             <div className="text-sm text-gray-500">{quote.quote_number}</div>
