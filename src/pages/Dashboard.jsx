@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown } from 'lucide-react';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -201,6 +201,32 @@ export default function Dashboard() {
             <Button variant="outline" size="sm" onClick={restartTour} className="gap-2 text-xs">
               🎓 Start Tour
             </Button>
+          )}
+          {isAdmin && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <DollarSign className="w-4 h-4" /> Finance <ChevronDown className="w-3.5 h-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onClick={() => navigate('/reporting')}>
+                  <BarChart2 className="w-4 h-4 mr-2" /> Reporting
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/overdue-payments')}>
+                  <AlertTriangle className="w-4 h-4 mr-2" /> Overdue Payments
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/payment-summary')}>
+                  <DollarSign className="w-4 h-4 mr-2" /> Payment Summary
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/payment-alerts')}>
+                  <BellRing className="w-4 h-4 mr-2" /> Payment Alerts
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/receipts')}>
+                  <Receipt className="w-4 h-4 mr-2" /> Receipt Breakdown
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           {(isAdmin || isEstimator) && (
             <DropdownMenu>
