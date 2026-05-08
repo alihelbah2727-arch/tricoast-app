@@ -54,23 +54,37 @@ If a field is not found, return null for that field.
 Email Subject: ${subject}
 Email Body: ${bodyText}
 
+Sections to look for in the email:
+- "Booking ID No": This is the external booking/lead ID number.
+- "Store": This is the store_number.
+- "Your Customer Information": Contains customer name, phone, and email.
+- "Project Location": Contains street address, city, province (region), and postal code.
+- "Service Details": Contains the type of bathroom/kitchen renovation.
+- "Additional Information": Specific customer requests or notes.
+
 Fields to extract:
+- booking_id: The Booking ID No (digits only, e.g. "701697076")
 - customer_name: Full name of the customer
 - email: Customer email address
 - phone: Customer phone number
-- address: Customer address
-- renovation_type: Type of renovation (pick the closest match from: "3PC Bathroom", "4 Piece Bathroom", "Powder Room", "Basement Bath New Build", "Full Kitchen Renovation", "Miscellaneous Fees", "Tub to Shower Conversion", "Tile Install")
-- store_number: The Home Depot store number (digits only, e.g. "1234")
-- store_name: The Home Depot store name or location
-- region: Canadian province (e.g. "Ontario", "British Columbia", "Alberta")
-- notes: Any other relevant details`,
+- address: Street address only (no city/province/postal)
+- city: City name
+- postal_code: Postal code (e.g. "K0E 1T0")
+- renovation_type: Type of renovation (pick the closest match from: "3PC Bathroom", "4 Piece Bathroom", "Powder Room", "Basement Bath New Build", "Full Kitchen Renovation", "Miscellaneous Fees", "Tub to Shower Conversion", "Tile Install"). "3 Piece Bathroom" maps to "3PC Bathroom", "4 Piece Bathroom" stays as is.
+- store_number: The Home Depot store number (digits only, e.g. "7085")
+- store_name: The Home Depot store name or location if available
+- region: Canadian province full name (e.g. "Ontario", "British Columbia", "Alberta")
+- notes: Combine the Additional Information text and any emergency status`,
         response_json_schema: {
           type: 'object',
           properties: {
+            booking_id: { type: 'string' },
             customer_name: { type: 'string' },
             email: { type: 'string' },
             phone: { type: 'string' },
             address: { type: 'string' },
+            city: { type: 'string' },
+            postal_code: { type: 'string' },
             renovation_type: { type: 'string' },
             store_number: { type: 'string' },
             store_name: { type: 'string' },
@@ -126,10 +140,13 @@ Fields to extract:
 
       // Create the lead
       const lead = await base44.asServiceRole.entities.Lead.create({
+        booking_id: parsed.booking_id || '',
         customer_name: parsed.customer_name,
         email: parsed.email || '',
         phone: parsed.phone || '',
         address: parsed.address || '',
+        city: parsed.city || '',
+        postal_code: parsed.postal_code || '',
         renovation_type: parsed.renovation_type || '',
         store_number: parsed.store_number || '',
         store_name: parsed.store_name || '',
