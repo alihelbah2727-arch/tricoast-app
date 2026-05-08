@@ -5,7 +5,7 @@ import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 
-const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
+const logoUrl = 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/TheHomeDepot.svg/2560px-TheHomeDepot.svg.png';
 
 export default function SignContract() {
   const { id } = useParams();
@@ -78,7 +78,6 @@ export default function SignContract() {
     if (hasSig) {
       signatureData = canvasRef.current.toDataURL('image/png');
     } else if (printedName.trim()) {
-      // Generate a typed-name signature on a canvas
       const offscreen = document.createElement('canvas');
       offscreen.width = 700; offscreen.height = 160;
       const ctx = offscreen.getContext('2d');
@@ -96,7 +95,6 @@ export default function SignContract() {
       customer_signature_date: sigDate,
       customer_printed_name: printedName.trim(),
     });
-    // Notify the rep to sign the contract
     const quotePreviewUrl = `${window.location.origin}/quote-preview/${id}`;
     await base44.functions.invoke('sendEmail', {
       to: [quote.sales_rep_email].filter(Boolean),
@@ -156,7 +154,7 @@ export default function SignContract() {
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
         <div className="bg-white rounded-xl shadow p-6 flex items-center justify-between">
-          <img src={logoUrl} alt="TriCoast Logo" className="h-14" />
+          <img src={logoUrl} alt="The Home Depot" className="h-10" />
           <div className="text-right">
             <div className="text-lg font-bold text-gray-800">CONTRACT FOR SIGNING</div>
             <div className="text-sm text-gray-500">{quote.quote_number}</div>
