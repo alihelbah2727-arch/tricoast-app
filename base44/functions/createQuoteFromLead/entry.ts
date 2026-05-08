@@ -33,8 +33,33 @@ Deno.serve(async (req) => {
       return Response.json({ message: 'Quote already created for this lead', skipped: true });
     }
 
+    // Find or create a Customer record from the lead
+    let customerId = lead.customer_id || '';
+    if (!customerId) {
+      // Check if a customer already exists for this lead
+      const existingCustomers = await base44.asServiceRole.entities.Customer.filter({ lead_id: lead_id });
+      if (existingCustomers.length > 0) {
+        customerId = existingCustomers[0].id;
+      } else {
+        const customer = await base44.asServiceRole.entities.Customer.create({
+          name: lead.customer_name || '',
+          email: lead.email || '',
+          phone: lead.phone || '',
+          address: lead.address || '',
+          region: lead.region || '',
+          lead_id: lead_id,
+          assigned_to_email: lead.assigned_to_email || '',
+          assigned_to_name: lead.assigned_to_name || '',
+        });
+        customerId = customer.id;
+        // Link the customer back to the lead
+        await base44.asServiceRole.entities.Lead.update(lead_id, { customer_id: customerId });
+      }
+    }
+
     // Create the quote
     const quote = await base44.asServiceRole.entities.Quote.create({
+      customer_id: customerId,
       quote_number: generateQuoteNumber(),
       lead_id: lead_id,
       customer_name: lead.customer_name || '',
