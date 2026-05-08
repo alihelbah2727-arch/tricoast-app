@@ -668,6 +668,11 @@ export default function QuotePreview() {
                 <span>TOTAL</span>
                 <span>{formatCurrency(freshTotals.total)}</span>
               </div>
+              {freshTotals.monthlyLoan > 0 && (
+                <div style={{ marginTop: '10px', padding: '10px 14px', background: '#f0f7ff', border: '1px solid #b3d4f5', borderRadius: '6px', fontSize: '12px', color: '#1B2A4A' }}>
+                  💳 Low monthly cost on The Home Depot Project Loan: <strong>${freshTotals.monthlyLoan.toFixed(2)} /month</strong>
+                </div>
+              )}
             </div>
           </CollapsibleContent>
         </Collapsible>
