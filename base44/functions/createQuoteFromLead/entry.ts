@@ -55,6 +55,13 @@ Deno.serve(async (req) => {
       notes: lead.notes ? `Created from lead site visit on ${lead.site_visit_date}.\n\n${lead.notes}` : `Created from lead site visit on ${lead.site_visit_date}.`,
     });
 
+    // Create the QuoteReport so site_visit_date and lead_id appear in Quote Builder
+    await base44.asServiceRole.entities.QuoteReport.create({
+      quote_id: quote.id,
+      site_visit_date: lead.site_visit_date || '',
+      lead_id: lead.booking_id || lead_id,
+    });
+
     // Mark the lead so we don't create duplicates
     await base44.asServiceRole.entities.Lead.update(lead_id, {
       quote_created_from_site_visit: true,
