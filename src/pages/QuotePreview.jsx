@@ -459,8 +459,15 @@ export default function QuotePreview() {
       <div ref={printRef} className="bg-white rounded-xl shadow-lg p-8 max-w-4xl mx-auto">
         {/* Header */}
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
-          <div className="logo-area" style={{ textAlign: 'center' }}>
-            <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '200px', height: 'auto' }}/>
+          <div className="logo-area" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '160px', height: 'auto' }}/>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderLeft: '1px solid #e5e7eb', paddingLeft: '12px' }}>
+              <div style={{ background: '#F47920', color: 'white', fontWeight: 900, fontSize: '22px', padding: '4px 10px', borderRadius: '5px', lineHeight: 1, letterSpacing: '-1px' }}>HD</div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '13px', color: '#1a1a1a', lineHeight: 1 }}>The Home Depot</div>
+                <div style={{ fontSize: '9px', color: '#888', marginTop: '2px' }}>Home Services</div>
+              </div>
+            </div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#1B2A4A' }}>QUOTATION</h2>
