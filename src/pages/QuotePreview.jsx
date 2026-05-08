@@ -392,7 +392,7 @@ export default function QuotePreview() {
     toast({ title: 'Download started' });
   };
 
-  const handleSendPDFEmail = async (recipients, verbiage) => {
+  const handleSendPDFEmail = async (recipients, verbiage, selectedAttachments = []) => {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
@@ -404,6 +404,10 @@ export default function QuotePreview() {
       );
       const { file_url: link } = await base44.integrations.Core.UploadFile({ file: htmlFile });
 
+      const attachmentLinksHtml = selectedAttachments.length > 0
+        ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
+        : '';
+
       await base44.functions.invoke('sendEmail', {
         to: recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
@@ -411,6 +415,7 @@ export default function QuotePreview() {
           ${verbiage.replace(/\n/g, '<br/>')}
           <br/><br/>
           <a href="${link}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Your Quote</a>
+          ${attachmentLinksHtml}
         `,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
@@ -803,6 +808,7 @@ export default function QuotePreview() {
         primaryEmail={quote.customer_email}
         type="quote"
         quoteData={quote}
+        attachments={attachments}
       />
       <SendEmailDialog
         open={showContractLinkDialog}

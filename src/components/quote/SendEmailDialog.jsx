@@ -3,8 +3,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { X, Plus, Loader2, Eye, EyeOff } from 'lucide-react';
+import { X, Plus, Loader2, Eye, EyeOff, Paperclip } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const DEFAULT_VERBIAGE = {
   quote: {
@@ -77,12 +78,13 @@ Tri Coast Renovations`,
   },
 };
 
-export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {} }) {
+export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
   const [extraEmails, setExtraEmails] = useState([]);
   const [newEmail, setNewEmail] = useState('');
   const [verbiageType, setVerbiageType] = useState('generated');
   const [customVerbiage, setCustomVerbiage] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [selectedAttachments, setSelectedAttachments] = useState([]);
 
   const addEmail = () => {
     const trimmed = newEmail.trim();
@@ -115,8 +117,16 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     return verbiageType === 'generated' ? getGeneratedVerbiage() : customVerbiage;
   };
 
+  const toggleAttachment = (att) => {
+    setSelectedAttachments(prev =>
+      prev.some(a => a.file_url === att.file_url)
+        ? prev.filter(a => a.file_url !== att.file_url)
+        : [...prev, att]
+    );
+  };
+
   const handleSend = () => {
-    onSend([primaryEmail, ...extraEmails].filter(Boolean), getCurrentVerbiage());
+    onSend([primaryEmail, ...extraEmails].filter(Boolean), getCurrentVerbiage(), selectedAttachments);
   };
 
   const handleClose = () => {
@@ -125,6 +135,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
     setVerbiageType('generated');
     setCustomVerbiage('');
     setShowPreview(false);
+    setSelectedAttachments([]);
     onClose();
   };
 
@@ -136,9 +147,10 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
         </DialogHeader>
 
         <Tabs defaultValue="recipients" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className={`grid w-full ${attachments.length > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <TabsTrigger value="recipients">Recipients</TabsTrigger>
             <TabsTrigger value="verbiage">Message</TabsTrigger>
+            {attachments.length > 0 && <TabsTrigger value="attachments">Attachments {selectedAttachments.length > 0 && `(${selectedAttachments.length})`}</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="recipients" className="space-y-4 py-2">
@@ -231,6 +243,25 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
               </div>
             )}
           </TabsContent>
+
+          {attachments.length > 0 && (
+            <TabsContent value="attachments" className="space-y-3 py-2">
+              <Label className="text-xs text-muted-foreground block">Select attachments to include in the email</Label>
+              <div className="space-y-2">
+                {attachments.map((att, i) => (
+                  <div key={i} className="flex items-center gap-3 p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 cursor-pointer" onClick={() => toggleAttachment(att)}>
+                    <Checkbox
+                      checked={selectedAttachments.some(a => a.file_url === att.file_url)}
+                      onCheckedChange={() => toggleAttachment(att)}
+                      onClick={e => e.stopPropagation()}
+                    />
+                    <Paperclip className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <span className="text-sm flex-1 truncate">{att.file_name}</span>
+                  </div>
+                ))}
+              </div>
+            </TabsContent>
+          )}
         </Tabs>
 
         <DialogFooter>
