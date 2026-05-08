@@ -91,7 +91,7 @@
       "type": "string",
       "enum": [
         "New",
-        "In-progress",
+        "Pending",
         "Sent",
         "Sold",
         "Sold Paid in Full",

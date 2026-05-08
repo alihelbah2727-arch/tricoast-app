@@ -34,7 +34,7 @@ import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 const CANADIAN_REGIONS = [
   'Alberta',
   'British Columbia',
@@ -387,7 +387,7 @@ export default function QuoteBuilder() {
     let quoteId = id;
 
     if (isNew) {
-      quoteData.status = 'In-progress';
+      quoteData.status = 'Pending';
       const created = await base44.entities.Quote.create(quoteData);
       quoteId = created.id;
     } else {

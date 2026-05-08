@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
       sales_rep_email: lead.assigned_to_email || '',
       quote_date: new Date().toISOString().split('T')[0],
       site_visit_date: lead.site_visit_date || '',
-      status: 'New',
+      status: 'Pending',
       is_active: true,
       notes: lead.notes ? `Created from lead site visit on ${lead.site_visit_date}.\n\n${lead.notes}` : `Created from lead site visit on ${lead.site_visit_date}.`,
     });

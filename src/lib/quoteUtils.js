@@ -1,6 +1,6 @@
 export const STATUS_CONFIG = {
   'Draft': { bg: 'bg-slate-100', text: 'text-slate-700', dot: 'bg-slate-400' },
-  'In-progress': { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-400' },
+  'Pending': { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-400' },
   'Sent': { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400' },
   'Sold': { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
   'Sold Paid in Full': { bg: 'bg-purple-50', text: 'text-purple-700', dot: 'bg-purple-400' },
