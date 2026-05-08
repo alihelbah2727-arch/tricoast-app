@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -83,6 +83,8 @@ export default function SalesDashboard() {
   const contractValue = signedQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
   const recentContracts = [...signedQuotes].slice(0, 5);
 
+  const [selectedStatus, setSelectedStatus] = useState(null);
+
   // --- Leads by status pie chart ---
   const leadsByStatus = useMemo(() => {
     const counts = {};
@@ -93,6 +95,11 @@ export default function SalesDashboard() {
       color: STATUS_COLORS_MAP[status] || '#9ca3af',
     }));
   }, [leads]);
+
+  const filteredLeadsByStatus = useMemo(() => {
+    if (!selectedStatus) return recentLeads;
+    return leads.filter(l => l.status === selectedStatus).slice(0, 10);
+  }, [selectedStatus, leads, recentLeads]);
 
   // --- Lead Performance chart ---
   const repChartData = useMemo(() => {
@@ -230,11 +237,21 @@ export default function SalesDashboard() {
 
       {/* Leads by Status Pie Chart */}
       <Card className="overflow-hidden">
-        <div className="px-5 py-4 border-b flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-blue-100">
-            <UserCheck className="w-4 h-4 text-blue-600" />
+        <div className="px-5 py-4 border-b flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-blue-100">
+              <UserCheck className="w-4 h-4 text-blue-600" />
+            </div>
+            <h2 className="font-semibold text-sm">Leads by Status</h2>
           </div>
-          <h2 className="font-semibold text-sm">Leads by Status</h2>
+          {selectedStatus && (
+            <button
+              onClick={() => setSelectedStatus(null)}
+              className="text-xs text-muted-foreground hover:text-foreground underline"
+            >
+              Clear filter
+            </button>
+          )}
         </div>
         <div className="p-5">
           {leadsByStatus.length === 0 ? (
@@ -243,27 +260,61 @@ export default function SalesDashboard() {
               <p className="text-sm">No lead data available</p>
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart>
-                <Pie
-                  data={leadsByStatus}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={3}
-                  dataKey="value"
-                  label={({ name, value }) => `${name}: ${value}`}
-                  labelLine={false}
-                >
-                  {leadsByStatus.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value, name) => [value, name]} />
-                <Legend iconType="circle" iconSize={8} formatter={(value) => <span className="text-xs">{value}</span>} />
-              </PieChart>
-            </ResponsiveContainer>
+            <>
+              <p className="text-xs text-muted-foreground mb-3 text-center">Click a slice to filter leads below</p>
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie
+                    data={leadsByStatus}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={100}
+                    paddingAngle={3}
+                    dataKey="value"
+                    label={({ name, value }) => `${name}: ${value}`}
+                    labelLine={false}
+                    cursor="pointer"
+                    onClick={(entry) => setSelectedStatus(prev => prev === entry.name ? null : entry.name)}
+                  >
+                    {leadsByStatus.map((entry, i) => (
+                      <Cell
+                        key={i}
+                        fill={entry.color}
+                        opacity={selectedStatus && selectedStatus !== entry.name ? 0.35 : 1}
+                        stroke={selectedStatus === entry.name ? '#1e293b' : 'none'}
+                        strokeWidth={selectedStatus === entry.name ? 2 : 0}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value, name) => [value, name]} />
+                  <Legend iconType="circle" iconSize={8} formatter={(value) => <span className="text-xs">{value}</span>} />
+                </PieChart>
+              </ResponsiveContainer>
+
+              {selectedStatus && (
+                <div className="mt-4 border-t pt-4">
+                  <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+                    {selectedStatus} leads ({filteredLeadsByStatus.length})
+                  </p>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredLeadsByStatus.map(lead => (
+                      <div
+                        key={lead.id}
+                        className="flex items-center justify-between px-3 py-2 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer text-sm"
+                        onClick={() => navigate('/leads')}
+                      >
+                        <div>
+                          <p className="font-medium">{lead.customer_name}</p>
+                          <p className="text-xs text-muted-foreground">{lead.renovation_type || '—'} · {lead.region || '—'}</p>
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </Card>
