@@ -14,15 +14,40 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
     }
 
-    // Send to each recipient via system no-reply
-    await Promise.all(recipients.filter(Boolean).map(email =>
-      base44.asServiceRole.integrations.Core.SendEmail({
-        from_name: 'Tri Coast Renovations',
-        to: email,
-        subject,
-        body,
-      })
-    ));
+    const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+
+    let attachments = undefined;
+    if (attachment_url) {
+      const fileRes = await fetch(attachment_url);
+      const arrayBuffer = await fileRes.arrayBuffer();
+      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+      attachments = [{
+        filename: attachment_name || 'attachment',
+        content: base64,
+      }];
+    }
+
+    const payload = {
+      from: 'Tri Coast Renovations <no-reply@tricoast-os.com>',
+      to: recipients.filter(Boolean),
+      subject,
+      html: body,
+    };
+    if (attachments) payload.attachments = attachments;
+
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const error = await res.text();
+      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
+    }
 
     return Response.json({ success: true, message: `Email sent to ${recipients.length} recipient(s)` });
   } catch (error) {

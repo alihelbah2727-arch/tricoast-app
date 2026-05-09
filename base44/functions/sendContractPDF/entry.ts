@@ -14,26 +14,35 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
+    const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
     const recipients = Array.isArray(to) ? to : [to];
 
-    // Upload contract HTML as a file and include a link in the body
-    const htmlFile = new File(
-      [new Blob([contractHtml], { type: 'text/html' })],
-      `contract-${quoteNumber}.html`,
-      { type: 'text/html' }
-    );
-    const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: htmlFile });
+    const encoder = new TextEncoder();
+    const htmlBytes = encoder.encode(contractHtml);
+    const base64Html = btoa(String.fromCharCode(...htmlBytes));
 
-    const bodyWithContract = `${verbiage || ''}<br/><br/><a href="${file_url}" style="display:inline-block;padding:10px 20px;background:#1B2A4A;color:white;text-decoration:none;border-radius:6px;font-weight:600;">View Contract</a>`;
-
-    await Promise.all(recipients.filter(Boolean).map(email =>
-      base44.asServiceRole.integrations.Core.SendEmail({
-        from_name: 'Tri Coast Renovations',
-        to: email,
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'Tri Coast Renovations <no-reply@tricoast-os.com>',
+        to: recipients.filter(Boolean),
         subject: subject || `Contract for Signing – ${quoteNumber}`,
-        body: bodyWithContract,
-      })
-    ));
+        html: verbiage || '',
+        attachments: [{
+          filename: `contract-${quoteNumber}.html`,
+          content: base64Html,
+        }],
+      }),
+    });
+
+    if (!res.ok) {
+      const error = await res.text();
+      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
+    }
 
     return Response.json({ success: true });
   } catch (error) {
