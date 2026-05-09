@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-const FROM_EMAIL = 'no-reply@tricoast-os.com';
+const FROM_EMAIL = 'onboarding@resend.dev';
 const FROM_NAME = 'Tri Coast Renovations';
 
 Deno.serve(async (req) => {
