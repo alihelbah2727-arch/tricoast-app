@@ -114,6 +114,23 @@ export default function SalesDashboard() {
     }).filter(r => r.total > 0).sort((a, b) => b.total - a.total).slice(0, 8);
   }, [salesReps, leads]);
 
+  // --- Conversion Rate by Rep chart ---
+  const conversionByRepData = useMemo(() => {
+    return salesReps.map(rep => {
+      const repLeads = leads.filter(l => l.assigned_to_email === rep.email);
+      const total = repLeads.length;
+      const sold = repLeads.filter(l => l.status === 'Sold').length;
+      const rate = total > 0 ? Math.round((sold / total) * 100) : 0;
+      return {
+        name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
+        fullName: rep.full_name || rep.email,
+        rate,
+        sold,
+        total,
+      };
+    }).filter(r => r.total > 0).sort((a, b) => b.rate - a.rate);
+  }, [salesReps, leads]);
+
   const isLoading = leadsLoading || customersLoading || quotesLoading;
 
   if (isLoading) {
@@ -360,6 +377,59 @@ export default function SalesDashboard() {
           )}
         </div>
       </Card>
+
+      {/* Conversion Rate by Rep */}
+      {isAdmin && (
+        <Card className="overflow-hidden">
+          <div className="px-5 py-4 border-b flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-emerald-100">
+              <TrendingUp className="w-4 h-4 text-emerald-600" />
+            </div>
+            <h2 className="font-semibold text-sm">Lead → Sold Conversion Rate by Rep</h2>
+          </div>
+          <div className="p-5">
+            {conversionByRepData.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+                <BarChart2 className="w-10 h-10 mb-2 opacity-30" />
+                <p className="text-sm">No rep data available</p>
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={Math.max(220, conversionByRepData.length * 44)}>
+                <BarChart data={conversionByRepData} layout="vertical" barCategoryGap="25%">
+                  <XAxis type="number" domain={[0, 100]} tickFormatter={v => `${v}%`} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const d = payload[0]?.payload;
+                      return (
+                        <div className="bg-card border rounded-lg shadow-lg p-3 text-xs">
+                          <p className="font-semibold mb-1">{d.fullName}</p>
+                          <p className="text-emerald-600 font-bold text-sm">{d.rate}% conversion</p>
+                          <p className="text-muted-foreground mt-1">{d.sold} sold / {d.total} total leads</p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="rate" radius={[0, 4, 4, 0]}>
+                    {conversionByRepData.map((entry, i) => (
+                      <Cell
+                        key={i}
+                        fill={entry.rate >= 40 ? '#10b981' : entry.rate >= 20 ? '#f59e0b' : '#ef4444'}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+            <div className="flex gap-4 mt-3 flex-wrap">
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> ≥ 40% (Strong)</span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block" /> 20–39% (Moderate)</span>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="w-2.5 h-2.5 rounded-sm bg-red-400 inline-block" /> &lt; 20% (Low)</span>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Bottom row: Lead Performance chart + Signed Contracts widget */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
