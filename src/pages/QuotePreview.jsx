@@ -330,8 +330,8 @@ export default function QuotePreview() {
 
     try {
       const scopeUrl = await generateAndUploadScopeHTML();
-      await base44.functions.invoke('sendEmail', {
-        to: recipients,
+      await base44.functions.invoke('sendQuoteEmail', {
+        recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body,
         attachment_url: scopeUrl,
@@ -340,7 +340,7 @@ export default function QuotePreview() {
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote sent to ${recipients.join(', ')}` });
     } catch (error) {
-      toast({ title: 'Failed to send quote', variant: 'destructive' });
+      toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send quote', variant: 'destructive' });
     } finally {
       setSending(false);
     }
@@ -408,8 +408,8 @@ export default function QuotePreview() {
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
-      await base44.functions.invoke('sendEmail', {
-        to: recipients,
+      await base44.functions.invoke('sendQuoteEmail', {
+        recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: `
           ${verbiage.replace(/\n/g, '<br/>')}
@@ -421,7 +421,7 @@ export default function QuotePreview() {
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote link sent to ${recipients.join(', ')}` });
     } catch (error) {
-      toast({ title: 'Failed to send: ' + error.message, variant: 'destructive' });
+      toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send: ' + error.message, variant: 'destructive' });
     } finally {
       setSendingPDFLink(false);
     }
