@@ -23,15 +23,18 @@ const NAV_GROUPS = [
     icon: UserCheck,
   },
   {
-    type: 'dropdown',
+    type: 'link',
+    path: '/operations',
     label: 'Operations',
     icon: PackageSearch,
-    items: [
-      { path: '/scheduling', label: 'Scheduling', icon: CalendarClock, schedulingOrAdmin: true },
-      { path: '/materials-status', label: 'Materials Status', icon: PackageSearch, hideFromSalesRep: true },
-      { path: '/material-orders', label: 'Material Orders', icon: FileText, hideFromSalesRep: true },
-      { path: '/approvals', label: 'Approvals', icon: ShieldCheck, adminOrEstimator: true },
-    ],
+    schedulingOrPOOrAdmin: true,
+  },
+  {
+    type: 'link',
+    path: '/approvals',
+    label: 'Approvals',
+    icon: ShieldCheck,
+    adminOrEstimator: true,
   },
   {
     type: 'link',
@@ -113,8 +116,8 @@ export default function Layout() {
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
-    if (isPOOrderer && item.path && !['/', '/material-orders', '/materials-status', '/profile'].includes(item.path)) return false;
-    if (isScheduling && item.path && !['/', '/scheduling', '/approvals', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
+    if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile'].includes(item.path)) return false;
+    if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
     return true;
   };
