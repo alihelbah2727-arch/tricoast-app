@@ -34,10 +34,10 @@ export default function Profile() {
   }, []);
 
   const checkOutlookConnection = async () => {
+    setCheckingOutlook(true);
     try {
-      // Try calling a function that requires the Outlook connection to check if it's authorized
-      await base44.functions.invoke('getPublicQuoteData', {});
-      setOutlookConnected(true);
+      const res = await base44.functions.invoke('getOutlookCalendarEvents', {});
+      setOutlookConnected(!!(res?.data?.events));
     } catch {
       setOutlookConnected(false);
     } finally {

@@ -1,3 +1,4 @@
+// deno-lint-ignore-file no-undef
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 // deno-lint-ignore no-undef
@@ -16,18 +17,19 @@ Deno.serve(async (req) => {
     const startDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
     const endDate = new Date(now.getFullYear(), now.getMonth() + 7, 0);
 
-    const filter = `start/dateTime ge '${startDate.toISOString()}' and end/dateTime le '${endDate.toISOString()}'`;
+    const params = new URLSearchParams({
+      startDateTime: startDate.toISOString(),
+      endDateTime: endDate.toISOString(),
+      $top: '100',
+    });
 
-    const res = await fetch('https://graph.microsoft.com/v1.0/me/calendarview', {
+    const res = await fetch(`https://graph.microsoft.com/v1.0/me/calendarView?${params}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
+        'Prefer': 'outlook.timezone="UTC"',
       },
-      body: JSON.stringify({
-        startDateTime: startDate.toISOString(),
-        endDateTime: endDate.toISOString(),
-      }),
     });
 
     if (!res.ok) {
