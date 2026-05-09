@@ -1,5 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+const FROM_EMAIL = 'no-reply@tricoast-os.com';
+const FROM_NAME = 'Tri Coast Renovations';
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -14,26 +18,37 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const recipients = Array.isArray(to) ? to : [to];
+    const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
 
-    // Upload contract HTML as a file and include a link in the body
-    const htmlFile = new File(
-      [new Blob([contractHtml], { type: 'text/html' })],
-      `contract-${quoteNumber}.html`,
-      { type: 'text/html' }
-    );
-    const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: htmlFile });
+    // Upload contract HTML and include as attachment
+    const encoder = new TextEncoder();
+    const htmlBytes = encoder.encode(contractHtml);
+    const base64Html = btoa(String.fromCharCode(...htmlBytes));
 
-    const bodyWithContract = `${verbiage || ''}<br/><br/><a href="${file_url}" style="display:inline-block;padding:10px 20px;background:#1B2A4A;color:white;text-decoration:none;border-radius:6px;font-weight:600;">View Contract</a>`;
+    const payload = {
+      from: `${FROM_NAME} <${FROM_EMAIL}>`,
+      to: recipients,
+      subject: subject || `Contract for Signing – ${quoteNumber}`,
+      html: verbiage || '',
+      attachments: [{
+        filename: `contract-${quoteNumber}.html`,
+        content: base64Html,
+      }],
+    };
 
-    await Promise.all(recipients.filter(Boolean).map(email =>
-      base44.asServiceRole.integrations.Core.SendEmail({
-        from_name: 'Tri Coast Renovations',
-        to: email,
-        subject: subject || `Contract for Signing – ${quoteNumber}`,
-        body: bodyWithContract,
-      })
-    ));
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const error = await res.text();
+      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
+    }
 
     return Response.json({ success: true });
   } catch (error) {
