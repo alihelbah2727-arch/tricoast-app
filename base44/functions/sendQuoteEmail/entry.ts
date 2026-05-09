@@ -14,38 +14,15 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
     }
 
-    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('outlook');
-
-    let attachmentPayload = undefined;
-    if (attachment_url) {
-      const fileRes = await fetch(attachment_url);
-      const arrayBuffer = await fileRes.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-      attachmentPayload = [{
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: attachment_name || 'attachment',
-        contentBytes: base64,
-      }];
-    }
-
-    const message = {
-      subject,
-      body: { contentType: 'HTML', content: body },
-      toRecipients: recipients.map(email => ({ emailAddress: { address: email } })),
-    };
-
-    if (attachmentPayload) message.attachments = attachmentPayload;
-
-    const res = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
-    }
+    // Send to each recipient via system no-reply
+    await Promise.all(recipients.filter(Boolean).map(email =>
+      base44.asServiceRole.integrations.Core.SendEmail({
+        from_name: 'Tri Coast Renovations',
+        to: email,
+        subject,
+        body,
+      })
+    ));
 
     return Response.json({ success: true, message: `Email sent to ${recipients.length} recipient(s)` });
   } catch (error) {
