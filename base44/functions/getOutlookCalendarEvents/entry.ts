@@ -1,7 +1,6 @@
 // deno-lint-ignore-file no-undef
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
-// deno-lint-ignore no-undef
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -10,7 +9,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { accessToken, connectionConfig } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
+    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
 
     // Calculate date range: 3 months past to 6 months future
     const now = new Date();
