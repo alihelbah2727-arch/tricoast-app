@@ -38,6 +38,8 @@ import SalesDashboard from '@/pages/SalesDashboard';
 import FinanceDashboard from '@/pages/FinanceDashboard';
 import OperationsDashboard from '@/pages/OperationsDashboard';
 import EmailLogs from '@/pages/EmailLogs';
+import Escalations from '@/pages/Escalations.jsx';
+import Warranties from '@/pages/Warranties.jsx';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -98,6 +100,8 @@ const AuthenticatedApp = () => {
         <Route path="/finance" element={<FinanceDashboard />} />
         <Route path="/operations" element={<OperationsDashboard />} />
         <Route path="/email-logs" element={<EmailLogs />} />
+        <Route path="/escalations" element={<Escalations />} />
+        <Route path="/warranties" element={<Warranties />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
