@@ -1,0 +1,52 @@
+{
+  "name": "EmailLog",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "quote",
+        "contract",
+        "general"
+      ],
+      "description": "Type of email sent"
+    },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "recipients": {
+      "type": "string",
+      "description": "Comma-separated list of recipient emails"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "sent_by_email": {
+      "type": "string",
+      "description": "Email of the user who triggered the send"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "failed"
+      ],
+      "default": "success"
+    },
+    "error_details": {
+      "type": "string",
+      "description": "Error message if delivery failed"
+    }
+  },
+  "required": [
+    "type",
+    "status"
+  ]
+}

@@ -52,9 +52,25 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const error = await res.text();
-      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
+      const errorText = await res.text();
+      await base44.asServiceRole.entities.EmailLog.create({
+        type: 'general',
+        recipients: Array.isArray(to) ? to.join(', ') : to,
+        subject,
+        sent_by_email: 'system',
+        status: 'failed',
+        error_details: errorText,
+      });
+      return Response.json({ error: 'Failed to send email', details: errorText }, { status: 500 });
     }
+
+    await base44.asServiceRole.entities.EmailLog.create({
+      type: 'general',
+      recipients: Array.isArray(to) ? to.join(', ') : to,
+      subject,
+      sent_by_email: 'system',
+      status: 'success',
+    });
 
     return Response.json({ success: true });
   } catch (error) {
