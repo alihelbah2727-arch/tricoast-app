@@ -1,9 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-const FROM_EMAIL = 'onboarding@resend.dev';
-const FROM_NAME = 'Tri Coast Renovations';
-
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -18,30 +14,35 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
     }
 
-    const payload = {
-      from: `${FROM_NAME} <${FROM_EMAIL}>`,
-      to: recipients.filter(Boolean),
-      subject,
-      html: body,
-    };
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
 
+    let attachments = undefined;
     if (attachment_url) {
       const fileRes = await fetch(attachment_url);
       const arrayBuffer = await fileRes.arrayBuffer();
       const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-      payload.attachments = [{
-        filename: attachment_name || 'attachment.html',
-        content: base64,
+      attachments = [{
+        '@odata.type': '#microsoft.graph.fileAttachment',
+        name: attachment_name || 'attachment.html',
+        contentBytes: base64,
       }];
     }
 
-    const res = await fetch('https://api.resend.com/emails', {
+    const message = {
+      subject,
+      body: { contentType: 'HTML', content: body },
+      toRecipients: recipients.filter(Boolean).map(email => ({ emailAddress: { address: email } })),
+    };
+
+    if (attachments) message.attachments = attachments;
+
+    const res = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ message }),
     });
 
     if (!res.ok) {

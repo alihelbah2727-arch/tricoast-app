@@ -1,9 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-const FROM_EMAIL = 'onboarding@resend.dev';
-const FROM_NAME = 'Tri Coast Renovations';
-
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -20,29 +16,31 @@ Deno.serve(async (req) => {
 
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
 
-    // Upload contract HTML and include as attachment
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+
+    // Attach contract HTML
     const encoder = new TextEncoder();
     const htmlBytes = encoder.encode(contractHtml);
     const base64Html = btoa(String.fromCharCode(...htmlBytes));
 
-    const payload = {
-      from: `${FROM_NAME} <${FROM_EMAIL}>`,
-      to: recipients,
+    const message = {
       subject: subject || `Contract for Signing – ${quoteNumber}`,
-      html: verbiage || '',
+      body: { contentType: 'HTML', content: verbiage || '' },
+      toRecipients: recipients.map(email => ({ emailAddress: { address: email } })),
       attachments: [{
-        filename: `contract-${quoteNumber}.html`,
-        content: base64Html,
+        '@odata.type': '#microsoft.graph.fileAttachment',
+        name: `contract-${quoteNumber}.html`,
+        contentBytes: base64Html,
       }],
     };
 
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ message }),
     });
 
     if (!res.ok) {
