@@ -38,8 +38,8 @@ import SalesDashboard from '@/pages/SalesDashboard';
 import FinanceDashboard from '@/pages/FinanceDashboard';
 import OperationsDashboard from '@/pages/OperationsDashboard';
 import EmailLogs from '@/pages/EmailLogs';
-import Escalations from '@/pages/Escalations.jsx';
-import Warranties from '@/pages/Warranties.jsx';
+import Escalations from '@/pages/Escalations';
+import Warranties from '@/pages/Warranties';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
