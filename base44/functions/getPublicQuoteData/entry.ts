@@ -9,12 +9,13 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'quote_id is required' }, { status: 400 });
     }
 
-    const [quotes, services] = await Promise.all([
+    const [quotes, services, materials] = await Promise.all([
       base44.asServiceRole.entities.Quote.filter({ id: quote_id }),
       base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id }),
+      base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id }),
     ]);
 
-    return Response.json({ quote: quotes[0] || null, services });
+    return Response.json({ quote: quotes[0] || null, services, materials });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

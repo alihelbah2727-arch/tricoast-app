@@ -22,6 +22,7 @@ export default function SignContract() {
   const [hasSig, setHasSig] = useState(false);
   const [quote, setQuote] = useState(null);
   const [services, setServices] = useState([]);
+  const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -29,13 +30,29 @@ export default function SignContract() {
   const [sigDate, setSigDate] = useState(new Date().toISOString().slice(0, 10));
   const [printedName, setPrintedName] = useState('');
   const [hasReadContract, setHasReadContract] = useState(false);
-  const contractRef = useRef(null);
+  const iframeRef = useRef(null);
 
-  const handleContractScroll = () => {
-    const el = contractRef.current;
-    if (!el) return;
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
-    if (atBottom) setHasReadContract(true);
+  const handleIframeScroll = () => {
+    try {
+      const iframeDoc = iframeRef.current?.contentDocument || iframeRef.current?.contentWindow?.document;
+      if (!iframeDoc) return;
+      const el = iframeDoc.scrollingElement || iframeDoc.documentElement;
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 40;
+      if (atBottom) setHasReadContract(true);
+    } catch {
+      // cross-origin fallback: just mark as read after a delay
+    }
+  };
+
+  const setupIframeScrollListener = () => {
+    try {
+      const iframeWin = iframeRef.current?.contentWindow;
+      if (!iframeWin) return;
+      iframeWin.addEventListener('scroll', handleIframeScroll, { passive: true });
+    } catch {
+      // if cross-origin, fall back to just enabling after load
+      setHasReadContract(true);
+    }
   };
 
   useEffect(() => {
@@ -43,6 +60,7 @@ export default function SignContract() {
       const res = await base44.functions.invoke('getPublicQuoteData', { quote_id: id });
       setQuote(res.data.quote || null);
       setServices(res.data.services || []);
+      setMaterials(res.data.materials || []);
       setLoading(false);
     };
     load();
@@ -129,6 +147,140 @@ export default function SignContract() {
     setSubmitted(true);
   };
 
+  const buildContractIframeHtml = (q, svcs, mats) => {
+    const fmtCurrency = (n) => {
+      const num = parseFloat(n) || 0;
+      return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(num);
+    };
+    const tot = q.total || 0;
+    const sub = q.subtotal || 0;
+    const tax = q.tax_amount || 0;
+    const p1 = tot * 0.40;
+    const p2 = tot * 0.40;
+    const p3 = tot * 0.20;
+    const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
+    const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+    const validSvcs = svcs.filter(s => s.line_item_name);
+    const validMats = mats.filter(m => m.material);
+    const serviceHtml = validSvcs.map(s => { const d = getDesc(s); return `<li>${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}</li>`; }).join('');
+    const matRows = validMats.map(m => `<tr><td>${m.quantity || 1}</td><td>${m.sku || ''}</td><td>${m.material}</td><td>${fmtCurrency((m.material_allowance || 0) * (m.quantity || 1))}</td></tr>`).join('');
+
+    return `<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+  body { font-family: Arial, sans-serif; font-size: 12px; padding: 24px 32px; color: #111; line-height: 1.5; }
+  h2 { text-align: center; font-size: 15px; margin: 0 0 4px 0; }
+  h2 small { display: block; font-weight: normal; font-size: 10px; color: #555; }
+  .logo { height: 48px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #F26522; padding-bottom: 12px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  td, th { border: 1px solid #ccc; padding: 5px 8px; vertical-align: top; }
+  th { background: #f5f5f5; text-align: left; font-size: 11px; }
+  .label-cell { background: #f5f5f5; font-weight: bold; width: 22%; }
+  .section { font-weight: bold; font-size: 11px; text-transform: uppercase; margin: 14px 0 4px 0; color: #1B2A4A; border-left: 3px solid #F26522; padding-left: 8px; }
+  .totals-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px 16px; margin: 12px 0; max-width: 320px; margin-left: auto; }
+  .total-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; }
+  .total-final { font-weight: bold; font-size: 14px; color: #F26522; border-top: 1px solid #ccc; padding-top: 6px; margin-top: 4px; }
+  .payment-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .payment-cell { border: 1px solid #ddd; border-radius: 6px; padding: 8px; text-align: center; background: #f9fafb; }
+  .payment-cell .label { font-size: 10px; color: #888; margin-bottom: 2px; }
+  .payment-cell .amount { font-weight: bold; font-size: 13px; }
+  .page-break { border-top: 3px dashed #ccc; margin: 28px 0 20px 0; }
+  .terms-block { font-size: 10px; line-height: 1.5; background: #fff8d0; border-radius: 6px; padding: 12px 16px; }
+  .terms-block h4 { margin: 10px 0 3px 0; font-size: 11px; text-transform: uppercase; }
+  .terms-block p { margin: 3px 0; }
+  .rights-block { font-size: 10px; line-height: 1.5; border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; margin-top: 12px; }
+  ul { margin: 4px 0 8px 16px; padding: 0; }
+  li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <img class="logo" src="${logoUrl}" alt="Logo" />
+  <div style="text-align:right;">
+    <h2>PROPOSAL AND AGREEMENT FOR INTERIOR RENOVATIONS<small>Sold, furnished and installed by an authorized contractor of Home Depot of Canada Inc.</small></h2>
+    <div style="font-size:11px; color:#555;">Quote: <strong>${q.quote_number || ''}</strong></div>
+  </div>
+</div>
+
+<div class="section">Customer Information</div>
+<table>
+  <tr><td class="label-cell">Customer Name</td><td colspan="3">${q.customer_name || ''}</td></tr>
+  <tr><td class="label-cell">Installation Address</td><td colspan="3">${q.customer_address || ''}</td></tr>
+  <tr><td class="label-cell">Phone</td><td>${q.customer_phone || ''}</td><td class="label-cell">Email</td><td>${q.customer_email || ''}</td></tr>
+  <tr><td class="label-cell">Consultant</td><td>${q.sales_rep_name || ''}</td><td class="label-cell">Store</td><td>${q.store_name || ''}${q.store_number ? ' #' + q.store_number : ''}</td></tr>
+</table>
+
+<div class="section">Scope of Work — ${q.renovation_type || ''}</div>
+<ul>${serviceHtml || '<li>No services listed.</li>'}</ul>
+
+${validMats.length > 0 ? `<div class="section">Material Allowances</div>
+<table>
+  <tr><th style="width:50px">Qty</th><th style="width:120px">SKU</th><th>Material</th><th style="width:120px">Allowance</th></tr>
+  ${matRows}
+</table>` : ''}
+
+<div class="section">Payment Summary</div>
+<div class="totals-box">
+  <div class="total-row"><span>Subtotal</span><span>${fmtCurrency(sub)}</span></div>
+  <div class="total-row"><span>HST (${q.tax_rate || 13}%)</span><span>${fmtCurrency(tax)}</span></div>
+  <div class="total-row total-final"><span>TOTAL</span><span>${fmtCurrency(tot)}</span></div>
+</div>
+<div class="payment-grid">
+  <div class="payment-cell"><div class="label">On Signing (40%)</div><div class="amount">${fmtCurrency(p1)}</div></div>
+  <div class="payment-cell"><div class="label">Job Start (40%)</div><div class="amount">${fmtCurrency(p2)}</div></div>
+  <div class="payment-cell"><div class="label">Completion (20%)</div><div class="amount">${fmtCurrency(p3)}</div></div>
+</div>
+
+<div class="page-break"></div>
+
+<div class="section">Terms and Conditions</div>
+<div class="terms-block">
+  <h4>Authorization</h4>
+  <p>You authorize Home Depot or its agents to arrange for an independent contractor (the "Service Provider") to provide the installation of goods and services specified in this Agreement. You authorize Home Depot to inspect the Installation and to pay the balance due to the Service Provider when the Installation is complete.</p>
+  <h4>Installation Information</h4>
+  <p>You acknowledge that Home Depot will not install the goods listed in this Agreement, but will arrange for the Installation to be performed by the Service Provider. The Installation is limited to the description of work in this Agreement. It does not include any changes to Your electrical, gas, or plumbing systems unless specifically noted. Home Depot does not provide, or arrange for, any architectural or engineering services, nor provide or arrange for structural changes to any dwelling.</p>
+  <h4>Responsibilities of Service Provider</h4>
+  <p>The Service Provider will complete the Installation in a workmanlike manner and in accordance with all applicable laws, codes and ordinances. However, the Service Provider is under no obligation to begin or complete the Installation if it cannot be performed in accordance with applicable laws, codes or ordinances.</p>
+  <h4>Your Responsibilities</h4>
+  <p>You agree to pay Home Depot for the Installation according to the terms of the order. You agree to give the Service Provider access to work areas during working hours and to make drinking water and sanitary facilities available. Pets must be kept under control and away from work areas. Permits posted by the Service Provider must be displayed at all times. You agree not to ask Home Depot or the Service Provider to perform work without a permit, if one is required.</p>
+  <h4>Construction or Mechanic's Liens</h4>
+  <p>If You make all payments as required under this Agreement, no lien or other security interest will be placed against Your property by Home Depot.</p>
+  <h4>Changes</h4>
+  <p>Any changes to the Installation's original scope will require You, Home Depot and the Service Provider to first sign a Change Order that will become part of this Agreement.</p>
+  <h4>Warranty and Handling</h4>
+  <p>Home Depot warrants the workmanship of the Installation for one year from its completion date. Home Depot will repair, at no charge to You, any defects due to faulty workmanship appearing during the one year period. Products and materials are covered exclusively by the manufacturer's warranty, if any.</p>
+  <h4>Payment</h4>
+  <p>You are responsible for compliance with all of Home Depot's payment procedures. The Service Provider is not obligated to commence the Installation until this Agreement has been signed by both parties.</p>
+  <h4>Costs and Expenses</h4>
+  <p>If Home Depot incurs any costs or expenses to enforce any of its rights under this Agreement or to collect any amounts due, You agree to reimburse Home Depot for all such costs and expenses, including legal fees on a substantial indemnity basis.</p>
+  <h4>Taxes</h4>
+  <p>The Harmonized Sales / Goods and Services tax rate charged herein is based on information You provided to Home Depot. Should such information change, You shall reimburse Home Depot for any additional taxes due.</p>
+</div>
+
+<div class="page-break"></div>
+
+<div class="section">Your Rights Under the Consumer Protection Act, 2002</div>
+<div class="rights-block">
+  <p>You may cancel this agreement at any time during the period that ends <strong>ten (10) days</strong> after the day You receive a written copy of the agreement. You do not need to give the supplier a reason for canceling during this 10-day period.</p>
+  <p>If the supplier does not make delivery within 30 days after the delivery date specified in this agreement, You may cancel this agreement at any time before delivery or commencement of performance.</p>
+  <p>In addition, there are other grounds that allow You to cancel this agreement. For more information, You may contact the Ministry of Consumer and Business Services.</p>
+  <p>To cancel this agreement, You must give notice of cancellation to the supplier, at the address set out in the agreement, by means that allows You to prove the date on which You gave notice.</p>
+  <h4>Returns</h4>
+  <p>Special order returns are subject to a 25% restocking charge. Custom made products such as cabinetry, countertops, flooring, roofing, windows, doors and window treatments are non-returnable and their purchase price cannot be refunded.</p>
+  <h4>Mediation</h4>
+  <p>If Your transaction is valued over $10,000.00, You agree before taking legal action to participate in non-binding mediation using a professional mediation service acceptable to You and Home Depot. Mediation should take about half a day. Home Depot will pay for the service.</p>
+  <h4>Entire Agreement and Governing Law</h4>
+  <p>This Agreement constitutes the entire Agreement for the purchase of the goods and services listed and supersedes all prior negotiations or representations. This Agreement shall be governed by the law of the province where the Installation is to take place.</p>
+</div>
+
+<div style="margin-top: 40px; padding: 16px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; font-size: 11px; text-align: center; color: #856404;">
+  ↓ You have reached the end of the contract. Please return to the signing page to complete your signature.
+</div>
+
+</body></html>`;
+  };
+
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
       <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
@@ -196,33 +348,23 @@ export default function SignContract() {
           </div>
         </div>
 
-        {/* Scope of Work */}
-        <div className="bg-white rounded-xl shadow p-6">
-          <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">
-            Scope of Work — {quote.renovation_type}
+        {/* Full Contract Document */}
+        <div className="bg-white rounded-xl shadow overflow-hidden">
+          <div className="px-6 py-4 border-b flex items-center justify-between">
+            <div className="text-sm font-bold text-gray-700 uppercase tracking-wide">Full Contract — Please Read Before Signing</div>
+            {hasReadContract
+              ? <span className="text-xs text-green-600 font-medium">✓ Contract read</span>
+              : <span className="text-xs text-amber-600">↓ Scroll to the bottom to unlock signing</span>
+            }
           </div>
-          <div
-            ref={contractRef}
-            onScroll={handleContractScroll}
-            className="overflow-y-auto max-h-72 pr-1"
-          >
-            {CONSTRUCTION_ORDER.filter(k => grouped[k]).map(k => (
-              <div key={k} className="mb-4">
-                <div className="text-xs font-bold uppercase text-white bg-gray-800 inline-block px-3 py-1 rounded-full mb-2">{k}</div>
-                <ul className="space-y-1">
-                  {grouped[k].map((s, i) => (
-                    <li key={i} className="text-sm text-gray-600 pl-3 border-l-2 border-orange-400">{s.line_item_name}{s.description ? ` – ${s.description}` : ''}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          {!hasReadContract && (
-            <p className="text-xs text-amber-600 mt-3 text-center">↓ Scroll to the bottom to read the full contract before signing</p>
-          )}
-          {hasReadContract && (
-            <p className="text-xs text-green-600 mt-3 text-center font-medium">✓ Contract read</p>
-          )}
+          <iframe
+            ref={iframeRef}
+            srcDoc={buildContractIframeHtml(quote, services, materials)}
+            onLoad={setupIframeScrollListener}
+            className="w-full border-0"
+            style={{ height: '600px' }}
+            title="Contract Document"
+          />
         </div>
 
         {/* Totals */}
