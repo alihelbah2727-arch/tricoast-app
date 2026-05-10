@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
 
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
 
     // Attach contract HTML
     const encoder = new TextEncoder();

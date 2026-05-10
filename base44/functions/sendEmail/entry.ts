@@ -9,8 +9,8 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
     }
 
-    // Get Outlook OAuth access token
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    // Get Outlook OAuth access token from the user's own connected account
+    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
 
     // If an attachment URL is provided, fetch and base64-encode it
     let attachmentPayload = undefined;
