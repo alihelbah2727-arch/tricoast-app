@@ -17,12 +17,16 @@ export default function NotificationBell({ userEmail }) {
 
   const fetchNotifications = async () => {
     if (!userEmail) return;
-    const data = await base44.entities.Notification.filter(
-      { user_email: userEmail },
-      '-created_date',
-      50
-    );
-    setNotifications(data);
+    try {
+      const data = await base44.entities.Notification.filter(
+        { user_email: userEmail },
+        '-created_date',
+        50
+      );
+      setNotifications(data);
+    } catch {
+      // silently ignore network errors
+    }
   };
 
   useEffect(() => {
