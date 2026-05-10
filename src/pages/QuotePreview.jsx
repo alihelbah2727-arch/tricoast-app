@@ -657,10 +657,12 @@ export default function QuotePreview() {
                 <span>Services Subtotal</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.serviceTotal)}</span>
               </div>
+              {!isSalesRep && (
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
                 <span>Materials Subtotal</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.materialTotal)}</span>
               </div>
+              )}
               {freshTotals.managementFee > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
                   <span>Management Fee (25%)</span>
