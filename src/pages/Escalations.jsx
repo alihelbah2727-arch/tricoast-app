@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, AlertTriangle, Search } from 'lucide-react';
+import { Plus, AlertTriangle, Search, ExternalLink, FileText, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { format } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 const STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
@@ -32,6 +33,8 @@ const EMPTY_FORM = {
   title: '',
   customer_name: '',
   quote_number: '',
+  linked_quote_id: '',
+  linked_customer_id: '',
   description: '',
   priority: 'Medium',
   status: 'Open',
@@ -47,12 +50,57 @@ export default function Escalations() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [quoteSearch, setQuoteSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: escalations = [], isLoading } = useQuery({
     queryKey: ['escalations'],
     queryFn: () => base44.entities.Escalation.list('-created_date', 200),
   });
+
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['quotes-escalation-lookup'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+  });
+
+  const { data: customers = [] } = useQuery({
+    queryKey: ['customers-escalation-lookup'],
+    queryFn: () => base44.entities.Customer.list('-created_date', 500),
+  });
+
+  // Build lookup maps for display on cards
+  const quoteMap = useMemo(() => {
+    const m = {};
+    quotes.forEach(q => { m[q.id] = q; });
+    return m;
+  }, [quotes]);
+
+  const customerMap = useMemo(() => {
+    const m = {};
+    customers.forEach(c => { m[c.id] = c; });
+    return m;
+  }, [customers]);
+
+  const filteredQuotes = useMemo(() => {
+    if (!quoteSearch) return quotes.slice(0, 20);
+    const q = quoteSearch.toLowerCase();
+    return quotes.filter(qu =>
+      qu.quote_number?.toLowerCase().includes(q) ||
+      qu.customer_name?.toLowerCase().includes(q) ||
+      qu.renovation_type?.toLowerCase().includes(q)
+    ).slice(0, 20);
+  }, [quotes, quoteSearch]);
+
+  const filteredCustomers = useMemo(() => {
+    if (!customerSearch) return customers.slice(0, 20);
+    const q = customerSearch.toLowerCase();
+    return customers.filter(c =>
+      c.name?.toLowerCase().includes(q) ||
+      c.email?.toLowerCase().includes(q)
+    ).slice(0, 20);
+  }, [customers, customerSearch]);
 
   const saveMutation = useMutation({
     mutationFn: (data) => editing
@@ -63,18 +111,76 @@ export default function Escalations() {
       setShowForm(false);
       setEditing(null);
       setForm(EMPTY_FORM);
+      setQuoteSearch('');
+      setCustomerSearch('');
     },
   });
 
-  const openCreate = () => { setEditing(null); setForm(EMPTY_FORM); setShowForm(true); };
-  const openEdit = (e) => {
-    setEditing(e);
-    setForm({ title: e.title || '', customer_name: e.customer_name || '', quote_number: e.quote_number || '', description: e.description || '', priority: e.priority || 'Medium', status: e.status || 'Open', assigned_to: e.assigned_to || '', date_raised: e.date_raised || '', date_resolved: e.date_resolved || '', resolution_notes: e.resolution_notes || '' });
+  const openCreate = () => {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setQuoteSearch('');
+    setCustomerSearch('');
     setShowForm(true);
   };
 
+  const openEdit = (e) => {
+    setEditing(e);
+    setForm({
+      title: e.title || '',
+      customer_name: e.customer_name || '',
+      quote_number: e.quote_number || '',
+      linked_quote_id: e.linked_quote_id || '',
+      linked_customer_id: e.linked_customer_id || '',
+      description: e.description || '',
+      priority: e.priority || 'Medium',
+      status: e.status || 'Open',
+      assigned_to: e.assigned_to || '',
+      date_raised: e.date_raised || '',
+      date_resolved: e.date_resolved || '',
+      resolution_notes: e.resolution_notes || '',
+    });
+    const linkedQuote = e.linked_quote_id ? quoteMap[e.linked_quote_id] : null;
+    setQuoteSearch(linkedQuote ? `${linkedQuote.quote_number} – ${linkedQuote.customer_name}` : '');
+    const linkedCustomer = e.linked_customer_id ? customerMap[e.linked_customer_id] : null;
+    setCustomerSearch(linkedCustomer ? linkedCustomer.name : '');
+    setShowForm(true);
+  };
+
+  const handleSelectQuote = (quote) => {
+    setForm(p => ({
+      ...p,
+      linked_quote_id: quote.id,
+      quote_number: quote.quote_number,
+      customer_name: p.customer_name || quote.customer_name,
+    }));
+    setQuoteSearch(`${quote.quote_number} – ${quote.customer_name}`);
+  };
+
+  const handleSelectCustomer = (customer) => {
+    setForm(p => ({
+      ...p,
+      linked_customer_id: customer.id,
+      customer_name: p.customer_name || customer.name,
+    }));
+    setCustomerSearch(customer.name);
+  };
+
+  const clearQuote = () => {
+    setForm(p => ({ ...p, linked_quote_id: '', quote_number: '' }));
+    setQuoteSearch('');
+  };
+
+  const clearCustomer = () => {
+    setForm(p => ({ ...p, linked_customer_id: '' }));
+    setCustomerSearch('');
+  };
+
   const filtered = escalations.filter(e => {
-    const matchSearch = !search || e.title?.toLowerCase().includes(search.toLowerCase()) || e.customer_name?.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = !search ||
+      e.title?.toLowerCase().includes(search.toLowerCase()) ||
+      e.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+      e.quote_number?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || e.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -95,7 +201,7 @@ export default function Escalations() {
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search by title or customer..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+            <Input placeholder="Search by title, customer or quote..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
           </div>
           <div className="flex gap-1.5 flex-wrap">
             {['All', ...STATUSES].map(s => (
@@ -117,26 +223,56 @@ export default function Escalations() {
         </Card>
       ) : (
         <div className="grid gap-3">
-          {filtered.map(e => (
-            <Card key={e.id} className="p-4 hover:shadow-md transition-shadow cursor-pointer" onClick={() => openEdit(e)}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${PRIORITY_COLORS[e.priority] || 'bg-muted text-muted-foreground'}`}>{e.priority}</span>
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[e.status] || 'bg-muted text-muted-foreground'}`}>{e.status}</span>
-                    {e.quote_number && <span className="text-xs font-mono text-primary">{e.quote_number}</span>}
+          {filtered.map(e => {
+            const linkedQuote = e.linked_quote_id ? quoteMap[e.linked_quote_id] : null;
+            const linkedCustomer = e.linked_customer_id ? customerMap[e.linked_customer_id] : null;
+            return (
+              <Card key={e.id} className="p-4 hover:shadow-md transition-shadow cursor-pointer" onClick={() => openEdit(e)}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${PRIORITY_COLORS[e.priority] || 'bg-muted text-muted-foreground'}`}>{e.priority}</span>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[e.status] || 'bg-muted text-muted-foreground'}`}>{e.status}</span>
+                      {e.quote_number && <span className="text-xs font-mono text-primary">{e.quote_number}</span>}
+                    </div>
+                    <h3 className="font-semibold text-sm">{e.title}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{e.customer_name}</p>
+                    {e.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{e.description}</p>}
+
+                    {/* Quick-access links */}
+                    {(linkedQuote || linkedCustomer) && (
+                      <div className="flex items-center gap-3 mt-2 flex-wrap" onClick={ev => ev.stopPropagation()}>
+                        {linkedQuote && (
+                          <button
+                            onClick={() => navigate(`/quote/${linkedQuote.id}`)}
+                            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-medium"
+                          >
+                            <FileText className="w-3 h-3" />
+                            View Quote ({linkedQuote.quote_number})
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )}
+                        {linkedCustomer && (
+                          <button
+                            onClick={() => navigate('/customers')}
+                            className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 font-medium"
+                          >
+                            <User className="w-3 h-3" />
+                            View Customer
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <h3 className="font-semibold text-sm">{e.title}</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">{e.customer_name}</p>
-                  {e.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{e.description}</p>}
+                  <div className="text-right text-xs text-muted-foreground shrink-0">
+                    {e.date_raised && <p>Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
+                    {e.assigned_to && <p className="mt-1">Assigned: {e.assigned_to}</p>}
+                  </div>
                 </div>
-                <div className="text-right text-xs text-muted-foreground shrink-0">
-                  {e.date_raised && <p>Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
-                  {e.assigned_to && <p className="mt-1">Assigned: {e.assigned_to}</p>}
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -150,6 +286,66 @@ export default function Escalations() {
               <Label>Title *</Label>
               <Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Short description of the issue" />
             </div>
+
+            {/* Link to Quote */}
+            <div>
+              <Label className="flex items-center gap-1"><FileText className="w-3.5 h-3.5" /> Link to Quote</Label>
+              <div className="relative">
+                <Input
+                  value={quoteSearch}
+                  onChange={e => { setQuoteSearch(e.target.value); if (form.linked_quote_id) clearQuote(); }}
+                  placeholder="Search by quote number or customer..."
+                />
+                {form.linked_quote_id && (
+                  <button onClick={clearQuote} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground">✕</button>
+                )}
+              </div>
+              {quoteSearch && !form.linked_quote_id && filteredQuotes.length > 0 && (
+                <div className="border rounded-lg mt-1 max-h-40 overflow-y-auto bg-white shadow-md z-10">
+                  {filteredQuotes.map(q => (
+                    <button key={q.id} onClick={() => handleSelectQuote(q)}
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 border-b last:border-0">
+                      <span className="font-mono text-primary text-xs mr-2">{q.quote_number}</span>
+                      <span className="font-medium">{q.customer_name}</span>
+                      {q.renovation_type && <span className="text-muted-foreground ml-1 text-xs">· {q.renovation_type}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {form.linked_quote_id && (
+                <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">✓ Linked to quote {form.quote_number}</p>
+              )}
+            </div>
+
+            {/* Link to Customer */}
+            <div>
+              <Label className="flex items-center gap-1"><User className="w-3.5 h-3.5" /> Link to Customer</Label>
+              <div className="relative">
+                <Input
+                  value={customerSearch}
+                  onChange={e => { setCustomerSearch(e.target.value); if (form.linked_customer_id) clearCustomer(); }}
+                  placeholder="Search by customer name or email..."
+                />
+                {form.linked_customer_id && (
+                  <button onClick={clearCustomer} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground">✕</button>
+                )}
+              </div>
+              {customerSearch && !form.linked_customer_id && filteredCustomers.length > 0 && (
+                <div className="border rounded-lg mt-1 max-h-40 overflow-y-auto bg-white shadow-md z-10">
+                  {filteredCustomers.map(c => (
+                    <button key={c.id} onClick={() => handleSelectCustomer(c)}
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 border-b last:border-0">
+                      <span className="font-medium">{c.name}</span>
+                      {c.email && <span className="text-muted-foreground ml-1 text-xs">· {c.email}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {form.linked_customer_id && (
+                <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">✓ Linked to customer</p>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Customer Name *</Label>
