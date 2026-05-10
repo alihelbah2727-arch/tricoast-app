@@ -28,6 +28,15 @@ export default function SignContract() {
   const [error, setError] = useState('');
   const [sigDate, setSigDate] = useState(new Date().toISOString().slice(0, 10));
   const [printedName, setPrintedName] = useState('');
+  const [hasReadContract, setHasReadContract] = useState(false);
+  const contractRef = useRef(null);
+
+  const handleContractScroll = () => {
+    const el = contractRef.current;
+    if (!el) return;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
+    if (atBottom) setHasReadContract(true);
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -192,16 +201,28 @@ export default function SignContract() {
           <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">
             Scope of Work — {quote.renovation_type}
           </div>
-          {CONSTRUCTION_ORDER.filter(k => grouped[k]).map(k => (
-            <div key={k} className="mb-4">
-              <div className="text-xs font-bold uppercase text-white bg-gray-800 inline-block px-3 py-1 rounded-full mb-2">{k}</div>
-              <ul className="space-y-1">
-                {grouped[k].map((s, i) => (
-                  <li key={i} className="text-sm text-gray-600 pl-3 border-l-2 border-orange-400">{s.line_item_name}{s.description ? ` – ${s.description}` : ''}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div
+            ref={contractRef}
+            onScroll={handleContractScroll}
+            className="overflow-y-auto max-h-72 pr-1"
+          >
+            {CONSTRUCTION_ORDER.filter(k => grouped[k]).map(k => (
+              <div key={k} className="mb-4">
+                <div className="text-xs font-bold uppercase text-white bg-gray-800 inline-block px-3 py-1 rounded-full mb-2">{k}</div>
+                <ul className="space-y-1">
+                  {grouped[k].map((s, i) => (
+                    <li key={i} className="text-sm text-gray-600 pl-3 border-l-2 border-orange-400">{s.line_item_name}{s.description ? ` – ${s.description}` : ''}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {!hasReadContract && (
+            <p className="text-xs text-amber-600 mt-3 text-center">↓ Scroll to the bottom to read the full contract before signing</p>
+          )}
+          {hasReadContract && (
+            <p className="text-xs text-green-600 mt-3 text-center font-medium">✓ Contract read</p>
+          )}
         </div>
 
         {/* Totals */}
@@ -252,7 +273,10 @@ export default function SignContract() {
         </div>
 
         {/* Customer Signature Canvas */}
-        <div className="bg-white rounded-xl shadow p-6">
+        <div className={`bg-white rounded-xl shadow p-6 transition-opacity ${!hasReadContract ? 'opacity-40 pointer-events-none select-none' : ''}`}>
+          {!hasReadContract && (
+            <p className="text-center text-sm text-amber-700 font-medium mb-3">Please scroll through and read the contract above before signing.</p>
+          )}
           <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Your Signature</div>
           <div className="mb-3">
             <label className="text-xs text-gray-500 block mb-1">Date Signed</label>
