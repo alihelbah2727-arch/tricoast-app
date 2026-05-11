@@ -3,6 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me();
     const { event, data } = await req.json();
 
     if (!data || !data.is_custom || data.approval_status !== 'Pending') {
@@ -14,6 +15,16 @@ Deno.serve(async (req) => {
     if (!quote) {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
+
+    // Log the activity
+    await base44.asServiceRole.entities.QuoteActivityLog.create({
+      quote_id: data.quote_id,
+      quote_number: quote.quote_number,
+      actor_email: user?.email || 'system',
+      actor_name: user?.full_name || 'System',
+      action: 'custom_item_pending',
+      description: `Custom line item "${data.line_item_name}" submitted for approval`,
+    });
 
     // Get all admin users
     const adminUsers = await base44.asServiceRole.entities.User.filter({ role: 'admin' });

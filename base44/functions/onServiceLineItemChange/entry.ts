@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
+  const user = await base44.auth.me();
 
   const body = await req.json();
   const { event, data, old_data } = body;
@@ -56,6 +57,16 @@ Deno.serve(async (req) => {
       });
     }
   } else if (newStatus === 'Approved' || newStatus === 'Rejected') {
+    // Log the action
+    await base44.asServiceRole.entities.QuoteActivityLog.create({
+      quote_id: quoteId,
+      quote_number: quoteNumber,
+      actor_email: user?.email || 'system',
+      actor_name: user?.full_name || 'System',
+      action: newStatus === 'Approved' ? 'custom_item_approved' : 'custom_item_rejected',
+      description: `Custom line item "${lineItemName}" was ${newStatus.toLowerCase()}`,
+    });
+
     // Notify the sales rep who owns the quote
     if (salesRepEmail) {
       await base44.asServiceRole.entities.Notification.create({

@@ -29,6 +29,7 @@ import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RA
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
+import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
 import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
 
@@ -730,6 +731,9 @@ export default function QuoteBuilder() {
           </CollapsibleContent>
         </Collapsible>
       </Card>
+
+      {/* Custom Line Item Status History */}
+      {!isNew && <QuoteActivityPanel quoteId={id} />}
 
       {/* Services Section */}
       <Card className="overflow-hidden" data-tour="services-section">
