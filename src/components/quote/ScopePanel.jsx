@@ -624,21 +624,27 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
                   <div className="border-t pt-3">
                     <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
-                    <div className="space-y-1 mb-2">
-                      {tradeAttachments.map(img => (
-                        <div key={img.id} className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <ImageIcon className="w-3 h-3" />
-                          <span className="truncate">{img.file_name}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="relative inline-block">
-                      <input type="file" accept="image/*" onChange={e => handleImageUpload(trade, e)} disabled={uploadingTrade === trade} className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed" />
-                      <Button variant="outline" size="sm" className="gap-2 text-xs" disabled={uploadingTrade === trade}>
-                        {uploadingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                        {uploadingTrade === trade ? 'Uploading...' : 'Add Image'}
-                      </Button>
-                    </div>
+                    {attachments.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">No images attached to this quote yet.</p>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2 mb-2">
+                        {attachments.map(img => {
+                          const isImage = img.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(img.file_name);
+                          return (
+                            <a key={img.id} href={img.file_url} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors group">
+                              {isImage ? (
+                                <img src={img.file_url} alt={img.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
+                              ) : (
+                                <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
+                                  <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                                  <span className="text-xs text-muted-foreground truncate px-1 w-full text-center">{img.file_name}</span>
+                                </div>
+                              )}
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex justify-end gap-2 border-t pt-3">
