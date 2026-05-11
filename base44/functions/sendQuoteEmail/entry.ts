@@ -45,7 +45,13 @@ Deno.serve(async (req) => {
 
     // Try Outlook first
     try {
-      const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
+      let accessToken;
+      try {
+        const conn = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
+        accessToken = conn.accessToken;
+      } catch {
+        throw new Error('no_outlook_connection');
+      }
 
       let attachments = undefined;
       if (attachment_url) {
