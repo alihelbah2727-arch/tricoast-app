@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, AlertTriangle, Search, ExternalLink, FileText, User } from 'lucide-react';
+import { Plus, AlertTriangle, Search, ExternalLink, FileText, User, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import EscalationQuoteSummary from '@/components/escalations/EscalationQuoteSummary';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 const STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
@@ -47,6 +48,7 @@ const EMPTY_FORM = {
 export default function Escalations() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [expandedId, setExpandedId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -226,50 +228,76 @@ export default function Escalations() {
           {filtered.map(e => {
             const linkedQuote = e.linked_quote_id ? quoteMap[e.linked_quote_id] : null;
             const linkedCustomer = e.linked_customer_id ? customerMap[e.linked_customer_id] : null;
+            const isExpanded = expandedId === e.id;
             return (
-              <Card key={e.id} className="p-4 hover:shadow-md transition-shadow cursor-pointer" onClick={() => openEdit(e)}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${PRIORITY_COLORS[e.priority] || 'bg-muted text-muted-foreground'}`}>{e.priority}</span>
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[e.status] || 'bg-muted text-muted-foreground'}`}>{e.status}</span>
-                      {e.quote_number && <span className="text-xs font-mono text-primary">{e.quote_number}</span>}
-                    </div>
-                    <h3 className="font-semibold text-sm">{e.title}</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">{e.customer_name}</p>
-                    {e.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{e.description}</p>}
-
-                    {/* Quick-access links */}
-                    {(linkedQuote || linkedCustomer) && (
-                      <div className="flex items-center gap-3 mt-2 flex-wrap" onClick={ev => ev.stopPropagation()}>
-                        {linkedQuote && (
-                          <button
-                            onClick={() => navigate(`/quote/${linkedQuote.id}`)}
-                            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-medium"
-                          >
-                            <FileText className="w-3 h-3" />
-                            View Quote ({linkedQuote.quote_number})
-                            <ExternalLink className="w-3 h-3" />
-                          </button>
-                        )}
-                        {linkedCustomer && (
-                          <button
-                            onClick={() => navigate('/customers')}
-                            className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 font-medium"
-                          >
-                            <User className="w-3 h-3" />
-                            View Customer
-                            <ExternalLink className="w-3 h-3" />
-                          </button>
-                        )}
+              <Card key={e.id} className="overflow-hidden hover:shadow-md transition-shadow">
+                {/* Card header row — click to expand */}
+                <div
+                  className="p-4 cursor-pointer"
+                  onClick={() => setExpandedId(isExpanded ? null : e.id)}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${PRIORITY_COLORS[e.priority] || 'bg-muted text-muted-foreground'}`}>{e.priority}</span>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[e.status] || 'bg-muted text-muted-foreground'}`}>{e.status}</span>
+                        {e.quote_number && <span className="text-xs font-mono text-primary">{e.quote_number}</span>}
                       </div>
-                    )}
-                  </div>
-                  <div className="text-right text-xs text-muted-foreground shrink-0">
-                    {e.date_raised && <p>Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
-                    {e.assigned_to && <p className="mt-1">Assigned: {e.assigned_to}</p>}
+                      <h3 className="font-semibold text-sm">{e.title}</h3>
+                      <p className="text-xs text-muted-foreground mt-0.5">{e.customer_name}</p>
+                      {e.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{e.description}</p>}
+                    </div>
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <div className="text-right text-xs text-muted-foreground">
+                        {e.date_raised && <p>Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
+                        {e.assigned_to && <p className="mt-0.5">Assigned: {e.assigned_to}</p>}
+                      </div>
+                      <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                    </div>
                   </div>
                 </div>
+
+                {/* Expanded panel */}
+                {isExpanded && (
+                  <div className="border-t border-border px-4 py-4 bg-muted/20">
+                    <div className={`grid gap-6 ${e.linked_quote_id ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
+                      {/* Issue Details */}
+                      <div className="space-y-3">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Issue Details</p>
+                        {e.description && (
+                          <p className="text-sm text-foreground leading-relaxed">{e.description}</p>
+                        )}
+                        {(e.status === 'Resolved' || e.status === 'Closed') && e.resolution_notes && (
+                          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+                            <p className="text-xs font-semibold text-emerald-700 mb-1">Resolution</p>
+                            <p className="text-xs text-emerald-700">{e.resolution_notes}</p>
+                            {e.date_resolved && <p className="text-xs text-emerald-600 mt-1">Resolved: {format(new Date(e.date_resolved), 'MMM d, yyyy')}</p>}
+                          </div>
+                        )}
+                        {/* Action buttons */}
+                        <div className="flex items-center gap-3 flex-wrap pt-1" onClick={ev => ev.stopPropagation()}>
+                          <Button size="sm" variant="outline" onClick={() => openEdit(e)}>Edit Escalation</Button>
+                          {linkedCustomer && (
+                            <button
+                              onClick={() => navigate('/customers')}
+                              className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 font-medium"
+                            >
+                              <User className="w-3 h-3" /> View Customer <ExternalLink className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Quote Summary */}
+                      {e.linked_quote_id && (
+                        <div className="space-y-3" onClick={ev => ev.stopPropagation()}>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Linked Quote & History</p>
+                          <EscalationQuoteSummary quoteId={e.linked_quote_id} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </Card>
             );
           })}
