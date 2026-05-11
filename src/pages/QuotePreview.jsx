@@ -97,10 +97,10 @@ export default function QuotePreview() {
     const signingUrl = `${window.location.origin}/sign-contract/${id}`;
     const signingButtonHtml = `<br/><br/><a href="${signingUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign Your Contract</a><br/><br/><p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${signingUrl}</p>`;
     try {
-      const formattedCustomMessage = customMessage.replace(/\n/g, '<br/>');
+      const formattedCustomMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${customMessage.replace(/\n/g, '<br/>')}</div>`;
       const contractHtml = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
-      // Prepend custom message to contract HTML, then append signing button
-      const emailBody = `${formattedCustomMessage}<br/><br/>${contractHtml}`.replace('</body>', `${signingButtonHtml}</body>`);
+      // Prepend custom message (with styling) to contract HTML, then append signing button
+      const emailBody = `${formattedCustomMessage}<hr style="border:none;border-top:1px solid #ddd;margin:24px 0;"/>${contractHtml}`.replace('</body>', `${signingButtonHtml}</body>`);
       await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
