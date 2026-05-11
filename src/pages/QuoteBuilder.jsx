@@ -803,17 +803,8 @@ export default function QuoteBuilder() {
 
       {/* Notes */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Notes & Optional Line Items</h3>
-        <div className="space-y-4">
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
-            <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={3} readOnly={isSold} disabled={isSold} />
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Optional Line Items</Label>
-            <Textarea value={quote.optional_line_items || ''} onChange={e => setQuote(p => ({ ...p, optional_line_items: e.target.value }))} placeholder="Optional items..." rows={3} readOnly={isSold} disabled={isSold} />
-          </div>
-        </div>
+        <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
+        <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={3} readOnly={isSold} disabled={isSold} />
       </Card>
 
       {/* Calculations — admins/estimators see full breakdown, sales reps see summary only */}
