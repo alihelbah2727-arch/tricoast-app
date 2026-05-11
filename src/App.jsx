@@ -35,6 +35,7 @@ import SalesReps from '@/pages/SalesReps';
 import ContractorDashboard from '@/pages/ContractorDashboard';
 import LeadPerformance from '@/pages/LeadPerformance';
 import SalesDashboard from '@/pages/SalesDashboard';
+import SalesManagerDashboard from '@/pages/SalesManagerDashboard';
 import FinanceDashboard from '@/pages/FinanceDashboard';
 import OperationsDashboard from '@/pages/OperationsDashboard';
 import EmailLogs from '@/pages/EmailLogs';
@@ -98,6 +99,7 @@ const AuthenticatedApp = () => {
         <Route path="/contractor-dashboard" element={<ContractorDashboard />} />
         <Route path="/lead-performance" element={<LeadPerformance />} />
         <Route path="/sales" element={<SalesDashboard />} />
+        <Route path="/sales-manager" element={<SalesManagerDashboard />} />
         <Route path="/finance" element={<FinanceDashboard />} />
         <Route path="/operations" element={<OperationsDashboard />} />
         <Route path="/email-logs" element={<EmailLogs />} />

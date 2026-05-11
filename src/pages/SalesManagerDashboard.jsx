@@ -1,0 +1,497 @@
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  ResponsiveContainer, Cell, PieChart, Pie, ScatterChart, Scatter
+} from 'recharts';
+import { formatCurrency } from '@/lib/quoteUtils';
+import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight } from 'lucide-react';
+
+const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
+
+export default function SalesManagerDashboard() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const isAdmin = user?.role === 'admin' || user?.role === 'sales_manager';
+
+  // State for filters
+  const [selectedRep, setSelectedRep] = useState(null);
+  const [dateRange, setDateRange] = useState('all'); // all, month, quarter, year
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  // Data fetching
+  const { data: leads = [] } = useQuery({
+    queryKey: ['sales-mgr-leads'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+    enabled: isAdmin,
+  });
+
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['sales-mgr-quotes'],
+    queryFn: () => base44.entities.Quote.list('-updated_date', 500),
+    enabled: isAdmin,
+  });
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['sales-mgr-users'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: isAdmin,
+  });
+
+  const { data: reports = [] } = useQuery({
+    queryKey: ['sales-mgr-reports'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+    enabled: isAdmin,
+  });
+
+  // Sales reps list
+  const salesReps = useMemo(() => {
+    return allUsers.filter(u => ['user', 'sales_manager'].includes(u.role));
+  }, [allUsers]);
+
+  // Date filter logic
+  const getDateRange = () => {
+    const now = new Date();
+    let start = new Date(now.getFullYear(), 0, 1); // Default: Jan 1 this year
+
+    if (dateRange === 'month') {
+      start = new Date(now.getFullYear(), now.getMonth(), 1);
+    } else if (dateRange === 'quarter') {
+      const quarter = Math.floor(now.getMonth() / 3);
+      start = new Date(now.getFullYear(), quarter * 3, 1);
+    } else if (dateRange === 'year') {
+      start = new Date(now.getFullYear(), 0, 1);
+    } else if (dateRange === 'custom' && startDate) {
+      start = new Date(startDate);
+    }
+
+    const end = endDate ? new Date(endDate) : now;
+    return { start, end };
+  };
+
+  const { start: filterStart, end: filterEnd } = getDateRange();
+
+  // Filter data
+  const filteredLeads = useMemo(() => {
+    return leads.filter(l => {
+      const leadDate = new Date(l.created_date || 0);
+      const inDateRange = leadDate >= filterStart && leadDate <= filterEnd;
+      const inRep = !selectedRep || l.assigned_to_email === selectedRep;
+      return inDateRange && inRep;
+    });
+  }, [leads, filterStart, filterEnd, selectedRep]);
+
+  const filteredQuotes = useMemo(() => {
+    return quotes.filter(q => {
+      const quoteDate = new Date(q.created_date || 0);
+      const inDateRange = quoteDate >= filterStart && quoteDate <= filterEnd;
+      const inRep = !selectedRep || q.sales_rep_email === selectedRep;
+      return inDateRange && inRep;
+    });
+  }, [quotes, filterStart, filterEnd, selectedRep]);
+
+  // Calculate KPIs
+  const totalLeads = filteredLeads.length;
+  const totalQuotes = filteredQuotes.length;
+  const soldQuotes = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
+  const totalRevenue = filteredQuotes
+    .filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')
+    .reduce((sum, q) => sum + (q.total || 0), 0);
+  const conversionRate = totalLeads > 0 ? Math.round((soldQuotes / totalLeads) * 100) : 0;
+
+  // Rep performance data
+  const repPerformanceData = useMemo(() => {
+    return salesReps.map(rep => {
+      const repLeads = filteredLeads.filter(l => l.assigned_to_email === rep.email);
+      const repQuotes = filteredQuotes.filter(q => q.sales_rep_email === rep.email);
+      const repSoldQuotes = repQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+      const repRevenue = repSoldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
+      const repConversion = repLeads.length > 0 ? Math.round((repSoldQuotes.length / repLeads.length) * 100) : 0;
+
+      return {
+        name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
+        fullName: rep.full_name || rep.email,
+        email: rep.email,
+        leads: repLeads.length,
+        quotes: repQuotes.length,
+        sold: repSoldQuotes.length,
+        revenue: repRevenue,
+        conversion: repConversion,
+      };
+    }).filter(r => r.leads > 0 || r.quotes > 0).sort((a, b) => b.revenue - a.revenue);
+  }, [salesReps, filteredLeads, filteredQuotes]);
+
+  // Lead pipeline data
+  const leadPipelineData = useMemo(() => {
+    const statuses = {};
+    filteredLeads.forEach(l => {
+      statuses[l.status] = (statuses[l.status] || 0) + 1;
+    });
+    return Object.entries(statuses).map(([status, count]) => ({
+      name: status,
+      value: count,
+      color: status === 'Sold' ? '#10b981' : status === 'In Progress' ? '#f59e0b' : '#6b7280',
+    }));
+  }, [filteredLeads]);
+
+  // Pipeline funnel
+  const pipelineStats = useMemo(() => {
+    return {
+      new: filteredLeads.filter(l => l.status === 'New').length,
+      inProgress: filteredLeads.filter(l => l.status === 'In Progress').length,
+      sold: filteredLeads.filter(l => l.status === 'Sold').length,
+      lost: filteredLeads.filter(l => l.status === 'Lost').length,
+    };
+  }, [filteredLeads]);
+
+  if (!isAdmin) {
+    return (
+      <div className="p-6 text-center text-muted-foreground">
+        <p>Access restricted to Sales Managers and Admins only.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold">Sales Manager Dashboard</h1>
+        <p className="text-sm text-muted-foreground mt-1">Team performance, pipeline analytics, and revenue tracking</p>
+      </div>
+
+      {/* Filters */}
+      <Card className="p-4 space-y-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Filter className="w-4 h-4 text-muted-foreground" />
+          <h3 className="font-semibold text-sm">Filters</h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Sales Rep Filter */}
+          <div>
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">Sales Representative</label>
+            <select
+              value={selectedRep || ''}
+              onChange={(e) => setSelectedRep(e.target.value || null)}
+              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+            >
+              <option value="">All Sales Reps</option>
+              {salesReps.map(rep => (
+                <option key={rep.email} value={rep.email}>{rep.full_name || rep.email}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Date Range Filter */}
+          <div>
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">Date Range</label>
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+            >
+              <option value="all">All Time</option>
+              <option value="month">This Month</option>
+              <option value="quarter">This Quarter</option>
+              <option value="year">This Year</option>
+              <option value="custom">Custom Range</option>
+            </select>
+          </div>
+
+          {/* Custom Date Range (if selected) */}
+          {dateRange === 'custom' && (
+            <>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">Start Date</label>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1 block">End Date</label>
+                <Input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="text-sm"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </Card>
+
+      {/* Top KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Total Leads</p>
+          <p className="text-3xl font-bold">{totalLeads}</p>
+          <p className="text-xs text-muted-foreground mt-1">{pipelineStats.sold} sold</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Total Quotes</p>
+          <p className="text-3xl font-bold">{totalQuotes}</p>
+          <p className="text-xs text-emerald-600 mt-1">{soldQuotes} closed</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Total Revenue</p>
+          <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totalRevenue)}</p>
+          <p className="text-xs text-muted-foreground mt-1">from sold quotes</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
+          <p className="text-3xl font-bold text-blue-600">{conversionRate}%</p>
+          <p className="text-xs text-muted-foreground mt-1">lead to sold</p>
+        </Card>
+      </div>
+
+      {/* Main Tabs */}
+      <Tabs defaultValue="reps">
+        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-2">
+          <TabsTrigger value="reps">Sales Reps Performance</TabsTrigger>
+          <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
+        </TabsList>
+
+        {/* Sales Reps Performance Tab */}
+        <TabsContent value="reps" className="space-y-6 mt-4">
+          {/* Rep Revenue Chart */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <DollarSign className="w-4 h-4 text-emerald-600" />
+              <h2 className="font-semibold text-sm">Revenue by Sales Rep</h2>
+            </div>
+            <div className="p-5">
+              {repPerformanceData.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={repPerformanceData} barCategoryGap="20%">
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
+                    <Tooltip
+                      formatter={(value) => formatCurrency(value)}
+                      labelFormatter={(label) => `Revenue: ${label}`}
+                    />
+                    <Bar dataKey="revenue" radius={[4, 4, 0, 0]}>
+                      {repPerformanceData.map((_, i) => (
+                        <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Card>
+
+          {/* Conversion Rate by Rep */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-blue-600" />
+              <h2 className="font-semibold text-sm">Conversion Rate by Rep</h2>
+            </div>
+            <div className="p-5">
+              {repPerformanceData.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={Math.max(250, repPerformanceData.length * 40)}>
+                  <BarChart data={repPerformanceData} layout="vertical" barCategoryGap="15%">
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" domain={[0, 100]} tickFormatter={v => `${v}%`} tick={{ fontSize: 11 }} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={60} />
+                    <Tooltip formatter={(value) => `${value}%`} />
+                    <Bar dataKey="conversion" radius={[0, 4, 4, 0]}>
+                      {repPerformanceData.map((entry, i) => (
+                        <Cell
+                          key={i}
+                          fill={entry.conversion >= 40 ? '#10b981' : entry.conversion >= 20 ? '#f59e0b' : '#ef4444'}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Card>
+
+          {/* Rep Details Table */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <Users className="w-4 h-4 text-primary" />
+              <h2 className="font-semibold text-sm">Sales Rep Details</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b bg-muted/30">
+                  <tr>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Rep Name</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Leads</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Quotes</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Sold</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Conversion</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Revenue</th>
+                    <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {repPerformanceData.map(rep => (
+                    <tr key={rep.email} className="hover:bg-muted/20">
+                      <td className="px-5 py-3">
+                        <button
+                          onClick={() => setSelectedRep(rep.email)}
+                          className="text-sm font-medium hover:text-primary underline"
+                        >
+                          {rep.fullName}
+                        </button>
+                      </td>
+                      <td className="text-right px-5 py-3 text-sm">{rep.leads}</td>
+                      <td className="text-right px-5 py-3 text-sm">{rep.quotes}</td>
+                      <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{rep.sold}</td>
+                      <td className="text-right px-5 py-3 text-sm">
+                        <span className={`font-medium ${
+                          rep.conversion >= 40 ? 'text-emerald-600' : rep.conversion >= 20 ? 'text-amber-600' : 'text-red-600'
+                        }`}>
+                          {rep.conversion}%
+                        </span>
+                      </td>
+                      <td className="text-right px-5 py-3 text-sm font-medium">{formatCurrency(rep.revenue)}</td>
+                      <td className="text-center px-5 py-3">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => navigate('/sales-rep/' + rep.email)}
+                          className="gap-1.5"
+                        >
+                          View <ArrowRight className="w-3 h-3" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* Lead Pipeline Tab */}
+        <TabsContent value="pipeline" className="space-y-6 mt-4">
+          {/* Pipeline Funnel */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-4 border-l-4 border-l-blue-500">
+              <p className="text-xs text-muted-foreground mb-1">New Leads</p>
+              <p className="text-3xl font-bold text-blue-600">{pipelineStats.new}</p>
+              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.new / totalLeads) * 100) : 0}% of pipeline</p>
+            </Card>
+            <Card className="p-4 border-l-4 border-l-amber-500">
+              <p className="text-xs text-muted-foreground mb-1">In Progress</p>
+              <p className="text-3xl font-bold text-amber-600">{pipelineStats.inProgress}</p>
+              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.inProgress / totalLeads) * 100) : 0}% of pipeline</p>
+            </Card>
+            <Card className="p-4 border-l-4 border-l-emerald-500">
+              <p className="text-xs text-muted-foreground mb-1">Sold</p>
+              <p className="text-3xl font-bold text-emerald-600">{pipelineStats.sold}</p>
+              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.sold / totalLeads) * 100) : 0}% conversion</p>
+            </Card>
+            <Card className="p-4 border-l-4 border-l-red-500">
+              <p className="text-xs text-muted-foreground mb-1">Lost</p>
+              <p className="text-3xl font-bold text-red-600">{pipelineStats.lost}</p>
+              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.lost / totalLeads) * 100) : 0}% lost rate</p>
+            </Card>
+          </div>
+
+          {/* Pipeline Pie Chart */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <Target className="w-4 h-4 text-purple-600" />
+              <h2 className="font-semibold text-sm">Lead Status Distribution</h2>
+            </div>
+            <div className="p-5">
+              {leadPipelineData.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={leadPipelineData}
+                      cx="50%" cy="50%"
+                      outerRadius={100}
+                      dataKey="value"
+                      label={({ name, value, percent }) => `${name}: ${value} (${(percent * 100).toFixed(0)}%)`}
+                      labelLine={false}
+                    >
+                      {leadPipelineData.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Card>
+
+          {/* Recent Leads */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-blue-600" />
+                <h2 className="font-semibold text-sm">Recent Leads</h2>
+              </div>
+              <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/leads')}>
+                View All <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b bg-muted/30">
+                  <tr>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Assigned To</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Type</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Status</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {filteredLeads.slice(0, 8).map(lead => (
+                    <tr key={lead.id} className="hover:bg-muted/20">
+                      <td className="px-5 py-3">
+                        <button onClick={() => navigate('/leads')} className="text-sm font-medium hover:text-primary underline">
+                          {lead.customer_name}
+                        </button>
+                      </td>
+                      <td className="px-5 py-3 text-sm text-muted-foreground">{lead.assigned_to_name || '—'}</td>
+                      <td className="px-5 py-3 text-sm">{lead.renovation_type || '—'}</td>
+                      <td className="px-5 py-3 text-sm">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                          lead.status === 'Sold' ? 'bg-emerald-50 text-emerald-700' :
+                          lead.status === 'In Progress' ? 'bg-amber-50 text-amber-700' :
+                          lead.status === 'New' ? 'bg-blue-50 text-blue-700' :
+                          'bg-muted text-muted-foreground'
+                        }`}>
+                          {lead.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-sm text-muted-foreground">{new Date(lead.created_date).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
