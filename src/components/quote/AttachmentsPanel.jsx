@@ -4,8 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine } from 'lucide-react';
+import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye } from 'lucide-react';
 import { toast } from 'sonner';
+import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 
 function formatFileSize(bytes) {
   if (!bytes) return '';
@@ -26,6 +27,7 @@ export default function AttachmentsPanel({ quoteId }) {
   const [pendingFiles, setPendingFiles] = useState(null);
   const [selectedType, setSelectedType] = useState(null);
   const [editingNames, setEditingNames] = useState({});
+  const [lightboxIndex, setLightboxIndex] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: attachments = [], isLoading } = useQuery({
@@ -84,6 +86,13 @@ export default function AttachmentsPanel({ quoteId }) {
 
   return (
     <div>
+      {lightboxIndex !== null && (
+        <AttachmentLightbox
+          attachments={attachments}
+          startIndex={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
+      )}
       <input
         ref={fileInputRef}
         type="file"
@@ -160,7 +169,13 @@ export default function AttachmentsPanel({ quoteId }) {
             const Icon = cfg.icon;
             return (
               <div key={att.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20">
-                <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                <button
+                  className="shrink-0 hover:opacity-80 transition-opacity"
+                  onClick={() => setLightboxIndex(attachments.indexOf(att))}
+                  title="Preview"
+                >
+                  <FileText className="w-4 h-4 text-muted-foreground" />
+                </button>
                 <div className="flex-1 min-w-0">
                   <Input
                     value={getDisplayName(att)}
@@ -177,6 +192,15 @@ export default function AttachmentsPanel({ quoteId }) {
                     )}
                   </div>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  onClick={() => setLightboxIndex(attachments.indexOf(att))}
+                  title="Preview"
+                >
+                  <Eye className="w-4 h-4" />
+                </Button>
                 <a href={att.file_url} target="_blank" rel="noopener noreferrer">
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
                     <ExternalLink className="w-4 h-4" />
