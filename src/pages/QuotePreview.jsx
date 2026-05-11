@@ -681,8 +681,8 @@ export default function QuotePreview() {
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>Subtotal (+HST)</span>
-                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)}</span>
+                <span>Subtotal</span>
+                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)} <span style={{ fontWeight: '400', color: '#888' }}>(+HST)</span></span>
               </div>
               <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
                 <span>TOTAL</span>
