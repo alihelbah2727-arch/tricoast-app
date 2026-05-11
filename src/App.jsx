@@ -126,8 +126,8 @@ function App() {
             </AuthProvider>
           } />
         </Routes>
+        <Toaster />
       </Router>
-      <Toaster />
     </QueryClientProvider>
   )
 }
