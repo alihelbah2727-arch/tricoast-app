@@ -571,11 +571,11 @@ export default function QuoteBuilder() {
       {!isNew && quote.documentation_status === 'flagged' && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 space-y-2">
           <div className="flex items-center gap-2 text-red-700 font-semibold text-sm">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            Documentation Incomplete — Commission Blocked
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          Documentation Incomplete
           </div>
           <p className="text-red-600 text-xs">
-            No Drawing or Photo has been uploaded. Commission will not be paid until at least one Drawing or Photo is attached.
+          No Drawing or Photo has been uploaded. Please attach at least one Drawing or Photo.
           </p>
           {isAdmin && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1 border-t border-red-200">
