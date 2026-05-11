@@ -98,10 +98,12 @@ export default function QuotePreview() {
     const signingButtonHtml = `<br/><br/><a href="${signingUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign Your Contract</a><br/><br/><p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${signingUrl}</p>`;
     try {
       const contractHtml = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
+      // Use contract HTML as email body (with signing button) to match the preview display
+      const emailBody = contractHtml.replace('</body>', `${signingButtonHtml}</body>`);
       await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
-        verbiage: verbiage + signingButtonHtml,
+        verbiage: emailBody,
         contractHtml,
         quoteNumber: quote.quote_number,
       });
