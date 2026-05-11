@@ -152,19 +152,32 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
           {photoAttachments.length > 0 && (
             <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
               <p className="text-xs font-semibold text-foreground">Attach Photos / Drawings</p>
-              {photoAttachments.map(att => (
-                <div key={att.id} className="flex items-center gap-2.5">
-                  <Checkbox
-                    id={`att-${att.id}`}
-                    checked={selectedAttachmentIds.has(att.id)}
-                    onCheckedChange={() => toggleAttachment(att.id)}
-                  />
-                  <Label htmlFor={`att-${att.id}`} className="text-xs text-muted-foreground cursor-pointer flex items-center gap-1.5">
-                    {att.attachment_type === 'Photo' ? <ImageIcon className="w-3 h-3" /> : <FileText className="w-3 h-3" />}
-                    {att.file_name}
-                  </Label>
-                </div>
-              ))}
+              <div className="grid grid-cols-2 gap-2">
+                {photoAttachments.map(att => {
+                  const isImage = att.file_type?.startsWith('image/');
+                  const checked = selectedAttachmentIds.has(att.id);
+                  return (
+                    <div
+                      key={att.id}
+                      onClick={() => toggleAttachment(att.id)}
+                      className={`relative cursor-pointer rounded-lg border-2 overflow-hidden transition-all ${checked ? 'border-primary' : 'border-border'}`}
+                    >
+                      {isImage ? (
+                        <img src={att.file_url} alt={att.file_name} className="w-full h-20 object-cover" />
+                      ) : (
+                        <div className="w-full h-20 bg-muted flex items-center justify-center">
+                          <FileText className="w-6 h-6 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className={`absolute inset-0 transition-colors ${checked ? 'bg-primary/10' : ''}`} />
+                      <div className="absolute top-1.5 left-1.5">
+                        <Checkbox checked={checked} onCheckedChange={() => toggleAttachment(att.id)} onClick={e => e.stopPropagation()} />
+                      </div>
+                      <div className="px-2 py-1 bg-background/90 text-xs truncate">{att.file_name}</div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
