@@ -408,19 +408,17 @@ export default function QuotePreview() {
       );
       const { file_url: link } = await base44.integrations.Core.UploadFile({ file: htmlFile });
 
+      const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
+      const emailBody = `${formattedVerbiage}<hr style="border:none;border-top:1px solid #ddd;margin:24px 0;"/>${htmlContent}<br/><br/><a href="${link}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Your Quote</a>${attachmentLinksHtml}`;
+
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-        body: `
-          ${verbiage.replace(/\n/g, '<br/>')}
-          <br/><br/>
-          <a href="${link}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Your Quote</a>
-          ${attachmentLinksHtml}
-        `,
+        body: emailBody,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote link sent to ${recipients.join(', ')}` });
