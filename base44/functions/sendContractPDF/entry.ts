@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, verbiage, contractHtml, quoteNumber, fromName }) {
+async function sendViaResend({ recipients, subject, verbiage, contractHtml, quoteNumber, fromName, replyTo }) {
   const encoder = new TextEncoder();
   const htmlBytes = encoder.encode(contractHtml);
   let binary = '';
@@ -15,6 +15,7 @@ async function sendViaResend({ recipients, subject, verbiage, contractHtml, quot
   const payload = {
     from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
     to: recipients.filter(Boolean),
+    reply_to: replyTo,
     subject,
     html: verbiage || '',
     attachments: [{ filename: `contract-${quoteNumber}.html`, content: base64Html }],
@@ -44,7 +45,7 @@ Deno.serve(async (req) => {
 
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
-    await sendViaResend({ recipients, subject: emailSubject, verbiage, contractHtml, quoteNumber, fromName: user.full_name });
+    await sendViaResend({ recipients, subject: emailSubject, verbiage, contractHtml, quoteNumber, fromName: user.full_name, replyTo: user.email });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',

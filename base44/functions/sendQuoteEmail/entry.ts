@@ -2,10 +2,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName }) {
+async function sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName, replyTo }) {
   const payload = {
     from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
     to: recipients.filter(Boolean),
+    reply_to: replyTo,
     subject,
     html: body,
   };
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
     }
 
-    await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: user.full_name });
+    await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: user.full_name, replyTo: user.email });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'quote',
