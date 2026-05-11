@@ -382,9 +382,10 @@ export default function QuoteBuilder() {
 
     setSaving(true);
 
-    // Compute documentation status — only based on Drawing/Photo attachment
+    // Compute documentation status — only flag if quote is Sold
     const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    const newDocStatus = hasDrawingOrPhoto ? 'complete' : 'flagged';
+    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+    const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
     const prevDocStatus = quote.documentation_status;
 
     const quoteData = {
@@ -465,8 +466,8 @@ export default function QuoteBuilder() {
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
 
-    // Send documentation flagged notification if status just became flagged
-    if (!isNew && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
+    // Send documentation flagged notification if status just became flagged (Sold quotes only)
+    if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
       base44.functions.invoke('notifyDocumentationFlagged', {
         quote_id: quoteId,
         documentation_status: 'flagged',
@@ -568,7 +569,7 @@ export default function QuoteBuilder() {
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 
       {/* Documentation Status Banner */}
-      {!isNew && quote.documentation_status === 'flagged' && (
+      {!isNew && isSold && quote.documentation_status === 'flagged' && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 space-y-2">
           <div className="flex items-center gap-2 text-red-700 font-semibold text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -604,7 +605,7 @@ export default function QuoteBuilder() {
           )}
         </div>
       )}
-      {!isNew && quote.documentation_status === 'complete' && (
+      {!isNew && isSold && quote.documentation_status === 'complete' && (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           Documentation complete — materials, drawings/photos all present.
