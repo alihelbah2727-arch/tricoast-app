@@ -11,6 +11,7 @@ import {
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
+import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import { toast } from 'sonner';
 
 const TRADE_COLORS = {
@@ -37,6 +38,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [selectedContractors, setSelectedContractors] = useState({});
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
   const [savingContractor, setSavingContractor] = useState(null);
+  const [lightboxImages, setLightboxImages] = useState(null); // { images, index }
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
@@ -623,28 +625,32 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   </div>
 
                   <div className="border-t pt-3">
-                    <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
-                    {attachments.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No images attached to this quote yet.</p>
-                    ) : (
-                      <div className="grid grid-cols-3 gap-2 mb-2">
-                        {attachments.map(img => {
-                          const isImage = img.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(img.file_name);
-                          return (
-                            <a key={img.id} href={img.file_url} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors group">
-                              {isImage ? (
-                                <img src={img.file_url} alt={img.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
-                              ) : (
-                                <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
-                                  <ImageIcon className="w-4 h-4 text-muted-foreground" />
-                                  <span className="text-xs text-muted-foreground truncate px-1 w-full text-center">{img.file_name}</span>
-                                </div>
-                              )}
-                            </a>
-                          );
-                        })}
-                      </div>
-                    )}
+                  <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
+                  {attachments.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No images attached to this quote yet.</p>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-2 mb-2">
+                      {attachments.map((img, imgIdx) => {
+                        const isImg = img.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(img.file_name);
+                        return (
+                          <button
+                            key={img.id}
+                            onClick={() => setLightboxImages({ images: attachments, index: imgIdx })}
+                            className="block rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors group text-left w-full"
+                          >
+                            {isImg ? (
+                              <img src={img.file_url} alt={img.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
+                            ) : (
+                              <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
+                                <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                                <span className="text-xs text-muted-foreground truncate px-1 w-full text-center">{img.file_name}</span>
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   </div>
 
                   <div className="flex justify-end gap-2 border-t pt-3">
@@ -670,6 +676,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           trade={sendScopeTrade}
           quoteId={quote.id}
           contractors={contractors}
+        />
+      )}
+
+      {lightboxImages && (
+        <AttachmentLightbox
+          attachments={lightboxImages.images}
+          startIndex={lightboxImages.index}
+          onClose={() => setLightboxImages(null)}
         />
       )}
     </div>
