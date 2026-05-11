@@ -35,10 +35,46 @@ function StatusPill({ status }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, onQuoteStatusChange }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, onQuoteStatusChange, materialOrders, allPoMaterials }) {
   const [expanded, setExpanded] = useState(false);
+  const [creatingPO, setCreatingPO] = useState(false);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const preview = expanded ? materials : materials.slice(0, 3);
+
+  const handleEditPO = async () => {
+    // Check if a standalone PO already exists linked to this quote number
+    const existing = materialOrders.find(po => po.order_number === quote.quote_number);
+    if (existing) {
+      navigate(`/material-order-edit/${existing.id}`);
+      return;
+    }
+    // Create a new MaterialOrder pre-filled with quote customer info
+    setCreatingPO(true);
+    const poMaterials = materials.filter(m => m.material);
+    const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+    const created = await base44.entities.MaterialOrder.create({
+      order_number: quote.quote_number,
+      customer_name: quote.customer_name || '',
+      customer_email: quote.customer_email || '',
+      customer_phone: quote.customer_phone || '',
+      customer_address: quote.customer_address || '',
+      order_date: new Date().toISOString().split('T')[0],
+      status: 'Incomplete',
+      total_amount: totalAmount,
+      target_store_number: quote.store_number || '',
+      target_store_name: quote.store_name || '',
+    });
+    // Copy material lines into the new PO
+    for (const m of poMaterials) {
+      const { id: mid, created_date, updated_date, created_by, quote_id, ...mData } = m;
+      await base44.entities.MaterialLineItem.create({ ...mData, material_order_id: created.id });
+    }
+    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+    setCreatingPO(false);
+    navigate(`/material-order-edit/${created.id}`);
+  };
 
   return (
     <Card className="p-5">
@@ -86,11 +122,10 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
             </Button>
           </Link>
           {!isSalesRep && (
-            <Link to={`/quote/${quote.id}`}>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <Edit className="w-3.5 h-3.5" /> Edit
-              </Button>
-            </Link>
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={handleEditPO} disabled={creatingPO}>
+              {creatingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
+              Edit PO
+            </Button>
           )}
         </div>
       </div>
@@ -743,6 +778,8 @@ export default function MaterialOrders() {
                 onSelect={() => toggleSelect(quote.id)}
                 isSalesRep={isSalesRep}
                 onQuoteStatusChange={updateQuoteStatus}
+                materialOrders={materialOrders}
+                allPoMaterials={materials}
               />
             ))}
           </div>
