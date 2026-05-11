@@ -51,6 +51,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     queryFn: () => quote?.id ? base44.entities.QuoteAttachment.filter({ quote_id: quote.id }) : Promise.resolve([]),
   });
 
+  const { data: scopeLineItems = [], refetch: refetchScopeLineItems } = useQuery({
+    queryKey: ['scopeLineItems', quote?.id],
+    queryFn: () => quote?.id ? base44.entities.ScopeLineItem.filter({ quote_id: quote.id }) : Promise.resolve([]),
+  });
+
   const validServices = services
     .filter(s => s.category && s.line_item_name && !s.is_optional)
     .sort((a, b) => {
@@ -59,12 +64,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
       return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
 
-  const getTradeItems = (trade) => validServices.filter(s => {
-    if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
-    if (s.scope_labour_prices?.[trade] > 0) return true;
-    if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(s.service_type || s.category);
-    return (s.service_type || s.category) === trade;
-  });
+  const getTradeItems = (trade) => {
+    const fromServices = validServices.filter(s => {
+      if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+      if (s.scope_labour_prices?.[trade] > 0) return true;
+      if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(s.service_type || s.category);
+      return (s.service_type || s.category) === trade;
+    });
+    const fromScope = scopeLineItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
+    return [...fromServices, ...fromScope];
+  };
 
   const getScopeDesc = (s, trade) => {
     let parsed = {};
@@ -121,15 +130,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     });
   };
 
-  const removeItem = (trade, idx) => {
-    setEditItems(prev => ({ ...prev, [trade]: prev[trade].filter((_, i) => i !== idx) }));
-  };
-
   const addCustomItem = (trade) => {
     setEditItems(prev => ({
       ...prev,
-      [trade]: [...(prev[trade] || []), { _custom: true, line_item_name: '', description: '', quantity: 1, scope_labour_prices: {}, include_management_fee: false }],
+      [trade]: [...(prev[trade] || []), { _custom: true, _scopeOnly: true, trade, line_item_name: '', description: '', quantity: 1, scope_labour_prices: {}, include_management_fee: false }],
     }));
+  };
+
+  const removeItem = (trade, idx) => {
+    const item = (editItems[trade] || [])[idx];
+    // If it's a persisted scope-only item, delete it from the DB immediately
+    if (item?._scopeOnly && item?.id && !item?._custom) {
+      base44.entities.ScopeLineItem.delete(item.id).then(() => refetchScopeLineItems());
+    }
+    setEditItems(prev => ({ ...prev, [trade]: prev[trade].filter((_, i) => i !== idx) }));
   };
 
   const saveItems = async (trade) => {
@@ -139,36 +153,42 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      if (item.id && !item._custom) {
+
+      if (item._scopeOnly) {
+        // Scope-only items: save to ScopeLineItem entity, never touch ServiceLineItem
+        if (item.id && !item._custom) {
+          await base44.entities.ScopeLineItem.update(item.id, {
+            line_item_name: item.line_item_name,
+            description: item.description,
+            quantity: item.quantity,
+            scope_labour_prices: item.scope_labour_prices,
+            include_management_fee: item.include_management_fee ?? false,
+          });
+        } else if (item._custom && item.line_item_name) {
+          await base44.entities.ScopeLineItem.create({
+            quote_id: quote.id,
+            trade,
+            line_item_name: item.line_item_name,
+            description: item.description,
+            quantity: item.quantity || 1,
+            scope_labour_prices: item.scope_labour_prices || {},
+            include_management_fee: item.include_management_fee ?? false,
+          });
+        }
+      } else if (item.id) {
+        // Regular service line items: only update non-financial fields + contractor
         await base44.entities.ServiceLineItem.update(item.id, {
-          line_item_name: item.line_item_name,
-          description: item.description,
           scope_description: item.scope_description,
-          quantity: item.quantity,
-          scope_labour_prices: item.scope_labour_prices,
-          include_management_fee: item.include_management_fee ?? false,
           assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
           assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
-        });
-      } else if (item._custom && item.line_item_name) {
-        await base44.entities.ServiceLineItem.create({
-          quote_id: quote.id,
-          category: trade === 'Labour' ? 'Custom' : trade,
-          line_item_name: item.line_item_name,
-          description: item.description,
-          scope_description: item.scope_description,
-          quantity: item.quantity || 1,
-          is_custom: true,
-          assigned_scopes: [trade],
-          scope_labour_prices: item.scope_labour_prices || {},
-          include_management_fee: item.include_management_fee ?? false,
         });
       }
     }
 
-    const realTradeItems = getTradeItems(trade).filter(s => s.id);
-    if (realTradeItems.length > 0 && items.filter(s => s.id && !s._custom).length === 0) {
-      await Promise.all(realTradeItems.map((s, i) =>
+    // If no service items in edits but real ones exist, still update contractor on them
+    const realServiceItems = getTradeItems(trade).filter(s => s.id && !s._scopeOnly);
+    if (realServiceItems.length > 0 && items.filter(s => s.id && !s._custom && !s._scopeOnly).length === 0) {
+      await Promise.all(realServiceItems.map((s, i) =>
         base44.entities.ServiceLineItem.update(s.id, {
           assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
           assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
@@ -177,6 +197,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     }
 
     if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
+    refetchScopeLineItems();
     setSavingTrade(null);
     toast.success(`${trade} scope saved`);
   };
@@ -441,7 +462,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       const displayUnitPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
                       const displayTotal = displayUnitPrice * qty;
                       return (
-                        <div key={idx} className="bg-white rounded-lg p-2 border border-border/50 space-y-1.5">
+                        <div key={idx} className={`rounded-lg p-2 border space-y-1.5 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
+                          {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
                           <div className="grid grid-cols-12 gap-2 items-center">
                             <div className="col-span-5">
                               <Input

@@ -1,0 +1,44 @@
+{
+  "name": "ScopeLineItem",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Labour",
+        "Plumbing",
+        "Electrical",
+        "HVAC"
+      ],
+      "description": "Trade this line item belongs to"
+    },
+    "line_item_name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "quantity": {
+      "type": "number",
+      "default": 1
+    },
+    "scope_labour_prices": {
+      "type": "object",
+      "description": "Price per trade scope (e.g. {Labour: 100})",
+      "default": {}
+    },
+    "include_management_fee": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "quote_id",
+    "trade",
+    "line_item_name"
+  ]
+}
