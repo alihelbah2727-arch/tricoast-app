@@ -142,7 +142,9 @@ export default function Dashboard() {
     const matchStatus = statusFilter === 'All' || q.status === statusFilter;
     const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
     const matchActive = showInactive ? q.is_active === false : q.is_active !== false;
-    return matchSearch && matchStatus && matchRegion && matchActive;
+    // PO orderers can only see Sold quotes
+    const matchPurchaser = !isPurchaser || q.status === 'Sold' || q.status === 'Sold Paid in Full';
+    return matchSearch && matchStatus && matchRegion && matchActive && matchPurchaser;
   });
 
   const exportCSV = (rows, headers, filename) => {
@@ -231,9 +233,11 @@ export default function Dashboard() {
               <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
           )}
-          <Button data-tour="create-quote-btn" onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
-            <Plus className="w-4 h-4" /> New Quote
-          </Button>
+          {!isPurchaser && (
+            <Button data-tour="create-quote-btn" onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
+              <Plus className="w-4 h-4" /> New Quote
+            </Button>
+          )}
         </div>
       </div>
 
@@ -311,12 +315,13 @@ export default function Dashboard() {
                   {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Payments</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map(q => (
-                  <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''}`} onClick={() => navigate(`/quote/${q.id}`)}>
+                  <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''}`} onClick={() => !isPurchaser && navigate(`/quote/${q.id}`)}>
+
                     <td className="px-2 py-3 text-center">
                       {q.merged_from_quote_ids?.length > 0 && (
                         <span title="Merged quote" className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
@@ -362,6 +367,7 @@ export default function Dashboard() {
                       })() : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}</td>
+                    {!isPurchaser && (
                     <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -412,6 +418,7 @@ export default function Dashboard() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
