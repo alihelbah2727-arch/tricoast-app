@@ -409,15 +409,26 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
           </div>
         )}
 
-        {/* Terms Notice */}
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 leading-relaxed">
-          By signing below, you confirm that you have read, understood, and agree to all terms and conditions of this Proposal and Agreement for Interior Renovations, including the payment schedule and scope of work described above. You may cancel this agreement within <strong>10 days</strong> of receiving a written copy.
+        {/* Terms Notice + Checkbox Confirmation */}
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 leading-relaxed space-y-3">
+          <p>By signing below, you confirm that you have read, understood, and agree to all terms and conditions of this Proposal and Agreement for Interior Renovations, including the payment schedule and scope of work described above. You may cancel this agreement within <strong>10 days</strong> of receiving a written copy.</p>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hasReadContract}
+              onChange={e => setHasReadContract(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-orange-500 shrink-0"
+            />
+            <span className="text-xs text-amber-900 font-medium">
+              I confirm that I have read and understood the full contract above, including all terms and conditions, the scope of work, and the payment schedule.
+            </span>
+          </label>
         </div>
 
         {/* Customer Signature Canvas */}
         <div className={`bg-white rounded-xl shadow p-6 transition-opacity ${!hasReadContract ? 'opacity-40 pointer-events-none select-none' : ''}`}>
           {!hasReadContract && (
-            <p className="text-center text-sm text-amber-700 font-medium mb-3">Please scroll through and read the contract above before signing.</p>
+            <p className="text-center text-sm text-amber-700 font-medium mb-3">Please confirm you have read the contract above before signing.</p>
           )}
           <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Your Signature</div>
           <div className="mb-3">
