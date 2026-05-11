@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Edit } from 'lucide-react';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -33,7 +33,6 @@ export default function MaterialOrder() {
   const [messageSubject, setMessageSubject] = useState('');
   const [messageBody, setMessageBody] = useState('');
   const [sending, setSending] = useState(false);
-  const [creatingEditPO, setCreatingEditPO] = useState(false);
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -83,31 +82,6 @@ export default function MaterialOrder() {
     } finally {
       setSending(false);
     }
-  };
-
-  const handleEditPO = async () => {
-    setCreatingEditPO(true);
-    // Check if a MaterialOrder already linked to this quote exists
-    const existing = await base44.entities.MaterialOrder.filter({ order_number: `PO-Q-${quote.quote_number}` });
-    if (existing.length > 0) {
-      setCreatingEditPO(false);
-      navigate(`/material-order-edit/${existing[0].id}`);
-      return;
-    }
-    // Create a new MaterialOrder pre-filled from the quote
-    const created = await base44.entities.MaterialOrder.create({
-      order_number: `PO-Q-${quote.quote_number}`,
-      customer_name: quote.customer_name || '',
-      customer_email: quote.customer_email || '',
-      customer_phone: quote.customer_phone || '',
-      customer_address: quote.customer_address || '',
-      order_date: new Date().toISOString().split('T')[0],
-      status: 'Incomplete',
-      target_store_number: quote.store_number || '',
-      target_store_name: quote.store_name || '',
-    });
-    setCreatingEditPO(false);
-    navigate(`/material-order-edit/${created.id}`);
   };
 
   const handlePrint = () => {
@@ -233,16 +207,12 @@ export default function MaterialOrder() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap items-center">
-          <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
+        <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
           {quote.created_by && (
             <Button variant="outline" onClick={() => setShowMessageDialog(true)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Message Creator
             </Button>
           )}
-          <Button variant="outline" onClick={handleEditPO} disabled={creatingEditPO} className="gap-2">
-            {creatingEditPO ? <Loader2 className="w-4 h-4 animate-spin" /> : <Edit className="w-4 h-4" />}
-            Edit PO
-          </Button>
           <Button onClick={handlePrint} className="gap-2">
             <Printer className="w-4 h-4" /> Print / PDF
           </Button>
