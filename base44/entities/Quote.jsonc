@@ -105,6 +105,25 @@
       "default": true,
       "description": "Whether the quote is active. Inactive quotes are hidden by default."
     },
+    "documentation_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "complete",
+        "flagged"
+      ],
+      "default": "pending",
+      "description": "Whether all material lines are complete and a drawing/photo is attached. Flagged quotes cannot pay commission."
+    },
+    "documentation_notes": {
+      "type": "string",
+      "description": "Notes explaining why documentation is flagged or incomplete"
+    },
+    "commission_override_by_finance": {
+      "type": "boolean",
+      "default": false,
+      "description": "Admin override to allow commission payment even when documentation is flagged"
+    },
     "notes": {
       "type": "string"
     },

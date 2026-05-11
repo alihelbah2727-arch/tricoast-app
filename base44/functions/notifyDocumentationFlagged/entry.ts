@@ -1,0 +1,84 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const body = await req.json();
+
+    // Support both direct invocation and entity automation payload
+    const quote_id = body.quote_id || body.event?.entity_id || body.data?.id;
+    const documentation_status = body.documentation_status || body.data?.documentation_status;
+    const documentation_notes = body.documentation_notes || body.data?.documentation_notes || '';
+
+    if (!quote_id || documentation_status !== 'flagged') {
+      return Response.json({ skipped: true });
+    }
+
+    const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
+    const quote = quotes[0];
+    if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
+
+    // Get all admin users
+    const allUsers = await base44.asServiceRole.entities.User.list();
+    const adminUsers = allUsers.filter(u => u.role === 'admin' || u.role === 'sales_manager');
+
+    const quoteLabel = `${quote.quote_number} – ${quote.customer_name}`;
+    const notesText = documentation_notes ? `\n\nNotes: ${documentation_notes}` : '';
+    const message = `Documentation flagged for quote ${quoteLabel}. Missing: material name/SKU/unit price on all lines, and/or a drawing/photo attachment. Commission will NOT be paid until resolved or overridden by admin.${notesText}`;
+    const subject = `⚠️ Documentation Flagged — ${quoteLabel}`;
+    const htmlBody = `
+      <p>The following quote has been flagged for incomplete documentation:</p>
+      <p><strong>Quote:</strong> ${quoteLabel}<br/>
+      <strong>Sales Rep:</strong> ${quote.sales_rep_name || ''} (${quote.sales_rep_email || ''})<br/>
+      <strong>Reason:</strong> Missing material name/SKU/unit price on one or more lines, and/or no drawing or photo attachment.</p>
+      <p style="color:#b45309;font-weight:600;">⚠️ Commission will NOT be paid until documentation is complete or an admin overrides this flag.</p>
+      ${documentation_notes ? `<p><strong>Notes:</strong> ${documentation_notes}</p>` : ''}
+    `;
+
+    const recipientEmails = new Set();
+
+    // Notify sales rep
+    if (quote.sales_rep_email) {
+      recipientEmails.add(quote.sales_rep_email);
+    }
+
+    // Notify admins and sales managers
+    for (const u of adminUsers) {
+      if (u.email) recipientEmails.add(u.email);
+    }
+
+    // Send emails via Resend
+    const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+    for (const email of recipientEmails) {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
+          to: [email],
+          subject,
+          html: htmlBody,
+        }),
+      });
+    }
+
+    // Create in-app notifications
+    for (const email of recipientEmails) {
+      await base44.asServiceRole.entities.Notification.create({
+        user_email: email,
+        quote_id,
+        quote_number: quote.quote_number,
+        type: 'scheduling',
+        message,
+        read: false,
+      });
+    }
+
+    return Response.json({ success: true, notified: [...recipientEmails] });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});

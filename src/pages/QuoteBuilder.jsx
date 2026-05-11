@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
@@ -162,6 +162,12 @@ export default function QuoteBuilder() {
     enabled: !isNew,
   });
 
+  const { data: existingAttachments = [] } = useQuery({
+    queryKey: ['attachments', id],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
   // Fetch source quotes for merged quotes
   const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -248,7 +254,21 @@ export default function QuoteBuilder() {
     enabled: !!quote.sales_rep_email,
   });
 
-  const commission = useMemo(() => getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference), [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate]);
+  // Documentation completeness check
+  const docsIncomplete = useMemo(() => {
+    const materialsIncomplete = materialItems.some(m => !m.material || !m.sku || !(m.unit_price > 0));
+    const missingDrawingOrPhoto = !existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+    return materialItems.length > 0 && (materialsIncomplete || missingDrawingOrPhoto);
+  }, [materialItems, existingAttachments]);
+
+  const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
+
+  const commission = useMemo(() => {
+    const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
+    // Block commission if documentation is incomplete and no admin override
+    if (commissionBlocked) return { slab: raw.slab, amount: 0, blocked: true };
+    return raw;
+  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
@@ -364,6 +384,16 @@ export default function QuoteBuilder() {
 
     setSaving(true);
 
+    // Compute documentation status
+    const validMaterialsForDoc = materialItems.filter(m => m.material);
+    const materialsIncomplete = validMaterialsForDoc.some(m => !m.material || !m.sku || !(m.unit_price > 0));
+    const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+    let newDocStatus = 'pending';
+    if (validMaterialsForDoc.length > 0) {
+      newDocStatus = (!materialsIncomplete && hasDrawingOrPhoto) ? 'complete' : 'flagged';
+    }
+    const prevDocStatus = quote.documentation_status;
+
     const quoteData = {
       ...quote,
       service_total: totals.serviceTotal,
@@ -376,6 +406,7 @@ export default function QuoteBuilder() {
       monthly_loan_estimate: totals.monthlyLoan,
       commission_slab: commission.slab,
       commission_amount: commission.amount,
+      documentation_status: newDocStatus,
     };
 
     // Remove internal fields
@@ -439,6 +470,16 @@ export default function QuoteBuilder() {
     queryClient.invalidateQueries({ queryKey: ['serviceLines', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+
+    // Send documentation flagged notification if status just became flagged
+    if (!isNew && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
+      base44.functions.invoke('notifyDocumentationFlagged', {
+        quote_id: quoteId,
+        documentation_status: 'flagged',
+        documentation_notes: quote.documentation_notes || '',
+      }).catch(() => {}); // fire-and-forget
+    }
 
     setSaving(false);
     setHasUnsavedChanges(false);
@@ -532,6 +573,50 @@ export default function QuoteBuilder() {
 
       {/* Validation Banner */}
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
+
+      {/* Documentation Status Banner */}
+      {!isNew && quote.documentation_status === 'flagged' && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 space-y-2">
+          <div className="flex items-center gap-2 text-red-700 font-semibold text-sm">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            Documentation Incomplete — Commission Blocked
+          </div>
+          <p className="text-red-600 text-xs">
+            One or more material lines are missing name, SKU, or unit price, and/or no Drawing/Photo is attached. Commission will not be paid until resolved.
+          </p>
+          {isAdmin && (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1 border-t border-red-200">
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={!!quote.commission_override_by_finance}
+                  onCheckedChange={async (val) => {
+                    setQuote(p => ({ ...p, commission_override_by_finance: val }));
+                    await base44.entities.Quote.update(id, { commission_override_by_finance: val });
+                    queryClient.invalidateQueries({ queryKey: ['quote', id] });
+                    toast.success(val ? 'Commission override enabled by admin' : 'Commission override removed');
+                  }}
+                />
+                <Label className="text-sm font-medium text-red-800 cursor-pointer">Admin override — allow commission payment</Label>
+              </div>
+              <Input
+                className="text-xs h-8 max-w-xs"
+                placeholder="Override reason (optional)..."
+                value={quote.documentation_notes || ''}
+                onChange={e => setQuote(p => ({ ...p, documentation_notes: e.target.value }))}
+              />
+            </div>
+          )}
+          {!isAdmin && quote.commission_override_by_finance && (
+            <p className="text-emerald-700 text-xs font-medium">✓ Admin has overridden — commission will be paid.</p>
+          )}
+        </div>
+      )}
+      {!isNew && quote.documentation_status === 'complete' && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          Documentation complete — materials, drawings/photos all present.
+        </div>
+      )}
 
       {/* Merged From Banner */}
       {sourceQuotes.filter(Boolean).length > 0 && (
