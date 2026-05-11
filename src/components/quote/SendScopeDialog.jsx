@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, Send, ImageIcon, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
@@ -16,6 +17,23 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [manualEmail, setManualEmail] = useState('');
   const [showPrices, setShowPrices] = useState(true);
   const [showMgmtFee, setShowMgmtFee] = useState(true);
+  const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
+
+  const { data: attachments = [] } = useQuery({
+    queryKey: ['attachments', quoteId],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
+    enabled: !!quoteId && open,
+  });
+
+  const photoAttachments = attachments.filter(a => a.attachment_type === 'Photo' || a.attachment_type === 'Drawing');
+
+  const toggleAttachment = (id) => {
+    setSelectedAttachmentIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
 
   const tradeContractors = contractors.filter(c => c.trade === trade || c.trade === 'All');
   const selectedContractor = tradeContractors.find(c => c.id === selectedContractorId);
@@ -30,12 +48,17 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
 
     setSending(true);
     try {
+      const selectedUrls = attachments
+        .filter(a => selectedAttachmentIds.has(a.id))
+        .map(a => ({ url: a.file_url, name: a.file_name, type: a.file_type || 'image/jpeg' }));
+
       const response = await base44.functions.invoke('sendScopePDF', {
         quoteId,
         trade,
         toEmail,
         showPrices,
         showMgmtFee,
+        photoAttachments: selectedUrls,
       });
 
       if (response.data.success) {
@@ -59,6 +82,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setManualEmail('');
       setShowPrices(true);
       setShowMgmtFee(true);
+      setSelectedAttachmentIds(new Set());
     }
     onOpenChange(newOpen);
   };
@@ -121,6 +145,26 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                 placeholder="contractor@example.com"
                 className="h-9 text-sm"
               />
+            </div>
+          )}
+
+          {/* Photo Attachments */}
+          {photoAttachments.length > 0 && (
+            <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
+              <p className="text-xs font-semibold text-foreground">Attach Photos / Drawings</p>
+              {photoAttachments.map(att => (
+                <div key={att.id} className="flex items-center gap-2.5">
+                  <Checkbox
+                    id={`att-${att.id}`}
+                    checked={selectedAttachmentIds.has(att.id)}
+                    onCheckedChange={() => toggleAttachment(att.id)}
+                  />
+                  <Label htmlFor={`att-${att.id}`} className="text-xs text-muted-foreground cursor-pointer flex items-center gap-1.5">
+                    {att.attachment_type === 'Photo' ? <ImageIcon className="w-3 h-3" /> : <FileText className="w-3 h-3" />}
+                    {att.file_name}
+                  </Label>
+                </div>
+              ))}
             </div>
           )}
 

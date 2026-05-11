@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { quoteId, trade, toEmail, showPrices, showMgmtFee } = await req.json();
+    const { quoteId, trade, toEmail, showPrices, showMgmtFee, photoAttachments = [] } = await req.json();
 
     if (!quoteId || !trade || !toEmail) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
@@ -171,16 +171,38 @@ Deno.serve(async (req) => {
     const htmlBytes = encoder.encode(htmlContent);
     const base64Html = btoa(String.fromCharCode(...htmlBytes));
 
+    // Fetch and encode any selected photo/drawing attachments
+    const photoEmailAttachments = [];
+    for (const photo of photoAttachments) {
+      try {
+        const res = await fetch(photo.url);
+        if (res.ok) {
+          const buffer = await res.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+          const base64 = btoa(String.fromCharCode(...bytes));
+          photoEmailAttachments.push({
+            '@odata.type': '#microsoft.graph.fileAttachment',
+            name: photo.name,
+            contentType: photo.type || 'image/jpeg',
+            contentBytes: base64,
+          });
+        }
+      } catch {}
+    }
+
     const message = {
       subject: `${tradeTitle} – ${quote.quote_number}`,
       body: { contentType: 'HTML', content: `Please find the ${tradeTitle} for quote ${quote.quote_number} attached.` },
       toRecipients: [{ emailAddress: { address: toEmail } }],
-      attachments: [{
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: `scope-${trade}-${quote.quote_number}.html`,
-        contentType: 'text/html',
-        contentBytes: base64Html,
-      }],
+      attachments: [
+        {
+          '@odata.type': '#microsoft.graph.fileAttachment',
+          name: `scope-${trade}-${quote.quote_number}.html`,
+          contentType: 'text/html',
+          contentBytes: base64Html,
+        },
+        ...photoEmailAttachments,
+      ],
     };
 
     const sendRes = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
