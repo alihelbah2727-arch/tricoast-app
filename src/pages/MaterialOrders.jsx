@@ -35,7 +35,7 @@ function StatusPill({ status }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, onQuoteStatusChange, materialOrders, allPoMaterials }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap }) {
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const navigate = useNavigate();
@@ -141,11 +141,14 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
               <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
               <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
               <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
+              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Vendor</th>
               <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
             </tr>
           </thead>
           <tbody>
-            {preview.map((m, idx) => (
+            {preview.map((m, idx) => {
+              const vendor = vendorMap?.[m.vendor_id] || vendorMap?.[m.vendor_name];
+              return (
               <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                 <td className="px-3 py-2 font-medium">{m.material}</td>
                 <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
@@ -156,9 +159,21 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
                 <td className="px-3 py-2 text-center">
                   <SourceBadge source={m.source} itemId={m.id} eta={m.eta} />
                 </td>
+                <td className="px-3 py-2 text-xs">
+                  {vendor ? (
+                    <div>
+                      <div className="font-medium text-foreground">{vendor.name}</div>
+                      {vendor.contact_person && <div className="text-muted-foreground">{vendor.contact_person}</div>}
+                      {vendor.email && <a href={`mailto:${vendor.email}`} className="text-primary hover:underline">{vendor.email}</a>}
+                    </div>
+                  ) : m.vendor_name ? (
+                    <span className="text-muted-foreground">{m.vendor_name}</span>
+                  ) : '—'}
+                </td>
                 <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -182,7 +197,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId }) {
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const preview = expanded ? poMaterials : poMaterials.slice(0, 3);
@@ -241,11 +256,14 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                   <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
                   <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
                   <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
+                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Vendor</th>
                   <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
                 </tr>
               </thead>
               <tbody>
-                {preview.map((m, idx) => (
+                {preview.map((m, idx) => {
+                  const vendor = vendorMap?.[m.vendor_id] || vendorMap?.[m.vendor_name];
+                  return (
                   <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="px-3 py-2 font-medium">{m.material}</td>
                     <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
@@ -256,9 +274,21 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                     <td className="px-3 py-2 text-center">
                       <SourceBadge source={m.source} itemId={m.id} eta={m.eta} />
                     </td>
+                    <td className="px-3 py-2 text-xs">
+                      {vendor ? (
+                        <div>
+                          <div className="font-medium text-foreground">{vendor.name}</div>
+                          {vendor.contact_person && <div className="text-muted-foreground">{vendor.contact_person}</div>}
+                          {vendor.email && <a href={`mailto:${vendor.email}`} className="text-primary hover:underline">{vendor.email}</a>}
+                        </div>
+                      ) : m.vendor_name ? (
+                        <span className="text-muted-foreground">{m.vendor_name}</span>
+                      ) : '—'}
+                    </td>
                     <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -323,6 +353,20 @@ export default function MaterialOrders() {
     queryKey: ['materialOrders'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
   });
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 200),
+  });
+
+  const vendorMap = useMemo(() => {
+    const map = {};
+    vendors.forEach(v => {
+      map[v.id] = v;
+      if (v.name) map[v.name] = v;
+    });
+    return map;
+  }, [vendors]);
 
   const deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.MaterialOrder.delete(id),
@@ -754,6 +798,7 @@ export default function MaterialOrders() {
                 onQuoteStatusChange={updateQuoteStatus}
                 materialOrders={materialOrders}
                 allPoMaterials={materials}
+                vendorMap={vendorMap}
               />
             ))}
           </div>
@@ -802,6 +847,7 @@ export default function MaterialOrders() {
                 onStatusChange={updatePOStatus}
                 sendingEmail={sendingEmail}
                 deletingId={deletingId}
+                vendorMap={vendorMap}
               />
             ))}
           </div>
