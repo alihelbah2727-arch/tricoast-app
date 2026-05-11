@@ -172,6 +172,8 @@ export default function MaterialOrder() {
         <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#1B2A4A' }}>
           <span style={{ color: '#F26522' }}>Tri Coast</span> Renovations
         </h1>
+        <p style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>4 Abacus Rd, Brampton, Ontario L6T 5J6, CA</p>
+        <p style={{ fontSize: '11px', color: '#555' }}>1(905)669-7298</p>
         <p style={{ fontSize: '11px', color: '#888', marginTop: '4px' }}>{poLabel}</p>
       </div>
       <div style={{ textAlign: 'right' }}>
