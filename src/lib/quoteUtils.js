@@ -124,7 +124,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     const taxAmount = preTax * rate;
     const total = preTax + taxAmount;
 
-    const monthlyLoan = total > 0 ? total * 0.0233 : 0;
+    const monthlyLoan = total > 0 ? total * 0.00899 : 0;
 
     return {
       serviceTotal,

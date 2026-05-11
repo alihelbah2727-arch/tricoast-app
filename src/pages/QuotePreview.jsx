@@ -300,7 +300,7 @@ export default function QuotePreview() {
       <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+HST)</span></td></tr>
     </table>
   </div>
-  <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan as low as: <strong>${monthly.toFixed(2)} /month</strong></div>
+  <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>
 
   ${notesHtml}
   ${optionalHtml}
@@ -699,7 +699,7 @@ export default function QuotePreview() {
               </div>
               {freshTotals.monthlyLoan > 0 && (
                 <div style={{ marginTop: '10px', padding: '10px 14px', background: '#f0f7ff', border: '1px solid #b3d4f5', borderRadius: '6px', fontSize: '12px', color: '#1B2A4A' }}>
-                  💳 Low monthly cost on The Home Depot Project Loan: <strong>${freshTotals.monthlyLoan.toFixed(2)} /month</strong>
+                  💳 Home Depot Project Loan: <strong>${freshTotals.monthlyLoan.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style={{ color: '#F26522' }}>Apply here</a>
                 </div>
               )}
             </div>
