@@ -15,7 +15,6 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
           />
           <Label className="text-sm">10% Condo Charge</Label>
         </div>
-        <span className="text-sm font-medium">{formatCurrency(totals.condoCharge)}</span>
       </div>
       <div className="flex justify-between items-center pb-4 border-b">
         <span className="text-sm text-muted-foreground">Subtotal (+HST)</span>
