@@ -111,12 +111,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           <span><strong>{incompleteCount}</strong> material line{incompleteCount > 1 ? 's are' : ' is'} incomplete. Fill in material name, SKU, and unit price to enable scheduling.</span>
         </div>
       )}
-      {missingDrawing && materialItems.length > 0 && (
-        <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>At least one <strong>Drawing or Photo</strong> attachment is required. Commission will not be paid until at least one Drawing or Photo is attached.</span>
-        </div>
-      )}
+
       <div className="space-y-3">
         {materialItems.map((item, idx) => (
           <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-xl p-4 border ${isMaterialComplete(item) ? 'border-border/50' : 'border-amber-300'}`}>

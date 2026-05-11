@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye } from 'lucide-react';
+import { Paperclip, Upload, Trash2, FileText, Loader2, ExternalLink, ImageIcon, PenLine, Eye, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 
@@ -128,6 +128,12 @@ export default function AttachmentsPanel({ quoteId }) {
         </DialogContent>
       </Dialog>
 
+      {!attachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo') && attachments.length >= 0 && (
+        <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>At least one <strong>Drawing or Photo</strong> attachment is required. Commission will not be paid until at least one Drawing or Photo is attached.</span>
+        </div>
+      )}
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-muted-foreground">
           {attachments.length} attachment{attachments.length !== 1 ? 's' : ''}
