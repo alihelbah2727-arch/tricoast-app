@@ -239,24 +239,7 @@ export default function SchedulingDashboard() {
         </p>
       </div>
 
-      {/* Status Tabs */}
-      <div className="flex flex-wrap gap-1.5 mb-4">
-        {STATUSES.map(s => (
-          <button
-            key={s}
-            onClick={() => { setStatusTab(s); setRegionFilter('All'); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              statusTab === s
-                ? 'bg-secondary text-secondary-foreground shadow-sm'
-                : 'bg-muted text-muted-foreground hover:bg-muted/80'
-            }`}
-          >
-            {s} <span className="ml-1 opacity-60">
-              {s === 'All' ? quotes.length : quotes.filter(q => q.status === s).length}
-            </span>
-          </button>
-        ))}
-      </div>
+
 
       {/* Filters */}
       <Card className="p-4 mb-6">
