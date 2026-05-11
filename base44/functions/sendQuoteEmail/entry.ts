@@ -3,9 +3,10 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
 async function sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName, replyTo }) {
+  const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
   const payload = {
     from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
-    to: recipients.filter(Boolean),
+    to: validRecipients,
     reply_to: replyTo,
     subject,
     html: body,
