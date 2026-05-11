@@ -4,7 +4,7 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
 async function sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName }) {
   const payload = {
-    from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoastreno.ca>`,
+    from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
     to: recipients.filter(Boolean),
     subject,
     html: body,

@@ -8,7 +8,7 @@ async function sendViaResend({ recipients, subject, verbiage, contractHtml, quot
   const base64Html = btoa(String.fromCharCode(...htmlBytes));
 
   const payload = {
-    from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoastreno.ca>`,
+    from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
     to: recipients.filter(Boolean),
     subject,
     html: verbiage || '',
