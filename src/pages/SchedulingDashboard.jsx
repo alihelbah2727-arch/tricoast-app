@@ -167,7 +167,7 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
 export default function SchedulingDashboard() {
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
-  const [statusTab, setStatusTab] = useState('Ready for Scheduling');
+  const [statusTab, setStatusTab] = useState(['Ready for Scheduling', 'Sold']);
   const [expandedScope, setExpandedScope] = useState(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -202,10 +202,8 @@ export default function SchedulingDashboard() {
     return map;
   }, [allServiceItems]);
 
-  const STATUSES = ['Ready for Scheduling', 'All', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full'];
-
   const statusQuotes = useMemo(() =>
-    statusTab === 'All' ? quotes : quotes.filter(q => q.status === statusTab),
+    quotes.filter(q => Array.isArray(statusTab) ? statusTab.includes(q.status) : q.status === statusTab),
     [quotes, statusTab]
   );
 
@@ -233,9 +231,7 @@ export default function SchedulingDashboard() {
           <h1 className="text-2xl font-bold">Scheduling Dashboard</h1>
         </div>
         <p className="text-sm text-muted-foreground ml-14">
-          {statusTab === 'Ready for Scheduling'
-            ? `${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''} ready for scheduling`
-            : `${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''} • ${statusTab}`}
+          {`${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''}`}
         </p>
       </div>
 
@@ -275,9 +271,7 @@ export default function SchedulingDashboard() {
         <Card className="p-12 text-center">
           <CalendarClock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
           <p className="text-muted-foreground font-medium">No projects found</p>
-          <p className="text-sm text-muted-foreground mt-1">
-            {statusTab === 'Ready for Scheduling' ? 'Projects will appear here once all materials are confirmed.' : 'Try a different filter.'}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
         </Card>
       ) : (
         <div className="space-y-4">
