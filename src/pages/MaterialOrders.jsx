@@ -363,6 +363,7 @@ export default function MaterialOrders() {
   const filteredQuotes = useMemo(() => {
     let list = quotes
       .filter(q => groupedMaterials[q.id]?.length > 0)
+      .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
       .filter(q => {
         const matchSearch = !search ||
           q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
