@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   HardHat, Search, Phone, Mail, ChevronDown, ChevronRight,
-  MessageSquare, FileText, MapPin, ExternalLink, BarChart2, AlertCircle
+  MessageSquare, FileText, MapPin, ExternalLink, BarChart2, AlertCircle, Images, Trash2
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import PhotoLightbox from '@/components/gallery/PhotoLightbox';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -35,6 +37,7 @@ const STATUS_COLORS = {
 
 export default function ContractorReport() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [quoteSearch, setQuoteSearch] = useState('');
@@ -43,6 +46,7 @@ export default function ContractorReport() {
   const [showPending, setShowPending] = useState(true);
   const [contactDialogContractor, setContactDialogContractor] = useState(null);
   const [invoiceDialogContractor, setInvoiceDialogContractor] = useState(null);
+  const [photoLightbox, setPhotoLightbox] = useState(null); // { photos, index }
 
   const { data: contractors = [], isLoading: loadingContractors } = useQuery({
     queryKey: ['contractors-db'],
@@ -458,6 +462,46 @@ export default function ContractorReport() {
                       <div className="px-5 py-4 text-xs text-muted-foreground">No matching jobs found.</div>
                     ) : (
                       <>
+                        {/* Work Progress Photos */}
+                        {c.report_photos?.length > 0 && (
+                          <div className="p-4 border-b bg-muted/10">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-1.5">
+                                <Images className="w-3.5 h-3.5 text-muted-foreground" />
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Work Progress Photos ({c.report_photos.length})</span>
+                              </div>
+                            </div>
+                            <div className="flex gap-2 flex-wrap">
+                              {c.report_photos.map((p, pi) => (
+                                <div key={pi} className="relative group/photo">
+                                  <button
+                                    onClick={() => setPhotoLightbox({ photos: c.report_photos.map(rp => ({ id: rp.url, url: rp.url, name: rp.name, customer: rp.customer, quote_number: rp.quote_number, source: 'Report', stage: rp.stage })), index: pi })}
+                                    className="w-16 h-16 rounded-lg overflow-hidden border border-border hover:border-primary transition-all"
+                                  >
+                                    <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
+                                  </button>
+                                  {p.stage && p.stage !== 'General' && (
+                                    <span className="absolute bottom-0.5 left-0.5 text-white text-[9px] font-bold px-1 rounded bg-black/60">{p.stage}</span>
+                                  )}
+                                  <button
+                                    className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-white rounded-full items-center justify-center hidden group-hover/photo:flex"
+                                    onClick={async () => {
+                                      const updated = c.report_photos.filter((_, i) => i !== pi);
+                                      await base44.entities.Contractor.update(c.id, { report_photos: updated });
+                                      queryClient.invalidateQueries({ queryKey: ['contractors-db'] });
+                                    }}
+                                  >
+                                    <Trash2 className="w-2.5 h-2.5" />
+                                  </button>
+                                  {p.customer && (
+                                    <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[9px] px-0.5 truncate rounded-b-lg opacity-0 group-hover/photo:opacity-100 transition-opacity">{p.customer}</div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
                         {/* Financial summary for this contractor */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-muted/20 border-b">
                           <div className="text-center">
@@ -553,6 +597,15 @@ export default function ContractorReport() {
             );
           })}
         </div>
+      )}
+
+      {/* Photo Lightbox */}
+      {photoLightbox && (
+        <PhotoLightbox
+          photos={photoLightbox.photos}
+          startIndex={photoLightbox.index}
+          onClose={() => setPhotoLightbox(null)}
+        />
       )}
 
       {/* Dialogs */}

@@ -2,10 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
-import { Search, Images, X, Tag } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Search, Images, X, Tag, CheckSquare, Square, Paperclip } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PhotoLightbox from '@/components/gallery/PhotoLightbox';
+import AttachPhotosDialog from '@/components/gallery/AttachPhotosDialog';
 
 const isImage = (url, name) => /\.(jpg|jpeg|png|gif|webp|svg|bmp)$/i.test(name || url || '');
 
@@ -27,6 +29,9 @@ export default function PhotoGallery() {
   const [lightboxPhotos, setLightboxPhotos] = useState(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [taggingId, setTaggingId] = useState(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [showAttachDialog, setShowAttachDialog] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
@@ -99,6 +104,17 @@ export default function PhotoGallery() {
     });
   }, [allPhotos, search, sourceFilter, roomFilter, stageFilter]);
 
+  const toggleSelect = (photoId) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(photoId)) next.delete(photoId);
+      else next.add(photoId);
+      return next;
+    });
+  };
+
+  const selectedPhotos = useMemo(() => filtered.filter(p => selectedIds.has(p.id)), [filtered, selectedIds]);
+
   const handleTag = async (attId, field, value) => {
     await base44.entities.QuoteAttachment.update(attId, { [field]: value });
     queryClient.invalidateQueries({ queryKey: ['gallery-attachments'] });
@@ -132,10 +148,36 @@ export default function PhotoGallery() {
       {lightboxPhotos && (
         <PhotoLightbox photos={lightboxPhotos} startIndex={lightboxIndex} onClose={() => setLightboxPhotos(null)} />
       )}
+      {showAttachDialog && (
+        <AttachPhotosDialog
+          open={showAttachDialog}
+          onOpenChange={(o) => { setShowAttachDialog(o); if (!o) { setSelectMode(false); setSelectedIds(new Set()); } }}
+          selectedPhotos={selectedPhotos}
+        />
+      )}
 
-      <div>
-        <h1 className="text-2xl font-bold">Photo Gallery</h1>
-        <p className="text-sm text-muted-foreground mt-1">All photos from leads and quotes, organized by room & stage</p>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold">Photo Gallery</h1>
+          <p className="text-sm text-muted-foreground mt-1">All photos from leads and quotes, organized by room & stage</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {selectMode && selectedIds.size > 0 && (
+            <Button size="sm" className="gap-2" onClick={() => setShowAttachDialog(true)}>
+              <Paperclip className="w-4 h-4" />
+              Attach {selectedIds.size} to Report
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant={selectMode ? 'secondary' : 'outline'}
+            className="gap-2"
+            onClick={() => { setSelectMode(v => !v); setSelectedIds(new Set()); }}
+          >
+            {selectMode ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+            {selectMode ? 'Cancel Select' : 'Select Photos'}
+          </Button>
+        </div>
       </div>
 
       <Card className="p-4 space-y-3">
@@ -205,13 +247,23 @@ export default function PhotoGallery() {
                   return (
                     <div key={photo.id} className="relative group">
                       <button
-                        onClick={() => openLightbox(globalIndex)}
-                        className="w-full aspect-square rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 hover:shadow-md transition-all block"
+                        onClick={() => selectMode ? toggleSelect(photo.id) : openLightbox(globalIndex)}
+                        className={`w-full aspect-square rounded-lg overflow-hidden border-2 hover:shadow-md transition-all block ${
+                          selectMode && selectedIds.has(photo.id)
+                            ? 'border-primary shadow-md'
+                            : 'border-border/50 hover:border-primary/50'
+                        }`}
                       >
                         <img src={photo.url} alt={photo.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors rounded-lg" />
+                        <div className={`absolute inset-0 transition-colors rounded-lg ${selectMode && selectedIds.has(photo.id) ? 'bg-primary/20' : 'bg-black/0 group-hover:bg-black/30'}`} />
+                        {/* Select checkmark */}
+                        {selectMode && (
+                          <div className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center border-2 transition-all ${selectedIds.has(photo.id) ? 'bg-primary border-primary' : 'bg-black/30 border-white/70'}`}>
+                            {selectedIds.has(photo.id) && <svg viewBox="0 0 12 12" className="w-3 h-3 text-white fill-none stroke-white stroke-2"><polyline points="2,6 5,9 10,3" /></svg>}
+                          </div>
+                        )}
                         {/* Stage badge */}
-                        {photo.stage && photo.stage !== 'General' && (
+                        {!selectMode && photo.stage && photo.stage !== 'General' && (
                           <div className={`absolute top-1.5 left-1.5 text-xs font-bold px-1.5 py-0.5 rounded-full text-white ${STAGE_COLORS[photo.stage] || 'bg-slate-500/80'}`}>
                             {photo.stage}
                           </div>

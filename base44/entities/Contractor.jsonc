@@ -31,6 +31,34 @@
     "notes": {
       "type": "string",
       "description": "Additional notes"
+    },
+    "report_photos": {
+      "type": "array",
+      "default": [],
+      "description": "Photos attached to this contractor's report from the gallery",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "quote_number": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "room_type": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "required": [
