@@ -244,11 +244,6 @@ export default function Dashboard() {
       {/* Unified Pipeline Summary */}
       {!isLoading && quotes.length > 0 && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
 
-
-
-      {/* Material Orders by Status — admin/estimator/purchaser */}
-      {(!isSalesRep || isPurchaser) && <MaterialOrderStatusChart />}
-
       {/* Filters */}
       <Card className="p-4 mb-6">
         <div className="flex flex-col gap-3">
