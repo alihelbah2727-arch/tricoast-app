@@ -158,6 +158,42 @@
       },
       "default": [],
       "description": "Attachments from the original lead email (e.g. PDFs)"
+    },
+    "conversation": {
+      "type": "array",
+      "default": [],
+      "description": "Internal dialog history between sales rep and client",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sender": {
+            "type": "string",
+            "description": "Name or email of the message sender"
+          },
+          "sender_role": {
+            "type": "string",
+            "enum": [
+              "sales_rep",
+              "client"
+            ],
+            "description": "Role of the sender"
+          },
+          "content": {
+            "type": "string",
+            "description": "Message content"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the message was sent"
+          }
+        },
+        "required": [
+          "sender",
+          "content",
+          "timestamp"
+        ]
+      }
     }
   },
   "required": [
