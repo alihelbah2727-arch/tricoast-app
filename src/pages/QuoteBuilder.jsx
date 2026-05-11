@@ -424,7 +424,7 @@ export default function QuoteBuilder() {
     // Delete old service lines
     if (!isNew) {
       for (const existing of existingServices) {
-        await base44.entities.ServiceLineItem.delete(existing.id);
+        try { await base44.entities.ServiceLineItem.delete(existing.id); } catch {}
       }
     }
 
@@ -440,7 +440,7 @@ export default function QuoteBuilder() {
     // Delete old material lines
     if (!isNew) {
       for (const existing of existingMaterials) {
-        await base44.entities.MaterialLineItem.delete(existing.id);
+        try { await base44.entities.MaterialLineItem.delete(existing.id); } catch {}
       }
     }
 
