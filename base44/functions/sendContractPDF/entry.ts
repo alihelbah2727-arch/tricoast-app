@@ -5,7 +5,12 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 async function sendViaResend({ recipients, subject, verbiage, contractHtml, quoteNumber, fromName }) {
   const encoder = new TextEncoder();
   const htmlBytes = encoder.encode(contractHtml);
-  const base64Html = btoa(String.fromCharCode(...htmlBytes));
+  let binary = '';
+  const chunkSize = 8192;
+  for (let i = 0; i < htmlBytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...htmlBytes.subarray(i, i + chunkSize));
+  }
+  const base64Html = btoa(binary);
 
   const payload = {
     from: `${fromName || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,

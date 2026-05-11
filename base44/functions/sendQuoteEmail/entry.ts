@@ -13,7 +13,13 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
   if (attachment_url) {
     const fileRes = await fetch(attachment_url);
     const arrayBuffer = await fileRes.arrayBuffer();
-    const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = '';
+    const chunkSize = 8192;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    const base64 = btoa(binary);
     payload.attachments = [{ filename: attachment_name || 'attachment.html', content: base64 }];
   }
 
