@@ -78,7 +78,9 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       }
       // Recalculate total allowance and retail
       updated[idx].total_allowance = (updated[idx].quantity || 0) * (updated[idx].material_allowance || 0);
-      updated[idx].retail = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
+      // Retail uses unit_price if present, otherwise falls back to material_allowance
+      const effectivePrice = (updated[idx].unit_price || 0) > 0 ? (updated[idx].unit_price || 0) : (updated[idx].material_allowance || 0);
+      updated[idx].retail = (updated[idx].quantity || 0) * effectivePrice;
       return updated;
     });
   };
