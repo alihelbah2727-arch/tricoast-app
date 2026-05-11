@@ -254,12 +254,10 @@ export default function QuoteBuilder() {
     enabled: !!quote.sales_rep_email,
   });
 
-  // Documentation completeness check
+  // Documentation completeness check — only based on Drawing/Photo attachment
   const docsIncomplete = useMemo(() => {
-    const materialsIncomplete = materialItems.some(m => !m.material || !m.sku || !(m.unit_price > 0));
-    const missingDrawingOrPhoto = !existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    return materialItems.length > 0 && (materialsIncomplete || missingDrawingOrPhoto);
-  }, [materialItems, existingAttachments]);
+    return !existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+  }, [existingAttachments]);
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
 
@@ -384,14 +382,9 @@ export default function QuoteBuilder() {
 
     setSaving(true);
 
-    // Compute documentation status
-    const validMaterialsForDoc = materialItems.filter(m => m.material);
-    const materialsIncomplete = validMaterialsForDoc.some(m => !m.material || !m.sku || !(m.unit_price > 0));
+    // Compute documentation status — only based on Drawing/Photo attachment
     const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    let newDocStatus = 'pending';
-    if (validMaterialsForDoc.length > 0) {
-      newDocStatus = (!materialsIncomplete && hasDrawingOrPhoto) ? 'complete' : 'flagged';
-    }
+    const newDocStatus = hasDrawingOrPhoto ? 'complete' : 'flagged';
     const prevDocStatus = quote.documentation_status;
 
     const quoteData = {
@@ -582,7 +575,7 @@ export default function QuoteBuilder() {
             Documentation Incomplete — Commission Blocked
           </div>
           <p className="text-red-600 text-xs">
-            One or more material lines are missing name, SKU, or unit price, and/or no Drawing/Photo is attached. Commission will not be paid until resolved.
+            No Drawing or Photo has been uploaded. Commission will not be paid until at least one Drawing or Photo is attached.
           </p>
           {isAdmin && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1 border-t border-red-200">
