@@ -27,6 +27,30 @@
       "default": "Other",
       "description": "Type of attachment"
     },
+    "room_type": {
+      "type": "string",
+      "enum": [
+        "Bathroom",
+        "Kitchen",
+        "Basement",
+        "Living Room",
+        "Bedroom",
+        "Hallway",
+        "Other"
+      ],
+      "description": "Room or area this photo belongs to"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "Before",
+        "During",
+        "After",
+        "General"
+      ],
+      "default": "General",
+      "description": "Renovation stage when the photo was taken"
+    },
     "file_name": {
       "type": "string",
       "description": "Original file name"
