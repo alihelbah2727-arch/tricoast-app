@@ -297,7 +297,7 @@ export default function QuotePreview() {
   <!-- Totals -->
   <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
     <table style="width:100%; border-collapse:collapse; font-size:12px;">
-      <tr><td style="color:#666; padding:3px 0;">TOTAL (+HST):</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)}</td></tr>
+      <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+HST)</span></td></tr>
     </table>
   </div>
   <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan as low as: <strong>${monthly.toFixed(2)} /month</strong></div>
