@@ -200,8 +200,9 @@ export default function QuotePreview() {
       <div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div>
       <ul style="margin:0 0 10px 18px; padding:0;">
         ${validMats.map(m => {
-          const allowance = m.material_allowance || 0;
-          const label = allowance > 0 ? `(allowance ${(allowance * (m.quantity || 1)).toFixed(2)})` : '';
+          const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+          const total = effectivePrice * (m.quantity || 1);
+          const label = effectivePrice > 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${total.toFixed(2)})` : '';
           return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
         }).join('')}
       </ul>` : '';
@@ -616,8 +617,12 @@ export default function QuotePreview() {
                         <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
                         <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
                         <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{formatCurrency(m.material_allowance)}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(m.total_allowance)}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>
+                          {formatCurrency((m.unit_price || 0) > 0 ? m.unit_price : m.material_allowance)}
+                        </td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>
+                          {formatCurrency(((m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
