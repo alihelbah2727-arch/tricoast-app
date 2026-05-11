@@ -113,6 +113,20 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
       {lead.notes && (
         <p className="text-xs text-muted-foreground mt-2 italic line-clamp-2">{lead.notes}</p>
       )}
+
+      {lead.conversation && lead.conversation.length > 0 && (
+        <div className="mt-3 pt-2 border-t space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Conversation ({lead.conversation.length})</p>
+          <div className="space-y-1.5 max-h-24 overflow-y-auto">
+            {lead.conversation.slice(-2).map((msg, i) => (
+              <div key={i} className="text-xs bg-muted/50 p-1.5 rounded">
+                <p className="font-medium text-muted-foreground">{msg.sender}</p>
+                <p className="text-muted-foreground line-clamp-1">{msg.content}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
