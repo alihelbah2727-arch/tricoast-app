@@ -25,27 +25,36 @@ Deno.serve(async (req) => {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('microsoft_teams');
 
     if (approvalStatus === 'Pending') {
-      // Notify admins
+      // Notify admins via Teams
       const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+      const connectorId = '69fe47d47271a0db3c7ddfda'; // Microsoft Teams app-user connector
 
       for (const admin of admins) {
-        const userRes = await fetch('https://graph.microsoft.com/v1.0/me', {
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        });
-        const user = await userRes.json();
+        try {
+          const { accessToken: adminToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection(connectorId, admin.email);
+          
+          if (adminToken) {
+            const userRes = await fetch('https://graph.microsoft.com/v1.0/me', {
+              headers: { 'Authorization': `Bearer ${adminToken}` }
+            });
+            const user = await userRes.json();
 
-        if (user.id) {
-          await fetch(`https://graph.microsoft.com/v1.0/chats/${user.id}/messages`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${accessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              contentType: 'html',
-              content: `<p><strong>Custom Line Item Pending Approval</strong></p><p>Line Item: ${data.line_item_name}<br/>Created By: ${data.created_by}<br/>Unit Price: $${(data.unit_price || 0).toFixed(2)}</p>`
-            })
-          });
+            if (user.id) {
+              await fetch(`https://graph.microsoft.com/v1.0/chats/${user.id}/messages`, {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${adminToken}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  contentType: 'html',
+                  content: `<p><strong>Custom Line Item Pending Approval</strong></p><p>Line Item: ${data.line_item_name}<br/>Created By: ${data.created_by}<br/>Unit Price: $${(data.unit_price || 0).toFixed(2)}</p>`
+                })
+              });
+            }
+          }
+        } catch (err) {
+          // Admin may not have Teams connected, skip silently
         }
       }
     } else if (approvalStatus === 'Approved') {
