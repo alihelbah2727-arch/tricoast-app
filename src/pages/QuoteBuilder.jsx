@@ -270,6 +270,7 @@ export default function QuoteBuilder() {
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
+
   const exportCSV = () => {
     const labourCost = report.labour_cost || 0;
     const plumbingCost = report.plumbing_cost || 0;
@@ -567,6 +568,14 @@ export default function QuoteBuilder() {
 
       {/* Validation Banner */}
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
+
+      {/* Pending Custom Items Banner */}
+      {hasPendingCustomItems && (
+        <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
+          <span className="text-amber-500 text-lg">⚠️</span>
+          Custom line items are pending approval — the quote cannot be sent until all custom items are approved or rejected.
+        </div>
+      )}
 
       {/* Documentation Status Banner */}
       {!isNew && isSold && quote.documentation_status === 'flagged' && (
