@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2, ChevronDown, UserCircle2, Package, Mail } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, Building2, ChevronDown, UserCircle2, Package, Mail, Images } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
@@ -54,6 +54,7 @@ const NAV_GROUPS = [
       { path: '/vendors', label: 'Vendors', icon: Building2 },
       { path: '/contractor-report', label: 'Contractor Report', icon: HardHat },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
+      { path: '/photo-gallery', label: 'Photo Gallery', icon: Images },
       { path: '/settings', label: 'Settings', icon: Settings },
     ],
   },
