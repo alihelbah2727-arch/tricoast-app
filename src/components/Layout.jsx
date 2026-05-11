@@ -24,6 +24,13 @@ const NAV_GROUPS = [
   },
   {
     type: 'link',
+    path: '/sales-manager',
+    label: 'Sales Manager',
+    icon: BarChart2,
+    adminOrSalesManager: true,
+  },
+  {
+    type: 'link',
     path: '/operations',
     label: 'Operations',
     icon: PackageSearch,
@@ -78,6 +85,7 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSalesManager, setIsSalesManager] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [isPOOrderer, setIsPOOrderer] = useState(false);
   const [isContractor, setIsContractor] = useState(false);
@@ -88,6 +96,7 @@ export default function Layout() {
   useEffect(() => {
     base44.auth.me().then(u => {
       setIsAdmin(u?.role === 'admin');
+      setIsSalesManager(u?.role === 'sales_manager');
       setIsScheduling(u?.role === 'scheduling');
       setIsPOOrderer(u?.role === 'po_orderer');
       setIsContractor(u?.role === 'contractor');
@@ -116,6 +125,7 @@ export default function Layout() {
     if (item.contractorOnly && !isContractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin) return false;
+    if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.adminOrEstimator && isUser) return false;
     if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile'].includes(item.path)) return false;
