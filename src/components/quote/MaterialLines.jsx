@@ -114,7 +114,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       {missingDrawing && materialItems.length > 0 && (
         <div className="flex items-center gap-2 mb-4 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>At least one <strong>Drawing or Photo</strong> attachment is required before scheduling can be triggered. Upload one in the Attachments section.</span>
+          <span>At least one <strong>Drawing or Photo</strong> attachment is required. Commission will not be paid until at least one Drawing or Photo is attached.</span>
         </div>
       )}
       <div className="space-y-3">

@@ -24,13 +24,13 @@ Deno.serve(async (req) => {
 
     const quoteLabel = `${quote.quote_number} – ${quote.customer_name}`;
     const notesText = documentation_notes ? `\n\nNotes: ${documentation_notes}` : '';
-    const message = `Documentation flagged for quote ${quoteLabel}. Missing: material name/SKU/unit price on all lines, and/or a drawing/photo attachment. Commission will NOT be paid until resolved or overridden by admin.${notesText}`;
+    const message = `Documentation flagged for quote ${quoteLabel}. Missing a drawing or photo attachment. Commission will NOT be paid until resolved or overridden by admin.${notesText}`;
     const subject = `⚠️ Documentation Flagged — ${quoteLabel}`;
     const htmlBody = `
       <p>The following quote has been flagged for incomplete documentation:</p>
       <p><strong>Quote:</strong> ${quoteLabel}<br/>
       <strong>Sales Rep:</strong> ${quote.sales_rep_name || ''} (${quote.sales_rep_email || ''})<br/>
-      <strong>Reason:</strong> Missing material name/SKU/unit price on one or more lines, and/or no drawing or photo attachment.</p>
+      <strong>Reason:</strong> Missing a drawing or photo attachment.</p>
       <p style="color:#b45309;font-weight:600;">⚠️ Commission will NOT be paid until documentation is complete or an admin overrides this flag.</p>
       ${documentation_notes ? `<p><strong>Notes:</strong> ${documentation_notes}</p>` : ''}
     `;
