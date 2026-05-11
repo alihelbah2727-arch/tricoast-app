@@ -45,14 +45,6 @@ Deno.serve(async (req) => {
             return Response.json({ status: 'skipped', message: 'Not all materials have name, SKU, and unit price.' });
         }
 
-        // Check that at least one Drawing or Photo attachment exists
-        const attachments = await base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: quoteId });
-        const hasDrawingOrPhoto = attachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-
-        if (!hasDrawingOrPhoto) {
-            return Response.json({ status: 'skipped', message: 'No Drawing or Photo attachment found. Required before scheduling notification.' });
-        }
-
         // Fetch service line items
         const services = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId });
 
