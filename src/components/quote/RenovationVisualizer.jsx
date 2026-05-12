@@ -324,8 +324,8 @@ function PhotoVisualizer({ results, setResults }) {
   const handleGenerate = async () => {
     if (!uploadedImageUrl) { toast.error('Please upload a photo first'); return; }
     if (!selectedSurface) { toast.error('Please select a surface type'); return; }
-    if (!selectedMaterial && !customColorName) { toast.error('Please select or describe a material/color'); return; }
-    const materialDesc = selectedMaterial ? selectedMaterial.value : `${customColorName} colored`;
+    if (!customColorName) { toast.error('Please describe a material/color'); return; }
+    const materialDesc = `${customColorName}`;
     const prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${materialDesc}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
     setGenerating(true);
     try {
@@ -333,8 +333,8 @@ function PhotoVisualizer({ results, setResults }) {
       setResults(prev => [{
         id: Date.now(), imageUrl: url,
         surface: selectedSurface.label,
-        material: selectedMaterial ? selectedMaterial.label : customColorName,
-        color: selectedMaterial ? selectedMaterial.color : customColor,
+        material: customColorName,
+        color: '#607D8B',
         note: '', isDrawing: false,
       }, ...prev]);
       toast.success('Visualization generated!');
@@ -395,25 +395,11 @@ function PhotoVisualizer({ results, setResults }) {
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">3. Choose material / color</Label>
-            <div className="grid grid-cols-4 gap-2">
-              {MATERIAL_STYLES.map(m => (
-                <button key={m.value} onClick={() => { setSelectedMaterial(m); setCustomColorName(''); }} title={m.label}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-lg border transition-all ${selectedMaterial?.value === m.value ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-primary/40'}`}>
-                  <div className="w-8 h-8 rounded-md border border-border/50 shadow-sm" style={{ backgroundColor: m.color }} />
-                  <span className="text-[10px] text-center leading-tight text-muted-foreground">{m.label}</span>
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 flex items-center gap-3 p-3 rounded-lg bg-muted/40 border border-border">
-              <div className="flex items-center gap-2">
-                <input type="color" value={customColor} onChange={e => { setCustomColor(e.target.value); setSelectedMaterial(null); }} className="w-9 h-9 rounded cursor-pointer border border-border" />
-                <span className="text-xs text-muted-foreground">Custom</span>
-              </div>
-              <input type="text" placeholder="Describe (e.g. midnight blue gloss)" value={customColorName}
-                onChange={e => { setCustomColorName(e.target.value); setSelectedMaterial(null); }}
-                className="flex-1 text-xs bg-transparent border-none outline-none placeholder:text-muted-foreground/60" />
-            </div>
+            <Label className="text-xs text-muted-foreground mb-2 block">3. Describe material / color</Label>
+            <input type="text" placeholder="e.g. white marble, midnight blue gloss tiles, warm beige travertine..."
+              value={customColorName}
+              onChange={e => { setCustomColorName(e.target.value); setSelectedMaterial(null); }}
+              className="w-full h-9 px-3 text-sm rounded-md border border-input bg-transparent placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
           </div>
 
           <Button onClick={handleGenerate} disabled={generating || uploading} className="w-full gap-2">
