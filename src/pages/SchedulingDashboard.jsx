@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
@@ -245,6 +245,9 @@ export default function SchedulingDashboard() {
     <div>
       {/* Header */}
       <div className="mb-8">
+        <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
         <div className="flex items-center gap-3 mb-1">
           <div className="p-2.5 rounded-xl bg-teal-500/10">
             <CalendarClock className="w-5 h-5 text-teal-600" />
