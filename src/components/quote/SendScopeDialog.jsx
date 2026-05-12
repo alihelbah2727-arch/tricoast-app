@@ -17,6 +17,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [manualEmail, setManualEmail] = useState('');
   const [showPrices, setShowPrices] = useState(true);
   const [showMgmtFee, setShowMgmtFee] = useState(true);
+  const [attachQuotePdf, setAttachQuotePdf] = useState(false);
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
 
   const { data: attachments = [] } = useQuery({
@@ -58,6 +59,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         toEmail,
         showPrices,
         showMgmtFee,
+        attachQuotePdf,
         photoAttachments: selectedUrls,
       });
 
@@ -82,6 +84,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setManualEmail('');
       setShowPrices(true);
       setShowMgmtFee(true);
+      setAttachQuotePdf(false);
       setSelectedAttachmentIds(new Set());
     }
     onOpenChange(newOpen);
@@ -206,6 +209,18 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                 Show management fee
               </Label>
             </div>
+          </div>
+
+          {/* Attach Quote PDF */}
+          <div className="flex items-center gap-2.5">
+            <Checkbox
+              id="attachQuotePdf"
+              checked={attachQuotePdf}
+              onCheckedChange={setAttachQuotePdf}
+            />
+            <Label htmlFor="attachQuotePdf" className="text-xs text-muted-foreground cursor-pointer">
+              Attach Quote PDF <span className="text-muted-foreground/60">(without totals)</span>
+            </Label>
           </div>
         </div>
 
