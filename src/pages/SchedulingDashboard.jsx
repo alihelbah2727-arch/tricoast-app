@@ -167,6 +167,8 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
 export default function SchedulingDashboard() {
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
+  const [storeFilter, setStoreFilter] = useState('All');
+  const [districtFilter, setDistrictFilter] = useState('All');
   const [statusTab, setStatusTab] = useState(['Ready for Scheduling', 'Sold']);
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
@@ -210,6 +212,8 @@ export default function SchedulingDashboard() {
   );
 
   const allRegions = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.region).filter(Boolean))].sort(), [statusQuotes]);
+  const allStores = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.store_name || q.store_number).filter(Boolean))].sort(), [statusQuotes]);
+  const allDistricts = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.district).filter(Boolean))].sort(), [statusQuotes]);
 
   const needsActionCount = statusQuotes.filter(q => !q.scheduling_notified).length;
   const actionedCount = statusQuotes.filter(q => !!q.scheduling_notified).length;
@@ -220,8 +224,10 @@ export default function SchedulingDashboard() {
       q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
       q.renovation_type?.toLowerCase().includes(search.toLowerCase());
     const matchRegion = regionFilter === 'All' || q.region === regionFilter;
+    const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
+    const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
     const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
-    return matchSearch && matchRegion && matchAction;
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction;
   });
 
   const toggleActioned = async (q) => {
@@ -303,6 +309,26 @@ export default function SchedulingDashboard() {
               </SelectTrigger>
               <SelectContent>
                 {allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          {allDistricts.length > 1 && (
+            <Select value={districtFilter} onValueChange={setDistrictFilter}>
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          {allStores.length > 1 && (
+            <Select value={storeFilter} onValueChange={setStoreFilter}>
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}
               </SelectContent>
             </Select>
           )}
