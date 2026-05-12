@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2 } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -34,6 +34,7 @@ import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
 import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
+import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -814,6 +815,22 @@ export default function QuoteBuilder() {
         </div>
         <AttachmentsPanel quoteId={id} />
       </Card>
+
+      {/* Renovation Visualizer */}
+      {!isNew && (
+        <Card className="p-6">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="p-2 rounded-lg bg-muted">
+              <Wand2 className="w-4 h-4 text-muted-foreground" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold">Renovation Visualizer</h3>
+              <p className="text-xs text-muted-foreground">Upload a photo and preview different backsplash, floors, countertops & more</p>
+            </div>
+          </div>
+          <RenovationVisualizer quoteId={id} />
+        </Card>
+      )}
 
       {/* Drawing Pad */}
       {!isNew && (
