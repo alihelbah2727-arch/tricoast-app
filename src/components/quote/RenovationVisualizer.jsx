@@ -17,6 +17,7 @@ const SURFACE_TYPES = [
   { label: 'Vanity', value: 'vanity' },
   { label: 'Shower Tiles', value: 'shower tiles' },
   { label: 'Bathtub', value: 'bathtub/tub surround' },
+  { label: 'Tub to Shower', value: 'tub — remove the bathtub completely and replace it with a walk-in shower' },
 ];
 
 const MATERIAL_STYLES = [
