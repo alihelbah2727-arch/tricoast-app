@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
@@ -168,7 +168,9 @@ export default function SchedulingDashboard() {
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
   const [statusTab, setStatusTab] = useState(['Ready for Scheduling', 'Sold']);
+  const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -209,14 +211,27 @@ export default function SchedulingDashboard() {
 
   const allRegions = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.region).filter(Boolean))].sort(), [statusQuotes]);
 
+  const needsActionCount = statusQuotes.filter(q => !q.scheduling_notified).length;
+  const actionedCount = statusQuotes.filter(q => !!q.scheduling_notified).length;
+
   const filtered = statusQuotes.filter(q => {
     const matchSearch = !search ||
       q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
       q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
       q.renovation_type?.toLowerCase().includes(search.toLowerCase());
     const matchRegion = regionFilter === 'All' || q.region === regionFilter;
-    return matchSearch && matchRegion;
+    const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
+    return matchSearch && matchRegion && matchAction;
   });
+
+  const toggleActioned = async (q) => {
+    setTogglingId(q.id);
+    const newVal = !q.scheduling_notified;
+    await base44.entities.Quote.update(q.id, { scheduling_notified: newVal });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    toast.success(newVal ? 'Marked as actioned' : 'Moved back to needs action');
+    setTogglingId(null);
+  };
 
   const isLoading = loadingQuotes || loadingServices;
 
@@ -236,6 +251,38 @@ export default function SchedulingDashboard() {
       </div>
 
 
+
+      {/* Action Tabs */}
+      <div className="flex gap-2 mb-4">
+        <button
+          onClick={() => setActionFilter('needs_action')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+            actionFilter === 'needs_action'
+              ? 'bg-amber-50 border-amber-300 text-amber-800'
+              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+          }`}
+        >
+          <Clock className="w-4 h-4" />
+          Needs Action
+          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
+            {needsActionCount}
+          </span>
+        </button>
+        <button
+          onClick={() => setActionFilter('actioned')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+            actionFilter === 'actioned'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          Actioned
+          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
+            {actionedCount}
+          </span>
+        </button>
+      </div>
 
       {/* Filters */}
       <Card className="p-4 mb-6">
@@ -296,6 +343,18 @@ export default function SchedulingDashboard() {
                   <span className="text-xs text-muted-foreground hidden sm:block">
                     Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
                   </span>
+                  <Button
+                    size="sm"
+                    variant={q.scheduling_notified ? 'outline' : 'default'}
+                    className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
+                    disabled={togglingId === q.id}
+                    onClick={() => toggleActioned(q)}
+                  >
+                    {q.scheduling_notified
+                      ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</>
+                      : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>
+                    }
+                  </Button>
                   {canEditScopes && (
                     <Button
                       size="sm"
