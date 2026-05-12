@@ -253,7 +253,7 @@ function DrawingGenerator({ results, setResults }) {
               return (
                 <Card key={r.id} className="overflow-hidden">
                   <div className="relative group">
-                    <img src={r.imageUrl} alt={r.surface} className="w-full h-52 object-cover" />
+                    <img src={r.imageUrl} alt={r.surface} className="w-full object-contain max-h-72" />
                     <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => downloadImage(r.imageUrl, r.surface)}>
                         <Download className="w-3.5 h-3.5" />
@@ -362,7 +362,7 @@ function PhotoVisualizer({ results, setResults }) {
             onClick={() => fileInputRef.current?.click()}
           >
             {uploading ? <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              : uploadedImage ? <img src={uploadedImage} alt="Uploaded space" className="w-full h-48 object-cover rounded-lg" />
+              : uploadedImage ? <img src={uploadedImage} alt="Uploaded space" className="w-full object-contain rounded-lg max-h-72" />
               : (
                 <>
                   <div className="p-3 rounded-full bg-muted"><Upload className="w-6 h-6 text-muted-foreground" /></div>
@@ -433,7 +433,7 @@ function PhotoVisualizer({ results, setResults }) {
               return (
                 <Card key={r.id} className="overflow-hidden">
                   <div className="relative group">
-                    <img src={r.imageUrl} alt={`${r.surface} - ${r.material}`} className="w-full h-52 object-cover" />
+                    <img src={r.imageUrl} alt={`${r.surface} - ${r.material}`} className="w-full object-contain max-h-72" />
                     <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => downloadImage(r.imageUrl, `${r.surface}-${r.material}`)}>
                         <Download className="w-3.5 h-3.5" />
