@@ -9,7 +9,8 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine } from 'lucide-react';
+import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
@@ -89,6 +90,7 @@ export default function QuoteBuilder() {
 
   const { openComments } = useCommentSidebar();
   const [calcOpen, setCalcOpen] = useState(false);
+  const [drawingPadOpen, setDrawingPadOpen] = useState(false);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
@@ -815,6 +817,26 @@ export default function QuoteBuilder() {
         <AttachmentsPanel quoteId={id} />
       </Card>
 
+      {/* Drawing Pad */}
+      {!isNew && (
+        <Card className="p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted">
+                <PenLine className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold">Design Sketch</h3>
+                <p className="text-xs text-muted-foreground">Draw and save a design sketch for this quote</p>
+              </div>
+            </div>
+            <Button variant="outline" onClick={() => setDrawingPadOpen(true)} className="gap-2">
+              <PenLine className="w-4 h-4" /> Open Drawing Pad
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {/* Notes */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
@@ -875,6 +897,22 @@ export default function QuoteBuilder() {
           <QuoteActivityLog quoteId={id} />
         </Card>
       )}
+
+      {/* Drawing Pad Dialog */}
+      <DrawingPad
+        open={drawingPadOpen}
+        onClose={() => setDrawingPadOpen(false)}
+        onSave={async (fileUrl) => {
+          await base44.entities.QuoteAttachment.create({
+            quote_id: id,
+            file_name: `sketch-${Date.now()}.png`,
+            file_url: fileUrl,
+            file_type: 'image/png',
+            attachment_type: 'Drawing',
+          });
+          queryClient.invalidateQueries({ queryKey: ['attachments', id] });
+        }}
+      />
 
       {/* Save Version dialog */}
       <Dialog open={showVersionLabelDialog} onOpenChange={setShowVersionLabelDialog}>
