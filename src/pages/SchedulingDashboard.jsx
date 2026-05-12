@@ -393,7 +393,7 @@ export default function SchedulingDashboard() {
                       {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote/${q.id}`)}>
+                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
                     <Eye className="w-3.5 h-3.5" /> View Quote
                   </Button>
                 </div>
