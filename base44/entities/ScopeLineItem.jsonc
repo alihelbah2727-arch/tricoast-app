@@ -34,6 +34,10 @@
     "include_management_fee": {
       "type": "boolean",
       "default": false
+    },
+    "assigned_contractor_name": {
+      "type": "string",
+      "description": "Name of the contractor assigned to this specific line item"
     }
   },
   "required": [

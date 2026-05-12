@@ -167,6 +167,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             quantity: item.quantity,
             scope_labour_prices: item.scope_labour_prices,
             include_management_fee: item.include_management_fee ?? false,
+            assigned_contractor_name: item.assigned_contractor_name || null,
           });
         } else if (item._custom && item.line_item_name) {
           await base44.entities.ScopeLineItem.create({
@@ -177,28 +178,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             quantity: item.quantity || 1,
             scope_labour_prices: item.scope_labour_prices || {},
             include_management_fee: item.include_management_fee ?? false,
+            assigned_contractor_name: item.assigned_contractor_name || null,
           });
         }
       } else if (item.id) {
         // Regular service line items: only update non-financial fields + contractor
         await base44.entities.ServiceLineItem.update(item.id, {
           scope_description: item.scope_description,
-          assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
-          assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
+          assigned_contractor_name: item.assigned_contractor_name || null,
+          assigned_contractor_trade: item.assigned_contractor_name ? trade : null,
         });
       }
     }
 
-    // If no service items in edits but real ones exist, still update contractor on them
-    const realServiceItems = getTradeItems(trade).filter(s => s.id && !s._scopeOnly);
-    if (realServiceItems.length > 0 && items.filter(s => s.id && !s._custom && !s._scopeOnly).length === 0) {
-      await Promise.all(realServiceItems.map((s, i) =>
-        base44.entities.ServiceLineItem.update(s.id, {
-          assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
-          assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
-        })
-      ));
-    }
+
 
     if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
     refetchScopeLineItems();
@@ -486,6 +479,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       const itemMgmtFee = item.include_management_fee ?? false;
                       const displayUnitPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
                       const displayTotal = displayUnitPrice * qty;
+                      const lineContractors = contractors.filter(c => c.trade === trade || c.trade === 'All' || !c.trade);
                       return (
                         <div key={idx} className={`rounded-lg p-2 border space-y-1.5 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
                           {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
@@ -539,6 +533,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                                 {displayTotal > 0 ? formatCurrency(displayTotal) : '—'}
                               </div>
                             )}
+                          </div>
+                          {/* Per-line contractor assignment */}
+                          <div className="flex items-center gap-2 pl-1">
+                            <UserCheck className="w-3 h-3 text-muted-foreground shrink-0" />
+                            <select
+                              className="flex-1 text-xs border border-input rounded px-1.5 py-1 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                              value={item.assigned_contractor_name || ''}
+                              onChange={e => updateItem(trade, idx, 'assigned_contractor_name', e.target.value || null)}
+                            >
+                              <option value="">— Assign contractor —</option>
+                              {lineContractors.map(c => (
+                                <option key={c.name} value={c.name}>{c.name}</option>
+                              ))}
+                            </select>
                           </div>
                           <div className="flex items-center justify-between pl-1">
                             {!isSalesRep && (
