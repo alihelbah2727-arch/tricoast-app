@@ -190,8 +190,26 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 </>
               )}
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Total Allow.</label>
-                <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
+                {(() => {
+                  const hasAllowance = (item.material_allowance || 0) > 0;
+                  const hasUnitPrice = (item.unit_price || 0) > 0;
+                  if (hasAllowance) {
+                    return <>
+                      <label className="text-xs text-muted-foreground mb-1 block">Total Allowance</label>
+                      <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
+                    </>;
+                  } else if (hasUnitPrice) {
+                    return <>
+                      <label className="text-xs text-muted-foreground mb-1 block">Total Unit Price</label>
+                      <div className="h-9 flex items-center text-sm font-semibold">${((item.quantity || 1) * item.unit_price).toFixed(2)}</div>
+                    </>;
+                  } else {
+                    return <>
+                      <label className="text-xs text-muted-foreground mb-1 block">Total Allow.</label>
+                      <div className="h-9 flex items-center text-sm font-semibold">$0.00</div>
+                    </>;
+                  }
+                })()}
               </div>
               {!readOnly && (
                 <div className="flex items-end">
