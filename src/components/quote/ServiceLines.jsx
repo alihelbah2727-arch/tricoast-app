@@ -271,7 +271,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         </div>
         {open && item.service_type && (
-          <div className="absolute z-50 top-full mt-1 left-0 right-0 bg-popover border border-border rounded-md shadow-lg">
+          <div className="absolute z-50 top-full mt-1 left-0 bg-popover border border-border rounded-md shadow-lg min-w-[420px] w-max max-w-[600px]">
             <div className="p-2 border-b">
               <Input
                 autoFocus
