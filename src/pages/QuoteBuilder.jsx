@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -734,9 +735,6 @@ export default function QuoteBuilder() {
         </Collapsible>
       </Card>
 
-      {/* Custom Line Item Status History */}
-      {!isNew && <QuoteActivityPanel quoteId={id} />}
-
       {/* Services Section */}
       <Card className="overflow-hidden" data-tour="services-section">
         <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
@@ -885,16 +883,29 @@ export default function QuoteBuilder() {
         </Card>
       )}
 
-      {/* Activity Log — admin only */}
-      {isAdmin && !isNew && (
+      {/* Activity & History Tabs */}
+      {!isNew && (
         <Card className="p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-lg bg-muted">
-              <History className="w-4 h-4 text-muted-foreground" />
-            </div>
-            <h3 className="text-sm font-semibold">Activity Log</h3>
-          </div>
-          <QuoteActivityLog quoteId={id} />
+          <Tabs defaultValue="custom-history">
+            <TabsList className="mb-4">
+              <TabsTrigger value="custom-history" className="gap-2">
+                <ClipboardList className="w-3.5 h-3.5" /> Custom Item History
+              </TabsTrigger>
+              {isAdmin && (
+                <TabsTrigger value="activity-log" className="gap-2">
+                  <History className="w-3.5 h-3.5" /> Activity Log
+                </TabsTrigger>
+              )}
+            </TabsList>
+            <TabsContent value="custom-history" className="mt-0">
+              <QuoteActivityPanel quoteId={id} />
+            </TabsContent>
+            {isAdmin && (
+              <TabsContent value="activity-log" className="mt-0">
+                <QuoteActivityLog quoteId={id} />
+              </TabsContent>
+            )}
+          </Tabs>
         </Card>
       )}
 
