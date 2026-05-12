@@ -11,8 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, PenLine
 } from 'lucide-react';
+import DrawingPad from '@/components/leads/DrawingPad';
 import { Checkbox } from '@/components/ui/checkbox';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -59,6 +60,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [loggingActivity, setLoggingActivity] = useState(false);
   const [selectedTransferAttachments, setSelectedTransferAttachments] = useState([]);
   const [transferring, setTransferring] = useState(false);
+  const [showDrawingPad, setShowDrawingPad] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -309,6 +311,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
             { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
             { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
+            { key: 'sketches', label: 'Sketches', icon: <PenLine className="w-3.5 h-3.5" /> },
           ].map(tab => (
             <button
               key={tab.key}
@@ -749,7 +752,53 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               )}
             </div>
           )}
+          {/* Sketches */}
+          {activeTab === 'sketches' && (
+            <div className="space-y-4">
+              <Button onClick={() => setShowDrawingPad(true)} className="w-full gap-2" variant="outline">
+                <PenLine className="w-4 h-4" /> New Sketch
+              </Button>
+
+              {(lead.project_photos || []).filter(p => p.name?.startsWith('sketch-')).length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <PenLine className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No sketches yet. Click "New Sketch" to draw one.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  {(lead.project_photos || [])
+                    .map((photo, i) => ({ ...photo, originalIndex: i }))
+                    .filter(p => p.name?.startsWith('sketch-'))
+                    .map((photo) => (
+                      <div key={photo.originalIndex} className="relative group rounded-lg overflow-hidden border bg-muted aspect-video">
+                        <img src={photo.url} alt={photo.name} className="w-full h-full object-contain bg-slate-100" />
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <a href={photo.url} target="_blank" rel="noopener noreferrer" className="p-1.5 bg-white/20 rounded-lg hover:bg-white/40 transition-colors">
+                            <ExternalLink className="w-4 h-4 text-white" />
+                          </a>
+                          <button onClick={() => handlePhotoDelete(photo.originalIndex)} className="p-1.5 bg-white/20 rounded-lg hover:bg-red-500/70 transition-colors">
+                            <Trash2 className="w-4 h-4 text-white" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
+
+        <DrawingPad
+          open={showDrawingPad}
+          onClose={() => setShowDrawingPad(false)}
+          onSave={async (fileUrl) => {
+            const existing = lead.project_photos || [];
+            await base44.entities.Lead.update(lead.id, {
+              project_photos: [...existing, { url: fileUrl, name: `sketch-${Date.now()}.png` }],
+            });
+            onLeadUpdate();
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
