@@ -72,7 +72,11 @@ export default function SalesDashboard() {
   const newLeads = leads.filter(l => l.status === 'New').length;
   const inProgressLeads = leads.filter(l => l.status === 'In Progress').length;
   const soldLeads = leads.filter(l => l.status === 'Sold').length;
-  const conversionRate = leads.length > 0 ? Math.round((soldLeads / leads.length) * 100) : 0;
+
+  // --- Quote-to-Sold Conversion Rate ---
+  const activeQuotes = quotes.filter(q => q.is_active !== false);
+  const soldQuotes = activeQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
+  const conversionRate = activeQuotes.length > 0 ? Math.round((soldQuotes / activeQuotes.length) * 100) : 0;
   const recentLeads = [...leads].slice(0, 5);
 
   // --- Customers stats ---
@@ -162,9 +166,9 @@ export default function SalesDashboard() {
           <p className="text-xs text-blue-600 mt-1">{newLeads} new</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
+          <p className="text-xs text-muted-foreground mb-1">Quote Conversion Rate</p>
           <p className="text-3xl font-bold text-emerald-600">{conversionRate}%</p>
-          <p className="text-xs text-muted-foreground mt-1">{soldLeads} sold</p>
+          <p className="text-xs text-muted-foreground mt-1">{soldQuotes} of {activeQuotes.length} quotes sold</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Total Customers</p>
