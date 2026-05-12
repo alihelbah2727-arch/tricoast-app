@@ -94,10 +94,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     return s.scope_labour_prices?.[trade] || 0;
   };
 
-  // Multiply scope price by quantity
+  // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
   const getTradeTotal = (items, trade) => {
-    const base = items.reduce((sum, s) => sum + getTradePrice(s, trade) * (s.quantity || 1), 0);
-    return quote.management_fee_enabled ? base * 1.25 : base;
+    return items.reduce((sum, s) => {
+      const base = getTradePrice(s, trade) * (s.quantity || 1);
+      return sum + base + (s.include_management_fee ? base * 0.25 : 0);
+    }, 0);
   };
 
   const parseScopeDesc = (s) => {
@@ -349,7 +351,28 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   };
 
   const handleToggleMgmtFee = async () => {
-    if (onQuoteUpdate) await onQuoteUpdate({ management_fee_enabled: !quote.management_fee_enabled });
+    const newValue = !quote.management_fee_enabled;
+    if (onQuoteUpdate) await onQuoteUpdate({ management_fee_enabled: newValue });
+
+    // Bulk-update all service line items and scope line items for this quote
+    const serviceUpdates = services.map(s =>
+      base44.entities.ServiceLineItem.update(s.id, { include_management_fee: newValue })
+    );
+    const scopeUpdates = scopeLineItems.map(s =>
+      base44.entities.ScopeLineItem.update(s.id, { include_management_fee: newValue })
+    );
+    await Promise.all([...serviceUpdates, ...scopeUpdates]);
+
+    // Refresh local edit state so checkboxes update immediately
+    setEditItems(prev => {
+      const updated = {};
+      Object.keys(prev).forEach(trade => {
+        updated[trade] = prev[trade].map(item => ({ ...item, include_management_fee: newValue }));
+      });
+      return updated;
+    });
+
+    toast.success(newValue ? 'MGMT fee applied to all scope items' : 'MGMT fee removed from all scope items');
   };
 
   return (

@@ -101,15 +101,15 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       return sum;
     }, 0);
 
-    // 4. Management Fee (25% of sum of Labour, Plumbing, Electrical, HVAC scope prices)
+    // 4. Management Fee (25% per line item where include_management_fee is true)
     const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-    const totalTradeCosts = billableServices.reduce((sum, s) => {
+    const managementFee = billableServices.reduce((sum, s) => {
+      if (!s.include_management_fee) return sum;
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
-      // Fall back to total_price if no scope prices are set
-      return sum + (tradeSum > 0 ? tradeSum : (s.total_price || 0));
+      const base = tradeSum > 0 ? tradeSum : (s.total_price || 0);
+      return sum + base * 0.25;
     }, 0);
-    const managementFee = managementFeeEnabled ? totalTradeCosts * 0.25 : 0;
 
     // 5. Base subtotal
     const base = serviceTotal + materialTotal + afsDifference;
