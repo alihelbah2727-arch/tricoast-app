@@ -115,7 +115,8 @@ export default function Reporting() {
       const material = q.material_total || 0;
       const totalCosts = labour + plumbing + electrical + hvac + material;
       const hdFee = (q.subtotal || 0) * 0.12;
-      return (q.subtotal || 0) - totalCosts - hdFee;
+      const additionalHdFee = (q.subtotal || 0) * 0.0125;
+      return (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
     });
 
     const totalProfit = profitData.reduce((sum, p) => sum + p, 0);
@@ -177,11 +178,11 @@ export default function Reporting() {
     const material = q.material_total || 0;
     const totalCosts = scopeTotal + material;
     const hdFee = (q.subtotal || 0) * 0.12;
-    const hdRebate = (q.subtotal || 0) * 0.0125;
-    const profit = (q.subtotal || 0) - totalCosts - hdFee;
+    const additionalHdFee = (q.subtotal || 0) * 0.0125;
+    const profit = (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
     const addOnTotal = addOnTotalMap[q.id] || 0;
-    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, totalCosts, hdFee, profit, profitPct, addOnTotal };
+    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal };
   }, [scopeCostMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
@@ -276,7 +277,7 @@ export default function Reporting() {
     const headers = [
       'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
       'Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
-      'HD Fee (12%)', 'HD Rebate (1.25%)', 'HD %', 'Sales Rep Commission %',
+      'HD Fee (12%)', 'Additional HD Fee (1.25%)', 'HD %', 'Sales Rep Commission %',
       'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
       'Final Profit', 'Profit Percentage', 'Material Cost',
       '1st Payment', 'Date Paid', '2nd Payment', 'Date Paid', '3rd Payment', 'Date Paid'
@@ -284,8 +285,6 @@ export default function Reporting() {
     const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = filteredRows.map(r => {
       const report = reportMap[r.id] || {};
-      const hdFee = (r.subtotal || 0) * 0.12;
-      const hdRebate = (r.subtotal || 0) * 0.0125;
       const commissionPct = (r.subtotal || 0) > 0 ? ((r.commission_amount || 0) / r.subtotal * 100).toFixed(2) : '0.00';
       const isAddOn = !!r.parent_quote_id;
       return [
@@ -295,7 +294,7 @@ export default function Reporting() {
         isAddOn ? 'Yes' : 'No',
         '', // Credit — manual entry
         (r.total || 0).toFixed(2),
-        hdFee.toFixed(2), hdRebate.toFixed(2), '12%', `${commissionPct}%`,
+        r.hdFee.toFixed(2), r.additionalHdFee.toFixed(2), '12%', `${commissionPct}%`,
         r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2), r.hvac.toFixed(2),
         r.profit.toFixed(2), `${r.profitPct}%`, r.material.toFixed(2),
         (report.payment_1_amount || 0).toFixed(2), report.payment_1_date || '',

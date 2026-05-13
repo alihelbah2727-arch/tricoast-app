@@ -31,7 +31,7 @@ export default function ReportingTable({ rows, reportMap = {} }) {
             <TH>Credit</TH>
             <TH right>Total Project</TH>
             <TH right>HD Fee (12%)</TH>
-            <TH right>HD Rebate (1.25%)</TH>
+            <TH right>Additional HD Fee (1.25%)</TH>
             <TH>HD %</TH>
             <TH>Sales Rep Commission %</TH>
             <TH right>Labour Cost</TH>
@@ -54,8 +54,6 @@ export default function ReportingTable({ rows, reportMap = {} }) {
         <tbody>
           {rows.map(row => {
             const report = reportMap[row.id] || {};
-            const hdFee = (row.subtotal || 0) * 0.12;
-            const hdRebate = (row.subtotal || 0) * 0.0125;
             const commissionPct = (row.subtotal || 0) > 0
               ? ((row.commission_amount || 0) / row.subtotal * 100).toFixed(2)
               : '0.00';
@@ -80,8 +78,8 @@ export default function ReportingTable({ rows, reportMap = {} }) {
                 </TD>
                 <TD className="text-muted-foreground">—</TD>
                 <TD right>{formatCurrency(row.total)}</TD>
-                <TD right>{formatCurrency(hdFee)}</TD>
-                <TD right className="text-blue-600">{formatCurrency(hdRebate)}</TD>
+                <TD right>{formatCurrency(row.hdFee)}</TD>
+                <TD right className="text-red-500">{formatCurrency(row.additionalHdFee)}</TD>
                 <TD>12%</TD>
                 <TD>{commissionPct}%</TD>
                 <TD right>{formatCurrency(row.labour)}</TD>
