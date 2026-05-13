@@ -48,7 +48,7 @@ const NAV_GROUPS = [
     path: '/finance',
     label: 'Finance',
     icon: DollarSign,
-    adminOnly: true,
+    adminOrFinance: true,
   },
   {
     type: 'dropdown',
@@ -86,6 +86,7 @@ export default function Layout() {
   const [isScheduling, setIsScheduling] = useState(false);
   const [isPOOrderer, setIsPOOrderer] = useState(false);
   const [isContractor, setIsContractor] = useState(false);
+  const [isFinance, setIsFinance] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
@@ -97,6 +98,7 @@ export default function Layout() {
       setIsScheduling(u?.role === 'scheduling');
       setIsPOOrderer(u?.role === 'po_orderer');
       setIsContractor(u?.role === 'contractor');
+      setIsFinance(u?.role === 'finance');
       setUserEmail(u?.email || '');
       // Record first sign-in if not yet set
       if (u && !u.first_sign_in_date) {
@@ -114,7 +116,7 @@ export default function Layout() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
-  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor;
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isFinance;
 
   const filterItem = (item) => {
     if (!item) return false;
@@ -128,6 +130,7 @@ export default function Layout() {
     if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/profile'].includes(item.path)) return false;
     return true;
   };
 
@@ -135,6 +138,7 @@ export default function Layout() {
   const visibleGroups = NAV_GROUPS
     .filter(group => {
       if (group.adminOnly && !isAdmin) return false;
+      if (group.adminOrFinance && !isAdmin && !isFinance) return false;
       if (group.type === 'dropdown') {
         const visibleItems = group.items.filter(filterItem);
         return visibleItems.length > 0;

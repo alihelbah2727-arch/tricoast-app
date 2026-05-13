@@ -120,10 +120,11 @@ Deno.serve(async (req) => {
 </html>`;
 
         // Get all admin users and email them
-        const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+        const allUsersForReport = await base44.asServiceRole.entities.User.list();
+        const admins = allUsersForReport.filter(u => u.role === 'admin' || u.role === 'finance');
 
         if (!admins || admins.length === 0) {
-            return Response.json({ status: 'success', message: 'Report generated but no admin users found to notify.' });
+            return Response.json({ status: 'success', message: 'Report generated but no admin/finance users found to notify.' });
         }
 
         const resendKey = Deno.env.get('RESEND_API_KEY');

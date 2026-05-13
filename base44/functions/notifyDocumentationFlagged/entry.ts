@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
 
     // Get all admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const adminUsers = allUsers.filter(u => u.role === 'admin' || u.role === 'sales_manager');
+    const adminUsers = allUsers.filter(u => u.role === 'admin' || u.role === 'sales_manager' || u.role === 'finance');
 
     const quoteLabel = `${quote.quote_number} – ${quote.customer_name}`;
     const notesText = documentation_notes ? `\n\nNotes: ${documentation_notes}` : '';

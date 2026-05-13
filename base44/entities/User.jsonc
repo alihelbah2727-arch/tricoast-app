@@ -5,51 +5,20 @@
     "role": {
       "type": "string",
       "enum": [
+        "admin",
         "user",
         "sales_manager",
         "scheduling",
         "po_orderer",
-        "project_manager",
         "contractor",
-        "admin"
+        "finance"
       ],
       "default": "user"
-    },
-    "region": {
-      "type": "string",
-      "description": "Region this user is assigned to"
-    },
-    "phone": {
-      "type": "string",
-      "description": "User phone number"
-    },
-    "commission_rate": {
-      "type": "number",
-      "default": 9,
-      "description": "Commission rate percentage"
-    },
-    "service_price_adjustment_pct": {
-      "type": "number",
-      "default": 0,
-      "description": "Percentage adjustment applied to service prices for this sales rep"
     },
     "first_sign_in_date": {
       "type": "string",
       "format": "date-time",
-      "description": "Timestamp of the user's first sign-in to the app"
-    },
-    "assigned_stores": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "List of store numbers this sales rep is responsible for"
+      "description": "Date and time of first sign-in"
     }
-  },
-  "required": [
-    "region",
-    "phone",
-    "first_sign_in_date"
-  ]
+  }
 }

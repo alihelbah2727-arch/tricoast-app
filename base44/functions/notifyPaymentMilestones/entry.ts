@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, notified: 0, message: 'No pending milestones due today' });
     }
 
-    const adminEmails = users.filter(u => u.role === 'admin').map(u => u.email).filter(Boolean);
+    const adminEmails = users.filter(u => u.role === 'admin' || u.role === 'finance').map(u => u.email).filter(Boolean);
 
     if (adminEmails.length === 0) {
       return Response.json({ success: true, notified: 0, message: 'No admin users found' });
