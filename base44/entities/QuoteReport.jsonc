@@ -45,6 +45,11 @@
       "default": false,
       "description": "Whether payment 1 has been verified by admin"
     },
+    "commission_paid_1": {
+      "type": "number",
+      "default": 0,
+      "description": "Commission amount paid to the sales rep upon verification of payment 1"
+    },
     "payment_2_amount": {
       "type": "number",
       "default": 0
@@ -58,6 +63,11 @@
       "default": false,
       "description": "Whether payment 2 has been verified by admin"
     },
+    "commission_paid_2": {
+      "type": "number",
+      "default": 0,
+      "description": "Commission amount paid to the sales rep upon verification of payment 2"
+    },
     "payment_3_amount": {
       "type": "number",
       "default": 0
@@ -70,6 +80,11 @@
       "type": "boolean",
       "default": false,
       "description": "Whether payment 3 has been verified by admin"
+    },
+    "commission_paid_3": {
+      "type": "number",
+      "default": 0,
+      "description": "Commission amount paid to the sales rep upon verification of payment 3"
     },
     "site_visit_date": {
       "type": "string",

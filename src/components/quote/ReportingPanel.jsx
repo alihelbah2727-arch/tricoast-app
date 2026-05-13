@@ -7,6 +7,8 @@ import { useAuth } from '@/lib/AuthContext';
 export default function ReportingPanel({ report, setReport, readOnly = false }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isFinance = user?.role === 'finance';
+  const canEditCommission = isAdmin || isFinance;
   const set = (field, value) => { if (!readOnly) setReport(prev => ({ ...prev, [field]: value })); };
 
   return (
@@ -48,29 +50,48 @@ export default function ReportingPanel({ report, setReport, readOnly = false }) 
       <div>
         <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Payment Schedule</h4>
         <div className="space-y-3">
-          {[1, 2, 3].map(n => (
-            <div key={n} className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">{n === 1 ? '1st' : n === 2 ? '2nd' : '3rd'} Payment ($)</Label>
-                <Input
-                  type="number" min="0" step="0.01"
-                  value={report[`payment_${n}_amount`] || ''}
-                  onChange={e => set(`payment_${n}_amount`, parseFloat(e.target.value) || 0)}
-                  placeholder="0.00"
-                  readOnly={readOnly} disabled={readOnly}
-                />
+          {[1, 2, 3].map(n => {
+            const isVerified = report[`payment_${n}_verified`];
+            return (
+              <div key={n} className="space-y-2">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">{n === 1 ? '1st' : n === 2 ? '2nd' : '3rd'} Payment ($)</Label>
+                    <Input
+                      type="number" min="0" step="0.01"
+                      value={report[`payment_${n}_amount`] || ''}
+                      onChange={e => set(`payment_${n}_amount`, parseFloat(e.target.value) || 0)}
+                      placeholder="0.00"
+                      readOnly={readOnly} disabled={readOnly}
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Date Paid</Label>
+                    <Input
+                      type="date"
+                      value={report[`payment_${n}_date`] || ''}
+                      onChange={e => set(`payment_${n}_date`, e.target.value)}
+                      readOnly={readOnly} disabled={readOnly}
+                    />
+                  </div>
+                </div>
+                {canEditCommission && isVerified && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs text-emerald-600 mb-1.5 block font-medium">Commission Paid ($)</Label>
+                      <Input
+                        type="number" min="0" step="0.01"
+                        value={report[`commission_paid_${n}`] || ''}
+                        onChange={e => set(`commission_paid_${n}`, parseFloat(e.target.value) || 0)}
+                        placeholder="0.00"
+                        className="border-emerald-200 focus:border-emerald-400"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Date Paid</Label>
-                <Input
-                  type="date"
-                  value={report[`payment_${n}_date`] || ''}
-                  onChange={e => set(`payment_${n}_date`, e.target.value)}
-                  readOnly={readOnly} disabled={readOnly}
-                />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
