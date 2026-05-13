@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 
 const Section = ({ title, children, id }) => (
   <div id={id} className="mb-10">
@@ -80,12 +81,37 @@ const TOC_ITEMS = [
 ];
 
 export default function SystemDocumentation() {
+  const { user } = useAuth();
+  const userRole = user?.role || 'user';
   const [activeSection, setActiveSection] = useState('exec-summary');
 
   const scrollTo = (id) => {
     setActiveSection(id);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // Helper function to check if a section should be visible based on role
+  const canViewSection = (sectionRole) => {
+    if (userRole === 'admin') return true; // Admins see everything
+    return userRole === sectionRole;
+  };
+
+  // Filter TOC items based on user role
+  const visibleTOC = TOC_ITEMS.filter(item => {
+    // Always show general sections
+    if (['exec-summary', 'roles-overview', 'automations-inventory', 'notifications-matrix', 'workflow-diagrams', 'risks-improvements'].includes(item.id)) {
+      return true;
+    }
+    // Show role-specific SOPs only if they match or user is admin
+    if (item.id === 'role-admin') return canViewSection('admin');
+    if (item.id === 'role-salesrep') return canViewSection('user');
+    if (item.id === 'role-salesmanager') return canViewSection('sales_manager');
+    if (item.id === 'role-scheduling') return canViewSection('scheduling');
+    if (item.id === 'role-po-orderer') return canViewSection('po_orderer');
+    if (item.id === 'role-finance') return canViewSection('finance');
+    if (item.id === 'role-contractor') return canViewSection('contractor');
+    return false;
+  });
 
   return (
     <div className="flex gap-0 min-h-screen -m-4 sm:-m-6 lg:-m-8">
@@ -96,7 +122,7 @@ export default function SystemDocumentation() {
           <p className="text-sm font-semibold mt-1">Tri Coast OS</p>
         </div>
         <nav className="p-2">
-          {TOC_ITEMS.map(item => (
+          {visibleTOC.map(item => (
             <button
               key={item.id}
               onClick={() => scrollTo(item.id)}
@@ -388,7 +414,7 @@ export default function SystemDocumentation() {
         </Section>
 
         {/* ─── SOP: ADMIN ─── */}
-        <Section title="5. SOP: Admin" id="role-admin">
+        {canViewSection('admin') && <Section title="5. SOP: Admin" id="role-admin">
           <div className="grid md:grid-cols-2 gap-4 mb-4">
             <div>
               <SubSection title="Purpose">
@@ -448,10 +474,10 @@ export default function SystemDocumentation() {
               <li>Approving custom items without reviewing the price — may affect quote profitability</li>
             </ul>
           </SubSection>
-        </Section>
+        </Section>}
 
         {/* ─── SOP: SALES REP ─── */}
-        <Section title="6. SOP: Sales Rep" id="role-salesrep">
+        {canViewSection('user') && <Section title="6. SOP: Sales Rep" id="role-salesrep">
           <div className="grid md:grid-cols-2 gap-4 mb-4">
             <div>
               <SubSection title="Purpose">
@@ -506,10 +532,10 @@ export default function SystemDocumentation() {
               <li>Do not leave leads in "New" status for more than 5 days (triggers sales manager alert)</li>
             </ul>
           </SubSection>
-        </Section>
+        </Section>}
 
         {/* ─── SOP: SALES MANAGER ─── */}
-        <Section title="7. SOP: Sales Manager" id="role-salesmanager">
+        {canViewSection('sales_manager') && <Section title="7. SOP: Sales Manager" id="role-salesmanager">
           <SubSection title="Purpose">
             <p className="text-sm text-slate-600">Monitors the sales team's performance, pipeline health, and lead follow-up discipline. Does not create or edit records — oversight role only.</p>
           </SubSection>
@@ -534,10 +560,18 @@ export default function SystemDocumentation() {
               <li>🔔 Documentation flagged in-app notification</li>
             </ul>
           </SubSection>
-        </Section>
+          <SubSection title="Dashboard Metrics">
+            <p className="text-sm text-slate-600 mb-2">The Sales Manager dashboard provides key analytics:</p>
+            <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
+              <li><strong>Margin % per Sales Rep per Quote:</strong> View profitability by rep and individual quote to identify pricing trends and optimize margins.</li>
+              <li><strong>POS Sold vs ERP Sold:</strong> Compare Point-of-Sale status against Enterprise Resource Planning to ensure data consistency and identify sync issues.</li>
+              <li><strong>Monthly Store Performance:</strong> Track sales by store location month-over-month to identify top performers and areas needing support.</li>
+            </ul>
+          </SubSection>
+          </Section>}
 
         {/* ─── SOP: SCHEDULING ─── */}
-        <Section title="8. SOP: Scheduling" id="role-scheduling">
+        {canViewSection('scheduling') && <Section title="8. SOP: Scheduling" id="role-scheduling">
           <SubSection title="Purpose">
             <p className="text-sm text-slate-600">Manages the post-sale operational workflow — assigning trades, setting start dates, coordinating contractors, and ensuring materials are ordered before project start.</p>
           </SubSection>
@@ -565,10 +599,10 @@ export default function SystemDocumentation() {
               <li>🔔 Trade start date scheduled confirmation</li>
             </ul>
           </SubSection>
-        </Section>
+          </Section>}
 
-        {/* ─── SOP: PO ORDERER ─── */}
-        <Section title="9. SOP: PO Orderer (Purchasing)" id="role-po-orderer">
+          {/* ─── SOP: PO ORDERER ─── */}
+          {canViewSection('po_orderer') && <Section title="9. SOP: PO Orderer (Purchasing)" id="role-po-orderer">
           <SubSection title="Purpose">
             <p className="text-sm text-slate-600">Manages material procurement — creating purchase orders, tracking deliveries, managing vendor relationships, and ensuring materials arrive on-site before project start.</p>
           </SubSection>
@@ -598,10 +632,10 @@ export default function SystemDocumentation() {
               <li>🔔 Material ETA overdue or within 48 hours</li>
             </ul>
           </SubSection>
-        </Section>
+          </Section>}
 
-        {/* ─── SOP: FINANCE ─── */}
-        <Section title="10. SOP: Finance" id="role-finance">
+          {/* ─── SOP: FINANCE ─── */}
+          {canViewSection('finance') && <Section title="10. SOP: Finance" id="role-finance">
           <SubSection title="Purpose">
             <p className="text-sm text-slate-600">Tracks project revenue, verifies customer payments, ensures commission accuracy, and monitors outstanding balances across all sold projects.</p>
           </SubSection>
@@ -630,10 +664,10 @@ export default function SystemDocumentation() {
               <li>🔔 Documentation flagged</li>
             </ul>
           </SubSection>
-        </Section>
+          </Section>}
 
-        {/* ─── SOP: CONTRACTOR ─── */}
-        <Section title="11. SOP: Contractor" id="role-contractor">
+          {/* ─── SOP: CONTRACTOR ─── */}
+          {canViewSection('contractor') && <Section title="11. SOP: Contractor" id="role-contractor">
           <SubSection title="Purpose">
             <p className="text-sm text-slate-600">External subcontractor who performs renovation work. Has the most restricted access — can only see their own assigned jobs.</p>
           </SubSection>
@@ -656,7 +690,7 @@ export default function SystemDocumentation() {
           <Alert type="info">
             Contractors do not receive automated email or in-app notifications in the current system. Communication appears to be handled outside the platform. This is a recommended improvement area.
           </Alert>
-        </Section>
+          </Section>}
 
         {/* ─── WORKFLOW DIAGRAMS ─── */}
         <Section title="12. Workflow Diagrams" id="workflow-diagrams">
