@@ -159,16 +159,26 @@ export default function SalesDashboard() {
       </div>
 
       {/* Top KPI row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Total Leads</p>
           <p className="text-3xl font-bold">{leads.length}</p>
           <p className="text-xs text-blue-600 mt-1">{newLeads} new</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Quote Conversion Rate</p>
+          <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
           <p className="text-3xl font-bold text-emerald-600">{conversionRate}%</p>
-          <p className="text-xs text-muted-foreground mt-1">{soldQuotes} of {activeQuotes.length} quotes sold</p>
+          <p className="text-xs text-muted-foreground mt-1">{soldQuotes} of {activeQuotes.length} quoted</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Avg Deal Size</p>
+          <p className="text-2xl font-bold text-blue-600">{soldQuotes > 0 ? formatCurrency(activeQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((s, q) => s + (q.total || 0), 0) / soldQuotes) : '$0'}</p>
+          <p className="text-xs text-muted-foreground mt-1">per sold quote</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Quota Attainment</p>
+          <p className="text-3xl font-bold text-amber-600">{soldQuotes}</p>
+          <p className="text-xs text-muted-foreground mt-1">deals closed</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Total Customers</p>
@@ -177,7 +187,7 @@ export default function SalesDashboard() {
         </Card>
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Contract Value</p>
-          <p className="text-3xl font-bold text-purple-600">{formatCurrency(contractValue)}</p>
+          <p className="text-2xl font-bold text-purple-600">{formatCurrency(contractValue)}</p>
           <p className="text-xs text-muted-foreground mt-1">{signedQuotes.length} signed</p>
         </Card>
       </div>

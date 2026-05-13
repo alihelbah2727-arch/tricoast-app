@@ -101,11 +101,15 @@ export default function SalesManagerDashboard() {
   // Calculate KPIs
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
-  const soldQuotes = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
-  const totalRevenue = filteredQuotes
-    .filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')
-    .reduce((sum, q) => sum + (q.total || 0), 0);
+  const soldQuotesArr = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+  const soldQuotes = soldQuotesArr.length;
+  const totalRevenue = soldQuotesArr.reduce((sum, q) => sum + (q.total || 0), 0);
+  const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
   const conversionRate = totalLeads > 0 ? Math.round((soldQuotes / totalLeads) * 100) : 0;
+  const activeQuoteValue = filteredQuotes
+    .filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status))
+    .reduce((sum, q) => sum + (q.total || 0), 0);
+  const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
 
   // Rep performance data
   const repPerformanceData = useMemo(() => {
@@ -233,7 +237,7 @@ export default function SalesManagerDashboard() {
       </Card>
 
       {/* Top KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Total Leads</p>
           <p className="text-3xl font-bold">{totalLeads}</p>
@@ -253,6 +257,16 @@ export default function SalesManagerDashboard() {
           <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
           <p className="text-3xl font-bold text-blue-600">{conversionRate}%</p>
           <p className="text-xs text-muted-foreground mt-1">lead to sold</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Avg Deal Size</p>
+          <p className="text-2xl font-bold text-purple-600">{formatCurrency(avgDealSize)}</p>
+          <p className="text-xs text-muted-foreground mt-1">per sold quote</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground mb-1">Pipeline Coverage</p>
+          <p className="text-3xl font-bold text-amber-600">{pipelineCoverage}x</p>
+          <p className="text-xs text-muted-foreground mt-1">open vs. closed value</p>
         </Card>
       </div>
 
