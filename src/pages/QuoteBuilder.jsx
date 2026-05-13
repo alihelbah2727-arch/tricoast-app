@@ -60,7 +60,7 @@ export default function QuoteBuilder() {
   const isNew = id === 'new';
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'finance';
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPOOrderer = user?.role === 'po_orderer';
