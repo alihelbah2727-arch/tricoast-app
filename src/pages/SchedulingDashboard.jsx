@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, ArrowLeft } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, ArrowLeft, CalendarDays } from 'lucide-react';
+import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
@@ -260,6 +261,15 @@ export default function SchedulingDashboard() {
       </div>
 
 
+
+      {/* Master Calendar */}
+      <div className="mb-8">
+        <div className="flex items-center gap-2 mb-3">
+          <CalendarDays className="w-4 h-4 text-teal-600" />
+          <h2 className="text-sm font-bold text-foreground">Trade Start Date Calendar</h2>
+        </div>
+        <TradeCalendarView quotes={quotes} />
+      </div>
 
       {/* Action Tabs */}
       <div className="flex gap-2 mb-4">
