@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Users, DollarSign, TrendingUp, Briefcase } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-export default function ContractorSummaryCards({ contractors }) {
+export default function ContractorSummaryCards({ contractors, canViewFinancials = true }) {
   const totalContractors = contractors.length;
   const totalJobs = contractors.reduce((s, c) => s + c.activeQuoteCount, 0);
   const totalTradeCost = contractors.reduce((s, c) => s + c.totalMgmtFee, 0);
@@ -12,8 +12,10 @@ export default function ContractorSummaryCards({ contractors }) {
   const cards = [
     { label: 'Total Contractors', value: totalContractors, icon: Users, color: 'text-secondary' },
     { label: 'Active Jobs', value: totalJobs, icon: Briefcase, color: 'text-blue-600' },
-    { label: 'Total Trade Cost', value: formatCurrency(totalTradeCost), icon: DollarSign, color: 'text-primary' },
-    { label: 'Total Net Profit', value: formatCurrency(totalNetProfit), icon: TrendingUp, color: 'text-emerald-600' },
+    ...(canViewFinancials ? [
+      { label: 'Total Trade Cost', value: formatCurrency(totalTradeCost), icon: DollarSign, color: 'text-primary' },
+      { label: 'Total Net Profit', value: formatCurrency(totalNetProfit), icon: TrendingUp, color: 'text-emerald-600' },
+    ] : []),
   ];
 
   return (

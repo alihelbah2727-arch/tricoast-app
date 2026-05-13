@@ -13,6 +13,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import PhotoLightbox from '@/components/gallery/PhotoLightbox';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import ContractorSummaryCards from '@/components/contractor/ContractorSummaryCards';
@@ -38,6 +39,8 @@ const STATUS_COLORS = {
 export default function ContractorReport() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const canViewFinancials = user?.role !== 'scheduling';
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [quoteSearch, setQuoteSearch] = useState('');
@@ -243,7 +246,7 @@ export default function ContractorReport() {
       </div>
 
       {/* Summary Cards */}
-      <ContractorSummaryCards contractors={filtered} />
+      <ContractorSummaryCards contractors={filtered} canViewFinancials={canViewFinancials} />
 
       {/* Workload Charts */}
       {showCharts && <ContractorWorkloadChart contractors={filtered} serviceLines={serviceLines} />}
@@ -344,7 +347,7 @@ export default function ContractorReport() {
       )}
 
       {/* Payout Summary Table */}
-      {!isLoading && <ContractorPayoutSummary contractors={filtered} reports={reports} quotes={quotes} />}
+      {!isLoading && canViewFinancials && <ContractorPayoutSummary contractors={filtered} reports={reports} quotes={quotes} />}
 
       {/* Contractor List */}
       {isLoading ? (
@@ -411,18 +414,22 @@ export default function ContractorReport() {
 
                   {/* Financials */}
                   <div className="flex items-center gap-4 shrink-0 flex-wrap justify-end">
-                    <div className="text-right hidden sm:block">
-                      <div className="text-xs text-muted-foreground mb-0.5">Trade Cost</div>
-                      <div className="text-base font-bold text-primary">{formatCurrency(c.totalMgmtFee)}</div>
-                    </div>
-                    <div className="text-right hidden sm:block">
-                      <div className="text-xs text-muted-foreground mb-0.5">Scope Pricing</div>
-                      <div className="text-base font-bold text-blue-600">{formatCurrency(c.totalScopeCost)}</div>
-                    </div>
-                    <div className="text-right hidden md:block">
-                      <div className="text-xs text-muted-foreground mb-0.5">Net Profit</div>
-                      <div className="text-base font-bold text-emerald-600">{formatCurrency(c.totalNetProfit)}</div>
-                    </div>
+                    {canViewFinancials && (
+                      <>
+                        <div className="text-right hidden sm:block">
+                          <div className="text-xs text-muted-foreground mb-0.5">Trade Cost</div>
+                          <div className="text-base font-bold text-primary">{formatCurrency(c.totalMgmtFee)}</div>
+                        </div>
+                        <div className="text-right hidden sm:block">
+                          <div className="text-xs text-muted-foreground mb-0.5">Scope Pricing</div>
+                          <div className="text-base font-bold text-blue-600">{formatCurrency(c.totalScopeCost)}</div>
+                        </div>
+                        <div className="text-right hidden md:block">
+                          <div className="text-xs text-muted-foreground mb-0.5">Net Profit</div>
+                          <div className="text-base font-bold text-emerald-600">{formatCurrency(c.totalNetProfit)}</div>
+                        </div>
+                      </>
+                    )}
 
                     {/* Action buttons */}
                     <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
@@ -503,23 +510,27 @@ export default function ContractorReport() {
                         )}
 
                         {/* Financial summary for this contractor */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-muted/20 border-b">
+                        <div className={`grid gap-3 p-4 bg-muted/20 border-b ${canViewFinancials ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-1 max-w-xs'}`}>
                           <div className="text-center">
                             <div className="text-xs text-muted-foreground">Jobs</div>
                             <div className="text-lg font-bold">{visibleJobs.length}</div>
                           </div>
-                          <div className="text-center">
-                            <div className="text-xs text-muted-foreground">Trade Cost (Report)</div>
-                            <div className="text-lg font-bold text-primary">{formatCurrency(visibleJobs.reduce((s, j) => s + j.tradeCost, 0))}</div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-xs text-muted-foreground">Scope Pricing</div>
-                            <div className="text-lg font-bold text-blue-600">{formatCurrency(visibleJobs.reduce((s, j) => s + j.scopeCost, 0))}</div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-xs text-muted-foreground">Net Profit</div>
-                            <div className="text-lg font-bold text-emerald-600">{formatCurrency(visibleJobs.reduce((s, j) => s + (j.total - j.tradeCost), 0))}</div>
-                          </div>
+                          {canViewFinancials && (
+                            <>
+                              <div className="text-center">
+                                <div className="text-xs text-muted-foreground">Trade Cost (Report)</div>
+                                <div className="text-lg font-bold text-primary">{formatCurrency(visibleJobs.reduce((s, j) => s + j.tradeCost, 0))}</div>
+                              </div>
+                              <div className="text-center">
+                                <div className="text-xs text-muted-foreground">Scope Pricing</div>
+                                <div className="text-lg font-bold text-blue-600">{formatCurrency(visibleJobs.reduce((s, j) => s + j.scopeCost, 0))}</div>
+                              </div>
+                              <div className="text-center">
+                                <div className="text-xs text-muted-foreground">Net Profit</div>
+                                <div className="text-lg font-bold text-emerald-600">{formatCurrency(visibleJobs.reduce((s, j) => s + (j.total - j.tradeCost), 0))}</div>
+                              </div>
+                            </>
+                          )}
                         </div>
 
                         <div className="overflow-x-auto">
@@ -533,10 +544,10 @@ export default function ContractorReport() {
                                 <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Trade</th>
                                 <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Status</th>
                                 <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5 hidden lg:table-cell">Date</th>
-                                <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Quote Total</th>
-                                <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Trade Cost</th>
-                                <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Scope $</th>
-                                <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2.5">Net Profit</th>
+                                {canViewFinancials && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Quote Total</th>}
+                                {canViewFinancials && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Trade Cost</th>}
+                                {canViewFinancials && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5">Scope $</th>}
+                                {canViewFinancials && <th className="text-right text-xs font-semibold text-muted-foreground px-5 py-2.5">Net Profit</th>}
                                 <th className="px-4 py-2.5"></th>
                               </tr>
                             </thead>
@@ -565,10 +576,10 @@ export default function ContractorReport() {
                                   <td className="px-4 py-2.5 text-xs text-muted-foreground hidden lg:table-cell">
                                     {job.quoteDate ? format(new Date(job.quoteDate), 'MMM d, yyyy') : '—'}
                                   </td>
-                                  <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>
-                                  <td className="px-4 py-2.5 text-xs text-right font-semibold text-primary">{job.tradeCost > 0 ? formatCurrency(job.tradeCost) : '—'}</td>
-                                  <td className="px-4 py-2.5 text-xs text-right font-semibold text-blue-600">{job.scopeCost > 0 ? formatCurrency(job.scopeCost) : '—'}</td>
-                                  <td className="px-5 py-2.5 text-xs text-right font-semibold text-emerald-600">{formatCurrency(job.total - job.tradeCost)}</td>
+                                  {canViewFinancials && <td className="px-4 py-2.5 text-xs text-right">{formatCurrency(job.total)}</td>}
+                                  {canViewFinancials && <td className="px-4 py-2.5 text-xs text-right font-semibold text-primary">{job.tradeCost > 0 ? formatCurrency(job.tradeCost) : '—'}</td>}
+                                  {canViewFinancials && <td className="px-4 py-2.5 text-xs text-right font-semibold text-blue-600">{job.scopeCost > 0 ? formatCurrency(job.scopeCost) : '—'}</td>}
+                                  {canViewFinancials && <td className="px-5 py-2.5 text-xs text-right font-semibold text-emerald-600">{formatCurrency(job.total - job.tradeCost)}</td>}
                                   <td className="px-4 py-2.5">
                                     <Button
                                       size="sm"
