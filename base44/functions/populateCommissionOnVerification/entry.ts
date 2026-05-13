@@ -60,5 +60,24 @@ Deno.serve(async (req) => {
 
   await base44.asServiceRole.entities.QuoteReport.update(quoteReportId, updates);
 
+  // Send email notification to the sales rep
+  if (quote.sales_rep_email) {
+    const milestoneLabels = { 1: '1st', 2: '2nd', 3: '3rd' };
+    const commissionLines = newlyVerified
+      .filter(n => updates[`commission_paid_${n}`] !== undefined)
+      .map(n => `• ${milestoneLabels[n]} Payment Commission: $${updates[`commission_paid_${n}`].toFixed(2)}`)
+      .join('\n');
+
+    const paymentAmountLines = newlyVerified
+      .map(n => `• ${milestoneLabels[n]} Payment Amount: $${(payments[n - 1] || 0).toFixed(2)}`)
+      .join('\n');
+
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: quote.sales_rep_email,
+      subject: `Commission Update – ${quote.customer_name} (${quote.quote_number || quote.id})`,
+      body: `Hi ${quote.sales_rep_name || 'there'},\n\nA payment has been verified for your quote and your commission record has been updated.\n\nQuote: ${quote.quote_number || quote.id}\nCustomer: ${quote.customer_name}\n\nVerified Payments:\n${paymentAmountLines}\n\nCommission Credited:\n${commissionLines}\n\nTotal Commission on Quote: $${commissionTotal.toFixed(2)}\n\nPlease reach out to Finance if you have any questions.\n\nThank you!`,
+    });
+  }
+
   return Response.json({ success: true, updates });
 });
