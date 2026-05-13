@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText } from 'lucide-react';
+import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
 const FINANCE_CARDS = [
@@ -43,6 +43,14 @@ const FINANCE_CARDS = [
     path: '/receipts',
     color: 'text-purple-600',
     bg: 'bg-purple-50',
+  },
+  {
+    label: 'Signed Contracts',
+    description: 'View and manage all signed customer contracts.',
+    icon: PenLine,
+    path: '/signed-contracts',
+    color: 'text-teal-600',
+    bg: 'bg-teal-50',
   },
 ];
 
