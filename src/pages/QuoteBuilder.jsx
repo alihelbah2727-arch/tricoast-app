@@ -930,13 +930,14 @@ export default function QuoteBuilder() {
       <DrawingPad
         open={drawingPadOpen}
         onClose={() => setDrawingPadOpen(false)}
-        onSave={async (fileUrl) => {
+        onSave={async (fileUrl, notes) => {
           await base44.entities.QuoteAttachment.create({
             quote_id: id,
             file_name: `sketch-${Date.now()}.png`,
             file_url: fileUrl,
             file_type: 'image/png',
             attachment_type: 'Drawing',
+            ...(notes ? { description: notes } : {}),
           });
           queryClient.invalidateQueries({ queryKey: ['attachments', id] });
         }}

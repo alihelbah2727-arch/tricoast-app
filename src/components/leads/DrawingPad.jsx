@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Eraser, Trash2, Save, Loader2, Pen } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
@@ -15,6 +16,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const [thickness, setThickness] = useState(4);
   const [isEraser, setIsEraser] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [notes, setNotes] = useState('');
   const lastPos = useRef(null);
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
     canvas.toBlob(async (blob) => {
       const file = new File([blob], `sketch-${Date.now()}.png`, { type: 'image/png' });
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      onSave(file_url);
+      onSave(file_url, notes);
       setSaving(false);
       toast.success('Sketch saved!');
       onClose();
@@ -149,6 +151,17 @@ export default function DrawingPad({ open, onClose, onSave }) {
               {saving ? 'Saving...' : 'Save Sketch'}
             </Button>
           </div>
+        </div>
+
+        {/* Notes */}
+        <div className="px-4 pt-3 pb-1 border-t bg-background">
+          <Textarea
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            placeholder="Add notes about this sketch (optional)..."
+            rows={2}
+            className="text-sm resize-none"
+          />
         </div>
 
         {/* Canvas */}
