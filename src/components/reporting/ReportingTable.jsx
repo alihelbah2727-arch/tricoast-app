@@ -1,5 +1,7 @@
 import React from 'react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { CheckCircle2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const TH = ({ children, right }) => (
   <th className={`py-2 px-3 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>{children}</th>
@@ -9,7 +11,7 @@ const TD = ({ children, right, className = '' }) => (
   <td className={`py-2 px-3 whitespace-nowrap ${right ? 'text-right' : ''} ${className}`}>{children}</td>
 );
 
-export default function ReportingTable({ rows, reportMap = {} }) {
+export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull, canMarkPaidInFull }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground text-center py-6">No quotes match the current filters.</p>;
   }
@@ -49,6 +51,7 @@ export default function ReportingTable({ rows, reportMap = {} }) {
             <TH>Date Paid</TH>
             <TH>Payment Status</TH>
             <TH right>Commission (3rd Verified)</TH>
+            {canMarkPaidInFull && <TH>Action</TH>}
           </tr>
         </thead>
         <tbody>
@@ -131,6 +134,22 @@ export default function ReportingTable({ rows, reportMap = {} }) {
                 <TD right className={report.payment_3_verified ? 'text-emerald-600 font-semibold' : 'text-muted-foreground'}>
                   {report.payment_3_verified ? formatCurrency(row.commission_amount || 0) : '—'}
                 </TD>
+                {canMarkPaidInFull && (
+                  <TD>
+                    {row.status === 'Sold' ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50 whitespace-nowrap"
+                        onClick={() => onMarkPaidInFull(row.id)}
+                      >
+                        <CheckCircle2 className="w-3 h-3" /> Paid in Full
+                      </Button>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
+                  </TD>
+                )}
               </tr>
             );
           })}

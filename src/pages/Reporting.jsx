@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
@@ -28,6 +28,14 @@ const STATUS_COLORS = {
 
 export default function Reporting() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const canMarkPaidInFull = user?.role === 'admin' || user?.role === 'finance';
+
+  const handleMarkPaidInFull = async (quoteId) => {
+    await base44.entities.Quote.update(quoteId, { status: 'Sold Paid in Full' });
+    queryClient.invalidateQueries({ queryKey: ['allQuotes'] });
+  };
 
   const [activeTab, setActiveTab] = useState('sales');
   const [filterRegion, setFilterRegion] = useState('all');
@@ -507,7 +515,7 @@ export default function Reporting() {
           </Button>
         </div>
         <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
-        <ReportingTable rows={filteredRows} reportMap={reportMap} />
+        <ReportingTable rows={filteredRows} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} />
       </Card>
       </>}
 
