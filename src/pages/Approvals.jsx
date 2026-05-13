@@ -211,8 +211,8 @@ export default function Approvals() {
         )}
 
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div className="overflow-x-auto min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <table className="w-full" style={{ minWidth: '768px' }}>
               <thead>
                 <tr className="border-b bg-muted/50">
                   {isAdmin && (
@@ -254,19 +254,19 @@ export default function Approvals() {
                         {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex gap-1.5 justify-end">
+                        <div className="flex gap-1.5 justify-end flex-wrap">
                           {line.approval_status === 'Pending' && (
                             <>
-                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => handleApprove(line)}>
+                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 whitespace-nowrap" onClick={() => handleApprove(line)}>
                                 <Check className="w-3 h-3" /> Approve
                               </Button>
-                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50" onClick={() => handleReject(line)}>
+                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50 whitespace-nowrap" onClick={() => handleReject(line)}>
                                 <X className="w-3 h-3" /> Reject
                               </Button>
                             </>
                           )}
                           {isAdmin && (
-                            <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDelete(line)}>
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0" onClick={() => handleDelete(line)}>
                               <Trash2 className="w-3 h-3" />
                             </Button>
                           )}
