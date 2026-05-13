@@ -420,9 +420,10 @@ export default function SalesManagerDashboard() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="reps">
-        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-2">
+        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-3">
           <TabsTrigger value="reps">Sales Reps Performance</TabsTrigger>
           <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
+          <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
         </TabsList>
 
         {/* Sales Reps Performance Tab */}
@@ -665,7 +666,180 @@ export default function SalesManagerDashboard() {
             </div>
           </Card>
         </TabsContent>
-      </Tabs>
-    </div>
-  );
-}
+
+        {/* Advanced Analytics Tab */}
+        <TabsContent value="analytics" className="space-y-6 mt-4">
+          {/* Margin % per Sales Rep */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <DollarSign className="w-4 h-4 text-purple-600" />
+              <h2 className="font-semibold text-sm">Margin % by Sales Rep & Quote</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b bg-muted/30">
+                  <tr>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Sales Rep</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Total</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Cost</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Margin $</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Margin %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {filteredQuotes
+                    .filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')
+                    .map(q => {
+                      const report = reports.find(r => r.quote_id === q.id);
+                      const totalCost = (report?.labour_cost || 0) + (report?.plumbing_cost || 0) + (report?.electrical_cost || 0) + (report?.hvac_cost || 0);
+                      const margin = (q.total || 0) - totalCost;
+                      const marginPct = (q.total || 0) > 0 ? ((margin / (q.total || 0)) * 100).toFixed(1) : 0;
+                      return (
+                        <tr key={q.id} className="hover:bg-muted/20">
+                          <td className="px-5 py-3 text-sm font-medium">{q.sales_rep_name || '—'}</td>
+                          <td className="px-5 py-3 text-sm text-muted-foreground">{q.quote_number || '—'}</td>
+                          <td className="px-5 py-3 text-sm">{q.customer_name}</td>
+                          <td className="text-right px-5 py-3 text-sm font-medium">{formatCurrency(q.total || 0)}</td>
+                          <td className="text-right px-5 py-3 text-sm">{formatCurrency(totalCost)}</td>
+                          <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{formatCurrency(margin)}</td>
+                          <td className="text-right px-5 py-3 text-sm font-bold">
+                            <span className={marginPct >= 30 ? 'text-emerald-600' : marginPct >= 15 ? 'text-amber-600' : 'text-red-600'}>
+                              {marginPct}%
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          {/* POS Sold vs ERP Sold */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-blue-600" />
+              <h2 className="font-semibold text-sm">POS Sold vs ERP Sold Status</h2>
+            </div>
+            <div className="p-5">
+              {(() => {
+                const posData = {
+                  'Sold': filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length,
+                  'Not Sold': filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full'].includes(q.status)).length,
+                };
+                const erpData = {
+                  'Payment Received': filteredQuotes.filter(q => q.status === 'Sold Paid in Full').length,
+                  'Payment Pending': filteredQuotes.filter(q => q.status === 'Sold' && q.status !== 'Sold Paid in Full').length,
+                  'Not Yet Sold': filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full'].includes(q.status)).length,
+                };
+                return (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <div>
+                        <h3 className="font-medium text-sm mb-4">POS Sales Status</h3>
+                        <div className="space-y-2">
+                          {Object.entries(posData).map(([status, count]) => (
+                            <div key={status} className="flex items-center justify-between">
+                              <span className="text-sm text-muted-foreground">{status}</span>
+                              <div className="flex items-center gap-3">
+                                <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full ${status === 'Sold' ? 'bg-emerald-500' : 'bg-red-500'}`}
+                                    style={{ width: `${((count / (posData.Sold + posData['Not Sold'])) || 0) * 100}%` }}
+                                  />
+                                </div>
+                                <span className="text-sm font-semibold w-16 text-right">{count} ({filteredQuotes.length > 0 ? Math.round((count / filteredQuotes.length) * 100) : 0}%)</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <h3 className="font-medium text-sm mb-4">ERP Payment Status</h3>
+                        <div className="space-y-2">
+                          {Object.entries(erpData).map(([status, count]) => (
+                            <div key={status} className="flex items-center justify-between">
+                              <span className="text-sm text-muted-foreground">{status}</span>
+                              <div className="flex items-center gap-3">
+                                <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full ${status === 'Payment Received' ? 'bg-emerald-500' : status === 'Payment Pending' ? 'bg-amber-500' : 'bg-slate-400'}`}
+                                    style={{ width: `${((count / filteredQuotes.length) || 0) * 100}%` }}
+                                  />
+                                </div>
+                                <span className="text-sm font-semibold w-16 text-right">{count} ({filteredQuotes.length > 0 ? Math.round((count / filteredQuotes.length) * 100) : 0}%)</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </Card>
+
+          {/* Monthly Store Performance */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <Users className="w-4 h-4 text-primary" />
+              <h2 className="font-semibold text-sm">Monthly Store Performance</h2>
+            </div>
+            <div className="p-5">
+              {(() => {
+                const storeStats = {};
+                filteredQuotes.forEach(q => {
+                  const store = q.store_number || 'Unknown';
+                  if (!storeStats[store]) {
+                    storeStats[store] = { name: q.store_name || store, quotes: 0, sold: 0, revenue: 0 };
+                  }
+                  storeStats[store].quotes += 1;
+                  if (q.status === 'Sold' || q.status === 'Sold Paid in Full') {
+                    storeStats[store].sold += 1;
+                    storeStats[store].revenue += q.total || 0;
+                  }
+                });
+                const storeData = Object.values(storeStats).sort((a, b) => b.revenue - a.revenue);
+                return storeData.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-10">No store data available</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="border-b bg-muted/30">
+                        <tr>
+                          <th className="text-left px-5 py-3 font-medium text-xs">Store</th>
+                          <th className="text-right px-5 py-3 font-medium text-xs">Total Quotes</th>
+                          <th className="text-right px-5 py-3 font-medium text-xs">Sold</th>
+                          <th className="text-right px-5 py-3 font-medium text-xs">Conversion %</th>
+                          <th className="text-right px-5 py-3 font-medium text-xs">Revenue</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {storeData.map(store => (
+                          <tr key={store.name} className="hover:bg-muted/20">
+                            <td className="px-5 py-3 text-sm font-medium">{store.name}</td>
+                            <td className="text-right px-5 py-3 text-sm">{store.quotes}</td>
+                            <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{store.sold}</td>
+                            <td className="text-right px-5 py-3 text-sm">
+                              <span className={store.quotes > 0 && ((store.sold / store.quotes) * 100) >= 30 ? 'text-emerald-600 font-semibold' : store.quotes > 0 && ((store.sold / store.quotes) * 100) >= 15 ? 'text-amber-600' : 'text-red-600'}>
+                                {store.quotes > 0 ? Math.round((store.sold / store.quotes) * 100) : 0}%
+                              </span>
+                            </td>
+                            <td className="text-right px-5 py-3 text-sm font-semibold">{formatCurrency(store.revenue)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+            </div>
+          </Card>
+        </TabsContent>
+        </Tabs>
+        </div>
+        );
+        }
