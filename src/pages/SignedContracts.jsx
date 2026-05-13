@@ -15,7 +15,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 export default function SignedContracts() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'finance';
   const isSalesRep = user?.role === 'user';
 
   const [search, setSearch] = useState('');
@@ -28,7 +28,7 @@ export default function SignedContracts() {
     queryKey: ['signed-contracts-quotes', user?.email],
     queryFn: () => {
       if (isAdmin) return base44.entities.Quote.list('-updated_date', 500);
-      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-updated_date', 500);
+      return base44.entities.Quote.filter({ sales_rep_email: user?.email }, '-updated_date', 500);
     },
     enabled: !!user,
   });
