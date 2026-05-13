@@ -24,6 +24,8 @@ export default function SalesManagerDashboard() {
 
   // State for filters
   const [selectedRep, setSelectedRep] = useState(null);
+  const [selectedRegion, setSelectedRegion] = useState('');
+  const [selectedDistrict, setSelectedDistrict] = useState('');
   const [dateRange, setDateRange] = useState('all'); // all, month, quarter, year
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -59,6 +61,21 @@ export default function SalesManagerDashboard() {
     return allUsers.filter(u => ['user', 'sales_manager'].includes(u.role));
   }, [allUsers]);
 
+  // Derive unique regions and districts from leads + quotes
+  const regions = useMemo(() => {
+    const set = new Set();
+    leads.forEach(l => l.region && set.add(l.region));
+    quotes.forEach(q => q.region && set.add(q.region));
+    return [...set].sort();
+  }, [leads, quotes]);
+
+  const districts = useMemo(() => {
+    const set = new Set();
+    leads.forEach(l => (!selectedRegion || l.region === selectedRegion) && l.district && set.add(l.district));
+    quotes.forEach(q => (!selectedRegion || q.region === selectedRegion) && q.district && set.add(q.district));
+    return [...set].sort();
+  }, [leads, quotes, selectedRegion]);
+
   // Date filter logic
   const getDateRange = () => {
     const now = new Date();
@@ -87,18 +104,22 @@ export default function SalesManagerDashboard() {
       const leadDate = new Date(l.created_date || 0);
       const inDateRange = leadDate >= filterStart && leadDate <= filterEnd;
       const inRep = !selectedRep || l.assigned_to_email === selectedRep;
-      return inDateRange && inRep;
+      const inRegion = !selectedRegion || l.region === selectedRegion;
+      const inDistrict = !selectedDistrict || l.district === selectedDistrict;
+      return inDateRange && inRep && inRegion && inDistrict;
     });
-  }, [leads, filterStart, filterEnd, selectedRep]);
+  }, [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
 
   const filteredQuotes = useMemo(() => {
     return quotes.filter(q => {
       const quoteDate = new Date(q.created_date || 0);
       const inDateRange = quoteDate >= filterStart && quoteDate <= filterEnd;
       const inRep = !selectedRep || q.sales_rep_email === selectedRep;
-      return inDateRange && inRep;
+      const inRegion = !selectedRegion || q.region === selectedRegion;
+      const inDistrict = !selectedDistrict || q.district === selectedDistrict;
+      return inDateRange && inRep && inRegion && inDistrict;
     });
-  }, [quotes, filterStart, filterEnd, selectedRep]);
+  }, [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
 
   // Calculate KPIs
   const totalLeads = filteredLeads.length;
@@ -180,7 +201,7 @@ export default function SalesManagerDashboard() {
           <Filter className="w-4 h-4 text-muted-foreground" />
           <h3 className="font-semibold text-sm">Filters</h3>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Sales Rep Filter */}
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-1 block">Sales Representative</label>
@@ -192,6 +213,36 @@ export default function SalesManagerDashboard() {
               <option value="">All Sales Reps</option>
               {salesReps.map(rep => (
                 <option key={rep.email} value={rep.email}>{rep.full_name || rep.email}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Region Filter */}
+          <div>
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">Region</label>
+            <select
+              value={selectedRegion}
+              onChange={(e) => { setSelectedRegion(e.target.value); setSelectedDistrict(''); }}
+              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+            >
+              <option value="">All Regions</option>
+              {regions.map(r => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* District Filter */}
+          <div>
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">District</label>
+            <select
+              value={selectedDistrict}
+              onChange={(e) => setSelectedDistrict(e.target.value)}
+              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+            >
+              <option value="">All Districts</option>
+              {districts.map(d => (
+                <option key={d} value={d}>{d}</option>
               ))}
             </select>
           </div>
