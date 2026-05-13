@@ -114,7 +114,7 @@ export default function Reporting() {
       const hvac = sc.HVAC || 0;
       const material = q.material_total || 0;
       const totalCosts = labour + plumbing + electrical + hvac + material;
-      const hdFee = (q.subtotal || 0) * 0.125;
+      const hdFee = (q.subtotal || 0) * 0.12;
       return (q.subtotal || 0) - totalCosts - hdFee;
     });
 
@@ -176,7 +176,8 @@ export default function Reporting() {
     const scopeTotal = sc.total || (labour + plumbing + electrical + hvac);
     const material = q.material_total || 0;
     const totalCosts = scopeTotal + material;
-    const hdFee = (q.subtotal || 0) * 0.125;
+    const hdFee = (q.subtotal || 0) * 0.12;
+    const hdRebate = (q.subtotal || 0) * 0.0125;
     const profit = (q.subtotal || 0) - totalCosts - hdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
     const addOnTotal = addOnTotalMap[q.id] || 0;
@@ -275,7 +276,7 @@ export default function Reporting() {
     const headers = [
       'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
       'Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
-      'HD Fee', 'HD % 12.5', 'Sales Rep Commission %',
+      'HD Fee (12%)', 'HD Rebate (1.25%)', 'HD %', 'Sales Rep Commission %',
       'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
       'Final Profit', 'Profit Percentage', 'Material Cost',
       '1st Payment', 'Date Paid', '2nd Payment', 'Date Paid', '3rd Payment', 'Date Paid'
@@ -283,7 +284,8 @@ export default function Reporting() {
     const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = filteredRows.map(r => {
       const report = reportMap[r.id] || {};
-      const hdFee = (r.subtotal || 0) * 0.125;
+      const hdFee = (r.subtotal || 0) * 0.12;
+      const hdRebate = (r.subtotal || 0) * 0.0125;
       const commissionPct = (r.subtotal || 0) > 0 ? ((r.commission_amount || 0) / r.subtotal * 100).toFixed(2) : '0.00';
       const isAddOn = !!r.parent_quote_id;
       return [
@@ -293,7 +295,7 @@ export default function Reporting() {
         isAddOn ? 'Yes' : 'No',
         '', // Credit — manual entry
         (r.total || 0).toFixed(2),
-        hdFee.toFixed(2), '12.5%', `${commissionPct}%`,
+        hdFee.toFixed(2), hdRebate.toFixed(2), '12%', `${commissionPct}%`,
         r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2), r.hvac.toFixed(2),
         r.profit.toFixed(2), `${r.profitPct}%`, r.material.toFixed(2),
         (report.payment_1_amount || 0).toFixed(2), report.payment_1_date || '',
