@@ -816,8 +816,8 @@ export default function QuoteBuilder() {
         <AttachmentsPanel quoteId={id} />
       </Card>
 
-      {/* Renovation Visualizer */}
-      {!isNew && (
+      {/* Renovation Visualizer — admin only */}
+      {!isNew && isAdmin && (
         <Card className="p-6">
           <div className="flex items-center gap-3 mb-5">
             <div className="p-2 rounded-lg bg-muted">
