@@ -31,6 +31,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
@@ -40,7 +41,7 @@ export default function Dashboard() {
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isEstimator),
+    enabled: !!user && (isAdmin || isEstimator || isFinance),
   });
 
   const reportMap = useMemo(() => {
@@ -53,7 +54,7 @@ export default function Dashboard() {
     queryKey: ['quotes', user?.email],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin || isSalesManager || isEstimator || isPurchaser) return base44.entities.Quote.list('-created_date', 200);
+      if (isAdmin || isSalesManager || isEstimator || isPurchaser || isFinance) return base44.entities.Quote.list('-created_date', 200);
       // Sales rep: only their own quotes
       return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
     },
@@ -132,7 +133,7 @@ export default function Dashboard() {
   const { data: customers = [] } = useQuery({
     queryKey: ['customers-export'],
     queryFn: () => base44.entities.Customer.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isEstimator),
+    enabled: !!user && (isAdmin || isEstimator || isFinance),
   });
 
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
@@ -203,7 +204,7 @@ export default function Dashboard() {
               🎓 Start Tour
             </Button>
           )}
-          {(isAdmin || isEstimator) && (
+          {(isAdmin || isEstimator || isFinance) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="gap-2">
@@ -424,7 +425,7 @@ export default function Dashboard() {
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
 
       {/* Activity Feed — admin and scheduling only */}
-      {(isAdmin || isEstimator) && (
+      {(isAdmin || isEstimator || isFinance) && (
         <div className="mt-6">
           <ActivityFeed />
         </div>
