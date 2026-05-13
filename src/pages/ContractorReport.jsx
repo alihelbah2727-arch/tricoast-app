@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   HardHat, Search, Phone, Mail, ChevronDown, ChevronRight,
-  MessageSquare, FileText, MapPin, ExternalLink, BarChart2, AlertCircle, Images, Trash2
+  MessageSquare, FileText, MapPin, ExternalLink, BarChart2, AlertCircle, Images, Trash2, ArrowLeft
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import PhotoLightbox from '@/components/gallery/PhotoLightbox';
@@ -230,6 +230,9 @@ export default function ContractorReport() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
           <div className="p-2 rounded-lg bg-secondary/10">
             <HardHat className="w-5 h-5 text-secondary" />
           </div>

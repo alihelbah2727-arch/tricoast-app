@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,6 +18,7 @@ import { format } from 'date-fns';
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 
 export default function Approvals() {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [approveDialog, setApproveDialog] = useState(null);
@@ -151,6 +153,9 @@ export default function Approvals() {
   return (
     <div>
       <div className="flex items-center gap-3 mb-8">
+        <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
         <div className="p-2.5 rounded-xl bg-primary/10">
           <ShieldCheck className="w-5 h-5 text-primary" />
         </div>
