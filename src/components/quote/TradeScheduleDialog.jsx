@@ -15,9 +15,17 @@ const TRADE_COLORS = {
   HVAC:       { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
 };
 
+// trade_start_dates stores either a plain date string (legacy) or an object { date, type }
+function parseEntry(entry) {
+  if (!entry) return { date: '', type: 'tentative' };
+  if (typeof entry === 'object' && entry.date) return entry;
+  return { date: entry, type: 'tentative' };
+}
+
 export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, onSaved }) {
-  const existing = quote?.trade_start_dates?.[trade] || '';
-  const [startDate, setStartDate] = useState(existing);
+  const existing = parseEntry(quote?.trade_start_dates?.[trade]);
+  const [startDate, setStartDate] = useState(existing.date);
+  const [dateType, setDateType] = useState(existing.type || 'tentative');
   const [saving, setSaving] = useState(false);
 
   const colors = TRADE_COLORS[trade] || {};
@@ -30,17 +38,20 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
     }
     setSaving(true);
     try {
-      const newDates = { ...(quote.trade_start_dates || {}), [trade]: startDate };
+      const entry = { date: startDate, type: dateType };
+      const newDates = { ...(quote.trade_start_dates || {}), [trade]: entry };
       await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
 
       const res = await base44.functions.invoke('notifyTradeScheduled', {
         quoteId: quote.id,
         trade,
         startDate,
+        dateType,
       });
 
       if (res.data?.success) {
-        toast.success(`${trade} scheduled for ${format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')} — PO & Finance notified`);
+        const label = dateType === 'tentative' ? 'Tentative' : 'Confirmed';
+        toast.success(`${trade} ${label.toLowerCase()} start ${format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')} — PO & Finance notified`);
         onSaved?.(newDates);
         onOpenChange(false);
       } else {
@@ -53,7 +64,10 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
   };
 
   const handleOpenChange = (val) => {
-    if (!val) setStartDate(existing);
+    if (!val) {
+      setStartDate(existing.date);
+      setDateType(existing.type || 'tentative');
+    }
     onOpenChange(val);
   };
 
@@ -72,8 +86,28 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
             {trade}
           </div>
 
+          {/* Date type toggle */}
+          <div className="flex rounded-lg border border-input overflow-hidden text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setDateType('tentative')}
+              className={`flex-1 py-2 transition-colors ${dateType === 'tentative' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}
+            >
+              Tentative
+            </button>
+            <button
+              type="button"
+              onClick={() => setDateType('confirmed')}
+              className={`flex-1 py-2 transition-colors border-l border-input ${dateType === 'confirmed' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}
+            >
+              Confirmed
+            </button>
+          </div>
+
           <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Tentative Start Date</Label>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">
+              {dateType === 'tentative' ? 'Tentative' : 'Confirmed'} Start Date
+            </Label>
             <Input
               type="date"
               value={startDate}
@@ -92,6 +126,9 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
                 <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
                 <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
               </ul>
+              {dateType === 'tentative' && (
+                <p className="text-amber-600 italic pt-0.5">Note: date is tentative — notifications will indicate this.</p>
+              )}
             </div>
           )}
         </div>

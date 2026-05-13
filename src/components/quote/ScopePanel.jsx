@@ -34,6 +34,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
 
+  const getScheduleLabel = (trade) => {
+    const entry = localStartDates[trade];
+    if (!entry) return 'Schedule';
+    const date = typeof entry === 'object' ? entry.date : entry;
+    const type = typeof entry === 'object' ? entry.type : 'tentative';
+    if (!date) return 'Schedule';
+    return type === 'tentative' ? `~${date}` : date;
+  };
+
   const [showFinancials, setShowFinancials] = useState(true);
   const [showLineAmounts, setShowLineAmounts] = useState(true);
   const [showTotals, setShowTotals] = useState(true);
@@ -450,7 +459,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     onClick={() => { setScheduleTrade(trade); setScheduleOpen(true); }}
                   >
                     <CalendarDays className="w-3.5 h-3.5" />
-                    {localStartDates[trade] ? localStartDates[trade] : 'Schedule'}
+                    {getScheduleLabel(trade)}
                   </Button>
                   {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
                 </div>
