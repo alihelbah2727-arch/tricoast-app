@@ -41,6 +41,17 @@
       "default": "N/A",
       "description": "Where the material will be sourced from"
     },
+    "online_order_status": {
+      "type": "string",
+      "enum": [
+        "N/A",
+        "Ordered",
+        "Shipped",
+        "Delivered"
+      ],
+      "default": "N/A",
+      "description": "Status of online orders (only used when source is Online)"
+    },
     "eta": {
       "type": "string",
       "description": "Estimated time of arrival (required when source is Online)"

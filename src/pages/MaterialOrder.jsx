@@ -311,18 +311,36 @@ export default function MaterialOrder() {
           <Card className="p-4 mt-4">
             <div className="space-y-2">
               {validMaterials.map(m => (
-                <div key={m.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50">
-                  <div>
+                <div key={m.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 gap-4">
+                  <div className="flex-1">
                     <p className="text-sm font-medium">{m.material}</p>
                     <p className="text-xs text-muted-foreground">{m.sku || 'No SKU'}</p>
                   </div>
+                  {m.source === 'Online' && (
+                    <Select
+                      value={m.online_order_status || 'N/A'}
+                      onValueChange={(value) => {
+                        base44.entities.MaterialLineItem.update(m.id, { online_order_status: value });
+                      }}
+                    >
+                      <SelectTrigger className="h-8 w-32 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="N/A">N/A</SelectItem>
+                        <SelectItem value="Ordered">Ordered</SelectItem>
+                        <SelectItem value="Shipped">Shipped</SelectItem>
+                        <SelectItem value="Delivered">Delivered</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                   <Button
                     size="sm"
                     variant={highlightedIds.has(m.id) ? 'default' : 'outline'}
                     className={highlightedIds.has(m.id) ? 'bg-yellow-400 hover:bg-yellow-500 text-black' : ''}
                     onClick={() => toggleHighlight(m.id)}
                   >
-                    {highlightedIds.has(m.id) ? '★ Highlighted' : '☆ Highlight'}
+                    {highlightedIds.has(m.id) ? '★' : '☆'}
                   </Button>
                 </div>
               ))}
