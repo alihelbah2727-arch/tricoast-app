@@ -21,15 +21,8 @@ Deno.serve(async (req) => {
             return Response.json({ status: 'skipped', message: `Quote status is "${quote?.status}" — not a sold quote.` });
         }
 
-        // Get PO orderers and admins
-        const [poOrderers, admins] = await Promise.all([
-            base44.asServiceRole.entities.User.filter({ role: 'po_orderer' }),
-            base44.asServiceRole.entities.User.filter({ role: 'admin' }),
-        ]);
-
-        const recipients = [...poOrderers, ...admins].filter(
-            (u, i, arr) => arr.findIndex(x => x.email === u.email) === i
-        );
+        // Get PO orderers only
+        const recipients = await base44.asServiceRole.entities.User.filter({ role: 'po_orderer' });
 
         if (recipients.length === 0) {
             return Response.json({ status: 'success', message: 'No recipients to notify.' });
