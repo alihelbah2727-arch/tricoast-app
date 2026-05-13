@@ -182,12 +182,16 @@ export default function ContractorReport() {
   const trades = useMemo(() => [...new Set(allContractors.map(c => c.trade).filter(Boolean))], [allContractors]);
   const isLoading = loadingContractors || loadingSP;
 
-  // Pending assignments: scopes on active quotes with no contractor assigned
+  // Pending assignments: scopes on sold quotes with no contractor assigned
   // A "scope" here means a service line item that has assigned_scopes but no assigned_contractor_name
   const SCOPE_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+  const soldQuotes = useMemo(() =>
+    quotes.filter(q => ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'].includes(q.status)),
+    [quotes]
+  );
   const pendingAssignments = useMemo(() => {
-    const activeQuoteIds = new Set(activeQuotes.map(q => q.id));
-    const quoteMap = Object.fromEntries(activeQuotes.map(q => [q.id, q]));
+    const activeQuoteIds = new Set(soldQuotes.map(q => q.id));
+    const quoteMap = Object.fromEntries(soldQuotes.map(q => [q.id, q]));
 
     // Build set of (quoteId, trade) pairs that DO have a contractor assigned
     const assignedPairs = new Set();
