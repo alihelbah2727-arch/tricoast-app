@@ -7,9 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronRight, Search, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 
 const MILESTONE_CONFIG = [
-  { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified' },
-  { key: 2, label: '2nd Payment', amountKey: 'payment_2_amount', dateKey: 'payment_2_date', verifiedKey: 'payment_2_verified' },
-  { key: 3, label: '3rd Payment', amountKey: 'payment_3_amount', dateKey: 'payment_3_date', verifiedKey: 'payment_3_verified' },
+  { key: 1, label: '1st Payment', amountKey: 'payment_1_amount', dateKey: 'payment_1_date', verifiedKey: 'payment_1_verified', commissionPaidKey: 'commission_paid_1' },
+  { key: 2, label: '2nd Payment', amountKey: 'payment_2_amount', dateKey: 'payment_2_date', verifiedKey: 'payment_2_verified', commissionPaidKey: 'commission_paid_2' },
+  { key: 3, label: '3rd Payment', amountKey: 'payment_3_amount', dateKey: 'payment_3_date', verifiedKey: 'payment_3_verified', commissionPaidKey: 'commission_paid_3' },
 ];
 
 function MilestoneStatus({ verified, date, amount }) {
@@ -86,12 +86,15 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
           date: report[m.dateKey] || null,
           verified: report[m.verifiedKey] || false,
           commissionShare: Math.round(commissionShare * 100) / 100,
+          commissionPaid: report[m.commissionPaidKey] || 0,
         };
       });
 
       const verifiedCommission = milestones
         .filter(m => m.verified)
         .reduce((s, m) => s + m.commissionShare, 0);
+
+      const totalCommissionPaid = milestones.reduce((s, m) => s + m.commissionPaid, 0);
 
       map[rep].quotes.push({
         id: q.id,
@@ -103,11 +106,13 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
         commissionTotal,
         milestones,
         verifiedCommission,
+        totalCommissionPaid,
       });
 
       map[rep].totalCommission += commissionTotal;
       map[rep].verifiedCommission += verifiedCommission;
       map[rep].pendingCommission += (commissionTotal - verifiedCommission);
+      map[rep].totalCommissionPaid = (map[rep].totalCommissionPaid || 0) + totalCommissionPaid;
     });
 
     return Object.values(map).sort((a, b) => b.totalCommission - a.totalCommission);
@@ -133,24 +138,29 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
       total: allQuotes.reduce((s, q) => s + q.commissionTotal, 0),
       verified: allQuotes.reduce((s, q) => s + q.verifiedCommission, 0),
       pending: allQuotes.reduce((s, q) => s + (q.commissionTotal - q.verifiedCommission), 0),
+      paid: allQuotes.reduce((s, q) => s + q.totalCommissionPaid, 0),
     };
   }, [filtered]);
 
   return (
     <div className="space-y-5">
       {/* Summary KPI strip */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card className="p-4 text-center">
           <div className="text-xs text-muted-foreground mb-1">Total Commission Earned</div>
           <div className="text-xl font-bold text-primary">{formatCurrency(grandTotals.total)}</div>
         </Card>
         <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Verified (3rd Pmt)</div>
+          <div className="text-xs text-muted-foreground mb-1">Verified Commission</div>
           <div className="text-xl font-bold text-emerald-600">{formatCurrency(grandTotals.verified)}</div>
         </Card>
         <Card className="p-4 text-center">
-          <div className="text-xs text-muted-foreground mb-1">Pending / Unverified</div>
-          <div className="text-xl font-bold text-amber-600">{formatCurrency(grandTotals.pending)}</div>
+          <div className="text-xs text-muted-foreground mb-1">Commission Paid Out</div>
+          <div className="text-xl font-bold text-blue-600">{formatCurrency(grandTotals.paid)}</div>
+        </Card>
+        <Card className="p-4 text-center">
+          <div className="text-xs text-muted-foreground mb-1">Balance Owing</div>
+          <div className="text-xl font-bold text-amber-600">{formatCurrency(grandTotals.verified - grandTotals.paid)}</div>
         </Card>
       </div>
 
@@ -262,6 +272,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
                               <th key={m.key} className="text-center px-3 py-2.5 font-semibold text-muted-foreground">{m.label}</th>
                             ))}
                             <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">Verified $</th>
+                            <th className="text-right px-4 py-2.5 font-semibold text-blue-600">Paid Out</th>
+                            <th className="text-right px-4 py-2.5 font-semibold text-amber-600">Balance</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -285,11 +297,22 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
                                         {formatCurrency(m.commissionShare)}
                                       </span>
                                     )}
+                                    {m.commissionPaid > 0 && (
+                                      <span className="text-blue-600 font-semibold text-xs">Paid: {formatCurrency(m.commissionPaid)}</span>
+                                    )}
                                   </div>
                                 </td>
                               ))}
                               <td className="px-4 py-3 text-right font-semibold text-emerald-600">
                                 {q.verifiedCommission > 0 ? formatCurrency(q.verifiedCommission) : '—'}
+                              </td>
+                              <td className="px-4 py-3 text-right font-semibold text-blue-600">
+                                {q.totalCommissionPaid > 0 ? formatCurrency(q.totalCommissionPaid) : '—'}
+                              </td>
+                              <td className="px-4 py-3 text-right font-semibold text-amber-600">
+                                {q.verifiedCommission > 0
+                                  ? formatCurrency(Math.max(0, q.verifiedCommission - q.totalCommissionPaid))
+                                  : '—'}
                               </td>
                             </tr>
                           ))}
@@ -300,6 +323,8 @@ export default function CommissionDetailPanel({ soldQuotes, reportMap = {} }) {
                             <td className="px-4 py-2.5 text-right font-bold text-primary text-xs">{formatCurrency(r.totalCommission)}</td>
                             <td colSpan={3} />
                             <td className="px-4 py-2.5 text-right font-bold text-emerald-600 text-xs">{formatCurrency(r.verifiedCommission)}</td>
+                            <td className="px-4 py-2.5 text-right font-bold text-blue-600 text-xs">{formatCurrency(r.totalCommissionPaid || 0)}</td>
+                            <td className="px-4 py-2.5 text-right font-bold text-amber-600 text-xs">{formatCurrency(Math.max(0, r.verifiedCommission - (r.totalCommissionPaid || 0)))}</td>
                           </tr>
                         </tfoot>
                       </table>
