@@ -76,6 +76,11 @@
       "type": "boolean",
       "default": false,
       "description": "Whether the contractor has confirmed receiving this material on-site"
+    },
+    "is_highlighted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Manual highlight flag for PO line items"
     }
   },
   "required": [

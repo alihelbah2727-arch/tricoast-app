@@ -33,6 +33,7 @@ export default function MaterialOrder() {
   const [messageSubject, setMessageSubject] = useState('');
   const [messageBody, setMessageBody] = useState('');
   const [sending, setSending] = useState(false);
+  const [highlightedIds, setHighlightedIds] = useState(new Set());
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -42,6 +43,10 @@ export default function MaterialOrder() {
   const { data: materials = [] } = useQuery({
     queryKey: ['materialLines', id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+    onSuccess: (data) => {
+      const highlighted = new Set(data.filter(m => m.is_highlighted).map(m => m.id));
+      setHighlightedIds(highlighted);
+    },
   });
 
   const { data: services = [] } = useQuery({
@@ -57,6 +62,23 @@ export default function MaterialOrder() {
   const quote = quotes[0];
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name);
+
+  const toggleHighlight = async (materialId) => {
+    const isHighlighted = highlightedIds.has(materialId);
+    try {
+      await base44.entities.MaterialLineItem.update(materialId, {
+        is_highlighted: !isHighlighted,
+      });
+      setHighlightedIds(prev => {
+        const updated = new Set(prev);
+        isHighlighted ? updated.delete(materialId) : updated.add(materialId);
+        return updated;
+      });
+      toast.success(isHighlighted ? 'Highlight removed' : 'Material highlighted');
+    } catch {
+      toast.error('Failed to update highlight');
+    }
+  };
 
   const handleSendMessage = async () => {
     if (!messageSubject.trim() || !messageBody.trim()) {
@@ -261,7 +283,7 @@ export default function MaterialOrder() {
                 </thead>
                 <tbody>
                   {validMaterials.map((m, i) => (
-                    <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                    <tr key={i} style={{ background: highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa'), borderLeft: highlightedIds.has(m.id) ? '4px solid #eab308' : 'none' }}>
                       <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{m.material}</td>
                       <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
                       <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
@@ -282,10 +304,33 @@ export default function MaterialOrder() {
               </table>
             </>
           )}
-        </Card>
-      )}
+          </Card>
 
-      {/* ─── Vendor POs ────────────────────────────────────────────────── */}
+          {validMaterials.length > 0 && (
+          <Card className="p-4 mt-4">
+            <div className="space-y-2">
+              {validMaterials.map(m => (
+                <div key={m.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50">
+                  <div>
+                    <p className="text-sm font-medium">{m.material}</p>
+                    <p className="text-xs text-muted-foreground">{m.sku || 'No SKU'}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={highlightedIds.has(m.id) ? 'default' : 'outline'}
+                    className={highlightedIds.has(m.id) ? 'bg-yellow-400 hover:bg-yellow-500 text-black' : ''}
+                    onClick={() => toggleHighlight(m.id)}
+                  >
+                    {highlightedIds.has(m.id) ? '★ Highlighted' : '☆ Highlight'}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </Card>
+          )}
+          )}
+
+          {/* ─── Vendor POs ────────────────────────────────────────────────── */}
       {poType === 'vendor' && (
         <VendorPOView quote={quote} materials={materials} />
       )}
