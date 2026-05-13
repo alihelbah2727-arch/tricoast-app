@@ -12,7 +12,7 @@ import {
   ResponsiveContainer, Cell, PieChart, Pie, ScatterChart, Scatter
 } from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
@@ -169,6 +169,20 @@ export default function SalesManagerDashboard() {
     }));
   }, [filteredLeads]);
 
+  // Aging quotes: pending (non-terminal) quotes not updated in > 14 days
+  const agingQuotes = useMemo(() => {
+    const now = new Date();
+    const cutoff = 14 * 24 * 60 * 60 * 1000;
+    const terminalStatuses = ['Sold', 'Sold Paid in Full', 'Merged'];
+    return filteredQuotes.filter(q => {
+      if (terminalStatuses.includes(q.status)) return false;
+      const lastUpdated = new Date(q.updated_date || q.created_date || 0);
+      return (now - lastUpdated) > cutoff;
+    }).sort((a, b) => new Date(a.updated_date || a.created_date) - new Date(b.updated_date || b.created_date));
+  }, [filteredQuotes]);
+
+  const [showAgingDetail, setShowAgingDetail] = useState(false);
+
   // Pipeline funnel
   const pipelineStats = useMemo(() => {
     return {
@@ -289,6 +303,74 @@ export default function SalesManagerDashboard() {
         </div>
       </Card>
 
+      {/* Aging Quotes Alert Panel */}
+      {agingQuotes.length > 0 && (
+        <Card className="border-l-4 border-l-orange-500 overflow-hidden">
+          <button
+            className="w-full px-5 py-4 flex items-center justify-between hover:bg-muted/20 transition-colors"
+            onClick={() => setShowAgingDetail(v => !v)}
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-1.5 rounded-lg bg-orange-100">
+                <AlertTriangle className="w-4 h-4 text-orange-600" />
+              </div>
+              <div className="text-left">
+                <p className="font-semibold text-sm text-orange-700">
+                  {agingQuotes.length} Aging Quote{agingQuotes.length !== 1 ? 's' : ''} — No Activity in 14+ Days
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  These quotes are pending and haven't been updated recently. Click to review.
+                </p>
+              </div>
+            </div>
+            <span className="text-xs text-orange-600 font-medium shrink-0 ml-4">
+              {showAgingDetail ? 'Hide ▲' : 'Show ▼'}
+            </span>
+          </button>
+
+          {showAgingDetail && (
+            <div className="border-t overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b bg-orange-50">
+                  <tr>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Customer</th>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Quote #</th>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Sales Rep</th>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Status</th>
+                    <th className="text-right px-5 py-2.5 font-medium text-xs text-orange-800">Value</th>
+                    <th className="text-right px-5 py-2.5 font-medium text-xs text-orange-800">Last Updated</th>
+                    <th className="text-right px-5 py-2.5 font-medium text-xs text-orange-800">Days Idle</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {agingQuotes.map(q => {
+                    const lastUpdated = new Date(q.updated_date || q.created_date);
+                    const daysIdle = Math.floor((new Date() - lastUpdated) / (1000 * 60 * 60 * 24));
+                    return (
+                      <tr key={q.id} className="hover:bg-orange-50/50">
+                        <td className="px-5 py-3 font-medium">{q.customer_name}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{q.quote_number || '—'}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                        <td className="px-5 py-3">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">{q.status}</span>
+                        </td>
+                        <td className="px-5 py-3 text-right font-medium">{formatCurrency(q.total || 0)}</td>
+                        <td className="px-5 py-3 text-right text-muted-foreground">{lastUpdated.toLocaleDateString()}</td>
+                        <td className="px-5 py-3 text-right">
+                          <span className={`font-bold ${daysIdle >= 30 ? 'text-red-600' : 'text-orange-600'}`}>
+                            {daysIdle}d
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+
       {/* Top KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <Card className="p-4">
@@ -320,6 +402,19 @@ export default function SalesManagerDashboard() {
           <p className="text-xs text-muted-foreground mb-1">Pipeline Coverage</p>
           <p className="text-3xl font-bold text-amber-600">{pipelineCoverage}x</p>
           <p className="text-xs text-muted-foreground mt-1">open vs. closed value</p>
+        </Card>
+        <Card
+          className={`p-4 cursor-pointer transition-colors hover:bg-muted/30 ${agingQuotes.length > 0 ? 'border-orange-300' : ''}`}
+          onClick={() => agingQuotes.length > 0 && setShowAgingDetail(v => !v)}
+        >
+          <div className="flex items-center gap-1.5 mb-1">
+            <Clock className="w-3 h-3 text-orange-500" />
+            <p className="text-xs text-muted-foreground">Aging Quotes</p>
+          </div>
+          <p className={`text-3xl font-bold ${agingQuotes.length > 0 ? 'text-orange-600' : 'text-foreground'}`}>
+            {agingQuotes.length}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">pending 14+ days</p>
         </Card>
       </div>
 
