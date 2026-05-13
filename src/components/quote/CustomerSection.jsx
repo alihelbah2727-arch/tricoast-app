@@ -89,9 +89,10 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
       customer_email: created.email || '',
       customer_phone: created.phone || '',
       customer_address: created.address || '',
+      lead_id: created.lead_id || prev.lead_id || '',
     }));
     setShowNewCustomer(false);
-    setNewCust({ name: '', email: '', phone: '', address: '', region: '' });
+    setNewCust({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
     refetch();
   };
 
