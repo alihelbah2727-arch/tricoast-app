@@ -20,6 +20,9 @@ export default function SignedContracts() {
 
   const [search, setSearch] = useState('');
   const [renovationFilter, setRenovationFilter] = useState('all');
+  const [regionFilter, setRegionFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
@@ -41,6 +44,11 @@ export default function SignedContracts() {
     [signedQuotes]
   );
 
+  const regions = useMemo(() =>
+    [...new Set(signedQuotes.map(q => q.region).filter(Boolean))].sort(),
+    [signedQuotes]
+  );
+
   const totalValue = useMemo(() =>
     signedQuotes.reduce((sum, q) => sum + (q.total || 0), 0),
     [signedQuotes]
@@ -53,9 +61,12 @@ export default function SignedContracts() {
         q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
         q.sales_rep_name?.toLowerCase().includes(search.toLowerCase());
       const matchReno = renovationFilter === 'all' || q.renovation_type === renovationFilter;
-      return matchSearch && matchReno;
+      const matchRegion = regionFilter === 'all' || q.region === regionFilter;
+      const matchDateFrom = !dateFrom || (q.customer_signature_date && q.customer_signature_date >= dateFrom);
+      const matchDateTo = !dateTo || (q.customer_signature_date && q.customer_signature_date <= dateTo);
+      return matchSearch && matchReno && matchRegion && matchDateFrom && matchDateTo;
     }),
-    [signedQuotes, search, renovationFilter]
+    [signedQuotes, search, renovationFilter, regionFilter, dateFrom, dateTo]
   );
 
   const downloadContract = async (quote) => {
@@ -149,6 +160,21 @@ export default function SignedContracts() {
               </SelectContent>
             </Select>
           )}
+          {regions.length > 0 && (
+            <Select value={regionFilter} onValueChange={setRegionFilter}>
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="All regions" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All regions</SelectItem>
+                {regions.map(r => (
+                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Input type="date" className="w-40 h-9 text-sm" value={dateFrom} onChange={e => setDateFrom(e.target.value)} placeholder="From date" />
+          <Input type="date" className="w-40 h-9 text-sm" value={dateTo} onChange={e => setDateTo(e.target.value)} placeholder="To date" />
         </div>
       </Card>
 
