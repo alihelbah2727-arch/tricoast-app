@@ -216,20 +216,20 @@ export default function Approvals() {
               <thead>
                 <tr className="border-b bg-muted/50">
                   {isAdmin && (
-                    <th className="px-4 py-3 w-8">
+                    <th className="px-4 py-3 w-8 shrink-0">
                       <Checkbox
                         checked={filtered.length > 0 && selectedIds.size === filtered.length}
                         onCheckedChange={toggleSelectAll}
                       />
                     </th>
                   )}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Line Item</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Unit Price</th>
-                  <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-40">Line Item</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Customer</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Sales Rep</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Unit Price</th>
+                  <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3 w-24">Status</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Date</th>
+                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -238,22 +238,22 @@ export default function Approvals() {
                   return (
                     <tr key={line.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                       {isAdmin && (
-                        <td className="px-4 py-3 w-8">
+                        <td className="px-4 py-3 w-8 shrink-0">
                           <Checkbox checked={selectedIds.has(line.id)} onCheckedChange={() => toggleSelect(line.id)} />
                         </td>
                       )}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 w-40">
                         <div className="text-sm font-medium">{line.line_item_name}</div>
                         <div className="text-xs text-muted-foreground">{line.description}</div>
                       </td>
-                      <td className="px-4 py-3 text-sm">{qInfo?.customer_name || '—'}</td>
-                      <td className="px-4 py-3 text-sm">{qInfo?.sales_rep_name || line.created_by}</td>
-                      <td className="px-4 py-3 text-sm text-right font-medium">{formatCurrency(line.unit_price)}</td>
-                      <td className="px-4 py-3 text-center"><ApprovalPill status={line.approval_status} /></td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">
+                      <td className="px-4 py-3 text-sm w-32">{qInfo?.customer_name || '—'}</td>
+                      <td className="px-4 py-3 text-sm w-32">{qInfo?.sales_rep_name || line.created_by}</td>
+                      <td className="px-4 py-3 text-sm text-right font-medium w-28">{formatCurrency(line.unit_price)}</td>
+                      <td className="px-4 py-3 text-center w-24"><ApprovalPill status={line.approval_status} /></td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground w-28">
                         {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right w-40 shrink-0">
                         <div className="flex gap-1.5 justify-end flex-wrap">
                           {line.approval_status === 'Pending' && (
                             <>
