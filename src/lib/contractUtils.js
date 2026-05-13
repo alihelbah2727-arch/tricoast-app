@@ -61,6 +61,30 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
     }).join('');
   }
 
+  const headerHtml = (pageLabel, showCheckboxes = false) => `
+    <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+      <tr>
+        <td style="width:130px; vertical-align:top;">
+          <div style="border:1px solid #000; padding:4px 5px; text-align:center;">
+            <img src="${logoUrl}" alt="Logo" style="height:44px; max-width:120px; object-fit:contain;" />
+          </div>
+        </td>
+        <td style="text-align:center; vertical-align:middle; font-weight:bold; font-size:14px; padding:0 10px;">
+          PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS
+          <div style="font-weight:normal; font-size:10px; margin-top:4px;">SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</div>
+        </td>
+        <td style="width:200px; vertical-align:top;">
+          <div style="border:1px solid #000; padding:4px 6px; font-size:8px;">
+            <div style="margin-bottom:3px;"><strong>HD STORE No.</strong> ___________________</div>
+            <div style="margin-bottom:3px;"><strong>CONTRACT No.</strong> __________________</div>
+            ${showCheckboxes ? '<div style="margin-top:5px;"><span>&#9744; Basement</span>&nbsp;&nbsp;<span>&#9744; Bathroom</span></div>' : ''}
+          </div>
+        </td>
+      </tr>
+    </table>
+    <div style="text-align:right; font-size:10px; margin-bottom:4px;">${pageLabel}</div>
+  `;
+
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -72,13 +96,6 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   .page1 { min-height: 1050px; height: auto; overflow: visible; position: relative; padding-bottom: 12px; }
   .page2 { min-height: auto; height: auto; page-break-after: always; page-break-before: always; }
   .page3 { min-height: 1050px; height: auto; page-break-before: always; position: relative; }
-  .logo { height: 44px; max-width: 120px; object-fit: contain; }
-  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
-  .logo-box { border: 1px solid #000; padding: 4px 5px; font-weight: bold; font-size: 13px; text-align: center; }
-  .title-block { text-align: center; flex: 1; font-weight: bold; font-size: 14px; }
-  .title-block small { display: block; font-weight: normal; font-size: 10px; margin-top: 4px; }
-  .top-right-box { border: 1px solid #000; padding: 2px 4px; font-size: 8px; min-width: 190px; }
-  .top-right-box div { margin-bottom: 2px; }
   table.form-grid { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
   table.form-grid td { border: 1px solid #000; padding: 3px 4px; vertical-align: top; }
   table.form-grid td.label { width: 22%; background: #f5f5f5; font-weight: bold; }
@@ -103,10 +120,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   .products-table th { background: #f5f5f5; }
   .initials-row { display: flex; justify-content: flex-end; margin-top: 18px; font-size: 10px; }
   .initials-cell { text-align: center; width: 130px; }
-  .page3-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; position: relative; }
-  .page3-title { text-align: center; flex: 1; font-weight: bold; font-size: 14px; }
-  .page3-title small { display: block; font-weight: normal; font-size: 10px; }
-  .page3-sig { position: absolute; right: 0; top: 0; font-size: 10px; min-width: 180px; }
+  .page3-sig { font-size: 10px; min-width: 180px; text-align: right; }
   .terms-box { background: #fff8d0; padding: 10px 12px; font-size: 9px; line-height: 1.3; }
   .terms-box h4 { margin: 6px 0 3px 0; font-size: 10px; text-transform: uppercase; }
   .terms-box p { margin: 3px 0; }
@@ -115,12 +129,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
 </head>
 <body>
 <div class='page page1'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 1 OF 4</div>
-  <div class='header-row'>
-    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
-    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</small></div>
-    <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div><hr><div><label>Basement</label></div><div><label>Bathroom</label></div></div>
-  </div>
+  ${headerHtml('PAGE 1 OF 4', true)}
   <table class='form-grid'>
     <tr><td class='label'>CUSTOMER NAME</td><td colspan='3'>${quote.customer_name || ''}</td></tr>
     <tr><td class='label'>INSTALLATION ADDRESS</td><td colspan='3'>${address}</td></tr>
@@ -158,12 +167,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   </div>
 </div>
 <div class='page page2'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 2 OF 4</div>
-  <div class='header-row'>
-    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
-    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>SOLD, FURNISHED AND INSTALLED BY AN AUTHORIZED CONTRACTOR OF<br>HOME DEPOT OF CANADA INC. ('HOME DEPOT').</small></div>
-    <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div></div>
-  </div>
+  ${headerHtml('PAGE 2 OF 4')}
   <div style='display: flex; justify-content: space-between; width: 100%; padding-bottom: 8px;'>
     <div style='width: 48%; border: 1px solid #000; padding: 8px;'><strong>CUSTOMER NAME</strong><br>${quote.customer_name || ''}</div>
     <div style='width: 48%; border: 1px solid #000; padding: 8px;'><strong>INSTALLATION ADDRESS</strong><br>${address}</div>
@@ -182,12 +186,8 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   </div>
 </div>
 <div class='page page3'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 3 OF 4</div>
-  <div class='page3-header'>
-    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
-    <div class='page3-title'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>TERMS AND CONDITIONS</small></div>
-    <div class='page3-sig'><br><br>SIGNATURE: __________________<br><br>DATE: __________________</div>
-  </div>
+  ${headerHtml('PAGE 3 OF 4')}
+  <div style='text-align:right; font-size:10px; margin-bottom:6px;'>SIGNATURE: __________________&nbsp;&nbsp;&nbsp;DATE: __________________</div>
   <div class='terms-box'>
     <h4>Authorization.</h4>
     <p>"You" means the customer set forth on this Proposal and Agreement for Installation and any attached or incorporated documents (collectively, the "Agreement"). You authorize Home Depot or its agents: (1) to arrange for an independent contractor, licenced where required by law (the "Service Provider") to provide the installation of goods and services specified in this Agreement (the "Installation"); (2) to inspect the Installation; and (3) to pay the balance due, if any, to the Service Provider when the Installation is complete, from monies paid by You to Home Depot.</p>
@@ -212,12 +212,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   </div>
 </div>
 <div class='page page3'>
-  <div style='text-align:right; font-size:10px; margin-bottom:4px;'>PAGE 4 OF 4</div>
-  <div class='header-row'>
-    <div class='logo-box'><img class='logo' src='${logoUrl}' alt='Logo' /></div>
-    <div class='title-block'>PROPOSAL AND AGREEMENT FOR<br>INTERIOR RENOVATIONS<small>YOUR RIGHTS UNDER THE CONSUMER PROTECTION ACT, 2002</small></div>
-    <div class='top-right-box'><div><strong>HD STORE No.</strong> ___________________</div><div><strong>CONTRACT No.</strong> __________________</div></div>
-  </div>
+  ${headerHtml('PAGE 4 OF 4')}
   <div class='terms-box' style='background:#fff; border:1px solid #000; padding:10px 12px; font-size:9px; line-height:1.4;'>
     <p>You may cancel this agreement at any time during the period that ends <strong>ten (10) days</strong> after the day You receive a written copy of the agreement. You do not need to give the supplier a reason for canceling during this 10-day period.</p>
     <p>If the supplier does not make delivery within 30 days after the delivery date specified in this agreement or if the supplier does not begin performance on his, her or its obligations within 30 days after the commencement specified in this agreement, You may cancel this agreement at any time before delivery or commencement of performance. You lose the right to cancel if, after the 30-day period has expired, You agree to accept delivery or authorize commencement of performance.</p>
