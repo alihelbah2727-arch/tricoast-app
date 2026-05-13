@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Users, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, Images } from 'lucide-react';
+import { CalendarClock, FileText, Users, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, Images, CheckCircle } from 'lucide-react';
 
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
@@ -18,6 +18,7 @@ const ESCALATIONS_WARRANTIES_CARDS = [
 const PURCHASING_CARDS = [
   { title: 'Material Orders', description: 'View and manage all material purchase orders', icon: Package, path: '/material-orders', color: 'bg-emerald-100 text-emerald-700' },
   { title: 'Materials Status', description: 'Track the delivery status of ordered materials', icon: PackageSearch, path: '/materials-status', color: 'bg-teal-100 text-teal-700' },
+  { title: 'Arrived Materials', description: 'Review materials that have arrived on site', icon: CheckCircle, path: '/arrived-materials', color: 'bg-green-100 text-green-700' },
   { title: 'Vendors', description: 'Manage vendor contacts and information', icon: Building2, path: '/vendors', color: 'bg-cyan-100 text-cyan-700' },
 ];
 
