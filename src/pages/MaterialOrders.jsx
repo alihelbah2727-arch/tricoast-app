@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell } from 'lucide-react';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
@@ -199,15 +199,22 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap }) {
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const preview = expanded ? poMaterials : poMaterials.slice(0, 3);
 
   return (
     <Card className="p-5">
-      <div className="flex items-start justify-between mb-3">
-        <div>
+      <div className="flex items-start gap-3 mb-3">
+        {!po.materials_arrived_date && (
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={onToggleSelect}
+            className="mt-1"
+          />
+        )}
+        <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <Link to={`/material-order-edit/${po.id}`} className="text-base font-semibold hover:text-primary transition-colors">
               {po.order_number}
@@ -222,6 +229,9 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                 ))}
               </SelectContent>
             </Select>
+            {po.materials_arrived_date && (
+              <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Arrived: {format(new Date(po.materials_arrived_date), 'MMM d, yyyy')}</span>
+            )}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{po.customer_name}</span>
@@ -331,6 +341,8 @@ export default function MaterialOrders() {
   const sendDialogPORef = useRef(null);
   const [showBatchDialog, setShowBatchDialog] = useState(false);
   const [filterPOStatus, setFilterPOStatus] = useState('All');
+  const [selectedArrivedPOs, setSelectedArrivedPOs] = useState(new Set());
+  const [notifyingScheduling, setNotifyingScheduling] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -471,6 +483,31 @@ export default function MaterialOrders() {
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
+  };
+
+  const toggleSelectArrivedPO = (id) => {
+    setSelectedArrivedPOs(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const notifySchedulingOfArrival = async () => {
+    if (selectedArrivedPOs.size === 0) return;
+    setNotifyingScheduling(true);
+    try {
+      const result = await base44.functions.invoke('notifySchedulingMaterialsArrived', {
+        material_order_ids: Array.from(selectedArrivedPOs)
+      });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      setSelectedArrivedPOs(new Set());
+      toast.success(`Notified scheduling for ${result.data.notifiedCount} order${result.data.notifiedCount !== 1 ? 's' : ''}`);
+    } catch (error) {
+      toast.error('Failed to notify scheduling');
+    } finally {
+      setNotifyingScheduling(false);
+    }
   };
 
   const toggleSelectAll = () => {
@@ -843,6 +880,21 @@ export default function MaterialOrders() {
               ))}
             </div>
           </div>
+
+          {/* Bulk Notify Scheduling */}
+          {selectedArrivedPOs.size > 0 && (
+            <div className="flex items-center gap-3 mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
+              <span className="text-sm font-medium text-emerald-900">{selectedArrivedPOs.size} order{selectedArrivedPOs.size !== 1 ? 's' : ''} ready to notify</span>
+              <Button size="sm" onClick={notifySchedulingOfArrival} disabled={notifyingScheduling} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700">
+                {notifyingScheduling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bell className="w-3.5 h-3.5" />}
+                {notifyingScheduling ? 'Notifying...' : 'Notify Scheduling'}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedArrivedPOs(new Set())} className="text-muted-foreground">
+                Clear
+              </Button>
+            </div>
+          )}
+
           <div className="space-y-4">
             {materialOrders.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus).map(po => (
               <StandalonePOCard
@@ -855,6 +907,8 @@ export default function MaterialOrders() {
                 sendingEmail={sendingEmail}
                 deletingId={deletingId}
                 vendorMap={vendorMap}
+                isSelected={selectedArrivedPOs.has(po.id)}
+                onToggleSelect={() => toggleSelectArrivedPO(po.id)}
               />
             ))}
           </div>

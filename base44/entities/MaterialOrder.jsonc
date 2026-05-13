@@ -91,6 +91,11 @@
       "type": "string",
       "format": "date",
       "description": "Date the rough materials order was confirmed by Home Depot"
+    },
+    "materials_arrived_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date when materials were confirmed as arrived on-site"
     }
   },
   "required": [
