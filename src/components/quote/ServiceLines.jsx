@@ -418,8 +418,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Service</label>
-                {item.is_custom ? (
-                  <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-muted-foreground">Custom</div>
+                {(item.is_custom || readOnly) ? (
+                  <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-muted-foreground">{item.service_type || 'Custom'}</div>
                 ) : (
                   <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
                     <SelectTrigger className="h-9 text-sm">
@@ -436,7 +436,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
               <div className="lg:col-span-3">
                 <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
-                {item.is_custom ? (
+                {readOnly ? (
+                  <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground truncate">{item.line_item_name || '—'}</div>
+                ) : item.is_custom ? (
                   <textarea
                     className="w-full h-16 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
                     value={item.line_item_name}
@@ -456,13 +458,15 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   className="h-9 text-sm"
                   value={item.quantity}
                   onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
+                  readOnly={readOnly}
+                  disabled={readOnly}
                 />
               </div>
 
               {!hidePrices && (
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                  {item.is_custom ? (
+                  {item.is_custom && !readOnly ? (
                     <Input
                       type="number"
                       min="0"
@@ -501,14 +505,16 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             </div>
 
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                <textarea
-                  className="w-full h-16 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
-                  value={item.description}
-                  onChange={e => updateRow(idx, 'description', e.target.value)}
-                  placeholder="Description"
-                />
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+              <textarea
+                className="w-full h-16 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+                value={item.description}
+                onChange={e => updateRow(idx, 'description', e.target.value)}
+                placeholder="Description"
+                readOnly={readOnly}
+                disabled={readOnly}
+              />
               </div>
               {item.is_custom && (
                 <div className="flex items-end">
@@ -540,6 +546,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           });
                         }}
                         placeholder="0.00"
+                        readOnly={readOnly}
+                        disabled={readOnly}
                       />
                     </div>
                   ))}
@@ -593,8 +601,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             <span className="text-xs text-muted-foreground">({optionalItems.length} item{optionalItems.length !== 1 ? 's' : ''})</span>
           </div>
           {optionalExpanded && (
-            <div className="space-y-2 border border-dashed border-amber-300 rounded-xl p-3 bg-amber-50/40">
-              {optionalItems.map((item) => {
+          <div className="space-y-2 border border-dashed border-amber-300 rounded-xl p-3 bg-amber-50/40">
+          {!readOnly && optionalItems.length > 0 && null}
+          {optionalItems.map((item) => {
                 const idx = serviceItems.indexOf(item);
                 return (
                   <div key={item._key || item.id || idx} className="bg-white rounded-lg p-3 border border-amber-200 space-y-2">
@@ -612,6 +621,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           value={item.description || ''}
                           onChange={e => updateRow(idx, 'description', e.target.value)}
                           placeholder="Description"
+                          readOnly={readOnly}
+                          disabled={readOnly}
                         />
                       </div>
                       <div>
@@ -622,6 +633,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           className="h-8 text-sm"
                           value={item.quantity || 1}
                           onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
+                          readOnly={readOnly}
+                          disabled={readOnly}
                         />
                       </div>
                       {!hidePrices && (
@@ -640,21 +653,25 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           Total: ${(item.unit_price * (item.quantity || 1)).toFixed(2)}
                         </span>
                       )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
-                        onClick={() => removeRow(idx)}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </Button>
+                      {!readOnly && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
+                          onClick={() => removeRow(idx)}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 );
               })}
-              <Button variant="outline" size="sm" className="gap-2 text-xs w-full border-dashed border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => setOptionalGalleryOpen(true)}>
-                <Plus className="w-3.5 h-3.5" /> Add Another Optional Item
-              </Button>
+              {!readOnly && (
+                <Button variant="outline" size="sm" className="gap-2 text-xs w-full border-dashed border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => setOptionalGalleryOpen(true)}>
+                  <Plus className="w-3.5 h-3.5" /> Add Another Optional Item
+                </Button>
+              )}
             </div>
           )}
         </div>
