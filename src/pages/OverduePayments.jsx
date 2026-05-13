@@ -99,7 +99,7 @@ export default function OverduePayments() {
 
   const totalOutstanding = useMemo(() => filtered.reduce((s, r) => s + (r.amount || 0), 0), [filtered]);
 
-  if (user?.role !== 'admin') {
+  if (user?.role !== 'admin' && user?.role !== 'finance') {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
         <AlertTriangle className="w-12 h-12 text-muted-foreground" />

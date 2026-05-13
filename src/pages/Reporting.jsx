@@ -40,20 +40,20 @@ export default function Reporting() {
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes'],
     queryFn: () => base44.entities.Quote.list('-created_date', 500),
-    enabled: user?.role === 'admin',
+    enabled: user?.role === 'admin' || user?.role === 'finance',
   });
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['allReports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
-    enabled: user?.role === 'admin',
+    enabled: user?.role === 'admin' || user?.role === 'finance',
   });
 
 
   const { data: allServiceLines = [], isLoading: loadingServices } = useQuery({
     queryKey: ['allServiceLines'],
     queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
-    enabled: user?.role === 'admin',
+    enabled: user?.role === 'admin' || user?.role === 'finance',
   });
 
   const reportMap = useMemo(() => {
@@ -311,7 +311,7 @@ export default function Reporting() {
     URL.revokeObjectURL(url);
   };
 
-  if (user?.role !== 'admin') {
+  if (user?.role !== 'admin' && user?.role !== 'finance') {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
         <AlertTriangle className="w-12 h-12 text-muted-foreground" />
