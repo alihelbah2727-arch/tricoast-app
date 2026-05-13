@@ -11,6 +11,7 @@ import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, Chev
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
+import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -656,6 +657,11 @@ export default function MaterialOrders() {
             <div className="text-xs text-muted-foreground mt-0.5">past ETA, not complete</div>
           </Card>
         </div>
+      )}
+
+      {/* Activity Summary */}
+      {!isLoading && (
+        <MaterialOrderActivitySummary materials={materials} />
       )}
 
       {/* Material Cost Balance Widget — Admin only */}
