@@ -210,75 +210,133 @@ export default function Approvals() {
           </div>
         )}
 
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
-            <table className="w-full" style={{ minWidth: '768px' }}>
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  {isAdmin && (
-                    <th className="px-4 py-3 w-8 shrink-0">
-                      <Checkbox
-                        checked={filtered.length > 0 && selectedIds.size === filtered.length}
-                        onCheckedChange={toggleSelectAll}
-                      />
-                    </th>
-                  )}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-40">Line Item</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Customer</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Sales Rep</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Unit Price</th>
-                  <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3 w-24">Status</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Date</th>
-                  <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(line => {
-                  const qInfo = getQuoteInfo(line.quote_id);
-                  return (
-                    <tr key={line.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                      {isAdmin && (
-                        <td className="px-4 py-3 w-8 shrink-0">
-                          <Checkbox checked={selectedIds.has(line.id)} onCheckedChange={() => toggleSelect(line.id)} />
+        {/* Desktop Table */}
+        <div className="hidden lg:block">
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto min-h-0" style={{ WebkitOverflowScrolling: 'touch' }}>
+              <table className="w-full" style={{ minWidth: '768px' }}>
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    {isAdmin && (
+                      <th className="px-4 py-3 w-8 shrink-0">
+                        <Checkbox
+                          checked={filtered.length > 0 && selectedIds.size === filtered.length}
+                          onCheckedChange={toggleSelectAll}
+                        />
+                      </th>
+                    )}
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-40">Line Item</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Customer</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-32">Sales Rep</th>
+                    <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Unit Price</th>
+                    <th className="text-center text-xs font-semibold text-muted-foreground px-4 py-3 w-24">Status</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-28">Date</th>
+                    <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 w-40 shrink-0">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map(line => {
+                    const qInfo = getQuoteInfo(line.quote_id);
+                    return (
+                      <tr key={line.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                        {isAdmin && (
+                          <td className="px-4 py-3 w-8 shrink-0">
+                            <Checkbox checked={selectedIds.has(line.id)} onCheckedChange={() => toggleSelect(line.id)} />
+                          </td>
+                        )}
+                        <td className="px-4 py-3 w-40">
+                          <div className="text-sm font-medium">{line.line_item_name}</div>
+                          <div className="text-xs text-muted-foreground">{line.description}</div>
                         </td>
-                      )}
-                      <td className="px-4 py-3 w-40">
-                        <div className="text-sm font-medium">{line.line_item_name}</div>
-                        <div className="text-xs text-muted-foreground">{line.description}</div>
-                      </td>
-                      <td className="px-4 py-3 text-sm w-32">{qInfo?.customer_name || '—'}</td>
-                      <td className="px-4 py-3 text-sm w-32">{qInfo?.sales_rep_name || line.created_by}</td>
-                      <td className="px-4 py-3 text-sm text-right font-medium w-28">{formatCurrency(line.unit_price)}</td>
-                      <td className="px-4 py-3 text-center w-24"><ApprovalPill status={line.approval_status} /></td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground w-28">
-                        {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
-                      </td>
-                      <td className="px-4 py-3 text-right w-40 shrink-0">
-                        <div className="flex gap-1.5 justify-end flex-wrap">
-                          {line.approval_status === 'Pending' && (
-                            <>
-                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 whitespace-nowrap" onClick={() => handleApprove(line)}>
-                                <Check className="w-3 h-3" /> Approve
+                        <td className="px-4 py-3 text-sm w-32">{qInfo?.customer_name || '—'}</td>
+                        <td className="px-4 py-3 text-sm w-32">{qInfo?.sales_rep_name || line.created_by}</td>
+                        <td className="px-4 py-3 text-sm text-right font-medium w-28">{formatCurrency(line.unit_price)}</td>
+                        <td className="px-4 py-3 text-center w-24"><ApprovalPill status={line.approval_status} /></td>
+                        <td className="px-4 py-3 text-sm text-muted-foreground w-28">
+                          {line.created_date ? format(new Date(line.created_date), 'MMM d, yyyy') : '—'}
+                        </td>
+                        <td className="px-4 py-3 text-right w-40 shrink-0">
+                          <div className="flex gap-1.5 justify-end flex-wrap">
+                            {line.approval_status === 'Pending' && (
+                              <>
+                                <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 whitespace-nowrap" onClick={() => handleApprove(line)}>
+                                  <Check className="w-3 h-3" /> Approve
+                                </Button>
+                                <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50 whitespace-nowrap" onClick={() => handleReject(line)}>
+                                  <X className="w-3 h-3" /> Reject
+                                </Button>
+                              </>
+                            )}
+                            {isAdmin && (
+                              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0" onClick={() => handleDelete(line)}>
+                                <Trash2 className="w-3 h-3" />
                               </Button>
-                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50 whitespace-nowrap" onClick={() => handleReject(line)}>
-                                <X className="w-3 h-3" /> Reject
-                              </Button>
-                            </>
-                          )}
-                          {isAdmin && (
-                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0" onClick={() => handleDelete(line)}>
-                              <Trash2 className="w-3 h-3" />
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+
+        {/* Mobile Card Layout */}
+        <div className="lg:hidden space-y-3">
+          {filtered.map(line => {
+            const qInfo = getQuoteInfo(line.quote_id);
+            return (
+              <Card key={line.id} className="p-4">
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-sm">{line.line_item_name}</div>
+                      <div className="text-xs text-muted-foreground mt-1">{line.description}</div>
+                    </div>
+                    <ApprovalPill status={line.approval_status} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <p className="text-muted-foreground">Customer</p>
+                      <p className="font-medium">{qInfo?.customer_name || '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Sales Rep</p>
+                      <p className="font-medium">{qInfo?.sales_rep_name || line.created_by}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Unit Price</p>
+                      <p className="font-medium">{formatCurrency(line.unit_price)}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Date</p>
+                      <p className="font-medium">{line.created_date ? format(new Date(line.created_date), 'MMM d') : '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 pt-2 border-t">
+                    {line.approval_status === 'Pending' && (
+                      <>
+                        <Button size="sm" className="flex-1 h-8 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50 bg-emerald-50 border" onClick={() => handleApprove(line)}>
+                          <Check className="w-3 h-3" /> Approve
+                        </Button>
+                        <Button size="sm" className="flex-1 h-8 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50 bg-red-50 border" onClick={() => handleReject(line)}>
+                          <X className="w-3 h-3" /> Reject
+                        </Button>
+                      </>
+                    )}
+                    {isAdmin && (
+                      <Button size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDelete(line)}>
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
         </>
       )}
 
