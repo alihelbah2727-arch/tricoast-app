@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown } from 'lucide-react';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
+import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -241,6 +242,9 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {/* Pending Custom Lines Report */}
+      {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
 
       {/* Unified Pipeline Summary */}
       {!isLoading && quotes.length > 0 && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
