@@ -21,6 +21,7 @@ const NAV_GROUPS = [
     path: '/sales',
     label: 'Sales',
     icon: UserCheck,
+    adminOrFinance: true,
   },
   {
     type: 'link',
@@ -130,7 +131,7 @@ export default function Layout() {
     if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/profile'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/finance', '/sales', '/contractor-report', '/profile'].includes(item.path)) return false;
     return true;
   };
 
