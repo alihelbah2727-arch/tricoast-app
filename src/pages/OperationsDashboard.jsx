@@ -7,7 +7,6 @@ import { CalendarClock, FileText, Users, Package, PackageSearch, Building2, Arro
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
   { title: 'Contractor Report', description: 'View contractor performance and scopes', icon: FileText, path: '/contractor-report', color: 'bg-indigo-100 text-indigo-700' },
-  { title: 'Sales Reps', description: 'Manage and view sales representative profiles', icon: Users, path: '/sales-reps', color: 'bg-violet-100 text-violet-700' },
   { title: 'Photo Gallery', description: 'Browse and tag project photos from leads and quotes', icon: Images, path: '/photo-gallery', color: 'bg-pink-100 text-pink-700' },
 ];
 
