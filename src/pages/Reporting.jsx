@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -202,6 +202,9 @@ export default function Reporting() {
   const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
   const allStatuses = ['Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 
+  // Reset expand when filters change
+  useEffect(() => { setShowAllRows(false); }, [filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo]);
+
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
       if (filterStatus !== 'all' && row.status !== filterStatus) return false;
@@ -216,6 +219,7 @@ export default function Reporting() {
   // Pass region-filtered data to sub-panels
   const regionFilteredSoldQuotes = soldQuotes; // already filtered
 
+  const [showAllRows, setShowAllRows] = useState(false);
   const [showProjectExport, setShowProjectExport] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [exportingProject, setExportingProject] = useState(false);
@@ -515,7 +519,14 @@ export default function Reporting() {
           </Button>
         </div>
         <h3 className="text-sm font-semibold mb-4">Filtered Quotes — Detailed Profitability</h3>
-        <ReportingTable rows={filteredRows} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} />
+        <ReportingTable rows={showAllRows ? filteredRows : filteredRows.slice(0, 15)} reportMap={reportMap} onMarkPaidInFull={handleMarkPaidInFull} canMarkPaidInFull={canMarkPaidInFull} />
+        {filteredRows.length > 15 && (
+          <div className="mt-4 flex justify-center">
+            <Button variant="outline" size="sm" onClick={() => setShowAllRows(v => !v)}>
+              {showAllRows ? 'Show Less' : `Show All ${filteredRows.length} Rows`}
+            </Button>
+          </div>
+        )}
       </Card>
       </>}
 

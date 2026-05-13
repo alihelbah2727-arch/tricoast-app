@@ -3,12 +3,25 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-const TH = ({ children, right }) => (
-  <th className={`py-2 px-3 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>{children}</th>
+const stickyBase = 'sticky left-0 z-10 bg-white';
+const stickyBase2 = 'sticky z-10 bg-white';
+
+const TH = ({ children, right, sticky, stickyLeft }) => (
+  <th
+    className={`py-2 px-3 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'} ${sticky ? `${stickyBase2} bg-muted/30` : ''}`}
+    style={stickyLeft !== undefined ? { left: stickyLeft } : undefined}
+  >
+    {children}
+  </th>
 );
 
-const TD = ({ children, right, className = '' }) => (
-  <td className={`py-2 px-3 whitespace-nowrap ${right ? 'text-right' : ''} ${className}`}>{children}</td>
+const TD = ({ children, right, className = '', sticky, stickyLeft }) => (
+  <td
+    className={`py-2 px-3 whitespace-nowrap ${right ? 'text-right' : ''} ${className} ${sticky ? stickyBase2 : ''}`}
+    style={stickyLeft !== undefined ? { left: stickyLeft } : undefined}
+  >
+    {children}
+  </td>
 );
 
 export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull, canMarkPaidInFull }) {
@@ -18,11 +31,11 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-xs">
+      <table className="w-full text-xs border-separate border-spacing-0">
         <thead>
           <tr className="border-b text-muted-foreground bg-muted/30">
-            <TH>Quote #</TH>
-            <TH>Customer</TH>
+            <TH sticky stickyLeft={0}>Quote #</TH>
+            <TH sticky stickyLeft={80}>Customer</TH>
             <TH>Sales Rep</TH>
             <TH>Sold Date</TH>
             <TH right>Total Cost (Pre-Tax)</TH>
@@ -63,9 +76,9 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
             const isAddOn = !!row.parent_quote_id;
 
             return (
-              <tr key={row.id} className="border-b hover:bg-muted/20 transition-colors">
-                <TD><span className="font-mono">{row.quote_number}</span></TD>
-                <TD><span className="font-medium">{row.customer_name}</span></TD>
+              <tr key={row.id} className="border-b hover:bg-muted/20 transition-colors group">
+                <TD sticky stickyLeft={0} className="bg-white group-hover:bg-muted/20"><span className="font-mono">{row.quote_number}</span></TD>
+                <TD sticky stickyLeft={80} className="bg-white group-hover:bg-muted/20"><span className="font-medium">{row.customer_name}</span></TD>
                 <TD className="text-muted-foreground">{row.sales_rep_name || '—'}</TD>
                 <TD className="text-muted-foreground">{row.quote_date || '—'}</TD>
                 <TD right>{formatCurrency(row.subtotal)}</TD>
