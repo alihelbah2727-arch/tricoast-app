@@ -264,6 +264,7 @@ export default function MaterialOrder() {
 
       {/* ─── Finished Materials PO ─────────────────────────────────────── */}
       {poType === 'finished' && (
+        <>
         <Card className="p-8" ref={printRef}>
           <PrintHeader />
           {validMaterials.length === 0 ? (
@@ -328,6 +329,7 @@ export default function MaterialOrder() {
             </div>
           </Card>
           )}
+          </>
           )}
 
           {/* ─── Vendor POs ────────────────────────────────────────────────── */}
