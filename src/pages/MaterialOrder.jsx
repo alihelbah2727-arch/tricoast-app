@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import VendorPOView from '@/components/materialorders/VendorPOView';
 import MaterialOrderHistory from '@/components/materialorders/MaterialOrderHistory';
 import VendorDirectory from '@/components/materialorders/VendorDirectory';
+import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 
 const PO_TYPES = [
   { key: 'finished', label: 'Finished Materials PO', icon: Hammer, description: 'Material allowances & products from the quote' },
@@ -161,6 +162,8 @@ export default function MaterialOrder() {
             </div>
           </div>
         </div>
+
+        <MaterialOrderActivitySummary materials={materials} />
 
         <div className="max-w-xl mx-auto mt-12">
           <p className="text-center text-muted-foreground mb-8 text-sm">Select the type of purchase order to generate:</p>
