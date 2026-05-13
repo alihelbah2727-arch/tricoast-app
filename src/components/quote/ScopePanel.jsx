@@ -460,32 +460,41 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     })}
                     {items.length > 3 && <li className="text-xs text-muted-foreground/60">+{items.length - 3} more — click to expand</li>}
                   </ul>
-                  {trade === 'Labour' && showFinancials && !isSalesRep && (() => {
-                    const mgmtRows = ['Plumbing', 'Electrical', 'HVAC'].map(t => {
+                  {trade === 'Labour' && showFinancials && (() => {
+                    const tradeRows = ['Plumbing', 'Electrical', 'HVAC'].map(t => {
                       const tItems = getTradeItems(t);
                       if (tItems.length === 0) return null;
+                      const base = tItems.reduce((sum, s) => sum + getTradePrice(s, t) * (s.quantity || 1), 0);
                       const mgmt = quote.management_fee_enabled
                         ? tItems.reduce((sum, s) => sum + getTradePrice(s, t) * (s.quantity || 1) * 0.25, 0)
                         : tItems.reduce((sum, s) => {
-                            const base = getTradePrice(s, t) * (s.quantity || 1);
-                            return sum + (s.include_management_fee ? base * 0.25 : 0);
+                            const b = getTradePrice(s, t) * (s.quantity || 1);
+                            return sum + (s.include_management_fee ? b * 0.25 : 0);
                           }, 0);
-                      if (mgmt === 0) return null;
-                      return { trade: t, mgmt };
+                      if (base === 0 && mgmt === 0) return null;
+                      return { trade: t, base, mgmt };
                     }).filter(Boolean);
-                    if (mgmtRows.length === 0) return null;
+                    if (tradeRows.length === 0) return null;
                     return (
-                      <div className="mt-2 pt-2 border-t border-dashed space-y-1">
-                        <div className="text-xs text-muted-foreground font-medium mb-1">MGMT Fees</div>
-                        {mgmtRows.map(({ trade: t, mgmt }) => {
+                      <div className="mt-2 pt-2 border-t border-dashed space-y-1.5">
+                        <div className="text-xs text-muted-foreground font-semibold mb-1">Trade Scope Totals</div>
+                        {tradeRows.map(({ trade: t, base, mgmt }) => {
                           const c = TRADE_COLORS[t];
                           return (
-                            <div key={t} className="flex justify-between items-center text-xs">
-                              <span className="flex items-center gap-1.5 text-muted-foreground">
-                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${c.bg} ${c.text}`}>{t}</span>
-                                25% MGMT
-                              </span>
-                              <span className="font-medium text-foreground">{formatCurrency(mgmt)}</span>
+                            <div key={t} className="space-y-0.5">
+                              <div className="flex justify-between items-center text-xs">
+                                <span className="flex items-center gap-1.5">
+                                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${c.bg} ${c.text}`}>{t}</span>
+                                  <span className="text-muted-foreground">Labour</span>
+                                </span>
+                                <span className="font-medium text-foreground">{formatCurrency(base)}</span>
+                              </div>
+                              {mgmt > 0 && (
+                                <div className="flex justify-between items-center text-xs pl-6">
+                                  <span className="text-muted-foreground">MGMT Fee (25%)</span>
+                                  <span className="font-medium text-orange-600">{formatCurrency(mgmt)}</span>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
