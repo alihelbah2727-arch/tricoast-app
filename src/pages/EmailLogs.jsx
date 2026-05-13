@@ -6,6 +6,7 @@ import { CheckCircle2, XCircle, RefreshCw, Mail } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/AuthContext';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General' };
 const TYPE_COLORS = {
@@ -16,10 +17,17 @@ const TYPE_COLORS = {
 
 export default function EmailLogs() {
   const [expandedId, setExpandedId] = useState(null);
+  const { user } = useAuth();
 
   const { data: logs = [], isLoading, refetch } = useQuery({
-    queryKey: ['emailLogs'],
-    queryFn: () => base44.entities.EmailLog.list('-created_date', 200),
+    queryKey: ['emailLogs', user?.email, user?.role],
+    queryFn: () => {
+      if (user?.role === 'admin') {
+        return base44.entities.EmailLog.list('-created_date', 200);
+      }
+      return base44.entities.EmailLog.filter({ sent_by_email: user?.email }, '-created_date', 200);
+    },
+    enabled: !!user?.email,
   });
 
   const failed = logs.filter(l => l.status === 'failed').length;
