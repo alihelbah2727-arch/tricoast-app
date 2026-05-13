@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight } from 'lucide-react';
+import RepTargetTracker from '@/components/sales/RepTargetTracker';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -26,6 +27,7 @@ export default function SalesManagerDashboard() {
   const [dateRange, setDateRange] = useState('all'); // all, month, quarter, year
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [targetMonth, setTargetMonth] = useState(new Date().toISOString().slice(0, 7));
 
   // Data fetching
   const { data: leads = [] } = useQuery({
@@ -279,6 +281,18 @@ export default function SalesManagerDashboard() {
 
         {/* Sales Reps Performance Tab */}
         <TabsContent value="reps" className="space-y-6 mt-4">
+          {/* Monthly Target Tracker */}
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-muted-foreground">Target month:</span>
+            <Input
+              type="month"
+              value={targetMonth}
+              onChange={e => setTargetMonth(e.target.value)}
+              className="w-44 text-sm h-8"
+            />
+          </div>
+          <RepTargetTracker repPerformanceData={repPerformanceData} selectedMonth={targetMonth} />
+
           {/* Rep Revenue Chart */}
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b flex items-center gap-2">
