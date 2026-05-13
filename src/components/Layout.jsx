@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
+import GlobalSearch from '@/components/GlobalSearch';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
 import { TourProvider } from '@/components/onboarding/TourController';
@@ -172,6 +173,11 @@ export default function Layout() {
               <span className="text-primary">Tri Coast</span> OS
             </h1>
           </Link>
+
+          {/* Global Search */}
+          <div className="hidden md:block flex-1 max-w-lg">
+            <GlobalSearch />
+          </div>
 
           {/* Desktop Nav Items */}
           <nav className="hidden lg:flex items-center gap-1 flex-1 overflow-hidden">
