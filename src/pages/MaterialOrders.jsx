@@ -112,6 +112,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{quote.customer_name}</span>
+            {quote.lead_id && <span className="text-xs bg-muted px-2 py-0.5 rounded text-muted-foreground">Lead: {quote.lead_id.substring(0, 8)}...</span>}
             {quote.store_name && <span>{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
             {quote.quote_date && <span>{format(new Date(quote.quote_date), 'MMM d, yyyy')}</span>}
           </div>
