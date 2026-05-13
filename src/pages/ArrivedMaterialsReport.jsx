@@ -13,6 +13,7 @@ function ProjectMaterialCard({ po, materials, quotes }) {
   const quote = quotes.find(q => q.quote_number === po.order_number);
   
   const receivedCount = materials.filter(m => m.received_on_site).length;
+  const onlineWithEta = materials.filter(m => m.source === 'Online' && m.eta).length;
   const totalCount = materials.length;
   const completionPercent = totalCount > 0 ? Math.round((receivedCount / totalCount) * 100) : 0;
   const totalValue = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -49,7 +50,7 @@ function ProjectMaterialCard({ po, materials, quotes }) {
                 style={{ width: `${completionPercent}%` }}
               />
             </div>
-            <div className="text-xs text-muted-foreground mt-1">{receivedCount}/{totalCount} confirmed</div>
+            <div className="text-xs text-muted-foreground mt-1">{receivedCount}/{totalCount} confirmed{onlineWithEta > 0 ? ` • ${onlineWithEta} online pending` : ''}</div>
           </div>
         </div>
       </div>
@@ -73,6 +74,8 @@ function ProjectMaterialCard({ po, materials, quotes }) {
                     <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
                     <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
                     <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
+                    <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
+                    <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">ETA</th>
                     <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Confirmed</th>
                   </tr>
                 </thead>
@@ -83,6 +86,18 @@ function ProjectMaterialCard({ po, materials, quotes }) {
                       <td className="px-3 py-2 text-muted-foreground text-xs">{m.sku || '—'}</td>
                       <td className="px-3 py-2 text-center text-sm">{m.quantity || 1}</td>
                       <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
+                      <td className="px-3 py-2 text-center text-xs">
+                        {m.source === 'Online' ? (
+                          <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Online</span>
+                        ) : m.source === 'Stock' ? (
+                          <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded">Stock</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-center text-xs">
+                        {m.eta ? format(new Date(m.eta), 'MMM d') : '—'}
+                      </td>
                       <td className="px-3 py-2 text-center">
                         {m.received_on_site ? (
                           <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">✓ Yes</span>
