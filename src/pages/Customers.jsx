@@ -182,69 +182,73 @@ export default function Customers() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map(c => (
-            <Card key={c.id} className="p-5 hover:shadow-md transition-shadow cursor-pointer" onClick={() => setProfileCustomer(c)}>
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <User className="w-5 h-5 text-primary" />
+            <div
+              key={c.id}
+              className="relative rounded-2xl cursor-pointer hover:shadow-xl transition-all duration-200 overflow-hidden group"
+              style={{ background: 'linear-gradient(135deg, #dde3f0 0%, #eef0f8 40%, #f8f9ff 100%)', boxShadow: '0 4px 24px 0 rgba(100,110,160,0.10)' }}
+              onClick={() => setProfileCustomer(c)}
+            >
+              <div className="flex items-stretch gap-0 p-4">
+                {/* Avatar */}
+                <div className="flex items-center justify-center shrink-0 mr-4">
+                  <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #b0b8d8 0%, #8a90b8 100%)', boxShadow: '0 0 0 3px rgba(255,255,255,0.6)' }}>
+                    <User className="w-7 h-7 text-white" />
                   </div>
-                  <div>
-                    <p className="font-semibold text-sm">{c.name}</p>
-                    {isAdmin && c.assigned_to_name && (
-                      <p className="text-xs text-primary font-medium">→ {c.assigned_to_name}</p>
+                </div>
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                  {/* Name + assignment chip */}
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
+                    <p className="font-bold text-base text-slate-800">{c.name}</p>
+                    {isAdmin && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold text-white" style={{ background: '#6b7280' }}>
+                        → {c.assigned_to_name || 'Unassigned'}
+                      </span>
                     )}
-                    {isAdmin && !c.assigned_to_name && (
-                      <p className="text-xs text-muted-foreground italic">Unassigned</p>
+                  </div>
+                  {/* Contact details */}
+                  <div className="space-y-1 text-sm text-slate-700">
+                    {c.email && (
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4 shrink-0 text-blue-500" />
+                        <span className="truncate">{c.email}</span>
+                      </div>
+                    )}
+                    {c.phone && (
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-4 h-4 shrink-0 text-green-500" />
+                        <span>{c.phone}</span>
+                      </div>
+                    )}
+                    {c.address && (
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 shrink-0 text-red-500" />
+                        <span className="truncate">{c.address}</span>
+                      </div>
+                    )}
+                    {c.region && (
+                      <p className="text-slate-500 text-xs pt-0.5">{c.region}</p>
                     )}
                   </div>
                 </div>
-                <div className="flex gap-1" onClick={e => e.stopPropagation()}>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(c)}>
+                {/* Action buttons */}
+                <div className="flex flex-col gap-0.5 ml-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
+                  <button className="p-1.5 rounded-lg hover:bg-white/60 text-slate-500 hover:text-slate-800 transition-colors" onClick={() => openEdit(c)}>
                     <Pencil className="w-3.5 h-3.5" />
-                  </Button>
+                  </button>
                   {isAdmin && (
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openAssign(c)}>
+                    <button className="p-1.5 rounded-lg hover:bg-white/60 text-slate-500 hover:text-slate-800 transition-colors" onClick={() => openAssign(c)}>
                       <UserCheck className="w-3.5 h-3.5" />
-                    </Button>
+                    </button>
                   )}
                   {(isAdmin || c.created_by === currentUser.email) && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive hover:text-destructive"
-                      onClick={() => deleteMutation.mutate(c.id)}
-                    >
+                    <button className="p-1.5 rounded-lg hover:bg-white/60 text-red-400 hover:text-red-600 transition-colors" onClick={() => deleteMutation.mutate(c.id)}>
                       <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+                    </button>
                   )}
                 </div>
               </div>
-              <div className="space-y-1.5 text-sm text-muted-foreground">
-                {c.email && (
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{c.email}</span>
-                  </div>
-                )}
-                {c.phone && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 shrink-0" />
-                    <span>{c.phone}</span>
-                  </div>
-                )}
-                {c.address && (
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{c.address}</span>
-                  </div>
-                )}
-                {c.region && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium bg-secondary/10 text-secondary px-2 py-0.5 rounded">{c.region}</span>
-                  </div>
-                )}
-              </div>
-            </Card>
+            </div>
           ))}
         </div>
       )}
