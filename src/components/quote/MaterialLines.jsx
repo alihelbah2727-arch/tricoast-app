@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Trash2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, Search } from 'lucide-react';
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
@@ -14,6 +13,80 @@ const isMaterialComplete = (item) =>
 
 const hasDrawingOrPhoto = (attachments) =>
   attachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+
+function MaterialSearch({ value, materials, onChange, disabled }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const containerRef = useRef(null);
+
+  const filtered = materials.filter(m => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return m.name.toLowerCase().includes(s)
+      || (m.sku || '').toLowerCase().includes(s)
+      || (m.description || '').toLowerCase().includes(s);
+  });
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+        setSearch('');
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative flex-1">
+      <div
+        className={`h-9 flex items-center justify-between px-3 rounded-md border border-input bg-transparent text-sm gap-2 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-accent/10 transition-colors'}`}
+        onClick={() => { if (!disabled) { setOpen(o => !o); setSearch(''); } }}
+      >
+        <span className={`truncate flex-1 ${value ? 'text-foreground' : 'text-muted-foreground'}`}>
+          {value || 'Select material'}
+        </span>
+        <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+      </div>
+      {open && (
+        <div className="absolute z-50 top-full mt-1 left-0 bg-popover border border-border rounded-md shadow-lg w-full min-w-[280px] max-w-[480px]">
+          <div className="p-2 border-b">
+            <Input
+              autoFocus
+              placeholder="Search by name, SKU..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="h-8 text-sm"
+              onClick={e => e.stopPropagation()}
+            />
+          </div>
+          <div className="max-h-52 overflow-y-auto">
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-muted-foreground">No materials found</div>
+            ) : (
+              filtered.map(m => (
+                <div
+                  key={m.id}
+                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors ${value === m.name ? 'bg-accent/50 font-medium' : ''}`}
+                  onMouseDown={e => {
+                    e.preventDefault();
+                    onChange(m.name);
+                    setOpen(false);
+                    setSearch('');
+                  }}
+                >
+                  <div className="font-medium">{m.name}</div>
+                  {m.sku && <div className="text-xs text-muted-foreground">SKU: {m.sku}</div>}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false }) {
   const queryClient = useQueryClient();
@@ -127,16 +200,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-xs text-muted-foreground mb-1 block">Material</label>
                 <div className="flex gap-1">
-                  <Select value={item.material} onValueChange={v => !readOnly && updateRow(idx, 'material', v)} disabled={readOnly}>
-                    <SelectTrigger className="h-9 text-sm flex-1">
-                      <SelectValue placeholder="Select material" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {finishedMaterials.map(m => (
-                        <SelectItem key={m.id} value={m.name}>{m.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <MaterialSearch
+                    value={item.material}
+                    materials={finishedMaterials}
+                    onChange={v => updateRow(idx, 'material', v)}
+                    disabled={readOnly}
+                  />
                   {!readOnly && (
                     <Button
                       variant="outline"

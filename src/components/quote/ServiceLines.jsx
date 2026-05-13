@@ -244,9 +244,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     const [search, setSearch] = useState('');
     const containerRef = useRef(null);
     const catalogItems = getFilteredCatalog(item.service_type);
-    const filtered = catalogItems.filter(c =>
-      !search || (c.line_item || c.name || '').toLowerCase().includes(search.toLowerCase())
-    );
+    const filtered = catalogItems.filter(c => {
+      if (!search) return true;
+      const s = search.toLowerCase();
+      return (c.line_item || c.name || '').toLowerCase().includes(s)
+        || (c.description || '').toLowerCase().includes(s)
+        || (c.service_number?.toString() || '').includes(s);
+    });
 
     useEffect(() => {
       const handler = (e) => {
