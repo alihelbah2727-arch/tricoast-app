@@ -89,6 +89,19 @@ export default function SalesDashboard() {
   const signedQuotes = useMemo(() => quotes.filter(q => q.customer_signature), [quotes]);
   const bothSigned = signedQuotes.filter(q => q.customer_signature && q.rep_signature).length;
   const awaitingRep = signedQuotes.filter(q => q.customer_signature && !q.rep_signature).length;
+
+  const now = new Date();
+  const yearStart = new Date(now.getFullYear(), 0, 1);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const contractValueYTD = signedQuotes
+    .filter(q => q.customer_signature_date && new Date(q.customer_signature_date) >= yearStart)
+    .reduce((sum, q) => sum + (q.total || 0), 0);
+
+  const contractValueThisMonth = signedQuotes
+    .filter(q => q.customer_signature_date && new Date(q.customer_signature_date) >= monthStart)
+    .reduce((sum, q) => sum + (q.total || 0), 0);
+
   const contractValue = signedQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
   const recentContracts = [...signedQuotes].slice(0, 5);
 
@@ -187,8 +200,8 @@ export default function SalesDashboard() {
         </Card>
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Contract Value</p>
-          <p className="text-2xl font-bold text-purple-600">{formatCurrency(contractValue)}</p>
-          <p className="text-xs text-muted-foreground mt-1">{signedQuotes.length} signed</p>
+          <p className="text-2xl font-bold text-purple-600">{formatCurrency(contractValueYTD)}</p>
+          <p className="text-xs text-muted-foreground mt-1">YTD · {formatCurrency(contractValueThisMonth)} this month</p>
         </Card>
       </div>
 
