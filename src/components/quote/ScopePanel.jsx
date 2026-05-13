@@ -6,12 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Printer, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
-  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays
 } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
+import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import { toast } from 'sonner';
 
 const TRADE_COLORS = {
@@ -29,6 +30,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [savingTrade, setSavingTrade] = useState(null);
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleTrade, setScheduleTrade] = useState(null);
+  const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
 
   const [showFinancials, setShowFinancials] = useState(true);
   const [showLineAmounts, setShowLineAmounts] = useState(true);
@@ -439,6 +443,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
                   </Button>
+                  <Button
+                    size="sm"
+                    variant={localStartDates[trade] ? 'secondary' : 'outline'}
+                    className="gap-1.5 text-xs h-8"
+                    onClick={() => { setScheduleTrade(trade); setScheduleOpen(true); }}
+                  >
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    {localStartDates[trade] ? localStartDates[trade] : 'Schedule'}
+                  </Button>
                   {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
                 </div>
               </div>
@@ -756,6 +769,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           attachments={lightboxImages.images}
           startIndex={lightboxImages.index}
           onClose={() => setLightboxImages(null)}
+        />
+      )}
+
+      {scheduleTrade && (
+        <TradeScheduleDialog
+          open={scheduleOpen}
+          onOpenChange={setScheduleOpen}
+          trade={scheduleTrade}
+          quote={{ ...quote, trade_start_dates: localStartDates }}
+          onSaved={(newDates) => setLocalStartDates(newDates)}
         />
       )}
     </div>
