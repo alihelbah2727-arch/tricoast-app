@@ -42,6 +42,7 @@ import EmailLogs from '@/pages/EmailLogs';
 import Escalations from '@/pages/Escalations';
 import Warranties from '@/pages/Warranties';
 import PhotoGallery from '@/pages/PhotoGallery';
+import SystemDocumentation from '@/pages/SystemDocumentation';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -106,6 +107,7 @@ const AuthenticatedApp = () => {
         <Route path="/escalations" element={<Escalations />} />
         <Route path="/warranties" element={<Warranties />} />
         <Route path="/photo-gallery" element={<PhotoGallery />} />
+        <Route path="/system-docs" element={<SystemDocumentation />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
