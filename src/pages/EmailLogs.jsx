@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, Mail, Search } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/lib/AuthContext';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General' };
@@ -17,6 +19,9 @@ const TYPE_COLORS = {
 
 export default function EmailLogs() {
   const [expandedId, setExpandedId] = useState(null);
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const { user } = useAuth();
 
   const { data: logs = [], isLoading, refetch } = useQuery({
@@ -32,6 +37,19 @@ export default function EmailLogs() {
 
   const failed = logs.filter(l => l.status === 'failed').length;
   const success = logs.filter(l => l.status === 'success').length;
+
+  const filteredLogs = logs.filter(l => {
+    if (typeFilter !== 'all' && l.type !== typeFilter) return false;
+    if (statusFilter !== 'all' && l.status !== statusFilter) return false;
+    if (search) {
+      const s = search.toLowerCase();
+      return (l.subject || '').toLowerCase().includes(s)
+        || (l.recipients || '').toLowerCase().includes(s)
+        || (l.sent_by_email || '').toLowerCase().includes(s)
+        || (l.customer_name || '').toLowerCase().includes(s);
+    }
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -70,14 +88,48 @@ export default function EmailLogs() {
         </Card>
       </div>
 
+      {/* Filters */}
+      <div className="flex flex-wrap gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search subject, recipient, sender..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="w-36">
+            <SelectValue placeholder="Type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Types</SelectItem>
+            <SelectItem value="quote">Quote</SelectItem>
+            <SelectItem value="contract">Contract</SelectItem>
+            <SelectItem value="general">General</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-36">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="success">Delivered</SelectItem>
+            <SelectItem value="failed">Failed</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       {/* Table */}
       <Card className="overflow-hidden">
         {isLoading ? (
           <div className="flex justify-center py-12">
             <div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" />
           </div>
-        ) : logs.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground text-sm">No emails logged yet.</div>
+        ) : filteredLogs.length === 0 ? (
+          <div className="text-center py-12 text-muted-foreground text-sm">No emails match your filters.</div>
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -91,7 +143,7 @@ export default function EmailLogs() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {logs.map(log => (
+              {filteredLogs.map(log => (
                 <React.Fragment key={log.id}>
                   <tr
                     className={`hover:bg-muted/20 cursor-pointer ${log.status === 'failed' ? 'bg-red-50/50' : ''}`}
