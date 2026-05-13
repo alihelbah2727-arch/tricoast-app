@@ -21,7 +21,6 @@ const NAV_GROUPS = [
     path: '/sales',
     label: 'Sales',
     icon: UserCheck,
-    adminOnly: true,
   },
   {
     type: 'link',
