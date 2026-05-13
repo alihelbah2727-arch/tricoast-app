@@ -9,6 +9,7 @@ import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRig
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
+import { toast } from 'sonner';
 
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
@@ -82,6 +83,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       }));
     },
     staleTime: 5 * 60 * 1000, // cache for 5 minutes
+  });
+
+  const { data: dependencies = [] } = useQuery({
+    queryKey: ['serviceDependencies'],
+    queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
   });
 
   const addRow = () => {
@@ -252,6 +258,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         || (c.service_number?.toString() || '').includes(s);
     });
 
+    // Check if current item has a dependency
+    const itemDependency = dependencies.find(d => d.service_number === item.service_number);
+    const isDependencySatisfied = !itemDependency || 
+      serviceItems.some(s => s.service_number === itemDependency.depends_on_service_number);
+
     useEffect(() => {
       const handler = (e) => {
         if (containerRef.current && !containerRef.current.contains(e.target)) {
@@ -290,20 +301,38 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               {filtered.length === 0 ? (
                 <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
               ) : (
-                filtered.map(c => (
-                  <div
-                    key={c.id}
-                    className={`px-3 py-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''}`}
-                    onMouseDown={e => {
-                      e.preventDefault();
-                      updateRow(idx, 'line_item_name', c.line_item || c.name);
-                      setOpen(false);
-                      setSearch('');
-                    }}
-                  >
-                    {c.line_item || c.name}
-                  </div>
-                ))
+                filtered.map(c => {
+                  const itemDep = dependencies.find(d => d.service_number === c.service_number);
+                  const depSatisfied = !itemDep || 
+                    serviceItems.some(s => s.service_number === itemDep.depends_on_service_number);
+                  const isDisabled = !depSatisfied;
+
+                  return (
+                    <div
+                      key={c.id}
+                      className={`px-3 py-2 text-sm transition-colors ${
+                        isDisabled
+                          ? 'text-muted-foreground cursor-not-allowed bg-muted/30'
+                          : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''}`
+                      }`}
+                      onMouseDown={e => {
+                        if (isDisabled) {
+                          e.preventDefault();
+                          const msg = itemDep?.error_message || `Service ${c.service_number} requires Service ${itemDep?.depends_on_service_number} to be selected first.`;
+                          toast.error(msg);
+                          return;
+                        }
+                        e.preventDefault();
+                        updateRow(idx, 'line_item_name', c.line_item || c.name);
+                        setOpen(false);
+                        setSearch('');
+                      }}
+                    >
+                      {c.line_item || c.name}
+                      {isDisabled && <span className="text-red-500 ml-2 text-xs">(Requires {itemDep?.depends_on_service_number})</span>}
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
