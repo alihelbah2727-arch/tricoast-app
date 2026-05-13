@@ -1,13 +1,23 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export default function LeadsByRenoTypeChart() {
+  const [currentUser, setCurrentUser] = useState(null);
+  useEffect(() => { base44.auth.me().then(setCurrentUser); }, []);
+
+  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'sales_manager' || currentUser?.role === 'finance';
+
   const { data: leads = [], isLoading } = useQuery({
-    queryKey: ['leads-chart'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+    queryKey: ['leads-chart', currentUser?.email],
+    queryFn: () => {
+      if (!currentUser) return [];
+      if (isAdmin) return base44.entities.Lead.list('-created_date', 500);
+      return base44.entities.Lead.filter({ assigned_to_email: currentUser.email }, '-created_date', 500);
+    },
+    enabled: !!currentUser,
   });
 
   const chartData = useMemo(() => {
