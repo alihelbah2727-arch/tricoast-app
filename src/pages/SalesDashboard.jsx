@@ -200,8 +200,8 @@ export default function SalesDashboard() {
         </Card>
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Contract Value</p>
-          <p className="text-2xl font-bold text-purple-600">{formatCurrency(contractValueYTD)}</p>
-          <p className="text-xs text-muted-foreground mt-1">YTD · {formatCurrency(contractValueThisMonth)} this month</p>
+          <p className="text-2xl font-bold text-purple-600">{formatCurrency(contractValueThisMonth)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{formatCurrency(contractValueYTD)} YTD</p>
         </Card>
       </div>
 
