@@ -100,6 +100,8 @@ export default function QuoteBuilder() {
   const [savingVersion, setSavingVersion] = useState(false);
   const [versionLabel, setVersionLabel] = useState('');
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
+  // Stable temp key for new quotes so uploads show before save
+  const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
@@ -421,6 +423,14 @@ export default function QuoteBuilder() {
       quoteData.status = 'Pending';
       const created = await base44.entities.Quote.create(quoteData);
       quoteId = created.id;
+      // Re-associate any attachments uploaded before save
+      if (tempKey) {
+        const tempAttachments = await base44.entities.QuoteAttachment.filter({ quote_id: tempKey });
+        for (const att of tempAttachments) {
+          await base44.entities.QuoteAttachment.update(att.id, { quote_id: quoteId });
+        }
+        queryClient.invalidateQueries({ queryKey: ['attachments', tempKey] });
+      }
     } else {
       await base44.entities.Quote.update(id, quoteData);
     }
@@ -813,7 +823,7 @@ export default function QuoteBuilder() {
           </div>
           <h3 className="text-sm font-semibold">Attachments</h3>
         </div>
-        <AttachmentsPanel quoteId={id} />
+        <AttachmentsPanel quoteId={id} tempKey={tempKey} />
       </Card>
 
       {/* Renovation Visualizer — admin only */}

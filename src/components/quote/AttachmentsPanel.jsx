@@ -21,7 +21,7 @@ const TYPE_CONFIG = {
   Other: { label: 'Other', icon: FileText, color: 'text-slate-600 bg-slate-100' },
 };
 
-export default function AttachmentsPanel({ quoteId }) {
+export default function AttachmentsPanel({ quoteId, tempKey }) {
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [pendingFiles, setPendingFiles] = useState(null);
@@ -30,10 +30,13 @@ export default function AttachmentsPanel({ quoteId }) {
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const queryClient = useQueryClient();
 
+  // For new quotes, use a temp key so uploads show immediately
+  const effectiveId = quoteId === 'new' ? (tempKey || 'new') : quoteId;
+
   const { data: attachments = [], isLoading } = useQuery({
-    queryKey: ['attachments', quoteId],
-    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
-    enabled: !!quoteId && quoteId !== 'new',
+    queryKey: ['attachments', effectiveId],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: effectiveId }),
+    enabled: !!effectiveId,
   });
 
   const handleFileChange = (e) => {
@@ -47,11 +50,12 @@ export default function AttachmentsPanel({ quoteId }) {
   const confirmUpload = async (type) => {
     if (!pendingFiles) return;
     setUploading(true);
+    const filesSnapshot = pendingFiles;
     setPendingFiles(null);
-    for (const file of pendingFiles) {
+    for (const file of filesSnapshot) {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       await base44.entities.QuoteAttachment.create({
-        quote_id: quoteId,
+        quote_id: effectiveId,
         file_name: file.name,
         file_url,
         file_type: file.type,
@@ -59,14 +63,14 @@ export default function AttachmentsPanel({ quoteId }) {
         attachment_type: type,
       });
     }
-    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['attachments', effectiveId] });
     setUploading(false);
-    toast.success(`${pendingFiles?.length || 1} file(s) uploaded as ${type}`);
+    toast.success(`${filesSnapshot.length || 1} file(s) uploaded as ${type}`);
   };
 
   const handleDelete = async (attachment) => {
     await base44.entities.QuoteAttachment.delete(attachment.id);
-    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['attachments', effectiveId] });
     toast.success('Attachment removed');
   };
 
@@ -78,7 +82,7 @@ export default function AttachmentsPanel({ quoteId }) {
     const newName = editingNames[att.id];
     if (newName === undefined || newName === att.file_name) return;
     await base44.entities.QuoteAttachment.update(att.id, { file_name: newName });
-    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['attachments', effectiveId] });
     setEditingNames(prev => { const n = { ...prev }; delete n[att.id]; return n; });
   };
 
