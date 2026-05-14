@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -37,6 +37,8 @@ import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
 import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
 import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
+import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
+import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -102,6 +104,8 @@ export default function QuoteBuilder() {
   const [savingVersion, setSavingVersion] = useState(false);
   const [versionLabel, setVersionLabel] = useState('');
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
+  const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
+  const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
@@ -408,6 +412,35 @@ export default function QuoteBuilder() {
     setHasUnsavedChanges(true);
   };
 
+  const handleLoadTemplate = (template) => {
+    // Load service lines from template
+    const newServices = template.service_lines?.map((line, idx) => ({
+      ...line,
+      _key: `template-${idx}-${Date.now()}`,
+      category: line.category || 'Custom',
+      is_optional: line.is_optional ?? false,
+    })) || [];
+
+    // Load material lines from template
+    const newMaterials = template.material_lines?.map((line, idx) => ({
+      ...line,
+      _key: `template-${idx}-${Date.now()}`,
+      source: line.source || 'Stock',
+    })) || [];
+
+    // Update quote with template settings
+    setQuote_raw(prev => ({
+      ...prev,
+      management_fee_enabled: template.management_fee_enabled ?? false,
+      materials_markup_pct: template.materials_markup_pct ?? 0,
+    }));
+
+    setServiceItems_raw(newServices);
+    setMaterialItems_raw(newMaterials);
+    setHasUnsavedChanges(true);
+    toast.success(`Loaded template: ${template.name}`);
+  };
+
   const saveQuote = async () => {
     const errors = [];
     if (!quote.customer_name) errors.push('Customer name is required');
@@ -577,6 +610,11 @@ export default function QuoteBuilder() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap items-center">
+          {isNew && (
+            <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
+              <Upload className="w-4 h-4" /> Load Template
+            </Button>
+          )}
           {(isSalesRep || isAdmin) && !isSold && (
             <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
               <Calculator className="w-4 h-4" />
@@ -588,9 +626,14 @@ export default function QuoteBuilder() {
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
           {!isNew && (isAdmin || isSalesRep) && !isSold && (
-            <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
-              <GitBranch className="w-4 h-4" /> Save Version
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
+                <FileText className="w-4 h-4" /> Save as Template
+              </Button>
+              <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
+                <GitBranch className="w-4 h-4" /> Save Version
+              </Button>
+            </>
           )}
           {!isNew && (
             <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
@@ -1004,6 +1047,21 @@ export default function QuoteBuilder() {
           </Tabs>
         </Card>
       )}
+
+      {/* Template Dialogs */}
+      <SaveTemplateDialog
+        isOpen={showSaveTemplateDialog}
+        onClose={() => setShowSaveTemplateDialog(false)}
+        quote={quote}
+        serviceLines={serviceItems}
+        materialLines={materialItems}
+      />
+      <LoadTemplateDialog
+        isOpen={showLoadTemplateDialog}
+        onClose={() => setShowLoadTemplateDialog(false)}
+        renovationType={quote.renovation_type}
+        onLoad={handleLoadTemplate}
+      />
 
       {/* Drawing Pad Dialog */}
       <DrawingPad
