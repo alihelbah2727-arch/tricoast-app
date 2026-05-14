@@ -483,7 +483,7 @@ export default function SystemDocumentation() {
             </SubSection>
             <SubSection title="What Sales Reps Should NOT Do">
               <ul className="text-sm text-red-700 list-disc list-inside bg-red-50 p-3 rounded border border-red-200 space-y-1">
-                <li>Do not mark a quote as Sold without a customer signature</li>
+                <li>Do not mark a quote as Sold without both sales rep and customer signatures — the system will prevent this</li>
                 <li>Do not skip uploading drawings/photos — commission will be blocked</li>
                 <li>Do not leave leads in "New" status for more than 5 days (triggers sales manager alert)</li>
                 <li>Do not leave leads untouched for 3+ days (triggers daily stale lead email)</li>
@@ -691,8 +691,8 @@ Sales Rep uploads Drawing or Photo attachment
 Sales Rep sends quote → status = "Sent"
     ↓ (quote sent via Outlook app-user connector)
     ↓
-Customer e-signs contract
-    ↓ Quote status → "Sold"
+Sales rep and customer both sign contract
+    ↓ Quote status can now be changed to "Sold" (requires both signatures)
     ↓ [Entity Automation: sendSignedContractNotification]
         → Contract emailed as .html to customer + sales rep via Outlook ✅
     ↓ [Entity Automation: notifyNewLeadOrSoldQuote]
