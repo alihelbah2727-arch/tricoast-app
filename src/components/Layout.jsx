@@ -61,7 +61,6 @@ const NAV_GROUPS = [
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/photo-gallery', label: 'Photo Gallery', icon: Images },
       { path: '/settings', label: 'Settings', icon: Settings },
-      { path: '/system-docs', label: 'System Docs', icon: BookOpen },
     ],
   },
   {
@@ -70,6 +69,12 @@ const NAV_GROUPS = [
     label: 'My Work',
     icon: HardHat,
     contractorOnly: true,
+  },
+  {
+    type: 'link',
+    path: '/system-docs',
+    label: "SOPs",
+    icon: BookOpen,
   },
   {
     type: 'link',
