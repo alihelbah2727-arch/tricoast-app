@@ -126,7 +126,6 @@ export default function QuotePreview() {
         <a href="${signingUrl}" style="display:inline-block; padding:14px 32px; background:#F26522; color:white; text-decoration:none; border-radius:8px; font-weight:700; font-size:16px; letter-spacing:0.3px;">
           ✍️ Sign Your Contract
         </a>
-        <p style="font-size:12px; color:#888; margin-top:10px;">If the button doesn't work, copy this link: <a href="${signingUrl}" style="color:#F26522;">${signingUrl}</a></p>
       </div>
     `;
 
