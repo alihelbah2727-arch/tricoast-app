@@ -183,3 +183,157 @@ export function generateQuoteNumber() {
 export function formatCurrency(val) {
   return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(val || 0).replace(/^\$/, '');
 }
+
+export function generateQuoteHTML(quote, serviceItems, materialItems) {
+  const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+  const validServices = serviceItems.filter(s => s.line_item_name && !s.is_optional);
+  const validMaterials = materialItems.filter(m => m.material);
+  
+  // Group services by category
+  const grouped = {};
+  validServices.forEach(s => {
+    const key = s.service_type || s.category;
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(s);
+  });
+
+  const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+  const subtotal = quote.subtotal || 0;
+  const total = quote.total || 0;
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: Arial, sans-serif; padding: 24px; color: #333; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #F26522; padding-bottom: 16px; margin-bottom: 24px; }
+    .logo { height: 50px; }
+    .tagline { font-size: 11px; color: #F26522; font-weight: 700; margin-top: 4px; }
+    .contact { font-size: 11px; color: #555; }
+    .quote-title { font-size: 18px; font-weight: 800; color: #1B2A4A; }
+    .quote-number { font-size: 13px; color: #555; }
+    .quote-date { font-size: 12px; color: #888; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .info-box { background: #f8f9fa; border-radius: 8px; padding: 14px; }
+    .info-label { font-size: 10px; text-transform: uppercase; color: #999; font-weight: 700; margin-bottom: 6px; }
+    .info-value { font-weight: 700; font-size: 13px; }
+    .info-detail { font-size: 12px; color: #555; margin-top: 2px; }
+    .scope-title { text-align: center; font-weight: 700; font-size: 13px; margin: 16px 0; padding: 8px 0; border-top: 1px solid #d9d9d9; border-bottom: 1px solid #d9d9d9; color: #1B2A4A; }
+    .scope-section { margin-bottom: 16px; }
+    .scope-header { background: #1B2A4A; color: white; padding: 6px 12px; border-radius: 4px 4px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .scope-content { border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 4px 4px; overflow: hidden; }
+    .scope-item { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; font-size: 12px; color: #555; line-height: 1.5; }
+    .scope-item:last-child { border-bottom: none; }
+    .scope-item:nth-child(even) { background: #f8f9fa; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 24px; }
+    th { background: #1B2A4A; color: white; padding: 7px 10px; text-align: left; }
+    td { padding: 7px 10px; border-bottom: 1px solid #eee; }
+    tr:nth-child(even) { background: #f8f9fa; }
+    .totals { max-width: 300px; margin-left: auto; margin-top: 16px; }
+    .total-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f0f0f0; }
+    .total-final { background: #F26522; color: white; padding: 12px 16px; border-radius: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; }
+    .notes { background: #fffbf0; border: 1px solid #ffd89b; border-radius: 8px; padding: 14px; margin-top: 20px; }
+    .notes-label { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #1B2A4A; }
+    .notes-content { font-size: 12px; color: #555; white-space: pre-wrap; }
+    .footer { margin-top: 32px; padding-top: 16px; border-top: 2px solid #eee; text-align: center; font-size: 11px; color: #999; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" class="logo" />
+      <div class="tagline">The Home Depot's Trusted National Renovator</div>
+      <div class="contact">1-888-510-RENO (7366)</div>
+    </div>
+    <div style="text-align: right;">
+      <div class="quote-title">QUOTATION</div>
+      <div class="quote-number">${quote.quote_number || ''}</div>
+      <div class="quote-date">${quoteDate}</div>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-box">
+      <div class="info-label">Customer</div>
+      <div class="info-value">${quote.customer_name || ''}</div>
+      ${quote.customer_address ? `<div class="info-detail">${quote.customer_address}</div>` : ''}
+      ${quote.customer_email ? `<div class="info-detail">${quote.customer_email}</div>` : ''}
+      ${quote.customer_phone ? `<div class="info-detail">${quote.customer_phone}</div>` : ''}
+    </div>
+    <div class="info-box">
+      <div class="info-label">Consultant</div>
+      <div class="info-value">${quote.sales_rep_name || ''}</div>
+      ${quote.sales_rep_email ? `<div class="info-detail">${quote.sales_rep_email}</div>` : ''}
+      ${quote.sales_rep_phone ? `<div class="info-detail">${quote.sales_rep_phone}</div>` : ''}
+      ${quote.store_name ? `<div class="info-detail">Store: ${quote.store_name}</div>` : ''}
+    </div>
+  </div>
+
+  <div class="scope-title">SCOPE OF WORK – ${quote.renovation_type || ''} – ${quoteDate}</div>
+
+  ${validServices.length > 0 ? Object.keys(grouped).map(scope => `
+    <div class="scope-section">
+      <div class="scope-header">${scope}</div>
+      <div class="scope-content">
+        ${grouped[scope].map(s => `<div class="scope-item">${getDesc(s)}</div>`).join('')}
+      </div>
+    </div>
+  `).join('') : ''}
+
+  ${validMaterials.length > 0 ? `
+  <div style="font-weight: 700; font-size: 13px; color: #1B2A4A; margin-bottom: 8px;">Material Allowances</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Material</th>
+        <th>Description</th>
+        <th style="text-align: right;">Qty</th>
+        <th style="text-align: right;">Price / Allowance</th>
+        <th style="text-align: right;">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${validMaterials.map(m => {
+        const unitPrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+        const total = unitPrice * (m.quantity || 1);
+        return `
+        <tr>
+          <td>${m.material || ''}</td>
+          <td>${m.description || ''}</td>
+          <td style="text-align: right;">${m.quantity || 1}</td>
+          <td style="text-align: right;">${unitPrice > 0 ? '$' + unitPrice.toFixed(2) : '—'}</td>
+          <td style="text-align: right; font-weight: 600;">$${total.toFixed(2)}</td>
+        </tr>
+        `;
+      }).join('')}
+    </tbody>
+  </table>
+  ` : ''}
+
+  <div class="totals">
+    <div class="total-row">
+      <span>Subtotal</span>
+      <span style="font-weight: 600;">$${subtotal.toFixed(2)} <span style="font-weight: 400; color: #888;">(+HST)</span></span>
+    </div>
+    <div class="total-final">
+      <span>TOTAL</span>
+      <span>$${total.toFixed(2)}</span>
+    </div>
+  </div>
+
+  ${quote.notes ? `
+  <div class="notes">
+    <div class="notes-label">Notes</div>
+    <div class="notes-content">${quote.notes}</div>
+  </div>
+  ` : ''}
+
+  <div class="footer">
+    Prices valid for 30 days from the quote date · Tri Coast Renovations · Home Depot Authorized Contractor
+  </div>
+</body>
+</html>
+  `.trim();
+}

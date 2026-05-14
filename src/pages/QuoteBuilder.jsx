@@ -27,7 +27,7 @@ import ReportingPanel from '@/components/quote/ReportingPanel';
 import AttachmentsPanel from '@/components/quote/AttachmentsPanel';
 import SalesRepQuoteSummary from '@/components/quote/SalesRepQuoteSummary';
 import StatusPill from '@/components/StatusPill';
-import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
+import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER, generateQuoteHTML } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
@@ -39,6 +39,7 @@ import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
 import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
+import SendEmailDialog from '@/components/quote/SendEmailDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -115,6 +116,8 @@ export default function QuoteBuilder() {
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
   const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
   const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
+  const [showSendQuoteDialog, setShowSendQuoteDialog] = useState(false);
+  const [sendingQuote, setSendingQuote] = useState(false);
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
@@ -455,6 +458,41 @@ export default function QuoteBuilder() {
     }
   };
 
+  const handleSendQuote = async (recipients, message, selectedAttachments) => {
+    setSendingQuote(true);
+    try {
+      // Generate PDF from quote HTML
+      const htmlContent = generateQuoteHTML(quote, serviceItems.filter(s => !s.is_optional), materialItems.filter(m => m.material));
+      const pdfRes = await base44.functions.invoke('generateQuotePDF', { html_content: htmlContent, quote_number: quote.quote_number });
+      
+      if (!pdfRes.data?.success) {
+        throw new Error('Failed to generate PDF');
+      }
+
+      // Send email with PDF attachment
+      await base44.functions.invoke('sendQuoteEmail', {
+        recipients,
+        subject: `Quote ${quote.quote_number} - ${quote.renovation_type}`,
+        body: message,
+        attachment_url: pdfRes.data.file_url,
+        attachment_name: `Quote-${quote.quote_number}.pdf`,
+      });
+
+      // Update quote status to Sent
+      if (quote.status === 'New' || quote.status === 'Pending') {
+        await base44.entities.Quote.update(id, { status: 'Sent' });
+        queryClient.invalidateQueries({ queryKey: ['quote', id] });
+      }
+
+      toast.success('Quote sent successfully');
+      setShowSendQuoteDialog(false);
+    } catch (error) {
+      toast.error(error.message || 'Failed to send quote');
+    } finally {
+      setSendingQuote(false);
+    }
+  };
+
 
   const exportCSV = () => {
     const labourCost = report.labour_cost || 0;
@@ -693,6 +731,15 @@ export default function QuoteBuilder() {
                 className="gap-2"
               >
                 <Eye className="w-4 h-4" /> Preview
+              </Button>
+              <Button
+                variant="default"
+                onClick={() => setShowSendQuoteDialog(true)}
+                disabled={hasPendingCustomItems}
+                className="gap-2"
+                title={hasPendingCustomItems ? 'Cannot send quote: custom line items are pending approval' : 'Send quote PDF to customer'}
+              >
+                <FileText className="w-4 h-4" /> Send Quote
               </Button>
             </>
           )}
@@ -1197,6 +1244,19 @@ export default function QuoteBuilder() {
           </Button>
         )}
       </div>
+
+      {/* Send Quote Dialog */}
+      <SendEmailDialog
+        open={showSendQuoteDialog}
+        onClose={() => setShowSendQuoteDialog(false)}
+        onSend={handleSendQuote}
+        sending={sendingQuote}
+        title="Send Quote PDF"
+        primaryEmail={quote.customer_email}
+        type="quote"
+        quoteData={quote}
+        attachments={existingAttachments}
+      />
     </div>
   );
 }

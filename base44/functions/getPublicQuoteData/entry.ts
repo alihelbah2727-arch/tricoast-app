@@ -9,6 +9,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'quote_id is required' }, { status: 400 });
     }
 
+    // Use service role to allow access without user authentication
     const [quotes, services, materials] = await Promise.all([
       base44.asServiceRole.entities.Quote.filter({ id: quote_id }),
       base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id }),
