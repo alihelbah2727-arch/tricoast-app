@@ -118,9 +118,144 @@ export default function QuoteBuilder() {
   );
 
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
+  const [report, setReport_raw] = useState({
+    lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
+    payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
+    payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
+  });
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+
+  // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
+  const saveQuote = useCallback(async () => {
+    const errors = [];
+    if (!quote.customer_name) errors.push('Customer name is required');
+    if (!quote.renovation_type) errors.push('Renovation type is required');
+    if (!quote.quote_date) errors.push('Quote date is required');
+    if (!quote.sales_rep_name) errors.push('Sales rep name is required');
+    if (!quote.region) errors.push('Region is required');
+    if (!report.site_visit_date) errors.push('Site visit date is required');
+    if (serviceItems.length === 0) errors.push('At least one service line item is required');
+
+    if (errors.length > 0) {
+      setValidationErrors(errors);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setValidationErrors([]);
+
+    setSaving(true);
+
+    // Compute documentation status — only flag if quote is Sold
+    const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+    const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
+    const prevDocStatus = quote.documentation_status;
+
+    const quoteData = {
+      ...quote,
+      service_total: totals.serviceTotal,
+      material_total: totals.materialTotal,
+      management_fee: totals.managementFee,
+      condo_charge: totals.condoCharge,
+      subtotal: totals.subtotal,
+      tax_amount: totals.taxAmount,
+      total: totals.total,
+      monthly_loan_estimate: totals.monthlyLoan,
+      commission_slab: commission.slab,
+      commission_amount: commission.amount,
+      documentation_status: newDocStatus,
+    };
+
+    // Remove internal fields
+    delete quoteData.id;
+    delete quoteData.created_date;
+    delete quoteData.updated_date;
+    delete quoteData.created_by;
+
+    let quoteId = id;
+
+    if (isNew) {
+      quoteData.status = 'Pending';
+      const created = await base44.entities.Quote.create(quoteData);
+      quoteId = created.id;
+      // Re-associate any attachments uploaded before save
+      if (tempKey) {
+        const tempAttachments = await base44.entities.QuoteAttachment.filter({ quote_id: tempKey });
+        for (const att of tempAttachments) {
+          await base44.entities.QuoteAttachment.update(att.id, { quote_id: quoteId });
+        }
+        queryClient.invalidateQueries({ queryKey: ['attachments', tempKey] });
+      }
+    } else {
+      await base44.entities.Quote.update(id, quoteData);
+    }
+
+    // Save service lines - filter blank rows
+    const validServices = serviceItems.filter(s => s.category && s.line_item_name);
+
+    // Delete old service lines
+    if (!isNew) {
+      for (const existing of existingServices) {
+        try { await base44.entities.ServiceLineItem.delete(existing.id); } catch {}
+      }
+    }
+
+    // Create new service lines
+    for (const s of validServices) {
+      const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
+      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false });
+    }
+
+    // Save material lines - filter blank rows
+    const validMaterials = materialItems.filter(m => m.material);
+
+    // Delete old material lines
+    if (!isNew) {
+      for (const existing of existingMaterials) {
+        try { await base44.entities.MaterialLineItem.delete(existing.id); } catch {}
+      }
+    }
+
+    // Create new material lines
+    for (const m of validMaterials) {
+      const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
+      await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
+    }
+
+    // Save QuoteReport
+    const reportData = { ...report, quote_id: quoteId };
+    if (existingReport.length > 0) {
+      await base44.entities.QuoteReport.update(existingReport[0].id, reportData);
+    } else {
+      await base44.entities.QuoteReport.create(reportData);
+    }
+
+    queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['serviceLines', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
+    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+
+    // Send documentation flagged notification if status just became flagged (Sold quotes only)
+    if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
+      base44.functions.invoke('notifyDocumentationFlagged', {
+        quote_id: quoteId,
+        documentation_status: 'flagged',
+        documentation_notes: quote.documentation_notes || '',
+      }).catch(() => {}); // fire-and-forget
+    }
+
+    setSaving(false);
+    setHasUnsavedChanges(false);
+    toast.success('Quote saved successfully');
+
+    if (isNew) {
+      navigate(`/quote/${quoteId}`, { replace: true });
+    }
+  }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate]);
 
   const safeNavigate = useCallback((path) => {
     if (hasUnsavedChanges) {
@@ -142,12 +277,6 @@ export default function QuoteBuilder() {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [hasUnsavedChanges]);
-
-  const [report, setReport_raw] = useState({
-    lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
-    payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
-    payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
-  });
 
   const { data: renoSettings = [] } = useQuery({
     queryKey: ['appSettings', 'renovation_types'],
@@ -439,135 +568,6 @@ export default function QuoteBuilder() {
     setMaterialItems_raw(newMaterials);
     setHasUnsavedChanges(true);
     toast.success(`Loaded template: ${template.name}`);
-  };
-
-  const saveQuote = async () => {
-    const errors = [];
-    if (!quote.customer_name) errors.push('Customer name is required');
-    if (!quote.renovation_type) errors.push('Renovation type is required');
-    if (!quote.quote_date) errors.push('Quote date is required');
-    if (!quote.sales_rep_name) errors.push('Sales rep name is required');
-    if (!quote.region) errors.push('Region is required');
-    if (!report.site_visit_date) errors.push('Site visit date is required');
-    if (serviceItems.length === 0) errors.push('At least one service line item is required');
-
-    if (errors.length > 0) {
-      setValidationErrors(errors);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    setValidationErrors([]);
-
-    setSaving(true);
-
-    // Compute documentation status — only flag if quote is Sold
-    const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
-    const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
-    const prevDocStatus = quote.documentation_status;
-
-    const quoteData = {
-      ...quote,
-      service_total: totals.serviceTotal,
-      material_total: totals.materialTotal,
-      management_fee: totals.managementFee,
-      condo_charge: totals.condoCharge,
-      subtotal: totals.subtotal,
-      tax_amount: totals.taxAmount,
-      total: totals.total,
-      monthly_loan_estimate: totals.monthlyLoan,
-      commission_slab: commission.slab,
-      commission_amount: commission.amount,
-      documentation_status: newDocStatus,
-    };
-
-    // Remove internal fields
-    delete quoteData.id;
-    delete quoteData.created_date;
-    delete quoteData.updated_date;
-    delete quoteData.created_by;
-
-    let quoteId = id;
-
-    if (isNew) {
-      quoteData.status = 'Pending';
-      const created = await base44.entities.Quote.create(quoteData);
-      quoteId = created.id;
-      // Re-associate any attachments uploaded before save
-      if (tempKey) {
-        const tempAttachments = await base44.entities.QuoteAttachment.filter({ quote_id: tempKey });
-        for (const att of tempAttachments) {
-          await base44.entities.QuoteAttachment.update(att.id, { quote_id: quoteId });
-        }
-        queryClient.invalidateQueries({ queryKey: ['attachments', tempKey] });
-      }
-    } else {
-      await base44.entities.Quote.update(id, quoteData);
-    }
-
-    // Save service lines - filter blank rows
-    const validServices = serviceItems.filter(s => s.category && s.line_item_name);
-
-    // Delete old service lines
-    if (!isNew) {
-      for (const existing of existingServices) {
-        try { await base44.entities.ServiceLineItem.delete(existing.id); } catch {}
-      }
-    }
-
-    // Create new service lines
-    for (const s of validServices) {
-      const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
-      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false });
-    }
-
-    // Save material lines - filter blank rows
-    const validMaterials = materialItems.filter(m => m.material);
-
-    // Delete old material lines
-    if (!isNew) {
-      for (const existing of existingMaterials) {
-        try { await base44.entities.MaterialLineItem.delete(existing.id); } catch {}
-      }
-    }
-
-    // Create new material lines
-    for (const m of validMaterials) {
-      const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
-      await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
-    }
-
-    // Save QuoteReport
-    const reportData = { ...report, quote_id: quoteId };
-    if (existingReport.length > 0) {
-      await base44.entities.QuoteReport.update(existingReport[0].id, reportData);
-    } else {
-      await base44.entities.QuoteReport.create(reportData);
-    }
-
-    queryClient.invalidateQueries({ queryKey: ['quotes'] });
-    queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['serviceLines', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
-
-    // Send documentation flagged notification if status just became flagged (Sold quotes only)
-    if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
-      base44.functions.invoke('notifyDocumentationFlagged', {
-        quote_id: quoteId,
-        documentation_status: 'flagged',
-        documentation_notes: quote.documentation_notes || '',
-      }).catch(() => {}); // fire-and-forget
-    }
-
-    setSaving(false);
-    setHasUnsavedChanges(false);
-    toast.success('Quote saved successfully');
-
-    if (isNew) {
-      navigate(`/quote/${quoteId}`, { replace: true });
-    }
   };
 
   if (!isNew && loadingQuote) {
