@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Clock, RotateCcw, Trash2 } from 'lucide-react';
+import { Clock, RotateCcw, Trash2, PenLine, UserCheck } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -16,6 +16,12 @@ export default function QuoteVersionHistory({ quoteId, onRestore }) {
   const { data: versions = [], isLoading } = useQuery({
     queryKey: ['quoteVersions', quoteId],
     queryFn: () => base44.entities.QuoteVersion.filter({ quote_id: quoteId }),
+    enabled: !!quoteId && quoteId !== 'new',
+  });
+
+  const { data: quote } = useQuery({
+    queryKey: ['quote', quoteId],
+    queryFn: () => base44.entities.Quote.filter({ id: quoteId }).then(res => res[0]),
     enabled: !!quoteId && quoteId !== 'new',
   });
 
@@ -55,6 +61,36 @@ export default function QuoteVersionHistory({ quoteId, onRestore }) {
 
   return (
     <>
+      {/* Signature Audit Trail */}
+      {quote && (quote.rep_signature_date || quote.customer_signature_date) && (
+        <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <UserCheck className="w-4 h-4 text-emerald-600" />
+            <h4 className="text-sm font-semibold text-emerald-800">Signature Audit Trail</h4>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {quote.rep_signature_date && (
+              <div className="flex items-center gap-2 text-sm">
+                <PenLine className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="text-emerald-700 font-medium">Sales Rep:</span>
+                <span className="text-emerald-600">{quote.sales_rep_name || quote.rep_signature?.split('@')[0] || 'Signed'}</span>
+                <span className="text-emerald-400">·</span>
+                <span className="text-emerald-600">{format(new Date(quote.rep_signature_date), 'MMM d, yyyy h:mm a')}</span>
+              </div>
+            )}
+            {quote.customer_signature_date && (
+              <div className="flex items-center gap-2 text-sm">
+                <PenLine className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="text-emerald-700 font-medium">Customer:</span>
+                <span className="text-emerald-600">{quote.customer_printed_name || quote.customer_name || 'Signed'}</span>
+                <span className="text-emerald-400">·</span>
+                <span className="text-emerald-600">{format(new Date(quote.customer_signature_date), 'MMM d, yyyy h:mm a')}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-2">
         {sorted.map((v) => (
           <div key={v.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 bg-muted/20 hover:bg-muted/40 transition-colors">
