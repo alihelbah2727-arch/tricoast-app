@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     // Find all po_orderer and finance/admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const poUsers = allUsers.filter(u => u.role === 'po_orderer' || u.role === 'admin');
-    const financeUsers = allUsers.filter(u => u.role === 'admin'); // finance uses admin role
+    const financeUsers = allUsers.filter(u => u.role === 'admin' || u.role === 'finance');
 
     const notifications = [];
 
