@@ -180,12 +180,12 @@ export default function Layout() {
           </Link>
 
           {/* Global Search */}
-          <div className="hidden md:block flex-1 max-w-lg">
+          <div className="hidden md:block w-64">
             <GlobalSearch />
           </div>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1 flex-1 overflow-hidden">
+          <nav className="hidden lg:flex items-center gap-1">
             {visibleGroups.map((group, idx) => {
               if (group.type === 'link') {
                 const active = location.pathname === group.path;
