@@ -153,6 +153,7 @@ export default function SystemDocumentation() {
               <Table
                 headers={['Area', 'Change', 'Impact', 'Status']}
                 rows={[
+                  ['🆕 ScopePanel MGMT Fee Toggle Bug Fix', 'Fixed issue where toggling "Include MGMT fee" caused scope items to disappear from collapsed trades. The handleToggleMgmtFee function now only updates editItems for the currently expanded trade, preventing state corruption for collapsed trades.', 'Scope items now remain visible when toggling MGMT fee. No more data loss on refresh.', '✅ Fixed May 14, 2026'],
                   ['Automation: notifyAdminCustomLineItemPending', 'Was documented as "BROKEN (0/38 success)". Now shows 7/45 successful — partial recovery. Still has 38 failures. Root cause: the function uses base44.integrations.Core.SendEmail (user-scoped) inside a service-role automation. Runs where a user token is available succeed; others fail.', 'Admins still not reliably notified of pending custom items. notifyCustomLineItemStaleApproval (new) partially compensates.', '🟡 Partially Fixed'],
                   ['NEW Automation: Custom Line Item Stale Approval Alert', 'Brand new scheduled automation running every 6 hours. Calls notifyCustomLineItemStaleApproval — notifies admin, estimator, and sales_manager users of any custom item pending >48 hours via in-app + email.', 'Compensates for the unreliable notifyAdminCustomLineItemPending. Admins now get a backup alert every 6 hours.', '✅ New & Working'],
                   ['NEW Automation: Weekly Rep Summary Email', 'New scheduled automation every Monday 9 AM UTC. Calls weeklyRepSummaryEmail — sends each sales rep their pending quotes and alerts for quotes sent 7+ days ago.', 'Sales reps now receive weekly accountability emails about their pipeline.', '✅ New (0 runs yet)'],
@@ -185,10 +186,13 @@ export default function SystemDocumentation() {
                   <div key={stat.label} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
                     <div className="text-2xl font-bold text-orange-500">{stat.value}</div>
                     <div className="text-xs text-slate-500 mt-1">{stat.label}</div>
-                  </div>
-                ))}
-              </div>
-            </SubSection>
+                    </div>
+                    ))}
+                    </div>
+                    <Alert type="success" className="mt-4">
+                    <strong>Latest Fix (May 14, 2026):</strong> ScopePanel MGMT fee toggle bug resolved — scope items no longer disappear when toggling "Include MGMT fee" checkbox.
+                    </Alert>
+                    </SubSection>
 
             <SubSection title="Recommended Follow-Up Actions (Priority Order)">
               <ol className="text-sm text-slate-700 space-y-2 list-decimal list-inside bg-slate-50 p-4 rounded border">
