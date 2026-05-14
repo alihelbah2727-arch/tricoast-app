@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
 
     // Get all admin and estimator users
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const recipients = allUsers.filter(u => u.role === 'admin' || u.role === 'estimator');
+    const recipients = allUsers.filter(u => u.role === 'admin');
     const recipientEmails = recipients.map(u => u.email).filter(Boolean);
 
     if (recipientEmails.length === 0) {
