@@ -18,6 +18,8 @@ const FIELD_LABELS = {
   vendor_name: 'Vendor',
 };
 
+const SOLD_STATUSES = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -29,7 +31,13 @@ Deno.serve(async (req) => {
     const quoteId = data.quote_id;
     if (!quoteId) return Response.json({ ok: true });
 
-    // Get actor info from the updated_by / created_by field
+    // Check if this is a sold quote to flag for email digest
+    let emailPending = false;
+    try {
+      const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
+      if (quote && SOLD_STATUSES.includes(quote.status)) emailPending = true;
+    } catch {}
+
     const actorEmail = data.updated_by || data.created_by || 'unknown';
     let actorName = actorEmail;
     try {
@@ -47,6 +55,8 @@ Deno.serve(async (req) => {
         action: 'created',
         description: `Added "${data.material || 'item'}" to the material order`,
         changes: null,
+        email_pending: emailPending,
+        email_sent: false,
       });
     } else if (event.type === 'update' && old_data) {
       const diffs = {};
@@ -71,6 +81,8 @@ Deno.serve(async (req) => {
         action: 'updated',
         description,
         changes: JSON.stringify(diffs),
+        email_pending: emailPending,
+        email_sent: false,
       });
     } else if (event.type === 'delete') {
       await base44.asServiceRole.entities.MaterialLineItemLog.create({
@@ -82,6 +94,8 @@ Deno.serve(async (req) => {
         action: 'deleted',
         description: `Removed "${data.material || 'item'}" from the material order`,
         changes: null,
+        email_pending: emailPending,
+        email_sent: false,
       });
     }
 

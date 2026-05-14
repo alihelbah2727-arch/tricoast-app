@@ -38,6 +38,16 @@
     "changes": {
       "type": "string",
       "description": "JSON string of field-level changes {field: {old, new}}"
+    },
+    "email_pending": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this log entry is awaiting inclusion in the next summary email to PO orderers"
+    },
+    "email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this log entry has been included in a summary email"
     }
   },
   "required": [
