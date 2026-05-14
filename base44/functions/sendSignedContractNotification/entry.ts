@@ -224,7 +224,11 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: true, reason: 'No email recipients found' });
     }
 
+    const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
     const emailBody = `
+      <div style="text-align:center;margin-bottom:20px;">
+        <img src="${logoUrl}" alt="Tri Coast Renovations" style="max-width:200px;height:auto;" />
+      </div>
       <p>Hi,</p>
       <p>Please find attached a copy of the signed contract for <strong>${quote.renovation_type}</strong> (Quote #${quote.quote_number}) for <strong>${quote.customer_name}</strong>.</p>
       <p>The customer signed on <strong>${quote.customer_signature_date || 'today'}</strong>. Please keep this for your records.</p>
