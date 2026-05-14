@@ -83,8 +83,29 @@ const QB_STEPS = [
     target: 'body',
     content: (
       <div>
+        <h3 className="font-bold text-lg mb-2">💡 Advanced Features</h3>
+        <p className="text-sm text-gray-600">The quote builder has several powerful features to streamline your workflow:</p>
+        <ul className="text-sm text-gray-600 mt-2 space-y-1 list-disc list-inside">
+          <li><strong>Save as Template:</strong> Click "Save as Template" to reuse quote structures</li>
+          <li><strong>Alert Materials Complete:</strong> Notify purchasing when all materials are ready</li>
+          <li><strong>Calculator:</strong> Use the calculator icon for quick price calculations</li>
+          <li><strong>Duplicate Quote:</strong> Create a copy of an existing quote via the menu</li>
+          <li><strong>Create Add-on:</strong> Add new services to existing quotes</li>
+          <li><strong>Design Sketch:</strong> Use the sketch feature to visualize layouts</li>
+          <li><strong>Merge Quotes:</strong> Combine multiple quotes into one</li>
+        </ul>
+        <p className="text-sm text-gray-600 mt-3">For detailed SOPs, see the <strong>System Documentation</strong> page in the left navigation menu.</p>
+      </div>
+    ),
+    placement: 'center',
+    disableBeacon: true,
+  },
+  {
+    target: 'body',
+    content: (
+      <div>
         <h3 className="font-bold text-lg mb-2">🎉 You're all set!</h3>
-        <p className="text-sm text-gray-600">You now know the basics of creating a quote. If you ever want to revisit this tour, use the <strong>"Start Tour"</strong> button on the dashboard.</p>
+        <p className="text-sm text-gray-600">You now know the basics of creating a quote. Visit <strong>System Documentation</strong> for detailed SOPs and best practices. If you ever want to revisit this tour, use the <strong>"Start Tour"</strong> button on the dashboard.</p>
       </div>
     ),
     placement: 'center',
