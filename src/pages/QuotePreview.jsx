@@ -439,6 +439,7 @@ export default function QuotePreview() {
     const printWindow = window.open('', '_blank');
     printWindow.document.write(buildScopeHTML());
     printWindow.document.close();
+    setTimeout(() => printWindow.print(), 250);
   };
 
   const handleDownloadPDF = () => {
@@ -457,14 +458,7 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      // Upload the HTML so the customer gets a stable public link
-      const htmlContent = buildScopeHTML();
-      const htmlFile = new File(
-        [new Blob([htmlContent], { type: 'text/html' })],
-        `quote-${quote.quote_number}.html`,
-        { type: 'text/html' }
-      );
-      const { file_url: quoteLink } = await base44.integrations.Core.UploadFile({ file: htmlFile });
+      const quoteLink = `${window.location.origin}/public-quote/${id}`;
 
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
@@ -476,7 +470,6 @@ export default function QuotePreview() {
           <a href="${quoteLink}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
-          <p style="font-size:12px;color:#888;margin-top:10px;">If the button doesn't work, copy this link: <a href="${quoteLink}" style="color:#F26522;">${quoteLink}</a></p>
         </div>
       `;
 
