@@ -302,7 +302,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         </div>
         {open && item.service_type && (
-          <div className="absolute z-50 top-full mt-1 left-0 bg-popover border border-border rounded-md shadow-lg min-w-[420px] w-max max-w-[600px]">
+          <div className="fixed z-50 bg-popover border border-border rounded-md shadow-lg min-w-[400px] max-w-[700px]" style={{
+            top: containerRef.current?.getBoundingClientRect().bottom + 4,
+            left: containerRef.current?.getBoundingClientRect().left,
+          }}>
             <div className="p-2 border-b">
               <Input
                 autoFocus
@@ -464,7 +467,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 <span className="text-xs text-muted-foreground">{item.line_item_name || 'Unnamed item'}</span>
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3 overflow-visible">
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Service</label>
                 {(item.is_custom || readOnly) ? (
