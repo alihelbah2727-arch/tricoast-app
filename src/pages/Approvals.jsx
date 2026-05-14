@@ -350,6 +350,15 @@ export default function Approvals() {
           <DialogHeader>
             <DialogTitle>Approve Custom Line</DialogTitle>
           </DialogHeader>
+          <div className="flex justify-end mb-4">
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/quote-preview/${approveDialog?.quote_id}`)}
+              className="gap-2"
+            >
+              <ExternalLink className="w-4 h-4" /> View Quote Preview
+            </Button>
+          </div>
           <div className="space-y-4">
             <div>
               <Label>Line Item Name</Label>
