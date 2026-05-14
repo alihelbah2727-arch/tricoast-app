@@ -161,7 +161,7 @@ export default function QuotePreview() {
   const toggleMgmtFee = async (val) => {
     setMgmtFeeEnabled(val);
     setSavingFee(true);
-    const newTotals = calculateQuoteTotals(services, materials, val, quote.materials_markup_pct, quote.tax_rate);
+    const newTotals = calculateQuoteTotals(services, materials, val, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled);
     await base44.entities.Quote.update(id, {
       management_fee_enabled: val,
       management_fee: newTotals.managementFee,
@@ -196,7 +196,8 @@ export default function QuotePreview() {
       services, materials,
       quote.management_fee_enabled,
       quote.materials_markup_pct,
-      quote.tax_rate
+      quote.tax_rate,
+      quote.condo_charge_enabled
     );
   };
 
@@ -284,6 +285,7 @@ export default function QuotePreview() {
     const taxAmount = freshTotals.taxAmount;
     const total = freshTotals.total;
     const monthly = freshTotals.monthlyLoan;
+    const condoCharge = freshTotals.condoCharge;
     const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
 
     const mergedBreakdownHtml = mergedSources.length > 0 ? `
@@ -357,6 +359,7 @@ export default function QuotePreview() {
   <!-- Totals -->
   <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
     <table style="width:100%; border-collapse:collapse; font-size:12px;">
+      ${condoCharge > 0 ? `<tr><td style="color:#666; padding:3px 0;">Condo Surcharge (10%):</td><td style="text-align:right; font-weight:600;">${condoCharge.toFixed(2)}</td></tr>` : ''}
       <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+HST)</span></td></tr>
     </table>
   </div>
@@ -744,6 +747,12 @@ export default function QuotePreview() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
                   <span>Management Fee (25%)</span>
                   <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.managementFee)}</span>
+                </div>
+              )}
+              {freshTotals.condoCharge > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+                  <span>Condo Surcharge (10%)</span>
+                  <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.condoCharge)}</span>
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
