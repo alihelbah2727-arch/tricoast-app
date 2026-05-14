@@ -80,7 +80,7 @@ export default function GlobalSearch() {
   const hasResults = results.customers.length > 0 || results.quotes.length > 0;
 
   return (
-    <div ref={searchRef} className="relative flex-1 max-w-md mx-4">
+    <div ref={searchRef} className="relative w-64">
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
