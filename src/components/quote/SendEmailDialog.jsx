@@ -229,7 +229,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || !primaryEmail || !message.trim()}>
+          <Button onClick={handleSend} disabled={sending || (!primaryEmail && extraEmails.length === 0) || !message.trim()}>
             {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             {sending ? 'Sending...' : 'Send'}
           </Button>

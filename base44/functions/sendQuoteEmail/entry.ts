@@ -18,7 +18,14 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
 <html>
 <head><meta charset="UTF-8"/></head>
 <body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
-  <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="height:50px;margin-bottom:24px;"/>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+    <div style="background:#F26522;color:white;padding:8px 16px;border-radius:6px;font-weight:800;font-size:18px;">TCR</div>
+    <div>
+      <div style="font-weight:800;font-size:20px;color:#1B2A4A;">Tri Coast Renovations</div>
+      <div style="font-size:11px;color:#F26522;font-weight:700;margin-top:4px;">The Home Depot's Trusted National Renovator</div>
+      <div style="font-size:11px;color:#555;">1-888-510-RENO (7366)</div>
+    </div>
+  </div>
   <div>${cleanBody}</div>
   <hr style="border:none;border-top:1px solid #eee;margin:32px 0;"/>
   <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
