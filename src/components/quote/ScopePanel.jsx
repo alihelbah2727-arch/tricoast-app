@@ -369,16 +369,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     );
     await Promise.all([...serviceUpdates, ...scopeUpdates]);
 
-    // Refresh local edit state so checkboxes update immediately
-    // Important: only update trades that are currently in editItems (already expanded)
-    // This preserves the state structure and prevents items from disappearing
-    if (Object.keys(editItems).length > 0) {
+    // Refresh local edit state ONLY for the currently expanded trade
+    // This prevents collapsed trades from losing their data
+    if (expandedTrade) {
       setEditItems(prev => {
-        const updated = { ...prev };
-        Object.keys(prev).forEach(trade => {
-          updated[trade] = prev[trade].map(item => ({ ...item, include_management_fee: newValue }));
-        });
-        return updated;
+        if (!prev[expandedTrade]) return prev;
+        return {
+          ...prev,
+          [expandedTrade]: prev[expandedTrade].map(item => ({ ...item, include_management_fee: newValue })),
+        };
       });
     }
 
