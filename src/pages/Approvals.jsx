@@ -346,7 +346,7 @@ export default function Approvals() {
       )}
 
       <Dialog open={!!approveDialog} onOpenChange={() => setApproveDialog(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Approve Custom Line</DialogTitle>
           </DialogHeader>
@@ -381,7 +381,7 @@ export default function Approvals() {
               <div className="space-y-3 mt-1">
                 {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
                   <div key={scope} className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <label className="flex items-center gap-2 cursor-pointer w-28 shrink-0">
                         <input
                           type="checkbox"
