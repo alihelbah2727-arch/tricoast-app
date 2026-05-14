@@ -22,17 +22,25 @@ export default function GlobalSearch() {
 
     setLoading(true);
     try {
-      const [customers, quotes] = await Promise.all([
-        base44.entities.Customer.filter({ name: searchTerm }) || [],
-        base44.entities.Quote.filter({ quote_number: searchTerm }) || []
-      ]);
-
-      // Also search by customer name in quotes
-      const quotesbyCustomer = await base44.entities.Quote.filter({ customer_name: searchTerm }) || [];
+      const searchLower = searchTerm.toLowerCase();
+      
+      // Fetch all customers and quotes, filter client-side for partial matches
+      const allCustomers = await base44.entities.Customer.list() || [];
+      const allQuotes = await base44.entities.Quote.list() || [];
+      
+      const matchedCustomers = allCustomers.filter(c => 
+        c.name?.toLowerCase().includes(searchLower) || 
+        c.email?.toLowerCase().includes(searchLower)
+      );
+      
+      const matchedQuotes = allQuotes.filter(q => 
+        q.quote_number?.toLowerCase().includes(searchLower) || 
+        q.customer_name?.toLowerCase().includes(searchLower)
+      );
       
       setResults({
-        customers: customers || [],
-        quotes: [...(quotes || []), ...(quotesbyCustomer || [])].filter((q, i, arr) => arr.findIndex(x => x.id === q.id) === i)
+        customers: matchedCustomers.slice(0, 10),
+        quotes: matchedQuotes.slice(0, 10)
       });
     } catch (error) {
       console.error('Search error:', error);
