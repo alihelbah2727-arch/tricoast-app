@@ -117,7 +117,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     ...catalog
       .filter(c => {
         const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
-        const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+        // Lenient region matching: trim, case-insensitive, partial match
+        const itemRegion = (c.region || '').trim().toLowerCase();
+        const selectedRegion = (region || '').trim().toLowerCase();
+        const matchRegion = !c.region || !region || itemRegion === 'all' || itemRegion === selectedRegion || itemRegion.includes(selectedRegion) || selectedRegion.includes(itemRegion);
         return matchRenovation && matchRegion && c.service_type;
       })
       .map(c => c.service_type),
@@ -158,11 +161,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
       // When line item selected from catalog — auto-set category + description + price
       if (field === 'line_item_name') {
+        // Lenient region matching: trim, case-insensitive, partial match
+        const selectedRegion = (region || '').trim().toLowerCase();
         const catalogItem = catalog.find(c => {
           const matchItem = c.line_item === value || c.name === value;
           const matchServiceType = !updated[idx].service_type || c.service_type === updated[idx].service_type;
           const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
-          const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+          const itemRegion = (c.region || '').trim().toLowerCase();
+          const matchRegion = !c.region || !region || itemRegion === 'all' || itemRegion === selectedRegion || itemRegion.includes(selectedRegion) || selectedRegion.includes(itemRegion);
           return matchItem && matchServiceType && matchRenovation && matchRegion;
         });
         if (catalogItem) {
@@ -237,10 +243,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const getFilteredCatalog = (serviceType) => {
+    // Lenient region matching: trim, case-insensitive, partial match
+    const selectedRegion = (region || '').trim().toLowerCase();
     return catalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
       const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
-      const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+      const itemRegion = (c.region || '').trim().toLowerCase();
+      const matchRegion = !c.region || !region || itemRegion === 'all' || itemRegion === selectedRegion || itemRegion.includes(selectedRegion) || selectedRegion.includes(itemRegion);
       return matchServiceType && matchRenovation && matchRegion;
     });
   };
@@ -348,9 +357,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const optionalItems = serviceItems.filter(s => s.is_optional);
 
   // Gallery catalog items filtered by service type / reno / region
+  // Lenient region matching: trim, case-insensitive, partial match
+  const selectedRegion = (region || '').trim().toLowerCase();
   const galleryCatalog = catalog.filter(c => {
     const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
-    const matchRegion = !c.region || !region || c.region === 'All' || c.region === region;
+    const itemRegion = (c.region || '').trim().toLowerCase();
+    const matchRegion = !c.region || !region || itemRegion === 'all' || itemRegion === selectedRegion || itemRegion.includes(selectedRegion) || selectedRegion.includes(itemRegion);
     const matchType = !optionalServiceType || c.service_type === optionalServiceType;
     const matchSearch = !optionalSearch || (c.line_item || '').toLowerCase().includes(optionalSearch.toLowerCase());
     return matchRenovation && matchRegion && matchType && matchSearch && c.line_item;
