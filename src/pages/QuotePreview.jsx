@@ -458,7 +458,13 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      const quoteLink = `${window.location.origin}/public-quote/${id}`;
+      const htmlContent = buildScopeHTML();
+      const htmlFile = new File(
+        [new Blob([htmlContent], { type: 'text/html' })],
+        `quote-${quote.quote_number}.html`,
+        { type: 'text/html' }
+      );
+      const { file_url: quoteLink } = await base44.integrations.Core.UploadFile({ file: htmlFile });
 
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
