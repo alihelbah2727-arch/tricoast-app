@@ -50,6 +50,11 @@ export default function QuotePreview() {
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
   });
 
+  const { data: dependencies = [] } = useQuery({
+    queryKey: ['serviceDependencies'],
+    queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
+  });
+
   const { data: reportData = [] } = useQuery({
     queryKey: ['quoteReport', id],
     queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
@@ -148,6 +153,19 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
+  // Returns a Set of service_numbers that are dependents whose parent is also in the quote.
+  // These should be hidden from the PDF description list.
+  const getDependentServiceNumbers = (serviceList) => {
+    const presentNumbers = new Set(serviceList.map(s => s.service_number).filter(Boolean));
+    const hidden = new Set();
+    dependencies.forEach(dep => {
+      if (dep.is_active && presentNumbers.has(dep.service_number) && presentNumbers.has(dep.depends_on_service_number)) {
+        hidden.add(dep.service_number);
+      }
+    });
+    return hidden;
+  };
+
   // Always recalculate fresh totals from live service/material data
   const getFreshTotals = () => {
     if (!quote) return { subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0 };
@@ -165,8 +183,9 @@ export default function QuotePreview() {
 
   const buildScopeHTML = (sourceQuotesOverride) => {
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
+    const hiddenServiceNumbers = getDependentServiceNumbers(services);
     const sortedServices = services
-      .filter(s => s.category && s.line_item_name && !s.is_optional)
+      .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenServiceNumbers.has(s.service_number))
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -374,9 +393,10 @@ export default function QuotePreview() {
     );
   }
 
-  // Filter blank, exclude optional items, and sort by construction order
+  // Filter blank, exclude optional items, exclude dependents, and sort by construction order
+  const hiddenServiceNumbers = getDependentServiceNumbers(services);
   const validServices = services
-    .filter(s => s.category && s.line_item_name && !s.is_optional)
+    .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenServiceNumbers.has(s.service_number))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
