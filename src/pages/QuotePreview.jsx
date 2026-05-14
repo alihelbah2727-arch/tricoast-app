@@ -458,13 +458,7 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      const htmlContent = buildScopeHTML();
-      const htmlFile = new File(
-        [new Blob([htmlContent], { type: 'text/html' })],
-        `quote-${quote.quote_number}.html`,
-        { type: 'text/html' }
-      );
-      const { file_url: link } = await base44.integrations.Core.UploadFile({ file: htmlFile });
+      const quoteLink = `${window.location.origin}/quote-preview/${id}`;
 
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
@@ -473,7 +467,7 @@ export default function QuotePreview() {
 
       const viewQuoteButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
-          <a href="${link}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+          <a href="${quoteLink}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
         </div>
