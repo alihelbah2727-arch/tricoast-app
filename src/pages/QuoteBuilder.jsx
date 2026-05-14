@@ -119,6 +119,37 @@ export default function QuoteBuilder() {
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
+  // Load existing quote
+  const { data: existingQuote, isLoading: loadingQuote } = useQuery({
+    queryKey: ['quote', id],
+    queryFn: () => base44.entities.Quote.filter({ id }),
+    enabled: !isNew,
+  });
+
+  const { data: existingServices = [] } = useQuery({
+    queryKey: ['serviceLines', id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
+  const { data: existingMaterials = [] } = useQuery({
+    queryKey: ['materialLines', id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
+  const { data: existingReport = [] } = useQuery({
+    queryKey: ['quoteReport', id],
+    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
+  const { data: existingAttachments = [] } = useQuery({
+    queryKey: ['attachments', id],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
   // Calculate totals early (before saveQuote) so it's available in dependency array
   const totals = useMemo(() => {
     return calculateQuoteTotals(
@@ -295,37 +326,6 @@ export default function QuoteBuilder() {
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;
 
-  // Load existing quote
-  const { data: existingQuote, isLoading: loadingQuote } = useQuery({
-    queryKey: ['quote', id],
-    queryFn: () => base44.entities.Quote.filter({ id }),
-    enabled: !isNew,
-  });
-
-  const { data: existingServices = [] } = useQuery({
-    queryKey: ['serviceLines', id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
-    enabled: !isNew,
-  });
-
-  const { data: existingMaterials = [] } = useQuery({
-    queryKey: ['materialLines', id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
-    enabled: !isNew,
-  });
-
-  const { data: existingReport = [] } = useQuery({
-    queryKey: ['quoteReport', id],
-    queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
-    enabled: !isNew,
-  });
-
-  const { data: existingAttachments = [] } = useQuery({
-    queryKey: ['attachments', id],
-    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
-    enabled: !isNew,
-  });
-
   // Fetch source quotes for merged quotes
   const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -409,8 +409,8 @@ export default function QuoteBuilder() {
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
 
-  // Update commission calculation after commissionSlabs are loaded
-  useMemo(() => {
+  // Update commission calculation after commissionSlabs and docsIncomplete are ready
+  useEffect(() => {
     if (commissionSlabs.length > 0) {
       const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
       Object.assign(commission, commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
