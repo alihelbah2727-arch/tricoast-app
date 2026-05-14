@@ -284,6 +284,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       return () => document.removeEventListener('mousedown', handler);
     }, []);
 
+    // Helper to get line item name from service number
+    const getLineItemName = (serviceNumber) => {
+      const catalogItem = catalog.find(c => String(c.service_number) === String(serviceNumber));
+      return catalogItem?.line_item || catalogItem?.name || serviceNumber;
+    };
+
     return (
       <div ref={containerRef} className="relative">
         <div
@@ -328,7 +334,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       onMouseDown={e => {
                         if (isDisabled) {
                           e.preventDefault();
-                          const msg = itemDep?.error_message || `Service ${c.service_number} requires Service ${itemDep?.depends_on_service_number} to be selected first.`;
+                          const depName = getLineItemName(itemDep?.depends_on_service_number);
+                          const msg = itemDep?.error_message || `Service ${c.service_number} requires "${depName}" to be selected first.`;
                           toast.error(msg);
                           return;
                         }
@@ -339,7 +346,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       }}
                     >
                       {c.line_item || c.name}
-                      {isDisabled && <span className="text-red-500 ml-2 text-xs">(Requires {itemDep?.depends_on_service_number})</span>}
+                      {isDisabled && <span className="text-red-500 ml-2 text-xs">(Requires {getLineItemName(itemDep?.depends_on_service_number)})</span>}
                     </div>
                   );
                 })
