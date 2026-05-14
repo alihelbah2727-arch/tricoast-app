@@ -156,11 +156,11 @@ export default function QuotePreview() {
   // Returns a Set of service_numbers that are dependents whose parent is also in the quote.
   // These should be hidden from the PDF description list.
   const getDependentServiceNumbers = (serviceList) => {
-    const presentNumbers = new Set(serviceList.map(s => s.service_number).filter(Boolean));
+    const presentNumbers = new Set(serviceList.map(s => s.service_number).filter(Boolean).map(String));
     const hidden = new Set();
     dependencies.forEach(dep => {
-      if (dep.is_active && presentNumbers.has(dep.service_number) && presentNumbers.has(dep.depends_on_service_number)) {
-        hidden.add(dep.service_number);
+      if (dep.is_active && presentNumbers.has(String(dep.service_number)) && presentNumbers.has(String(dep.depends_on_service_number))) {
+        hidden.add(String(dep.service_number));
       }
     });
     return hidden;
@@ -185,7 +185,7 @@ export default function QuotePreview() {
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const hiddenServiceNumbers = getDependentServiceNumbers(services);
     const sortedServices = services
-      .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenServiceNumbers.has(s.service_number))
+      .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenServiceNumbers.has(String(s.service_number)))
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -396,7 +396,7 @@ export default function QuotePreview() {
   // Filter blank, exclude optional items, exclude dependents, and sort by construction order
   const hiddenServiceNumbers = getDependentServiceNumbers(services);
   const validServices = services
-    .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenServiceNumbers.has(s.service_number))
+    .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenServiceNumbers.has(String(s.service_number)))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
