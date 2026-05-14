@@ -30,6 +30,7 @@ import StatusPill from '@/components/StatusPill';
 import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RATES, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
+import { useAutoSave } from '@/lib/useAutoSave';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
@@ -102,6 +103,14 @@ export default function QuoteBuilder() {
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
+
+  // Auto-save hook — debounced save for unsaved changes (skip for new quotes)
+  const autoSaveStatus = useAutoSave(
+    !isNew && hasUnsavedChanges,
+    saveQuote,
+    3000,
+    [quote, serviceItems, materialItems, report]
+  );
 
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
@@ -549,6 +558,20 @@ export default function QuoteBuilder() {
             <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
             <div className="flex items-center gap-2 mt-1">
               <StatusPill status={quote.status} />
+              {/* Auto-save indicator */}
+              {!isNew && (
+                <div className={`text-xs font-medium px-2 py-1 rounded transition-all ${
+                  autoSaveStatus === 'saving' ? 'text-amber-600 bg-amber-50' :
+                  autoSaveStatus === 'saved' ? 'text-emerald-600 bg-emerald-50' :
+                  autoSaveStatus === 'error' ? 'text-red-600 bg-red-50' :
+                  'text-slate-400'
+                }`}>
+                  {autoSaveStatus === 'saving' && '⏳ Saving...'}
+                  {autoSaveStatus === 'saved' && '✓ Saved'}
+                  {autoSaveStatus === 'error' && '⚠ Auto-save failed'}
+                  {autoSaveStatus === 'idle' && hasUnsavedChanges && '● Unsaved changes'}
+                </div>
+              )}
             </div>
           </div>
         </div>
