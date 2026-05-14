@@ -50,7 +50,7 @@ export default function MaterialsStatus() {
   }, [allMaterials]);
 
   const relevantQuotes = useMemo(() => {
-    return quotes.filter(q => ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'].includes(q.status));
+    return quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
   }, [quotes]);
 
   const rows = useMemo(() => {
