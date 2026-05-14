@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 
 const FINANCE_CARDS = [
   {
@@ -81,6 +82,8 @@ export default function FinanceDashboard() {
           </Card>
         ))}
       </div>
+
+      <SecondPaymentReminders />
     </div>
   );
 }
