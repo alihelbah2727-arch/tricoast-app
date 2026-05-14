@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Search, X, User, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
@@ -10,6 +11,8 @@ export default function GlobalSearch() {
   const [loading, setLoading] = useState(false);
   const searchRef = useRef(null);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isSalesRep = user?.role === 'user';
 
   // Search customers and quotes
   const handleSearch = async (searchTerm) => {
@@ -28,15 +31,17 @@ export default function GlobalSearch() {
       const allCustomers = await base44.entities.Customer.list() || [];
       const allQuotes = await base44.entities.Quote.list() || [];
       
-      const matchedCustomers = allCustomers.filter(c => 
-        c.name?.toLowerCase().includes(searchLower) || 
-        c.email?.toLowerCase().includes(searchLower)
-      );
+      const matchedCustomers = allCustomers.filter(c => {
+        const nameMatch = c.name?.toLowerCase().includes(searchLower) || c.email?.toLowerCase().includes(searchLower);
+        if (isSalesRep) return nameMatch && c.assigned_to_email === user.email;
+        return nameMatch;
+      });
       
-      const matchedQuotes = allQuotes.filter(q => 
-        q.quote_number?.toLowerCase().includes(searchLower) || 
-        q.customer_name?.toLowerCase().includes(searchLower)
-      );
+      const matchedQuotes = allQuotes.filter(q => {
+        const nameMatch = q.quote_number?.toLowerCase().includes(searchLower) || q.customer_name?.toLowerCase().includes(searchLower);
+        if (isSalesRep) return nameMatch && q.sales_rep_email === user.email;
+        return nameMatch;
+      });
       
       setResults({
         customers: matchedCustomers.slice(0, 10),
