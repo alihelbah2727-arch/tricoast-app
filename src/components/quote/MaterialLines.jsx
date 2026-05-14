@@ -196,8 +196,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 Incomplete — requires material name, SKU, and unit price to be sent for scheduling
               </div>
             )}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              <div className="col-span-2 sm:col-span-1">
+            <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-5 gap-3">
+              <div className="col-span-2 sm:col-span-2">
                 <label className="text-xs text-muted-foreground mb-1 block">Material</label>
                 <div className="flex gap-1">
                   <MaterialSearch
