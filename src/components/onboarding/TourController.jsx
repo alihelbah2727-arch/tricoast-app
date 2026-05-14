@@ -113,8 +113,29 @@ const STEPS = [
     target: 'body',
     content: (
       <div>
+        <h3 className="font-bold text-lg mb-2">💡 Advanced Features</h3>
+        <p className="text-sm text-gray-600">The quote builder has several powerful features:</p>
+        <ul className="text-sm text-gray-600 mt-2 space-y-1 list-disc list-inside">
+          <li><strong>Save as Template:</strong> Reuse quote structures</li>
+          <li><strong>Alert Materials Complete:</strong> Notify purchasing when ready</li>
+          <li><strong>Calculator:</strong> Quick price calculations (calculator icon)</li>
+          <li><strong>Duplicate Quote:</strong> Copy existing quotes</li>
+          <li><strong>Create Add-on:</strong> Add services to existing quotes</li>
+          <li><strong>Design Sketch:</strong> Visualize layouts with sketch tool</li>
+          <li><strong>Merge Quotes:</strong> Combine multiple quotes</li>
+        </ul>
+        <p className="text-sm text-gray-600 mt-3">For detailed SOPs, visit <strong>System Documentation</strong> in the left menu.</p>
+      </div>
+    ),
+    placement: 'center',
+    disableBeacon: true,
+  },
+  {
+    target: 'body',
+    content: (
+      <div>
         <h3 className="font-bold text-lg mb-2">🎉 You're all set!</h3>
-        <p className="text-sm text-gray-600">You now know the basics. Use the <strong>"Start Tour"</strong> button on the dashboard to revisit anytime.</p>
+        <p className="text-sm text-gray-600">You now know the basics. Visit <strong>System Documentation</strong> for detailed SOPs. Use the <strong>"Start Tour"</strong> button on the dashboard to revisit anytime.</p>
       </div>
     ),
     placement: 'center',
