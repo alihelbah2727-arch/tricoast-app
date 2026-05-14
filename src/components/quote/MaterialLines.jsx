@@ -50,7 +50,7 @@ function MaterialSearch({ value, materials, onChange, disabled }) {
         <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
       </div>
       {open && (
-        <div className="absolute z-50 top-full mt-1 left-0 bg-popover border border-border rounded-md shadow-lg w-full min-w-[280px] max-w-[480px]">
+        <div className="absolute z-50 top-full mt-1 left-0 bg-popover border border-border rounded-md shadow-lg w-max min-w-full max-w-[400px]">
           <div className="p-2 border-b">
             <Input
               autoFocus
