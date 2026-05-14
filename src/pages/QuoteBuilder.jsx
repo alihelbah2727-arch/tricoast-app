@@ -578,14 +578,14 @@ export default function QuoteBuilder() {
     toast.success(`Loaded template: ${template.name}`);
   };
 
-  // Auto-save hook — debounced save for unsaved changes (skip for new quotes)
-  // Defined after saveQuote to avoid initialization issues
-  const autoSaveStatus = useAutoSave(
-    !isNew && hasUnsavedChanges,
-    saveQuote,
-    3000,
-    [quote, serviceItems, materialItems, report]
-  );
+  // Auto-save disabled
+  // const autoSaveStatus = useAutoSave(
+  //   !isNew && hasUnsavedChanges,
+  //   saveQuote,
+  //   3000,
+  //   [quote, serviceItems, materialItems, report]
+  // );
+  const autoSaveStatus = 'idle';
 
   if (!isNew && loadingQuote) {
     return (
