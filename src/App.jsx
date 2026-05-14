@@ -23,6 +23,7 @@ import ReceiptBreakdown from '@/pages/ReceiptBreakdown';
 import Users from '@/pages/Users';
 import Profile from '@/pages/Profile';
 import SignContract from '@/pages/SignContract';
+import PublicQuoteView from '@/pages/PublicQuoteView';
 import ContractorReport from '@/pages/ContractorReport.jsx';
 import OverduePayments from '@/pages/OverduePayments';
 import PaymentSummary from '@/pages/PaymentSummary';
@@ -124,6 +125,7 @@ function App() {
       <Router>
         <Routes>
           <Route path="/sign-contract/:id" element={<SignContract />} />
+          <Route path="/public-quote/:id" element={<PublicQuoteView />} />
           <Route path="/*" element={
             <AuthProvider>
               <AuthenticatedApp />
