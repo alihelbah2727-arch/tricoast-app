@@ -416,13 +416,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
       <div className="space-y-3">
         {TRADES.map(trade => {
-          const items = getTradeItems(trade);
-          const edits = editItems[trade] || items.map(s => ({ ...s }));
-          const colors = TRADE_COLORS[trade];
-          const isExpanded = expandedTrade === trade;
-          const tradeAttachments = attachments.filter(a => a.trade === trade);
-          const contractor = selectedContractors[trade];
-          const total = getTradeTotal(items, trade);
+            const items = getTradeItems(trade);
+            const edits = editItems[trade] || [];
+            const colors = TRADE_COLORS[trade];
+            const isExpanded = expandedTrade === trade;
+            const tradeAttachments = attachments.filter(a => a.trade === trade);
+            const contractor = selectedContractors[trade];
+            const total = getTradeTotal(items, trade);
 
           return (
             <div key={trade} className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${isExpanded ? 'shadow-md' : ''}`}>
@@ -536,7 +536,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       {showFinancials && <div className="col-span-1 text-center">Unit Price</div>}
                       {showFinancials && showLineAmounts && <div className="col-span-1 text-right">Total</div>}
                     </div>
-                    {edits.map((item, idx) => {
+                    {(edits.length > 0 ? edits : items).map((item, idx) => {
                       const unitPrice = item.scope_labour_prices?.[trade] || 0;
                       const qty = item.quantity || 1;
                       const itemMgmtFee = item.include_management_fee ?? false;
