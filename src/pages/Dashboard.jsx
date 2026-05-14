@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import { useTour } from '@/components/onboarding/TourController';
 import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
+import QuoteKanban from '@/components/QuoteKanban';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Ready for Scheduling', 'Sold Paid in Full', 'Merged'];
 
@@ -244,10 +245,13 @@ export default function Dashboard() {
       </div>
 
       {/* Pending Custom Lines Report */}
-      {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
+       {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
 
-      {/* Unified Pipeline Summary */}
-      {!isLoading && quotes.length > 0 && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
+       {/* Kanban Board */}
+       {!isLoading && quotes.length > 0 && <QuoteKanban quotes={quotes} />}
+
+       {/* Unified Pipeline Summary */}
+       {!isLoading && quotes.length > 0 && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
 
       {/* Filters */}
       <Card className="p-4 mb-6">
