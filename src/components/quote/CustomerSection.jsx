@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { UserPlus, User } from 'lucide-react';
@@ -106,19 +107,18 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
                <Input value={quote.customer_name || ''} readOnly className="bg-muted/50 flex-1" />
              ) : (
                <>
-                 <Select value={quote.customer_id || ''} onValueChange={selectCustomer}>
-                   <SelectTrigger className="flex-1">
-                     <SelectValue placeholder="Select customer" />
-                   </SelectTrigger>
-                   <SelectContent>
-                     {allCustomers.map(c => (
-                       <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                     ))}
-                   </SelectContent>
-                 </Select>
-                 <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
-                   <UserPlus className="w-4 h-4" />
-                 </Button>
+                <Combobox
+                  className="flex-1"
+                  options={allCustomers.map(c => ({ value: c.id, label: c.name }))}
+                  value={quote.customer_id || ''}
+                  onValueChange={selectCustomer}
+                  placeholder="Select customer"
+                  searchPlaceholder="Search customers..."
+                  emptyText="No customers found."
+                />
+                <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
+                  <UserPlus className="w-4 h-4" />
+                </Button>
                </>
              )}
            </div>
