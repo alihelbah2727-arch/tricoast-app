@@ -14,7 +14,7 @@ function buildContractHTML(quote, services, materials) {
   const payment1 = total * 0.40;
   const payment2 = total * 0.40;
   const payment3 = total * 0.20;
-  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
+  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/6de86bc1a_image.png';
   const address = quote.customer_address || '';
 
   const serviceDescHtml = validServices
