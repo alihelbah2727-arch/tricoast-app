@@ -457,6 +457,7 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
+      // Upload the HTML so the customer gets a stable public link
       const htmlContent = buildScopeHTML();
       const htmlFile = new File(
         [new Blob([htmlContent], { type: 'text/html' })],
@@ -472,9 +473,10 @@ export default function QuotePreview() {
 
       const viewQuoteButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
-          <a href="${quoteLink}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+          <a href="${quoteLink}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
+          <p style="font-size:12px;color:#888;margin-top:10px;">If the button doesn't work, copy this link: <a href="${quoteLink}" style="color:#F26522;">${quoteLink}</a></p>
         </div>
       `;
 
