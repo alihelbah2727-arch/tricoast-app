@@ -64,10 +64,12 @@ export default function QuotePreview() {
   // Build map: service_number (string) → line_item name
   const serviceNumberToLineItemName = useMemo(() => {
     const map = {};
-    const items = catalogData?.data?.items || [];
+    const items = catalogData?.data?.items || catalogData?.items || [];
     items.forEach(item => {
-      if (item.service_number != null && item.line_item) {
-        map[String(item.service_number)] = item.line_item;
+      const sn = item.ServiceNumber ?? item.service_number;
+      const li = item.Lineitem ?? item.line_item;
+      if (sn != null && li) {
+        map[String(sn)] = li;
       }
     });
     return map;
