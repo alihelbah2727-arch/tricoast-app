@@ -138,9 +138,15 @@ function buildContractHTML(quote, services, materials) {
   <div class='section-title'>ADDITIONAL INFORMATION</div>
   <div style='border:1px solid #000;height:200px;'></div>
   <div class='note' style='margin-top:10px;'>Customer Initials: By initialing, you agree that you have read and accepted all Terms and Conditions.</div>
-  <div class='initials-row'>
-    <div class='initials-cell'>INITIALS/DATE<br>______________________</div>
-    <div class='initials-cell'>INITIALS/DATE<br>______________________</div>
+  <div class='initials-row' style='margin-top:16px;'>
+    <div class='sig-block'>CUSTOMER INITIALS/DATE<br>
+      ${quote.customer_signature ? `<img src='${quote.customer_signature}' style='max-height:40px;max-width:130px;display:block;background:white;border:1px solid #ccc;border-radius:4px;padding:2px;' alt='Customer Signature'/>` : "<div class='line'></div>"}
+      <div style='font-size:9px;padding-top:4px;'>${quote.customer_signature_date || ''}</div>
+    </div>
+    <div class='sig-block'>SERVICE PROVIDER INITIALS/DATE<br>
+      ${quote.rep_signature ? `<img src='${quote.rep_signature}' style='max-height:40px;max-width:130px;display:block;background:white;border:1px solid #ccc;border-radius:4px;padding:2px;' alt='Rep Signature'/>` : "<div class='line'></div>"}
+      <div style='font-size:9px;padding-top:4px;'>${quote.rep_signature_date || ''}</div>
+    </div>
   </div>
 </div>
 <div class='page page3'>
