@@ -48,33 +48,7 @@ Deno.serve(async (req) => {
           `,
         });
         
-        // Send Teams notification to admins
-        const { accessToken } = await base44.asServiceRole.connectors.getConnection('microsoft_teams');
-        const teamsMessage = {
-          body: JSON.stringify({
-            contentType: 'html',
-            contentUrl: null,
-            content: `<div><p><strong>Quote Sold: ${data.quote_number}</strong></p><p>Customer: ${data.customer_name}<br/>Sales Rep: ${data.sales_rep_name || '—'}<br/>Total: $${(data.total || 0).toFixed(2)}<br/>Renovation Type: ${data.renovation_type}</p></div>`
-          })
-        };
-        
-        // Get user's Teams chat ID (requires User.Read scope)
-        const userRes = await fetch('https://graph.microsoft.com/v1.0/me', {
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        });
-        const user = await userRes.json();
-        
-        if (user.id) {
-          // Send to admin's chat
-          await fetch(`https://graph.microsoft.com/v1.0/chats/${user.id}/messages`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${accessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: teamsMessage.body
-          });
-        }
+
       }
     }
 
