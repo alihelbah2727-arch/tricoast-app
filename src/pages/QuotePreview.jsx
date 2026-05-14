@@ -476,7 +476,6 @@ export default function QuotePreview() {
           <a href="${link}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
-          <p style="font-size:12px;color:#888;margin-top:10px;">If the button doesn't work, copy this link: <a href="${link}" style="color:#F26522;">${link}</a></p>
         </div>
       `;
 
