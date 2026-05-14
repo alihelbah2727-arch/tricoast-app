@@ -471,7 +471,16 @@ export default function QuotePreview() {
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
-      const emailBody = `${formattedVerbiage}<hr style="border:none;border-top:1px solid #ddd;margin:24px 0;"/>${htmlContent}<br/><br/><a href="${link}" style="display:inline-block;padding:10px 16px;background:#F26522;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Your Quote</a>${attachmentLinksHtml}`;
+      const viewQuoteButtonHtml = `
+        <div style="text-align:center;margin:24px 0;">
+          <a href="${link}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            View Your Quote
+          </a>
+          <p style="font-size:12px;color:#888;margin-top:10px;">If the button doesn't work, copy this link: <a href="${link}" style="color:#F26522;">${link}</a></p>
+        </div>
+      `;
+
+      const emailBody = `${formattedVerbiage}${viewQuoteButtonHtml}${attachmentLinksHtml}`;
 
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
