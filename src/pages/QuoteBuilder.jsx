@@ -109,14 +109,6 @@ export default function QuoteBuilder() {
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
-  // Auto-save hook — debounced save for unsaved changes (skip for new quotes)
-  const autoSaveStatus = useAutoSave(
-    !isNew && hasUnsavedChanges,
-    saveQuote,
-    3000,
-    [quote, serviceItems, materialItems, report]
-  );
-
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
   const [report, setReport_raw] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
@@ -569,6 +561,15 @@ export default function QuoteBuilder() {
     setHasUnsavedChanges(true);
     toast.success(`Loaded template: ${template.name}`);
   };
+
+  // Auto-save hook — debounced save for unsaved changes (skip for new quotes)
+  // Defined after saveQuote to avoid initialization issues
+  const autoSaveStatus = useAutoSave(
+    !isNew && hasUnsavedChanges,
+    saveQuote,
+    3000,
+    [quote, serviceItems, materialItems, report]
+  );
 
   if (!isNew && loadingQuote) {
     return (
