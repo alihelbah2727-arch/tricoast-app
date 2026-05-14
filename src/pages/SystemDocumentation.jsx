@@ -83,7 +83,8 @@ const TOC_ITEMS = [
 export default function SystemDocumentation() {
   const { user } = useAuth();
   const userRole = user?.role || 'user';
-  const [activeSection, setActiveSection] = useState('exec-summary');
+  const isAdmin = userRole === 'admin';
+  const [activeSection, setActiveSection] = useState(isAdmin ? 'exec-summary' : 'role-salesrep');
 
   const scrollTo = (id) => {
     setActiveSection(id);
@@ -96,12 +97,13 @@ export default function SystemDocumentation() {
     return userRole === sectionRole;
   };
 
+  // Admin-only section IDs
+  const adminOnlyIds = ['exec-summary', 'roles-overview', 'automations-inventory', 'notifications-matrix', 'workflow-diagrams', 'risks-improvements'];
+
   // Filter TOC items based on user role
   const visibleTOC = TOC_ITEMS.filter(item => {
-    // Always show general sections
-    if (['exec-summary', 'roles-overview', 'automations-inventory', 'notifications-matrix', 'workflow-diagrams', 'risks-improvements'].includes(item.id)) {
-      return true;
-    }
+    // Admin-only sections — hide from non-admins
+    if (adminOnlyIds.includes(item.id)) return isAdmin;
     // Show role-specific SOPs only if they match or user is admin
     if (item.id === 'role-admin') return canViewSection('admin');
     if (item.id === 'role-salesrep') return canViewSection('user');
@@ -153,7 +155,7 @@ export default function SystemDocumentation() {
         </div>
 
         {/* ─── EXECUTIVE SUMMARY ─── */}
-        <Section title="1. Executive Summary" id="exec-summary">
+        {isAdmin && <Section title="1. Executive Summary" id="exec-summary">
           <p className="text-sm text-slate-600 mb-4">
             Tri Coast OS is a full-stack renovation operations platform for Tri Coast Renovations Ltd., an authorized contractor for The Home Depot of Canada. The system manages the complete lifecycle from lead intake through quote building, contract signing, payment tracking, scheduling, and materials procurement.
           </p>
@@ -187,10 +189,10 @@ export default function SystemDocumentation() {
           <Alert type="warning">
             <strong>⚠️ Teams notification logic in notifyNewLeadOrSoldQuote is likely broken</strong> — it attempts to POST to <code>/chats/{"{user.id}"}/messages</code> which is not a valid Graph API endpoint for personal chats. Teams notifications for sold quotes may silently fail.
           </Alert>
-        </Section>
+        </Section>}
 
         {/* ─── ROLES OVERVIEW ─── */}
-        <Section title="2. Roles Overview" id="roles-overview">
+        {isAdmin && <Section title="2. Roles Overview" id="roles-overview">
           <Table
             headers={['Role (system key)', 'Display Name', 'Access Level', 'Primary Purpose']}
             rows={[
@@ -206,10 +208,10 @@ export default function SystemDocumentation() {
           <Alert type="info">
             There is no "estimator" role defined in the navigation/layout code, but <code>notifyAdminCustomLineItemPending</code> and <code>onServiceLineItemChange</code> reference <code>role === 'estimator'</code>. If no users have this role assigned, custom line item approval notifications will only reach admins.
           </Alert>
-        </Section>
+        </Section>}
 
         {/* ─── AUTOMATION INVENTORY ─── */}
-        <Section title="3. System Automation Inventory" id="automations-inventory">
+        {isAdmin && <Section title="3. System Automation Inventory" id="automations-inventory">
           <p className="text-sm text-slate-500 mb-3">All 13 active automations detected in the system, organized by type.</p>
 
           <SubSection title="3a. Connector Automations (Event-Driven)">
@@ -371,10 +373,10 @@ export default function SystemDocumentation() {
               ]}
             />
           </SubSection>
-        </Section>
+        </Section>}
 
         {/* ─── NOTIFICATIONS MATRIX ─── */}
-        <Section title="4. Notifications Matrix by Role" id="notifications-matrix">
+        {isAdmin && <Section title="4. Notifications Matrix by Role" id="notifications-matrix">
           <Table
             headers={['Role', 'Email Received', 'In-App Received', 'Teams', 'Condition']}
             rows={[
@@ -411,7 +413,7 @@ export default function SystemDocumentation() {
               ['Customer (external)', 'Signed contract copy (HTML attachment)', '—', '—', 'Customer e-signs contract'],
             ]}
           />
-        </Section>
+        </Section>}
 
         {/* ─── SOP: ADMIN ─── */}
         {canViewSection('admin') && <Section title="5. SOP: Admin" id="role-admin">
@@ -693,7 +695,7 @@ export default function SystemDocumentation() {
           </Section>}
 
         {/* ─── WORKFLOW DIAGRAMS ─── */}
-        <Section title="12. Workflow Diagrams" id="workflow-diagrams">
+        {isAdmin && <Section title="12. Workflow Diagrams" id="workflow-diagrams">
           <SubSection title="A. Lead-to-Quote Workflow">
             <div className="font-mono text-xs bg-slate-900 text-green-400 p-4 rounded overflow-x-auto">
               <pre>{`EMAIL → Leads@tricoastrenos.com
@@ -782,10 +784,10 @@ Contractor arrives on site, materials received, work completed
 Photos uploaded, materials marked received`}</pre>
             </div>
           </SubSection>
-        </Section>
+        </Section>}
 
         {/* ─── RISKS & IMPROVEMENTS ─── */}
-        <Section title="13. Risks, Security & Recommended Improvements" id="risks-improvements">
+        {isAdmin && <Section title="13. Risks, Security & Recommended Improvements" id="risks-improvements">
           <SubSection title="🔴 Critical Issues (Fix Immediately)">
             <Table
               headers={['Issue', 'Impact', 'Recommended Fix']}
@@ -866,7 +868,7 @@ Photos uploaded, materials marked received`}</pre>
               <li><strong>Backend functions use base44.auth.me() for user-facing functions</strong> — most functions are properly authenticated. ✅</li>
             </ul>
           </SubSection>
-        </Section>
+        </Section>}
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
