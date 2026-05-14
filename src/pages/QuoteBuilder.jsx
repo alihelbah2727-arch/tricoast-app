@@ -813,6 +813,17 @@ export default function QuoteBuilder() {
                             toast.error('Cannot mark as Sent: custom line items are pending approval');
                             return;
                           }
+                          // Validate signatures before allowing Sold status
+                          if (v === 'Sold' || v === 'Sold Paid in Full') {
+                            if (!quote.rep_signature || !quote.rep_signature_date) {
+                              toast.error('Sales rep signature is required before marking quote as Sold');
+                              return;
+                            }
+                            if (!quote.customer_signature || !quote.customer_signature_date) {
+                              toast.error('Customer signature is required before marking quote as Sold');
+                              return;
+                            }
+                          }
                           setQuote(p => ({ ...p, status: v }));
                         }}
                       >
