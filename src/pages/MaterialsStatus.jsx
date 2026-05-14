@@ -7,14 +7,14 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertCircle, CheckCircle2, Search, Package, ExternalLink, ChevronDown } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Search, Package, ExternalLink, ChevronDown, BellRing } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import { format } from 'date-fns';
 
 const isMaterialComplete = (m) =>
   m.material && m.material.trim() !== '' &&
   m.sku && m.sku.trim() !== '' &&
-  m.unit_price > 0;
+  ((m.unit_price || 0) > 0 || (m.material_allowance || 0) > 0);
 
 export default function MaterialsStatus() {
   const { user } = useAuth();
@@ -89,6 +89,7 @@ export default function MaterialsStatus() {
   const readyCount = filtered.filter(r => r.allDone).length;
   const blockedCount = filtered.filter(r => !r.allDone && r.total > 0).length;
   const noMaterialsCount = filtered.filter(r => r.total === 0).length;
+  const notifiedCount = filtered.filter(r => r.materials_completion_notified).length;
   const isLoading = loadingQuotes || loadingMaterials;
 
   const toggleRow = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
@@ -103,7 +104,7 @@ export default function MaterialsStatus() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card className="p-4 flex items-center gap-4">
           <div className="p-2 rounded-lg bg-amber-100">
             <AlertCircle className="w-5 h-5 text-amber-600" />
@@ -129,6 +130,15 @@ export default function MaterialsStatus() {
           <div>
             <p className="text-2xl font-bold">{noMaterialsCount}</p>
             <p className="text-xs text-muted-foreground">No materials added yet</p>
+          </div>
+        </Card>
+        <Card className="p-4 flex items-center gap-4">
+          <div className="p-2 rounded-lg bg-blue-100">
+            <BellRing className="w-5 h-5 text-blue-600" />
+          </div>
+          <div>
+            <p className="text-2xl font-bold">{notifiedCount}</p>
+            <p className="text-xs text-muted-foreground">PO orderers notified</p>
           </div>
         </Card>
       </div>
@@ -179,6 +189,7 @@ export default function MaterialsStatus() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Materials</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Missing Info</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">PO Notified</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
                   <th className="px-4 py-3" />
                 </tr>
@@ -223,6 +234,15 @@ export default function MaterialsStatus() {
                           </button>
                         )}
                       </td>
+                      <td className="px-4 py-3">
+                        {row.materials_completion_notified ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                            <BellRing className="w-3.5 h-3.5" /> Notified
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">
                         {row.quote_date ? format(new Date(row.quote_date), 'MMM d, yyyy') : '—'}
                       </td>
@@ -240,7 +260,7 @@ export default function MaterialsStatus() {
                     {/* Expanded detail row */}
                     {expandedRows[row.id] && row.missingFields.length > 0 && (
                       <tr className="bg-amber-50/60 border-b">
-                        <td colSpan={isAdmin ? 8 : 7} className="px-6 py-3">
+                        <td colSpan={isAdmin ? 9 : 8} className="px-6 py-3">
                           <p className="text-xs font-semibold text-amber-700 mb-2">Materials with missing info:</p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
                             {row.missingFields.map((mf, i) => (

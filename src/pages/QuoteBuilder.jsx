@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2 } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -276,6 +276,32 @@ export default function QuoteBuilder() {
   }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
+
+  // Materials completion alert
+  const [alertingMaterials, setAlertingMaterials] = useState(false);
+  const allMaterialsComplete = materialItems.length > 0 && materialItems.every(m =>
+    m.material && m.sku && ((m.unit_price || 0) > 0 || (m.material_allowance || 0) > 0)
+  );
+  const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+  const canAlertMaterials = !isNew && isSold && allMaterialsComplete && hasDrawingOrPhoto && !quote.materials_completion_notified;
+
+  const handleAlertMaterialsComplete = async () => {
+    setAlertingMaterials(true);
+    try {
+      const res = await base44.functions.invoke('notifyMaterialsCompletion', { quote_id: id });
+      if (res.data?.success) {
+        toast.success(`PO orderers notified (${res.data.notified} recipient(s))`);
+        setQuote_raw(prev => ({ ...prev, materials_completion_notified: true }));
+        queryClient.invalidateQueries({ queryKey: ['quote', id] });
+      } else {
+        toast.error(res.data?.error || 'Failed to send notification');
+      }
+    } catch (e) {
+      toast.error(e.message || 'Failed to send notification');
+    } finally {
+      setAlertingMaterials(false);
+    }
+  };
 
 
   const exportCSV = () => {
@@ -558,6 +584,24 @@ export default function QuoteBuilder() {
               >
                 <Package className="w-4 h-4" /> Purchase Order
               </Button>
+              {isSold && (
+                quote.materials_completion_notified ? (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
+                    <CheckCircle2 className="w-4 h-4" /> PO Notified
+                  </div>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={handleAlertMaterialsComplete}
+                    disabled={alertingMaterials || !canAlertMaterials}
+                    className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                    title={!canAlertMaterials ? 'Requires all materials to have name, SKU, price/allowance + at least one drawing/photo' : 'Alert PO orderers that materials are complete'}
+                  >
+                    {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
+                    {alertingMaterials ? 'Notifying...' : 'Alert Materials Complete'}
+                  </Button>
+                )
+              )}
               <Button
                 variant="outline"
                 onClick={() => navigate(`/quote-preview/${id}`)}
