@@ -119,6 +119,22 @@ export default function QuoteBuilder() {
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
+  // Calculate totals early (before saveQuote) so it's available in dependency array
+  const totals = useMemo(() => {
+    return calculateQuoteTotals(
+      serviceItems, materialItems,
+      quote.management_fee_enabled,
+      quote.materials_markup_pct,
+      quote.tax_rate,
+      quote.condo_charge_enabled
+    );
+  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled]);
+
+  // Placeholder for commission — will be calculated after commissionSlabs are loaded
+  const commission = useMemo(() => {
+    return { slab: '', amount: 0 };
+  }, []);
+
   // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
   const saveQuote = useCallback(async () => {
     const errors = [];
@@ -371,16 +387,6 @@ export default function QuoteBuilder() {
     }
   }, [isNew]);
 
-  const totals = useMemo(() => {
-    return calculateQuoteTotals(
-      serviceItems, materialItems,
-      quote.management_fee_enabled,
-      quote.materials_markup_pct,
-      quote.tax_rate,
-      quote.condo_charge_enabled
-    );
-  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled]);
-
   const { data: commissionSlabs = [] } = useQuery({
     queryKey: ['commissionSlabs'],
     queryFn: () => base44.entities.CommissionSlab.list('sort_order', 100),
@@ -403,12 +409,13 @@ export default function QuoteBuilder() {
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
 
-  const commission = useMemo(() => {
-    const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
-    // Block commission if documentation is incomplete and no admin override
-    if (commissionBlocked) return { slab: raw.slab, amount: 0, blocked: true };
-    return raw;
-  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked]);
+  // Update commission calculation after commissionSlabs are loaded
+  useMemo(() => {
+    if (commissionSlabs.length > 0) {
+      const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
+      Object.assign(commission, commissionBlocked ? { slab: raw.slab, amount: 0, blocked: true } : raw);
+    }
+  }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked, commission]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
