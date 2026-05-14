@@ -851,8 +851,8 @@ export default function QuotePreview() {
         </div>
       </div>
 
-      {/* Scope Documents Panel — temporarily hidden */}
-      {false && !isSalesRep && <div className="max-w-4xl mx-auto">
+      {/* Scope Documents Panel — hidden from sales reps */}
+      {!isSalesRep && <div className="max-w-4xl mx-auto">
         <ScopePanel
           quote={quote}
           services={services}
