@@ -173,6 +173,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].is_custom = false;
           updated[idx].approval_status = 'N/A';
           updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(autoCategory) + 1;
+          updated[idx].service_number = catalogItem.service_number ? String(catalogItem.service_number) : '';
           updated[idx].description = catalogItem.description || '';
           updated[idx].labour_description = catalogItem.labour_description || '';
           updated[idx].plumbing_description = catalogItem.plumbing_description || '';
@@ -302,9 +303,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
               ) : (
                 filtered.map(c => {
-                  const itemDep = dependencies.find(d => d.service_number === c.service_number);
+                  const itemDep = dependencies.find(d => String(d.service_number) === String(c.service_number));
                   const depSatisfied = !itemDep || 
-                    serviceItems.some(s => s.service_number === itemDep.depends_on_service_number);
+                    serviceItems.some(s => String(s.service_number) === String(itemDep.depends_on_service_number));
                   const isDisabled = !depSatisfied;
 
                   return (
