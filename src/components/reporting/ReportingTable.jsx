@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatDateDisplay } from '@/lib/dateUtils';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -79,8 +80,8 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
               <tr key={row.id} className="border-b hover:bg-muted/20 transition-colors group">
                 <TD sticky stickyLeft={0} className="bg-white group-hover:bg-muted/20"><span className="font-mono">{row.quote_number}</span></TD>
                 <TD sticky stickyLeft={80} className="bg-white group-hover:bg-muted/20"><span className="font-medium">{row.customer_name}</span></TD>
-                <TD className="text-muted-foreground">{row.sales_rep_name || '—'}</TD>
-                <TD className="text-muted-foreground">{row.quote_date || '—'}</TD>
+                 <TD className="text-muted-foreground">{row.sales_rep_name || '—'}</TD>
+                 <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(row.quote_date)}</TD>
                 <TD right>{formatCurrency(row.subtotal)}</TD>
                 <TD className="text-muted-foreground">{row.store_number || '—'}</TD>
                 <TD className="text-muted-foreground">{row.district || '—'}</TD>
@@ -110,11 +111,11 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                 </TD>
                 <TD right>{formatCurrency(row.material)}</TD>
                 <TD right>{report.payment_1_amount ? formatCurrency(report.payment_1_amount) : '—'}</TD>
-                <TD className="text-muted-foreground">{report.payment_1_date || '—'}</TD>
+                <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(report.payment_1_date)}</TD>
                 <TD right>{report.payment_2_amount ? formatCurrency(report.payment_2_amount) : '—'}</TD>
-                <TD className="text-muted-foreground">{report.payment_2_date || '—'}</TD>
+                <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(report.payment_2_date)}</TD>
                 <TD right>{report.payment_3_amount ? formatCurrency(report.payment_3_amount) : '—'}</TD>
-                <TD className="text-muted-foreground">{report.payment_3_date || '—'}</TD>
+                <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(report.payment_3_date)}</TD>
                 <TD>
                   <div className="flex items-center gap-1">
                     {[

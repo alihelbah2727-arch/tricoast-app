@@ -31,6 +31,7 @@ import { generateQuoteNumber, calculateQuoteTotals, getCommission, REGION_TAX_RA
 import { useAuth } from '@/lib/AuthContext';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import { useAutoSave } from '@/lib/useAutoSave';
+import { formatDateISO } from '@/lib/dateUtils';
 import QuoteActivityLog from '@/components/quote/QuoteActivityLog';
 import QuoteActivityPanel from '@/components/quote/QuoteActivityPanel';
 import QuoteComments from '@/components/quote/QuoteComments';
@@ -72,7 +73,7 @@ export default function QuoteBuilder() {
     customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
     store_number: '', store_name: '', district: '',
     renovation_type: '', sales_rep_name: '', sales_rep_email: '',
-    quote_date: new Date().toISOString().split('T')[0],
+    quote_date: formatDateISO(new Date()),
     status: 'New', notes: '', optional_line_items: '',
     management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
   });
@@ -368,11 +369,11 @@ export default function QuoteBuilder() {
 
     const escape = v => `"${String(v).replace(/"/g, '""')}"`;
     const csv = [headers.map(escape).join(','), row.map(escape).join(',')].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `quote-${quote.quote_number}.csv`;
+     const blob = new Blob([csv], { type: 'text/csv' });
+     const url = URL.createObjectURL(blob);
+     const a = document.createElement('a');
+     a.href = url;
+     a.download = `quote-${quote.quote_number}-${formatDateISO(new Date())}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

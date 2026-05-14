@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { formatDateISO } from '@/lib/dateUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -273,11 +274,11 @@ export default function Reporting() {
     });
 
     const csv = rows.join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `project-summary-${quote?.quote_number || selectedProjectId}-${new Date().toISOString().split('T')[0]}.csv`;
+     const blob = new Blob([csv], { type: 'text/csv' });
+     const url = URL.createObjectURL(blob);
+     const a = document.createElement('a');
+     a.href = url;
+     a.download = `project-summary-${quote?.quote_number || selectedProjectId}-${formatDateISO(new Date())}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     setExportingProject(false);
@@ -319,7 +320,7 @@ export default function Reporting() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `quotes-export-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `quotes-export-${formatDateISO(new Date())}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

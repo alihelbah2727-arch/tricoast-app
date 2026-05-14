@@ -1,6 +1,6 @@
 import React from 'react';
 import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatDateDisplay, formatDateWithTime } from '@/lib/dateUtils';
 
 const STATUS_COLORS = {
   New: { bg: '#eff6ff', text: '#1d4ed8', dot: '#3b82f6' },
@@ -102,15 +102,15 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
         </div>
 
         {/* Site visit badge */}
-        {lead.site_visit_date && (
-          <div className="ml-14 mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
-            <CalendarCheck className="w-3.5 h-3.5 shrink-0" />
-            Site Visit: {format(new Date(lead.site_visit_date + 'T00:00:00'), 'MMM d, yyyy')}
-            {lead.quote_created_from_site_visit && (
-              <span className="ml-1 bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded-full leading-none">Quote Created</span>
-            )}
-          </div>
-        )}
+         {lead.site_visit_date && (
+           <div className="ml-14 mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+             <CalendarCheck className="w-3.5 h-3.5 shrink-0" />
+             Site Visit: {formatDateDisplay(lead.site_visit_date)}
+             {lead.quote_created_from_site_visit && (
+               <span className="ml-1 bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded-full leading-none">Quote Created</span>
+             )}
+           </div>
+         )}
 
         {/* Footer: store + assigned rep */}
         <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 ml-14">
@@ -164,11 +164,11 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
                   msg.sender_role === 'client' ? 'bg-blue-50/60 border-blue-300' : 'bg-amber-50/60 border-amber-300'
                 }`}>
                   <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <p className="font-semibold text-slate-700">{msg.sender}</p>
-                    {msg.timestamp && (
-                      <p className="text-slate-400">{new Date(msg.timestamp).toLocaleDateString()}</p>
-                    )}
-                  </div>
+                     <p className="font-semibold text-slate-700">{msg.sender}</p>
+                     {msg.timestamp && (
+                       <p className="text-slate-400 text-[11px]">{formatDateWithTime(msg.timestamp)}</p>
+                     )}
+                   </div>
                   <p className="text-slate-500 line-clamp-2">{msg.content}</p>
                 </div>
               ))}
