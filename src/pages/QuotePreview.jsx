@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -54,6 +54,24 @@ export default function QuotePreview() {
     queryKey: ['serviceDependencies'],
     queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
   });
+
+  // Fetch SharePoint catalog to map service_number → line_item_name
+  const { data: catalogData } = useQuery({
+    queryKey: ['spServiceCatalog'],
+    queryFn: () => base44.functions.invoke('getSharePointServices', {}),
+    staleTime: 5 * 60 * 1000,
+  });
+  // Build map: service_number (string) → line_item name
+  const serviceNumberToLineItemName = useMemo(() => {
+    const map = {};
+    const items = catalogData?.data?.items || [];
+    items.forEach(item => {
+      if (item.service_number != null && item.line_item) {
+        map[String(item.service_number)] = item.line_item;
+      }
+    });
+    return map;
+  }, [catalogData]);
 
   const { data: reportData = [] } = useQuery({
     queryKey: ['quoteReport', id],
@@ -153,26 +171,17 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Returns a Set of service_numbers that are dependents whose parent is also in the quote.
-  // These should be hidden from the PDF description list.
   // Returns a Set of line_item_names that are dependents whose parent is also in the quote.
-  // Matches on both service_number (if stored) and line_item_name via dependency lookup.
+  // Uses the SharePoint catalog to map service_number → line_item_name.
   const getDependentLineItemNames = (serviceList) => {
-    // Build lookup maps keyed by service_number string
-    const byServiceNumber = {};
-    serviceList.forEach(s => {
-      if (s.service_number != null) byServiceNumber[String(s.service_number)] = s;
-    });
-    const presentNumbers = new Set(Object.keys(byServiceNumber));
-
-    const hidden = new Set(); // stores line_item_names to hide
+    const presentLineItemNames = new Set(serviceList.map(s => s.line_item_name));
+    const hidden = new Set();
     dependencies.forEach(dep => {
       if (!dep.is_active) return;
-      const depNum = String(dep.service_number);
-      const parentNum = String(dep.depends_on_service_number);
-      if (presentNumbers.has(depNum) && presentNumbers.has(parentNum)) {
-        const child = byServiceNumber[depNum];
-        if (child) hidden.add(child.line_item_name);
+      const childName = serviceNumberToLineItemName[String(dep.service_number)];
+      const parentName = serviceNumberToLineItemName[String(dep.depends_on_service_number)];
+      if (childName && parentName && presentLineItemNames.has(childName) && presentLineItemNames.has(parentName)) {
+        hidden.add(childName);
       }
     });
     return hidden;
