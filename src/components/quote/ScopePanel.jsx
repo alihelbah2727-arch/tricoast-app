@@ -370,13 +370,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     await Promise.all([...serviceUpdates, ...scopeUpdates]);
 
     // Refresh local edit state so checkboxes update immediately
-    setEditItems(prev => {
-      const updated = {};
-      Object.keys(prev).forEach(trade => {
-        updated[trade] = prev[trade].map(item => ({ ...item, include_management_fee: newValue }));
+    // Important: only update trades that are currently in editItems (already expanded)
+    // This preserves the state structure and prevents items from disappearing
+    if (Object.keys(editItems).length > 0) {
+      setEditItems(prev => {
+        const updated = { ...prev };
+        Object.keys(prev).forEach(trade => {
+          updated[trade] = prev[trade].map(item => ({ ...item, include_management_fee: newValue }));
+        });
+        return updated;
       });
-      return updated;
-    });
+    }
 
     toast.success(newValue ? 'MGMT fee applied to all scope items' : 'MGMT fee removed from all scope items');
   };
