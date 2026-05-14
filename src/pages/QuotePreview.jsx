@@ -439,7 +439,6 @@ export default function QuotePreview() {
     const printWindow = window.open('', '_blank');
     printWindow.document.write(buildScopeHTML());
     printWindow.document.close();
-    setTimeout(() => printWindow.print(), 250);
   };
 
   const handleDownloadPDF = () => {
