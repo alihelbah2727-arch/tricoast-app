@@ -473,7 +473,7 @@ export default function QuotePreview() {
 
       const viewQuoteButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
-          <a href="${quoteLink}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+          <a href="${quoteLink}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
         </div>
