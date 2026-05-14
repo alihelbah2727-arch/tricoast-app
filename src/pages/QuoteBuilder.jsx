@@ -81,11 +81,20 @@ export default function QuoteBuilder() {
   });
   const [serviceItems, setServiceItems_raw] = useState([]);
   const [materialItems, setMaterialItems_raw] = useState([]);
-  const setServiceItems = useCallback((v) => {
-    setServiceItems_raw(prev => typeof v === 'function' ? v(prev) : v);
+  const setServiceItems = useCallback((updater) => {
+    setServiceItems_raw(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      return next;
+    });
     setHasUnsavedChanges(true);
   }, []);
-  const setMaterialItems = useCallback((v) => { setMaterialItems_raw(v); setHasUnsavedChanges(true); }, []);
+  const setMaterialItems = useCallback((updater) => {
+    setMaterialItems_raw(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      return next;
+    });
+    setHasUnsavedChanges(true);
+  }, []);
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [servicesOpen, setServicesOpen] = useState(true);
   const [materialsOpen, setMaterialsOpen] = useState(true);
