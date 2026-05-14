@@ -32,6 +32,8 @@ export default function MaterialsStatus() {
       return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 300);
     },
     enabled: !!user,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const { data: allMaterials = [], isLoading: loadingMaterials } = useQuery({

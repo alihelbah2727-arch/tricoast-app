@@ -293,6 +293,7 @@ export default function QuoteBuilder() {
         toast.success(`PO orderers notified (${res.data.notified} recipient(s))`);
         setQuote_raw(prev => ({ ...prev, materials_completion_notified: true }));
         queryClient.invalidateQueries({ queryKey: ['quote', id] });
+        queryClient.invalidateQueries({ queryKey: ['quotes-materials-status'] });
       } else {
         toast.error(res.data?.error || 'Failed to send notification');
       }
