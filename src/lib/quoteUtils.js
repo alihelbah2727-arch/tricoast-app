@@ -19,7 +19,7 @@ export const CATEGORY_ORDER = { 'Plumbing': 1, 'Electrical': 2, 'HVAC': 3, 'Cust
 
 export const REGION_TAX_RATES = {
   'Alberta': 5,
-  'British Columbia': 12,
+  'British Columbia': 5,
   'Manitoba': 12,
   'New Brunswick': 15,
   'Newfoundland and Labrador': 15,
@@ -320,7 +320,7 @@ export function generateQuoteHTML(quote, serviceItems, materialItems) {
   <div class="totals">
     <div class="total-row">
       <span>Subtotal</span>
-      <span style="font-weight: 600;">$${subtotal.toFixed(2)} <span style="font-weight: 400; color: #888;">(+HST)</span></span>
+      <span style="font-weight: 600;">$${subtotal.toFixed(2)} <span style="font-weight: 400; color: #888;">(+${quote.region === 'British Columbia' ? 'GST' : 'HST'})</span></span>
     </div>
     <div class="total-final">
       <span>TOTAL</span>

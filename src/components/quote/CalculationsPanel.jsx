@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false }) {
+  const taxLabel = quote.region === 'British Columbia' ? 'GST' : 'HST';
   return (
     <div className="space-y-3">
       <div className="flex justify-between text-sm">
@@ -45,7 +46,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
       </div>
 
       <div className="border-t pt-3 flex justify-between text-sm">
-        <span className="text-muted-foreground">Subtotal (+HST)</span>
+        <span className="text-muted-foreground">Subtotal (+{taxLabel})</span>
         <span className="font-semibold">{formatCurrency(totals.subtotal)}</span>
       </div>
 
