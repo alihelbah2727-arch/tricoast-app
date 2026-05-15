@@ -79,6 +79,25 @@ Deno.serve(async (req) => {
         message: `Custom item "${lineItemName}" on Quote #${quoteNumber} has been ${newStatus.toLowerCase()}.`,
         read: false,
       });
+
+      // Also send an email to the sales rep
+      const approvedPrice = data.approved_unit_price || data.unit_price || 0;
+      const statusLabel = newStatus === 'Approved' ? 'Approved ✅' : 'Rejected ❌';
+      const priceNote = newStatus === 'Approved'
+        ? `<p><strong>Approved Unit Price:</strong> $${approvedPrice.toFixed(2)}</p>`
+        : '';
+
+      await base44.asServiceRole.integrations.Core.SendEmail({
+        to: salesRepEmail,
+        subject: `Custom Line Item ${newStatus} – Quote #${quoteNumber}`,
+        body: `
+          <p>Hi ${quote.sales_rep_name || 'there'},</p>
+          <p>Your custom line item <strong>"${lineItemName}"</strong> on Quote <strong>#${quoteNumber}</strong> (${quote.customer_name}) has been <strong>${newStatus.toLowerCase()}</strong>.</p>
+          ${priceNote}
+          <p>You can view the quote in the system to continue your work.</p>
+          <p>Thanks,<br/>The Approvals Team</p>
+        `,
+      });
     }
   }
 
