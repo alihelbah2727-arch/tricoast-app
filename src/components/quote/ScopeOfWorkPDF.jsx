@@ -418,7 +418,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             <div class="totals-block">
              <div class="total-row-line"><span>Subtotal</span><span>${formatCurrency(subtotal)}</span></div>
              ${condoCharge > 0 ? `<div class="total-row-line"><span>Condo Surcharge (10%)</span><span>${formatCurrency(condoCharge)}</span></div>` : ''}
-             <div class="total-row-line"><span>HST (${taxRate}%)</span><span>${formatCurrency(taxAmount)}</span></div>
+             <div class="total-row-line"><span>${quote.region === 'British Columbia' ? 'GST' : 'HST'} (${taxRate}%)</span><span>${formatCurrency(taxAmount)}</span></div>
              <div class="total-final"><span>TOTAL</span><span>${formatCurrency(total)}</span></div>
             </div>
 

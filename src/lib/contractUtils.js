@@ -145,7 +145,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       <span class='payment-label'>PRODUCTS AND SERVICES</span>
       ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
       ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
-      SUB TOTAL ${formatCurrency(subtotal)}<br>GST / HST ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong>
+      SUB TOTAL ${formatCurrency(subtotal)}<br>${quote.region === 'British Columbia' ? 'GST' : 'HST'} ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong>
     </div>
   </div>
   <table class='totals-table'>
