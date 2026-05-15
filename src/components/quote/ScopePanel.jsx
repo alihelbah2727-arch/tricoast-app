@@ -772,45 +772,85 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     </div>
 
                     {/* Trade-specific files */}
-                    {tradeAttachments.length === 0 ? (
-                      <p className="text-xs text-muted-foreground italic">No files attached to this trade yet.</p>
-                    ) : (
-                      <div className="grid grid-cols-3 gap-2">
-                        {tradeAttachments.map((file, fileIdx) => {
-                          const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.file_name);
-                          const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
-                          return (
-                            <div key={file.id} className="relative group rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors">
-                              <button
-                                className="w-full text-left"
-                                onClick={() => isImg ? setLightboxImages({ images: tradeAttachments, index: fileIdx }) : window.open(file.file_url, '_blank')}
-                              >
-                                {isImg ? (
-                                  <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
-                                ) : (
-                                  <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
-                                    <ImageIcon className="w-4 h-4 text-muted-foreground" />
-                                    <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
-                                  </div>
+                    {tradeAttachments.length > 0 && (
+                      <div>
+                        <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">{trade} Files</p>
+                        <div className="grid grid-cols-3 gap-2">
+                          {tradeAttachments.map((file, fileIdx) => {
+                            const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.file_name);
+                            const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
+                            return (
+                              <div key={file.id} className="relative group rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors">
+                                <button
+                                  className="w-full text-left"
+                                  onClick={() => isImg ? setLightboxImages({ images: tradeAttachments, index: fileIdx }) : window.open(file.file_url, '_blank')}
+                                >
+                                  {isImg ? (
+                                    <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
+                                  ) : (
+                                    <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
+                                      <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                                      <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
+                                    </div>
+                                  )}
+                                </button>
+                                {file.attachment_type && (
+                                  <span className="absolute top-1 left-1 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
+                                    {file.attachment_type}
+                                  </span>
                                 )}
-                              </button>
-                              {file.attachment_type && (
-                                <span className="absolute top-1 left-1 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
-                                  {file.attachment_type}
-                                </span>
-                              )}
-                              <button
-                                onClick={() => deleteAttachment(file.id)}
-                                className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-5 h-5 bg-destructive text-white rounded-full text-xs"
-                                title="Remove"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          );
-                        })}
+                                <button
+                                  onClick={() => deleteAttachment(file.id)}
+                                  className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-5 h-5 bg-destructive text-white rounded-full text-xs"
+                                  title="Remove"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
+
+                    {/* All other quote attachments (not tagged to this trade) */}
+                    {(() => {
+                      const otherAttachments = attachments.filter(a => a.trade !== trade);
+                      if (otherAttachments.length === 0) return tradeAttachments.length === 0 ? <p className="text-xs text-muted-foreground italic">No files attached yet.</p> : null;
+                      return (
+                        <div>
+                          <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">All Quote Attachments</p>
+                          <div className="grid grid-cols-3 gap-2">
+                            {otherAttachments.map((file, fileIdx) => {
+                              const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.file_name);
+                              const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
+                              return (
+                                <div key={file.id} className="relative group rounded-lg overflow-hidden border border-dashed border-border/50 hover:border-primary/30 transition-colors">
+                                  <button
+                                    className="w-full text-left"
+                                    onClick={() => isImg ? setLightboxImages({ images: otherAttachments, index: fileIdx }) : window.open(file.file_url, '_blank')}
+                                  >
+                                    {isImg ? (
+                                      <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                                    ) : (
+                                      <div className="w-full h-16 bg-muted/20 flex flex-col items-center justify-center gap-1">
+                                        <ImageIcon className="w-4 h-4 text-muted-foreground/60" />
+                                        <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
+                                      </div>
+                                    )}
+                                  </button>
+                                  {file.trade && (
+                                    <span className="absolute top-1 left-1 text-[9px] bg-black/40 text-white px-1 py-0.5 rounded font-medium">
+                                      {file.trade}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex justify-end gap-2 border-t pt-3">
