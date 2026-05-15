@@ -14,6 +14,8 @@ import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import { toast } from 'sonner';
+import { useCommentSidebar } from '@/lib/CommentSidebarContext';
+import { MessageSquare } from 'lucide-react';
 
 const TRADE_COLORS = {
   Labour:     { hex: '#1B2A4A', bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
@@ -25,6 +27,7 @@ const TRADE_COLORS = {
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
 export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false }) {
+  const { openComments } = useCommentSidebar();
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -390,9 +393,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   return (
     <div className="mt-8">
       <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <HardHat className="w-5 h-5 text-secondary" />
           <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs h-7" onClick={() => openComments(quote.id, quote.quote_number)}>
+            <MessageSquare className="w-3.5 h-3.5" /> Comments
+          </Button>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
