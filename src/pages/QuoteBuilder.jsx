@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -291,6 +291,10 @@ export default function QuoteBuilder() {
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
 
+    // Allow the next refetch to reload local state with fresh DB IDs
+    initialServicesLoaded.current = false;
+    initialMaterialsLoaded.current = false;
+
     // Send documentation flagged notification if status just became flagged (Sold quotes only)
     if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
       base44.functions.invoke('notifyDocumentationFlagged', {
@@ -354,8 +358,10 @@ export default function QuoteBuilder() {
     }
   }, [existingQuote]);
 
+  const initialServicesLoaded = useRef(false);
   useEffect(() => {
-    if (existingServices.length > 0 && !hasUnsavedChanges) {
+    if (existingServices.length > 0 && !initialServicesLoaded.current) {
+      initialServicesLoaded.current = true;
       const sorted = [...existingServices]
         .sort((a, b) => {
           const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
@@ -367,8 +373,10 @@ export default function QuoteBuilder() {
     }
   }, [existingServices]);
 
+  const initialMaterialsLoaded = useRef(false);
   useEffect(() => {
-    if (existingMaterials.length > 0 && !hasUnsavedChanges) {
+    if (existingMaterials.length > 0 && !initialMaterialsLoaded.current) {
+      initialMaterialsLoaded.current = true;
       setMaterialItems_raw(existingMaterials.map(m => ({ ...m, _key: m.id })));
     }
   }, [existingMaterials]);
