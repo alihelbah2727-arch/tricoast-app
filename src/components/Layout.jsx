@@ -331,8 +331,8 @@ export default function Layout() {
 
         {/* Main content */}
         <main className="flex-1 pt-14">
-          <div className="border-b border-border bg-background px-4 sm:px-6 lg:px-8 py-2">
-            <div className="max-w-xl mx-auto">
+          <div className="border-b border-border bg-background px-4 sm:px-6 lg:px-8 py-2 flex justify-center">
+            <div className="w-full max-w-2xl">
               <GlobalSearch />
             </div>
           </div>
