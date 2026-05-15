@@ -10,7 +10,7 @@ import { Loader2, Send, ImageIcon, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml }) {
   const [sending, setSending] = useState(false);
   const [recipientType, setRecipientType] = useState('contractor'); // 'contractor' or 'manual'
   const [selectedContractorId, setSelectedContractorId] = useState('');
@@ -53,14 +53,15 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         .filter(a => selectedAttachmentIds.has(a.id))
         .map(a => ({ url: a.file_url, name: a.file_name, type: a.file_type || 'image/jpeg' }));
 
+      const htmlContent = getScopeHtml({ showPrices, showMgmtFee });
+
       const response = await base44.functions.invoke('sendScopePDF', {
         quoteId,
         trade,
         toEmail,
-        showPrices,
-        showMgmtFee,
         attachQuotePdf,
         photoAttachments: selectedUrls,
+        htmlContent,
       });
 
       if (response.data.success) {

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
@@ -33,6 +34,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [savingTrade, setSavingTrade] = useState(null);
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
+  const [sendScopeItems, setSendScopeItems] = useState([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
@@ -241,135 +243,28 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     refetchAttachments();
   };
 
+  const buildScopeHtmlForTrade = (trade, itemsOverride, opts = {}) => {
+    const items = itemsOverride || getTradeItems(trade);
+    return buildTradeScopeHtml(quote, items, trade, {
+      showPrices: opts.showPrices !== undefined ? opts.showPrices : true,
+      mgmtFeeEnabled: quote.management_fee_enabled,
+      contractor: selectedContractors[trade] || null,
+      contractorAssignedAt: contractorAssignedAt[trade] || null,
+    });
+  };
+
   const printScope = (trade, itemsOverride) => {
     const items = itemsOverride || getTradeItems(trade);
-    const contractor = selectedContractors[trade];
-    const assignedAt = contractorAssignedAt[trade] ? format(new Date(contractorAssignedAt[trade]), 'MMMM d, yyyy h:mm a') : null;
-    const color = TRADE_COLORS[trade]?.hex || '#1B2A4A';
     const mgmtEnabled = quote.management_fee_enabled;
 
-    // Calculate totals for the footer summary
-    const filteredItems = items.filter(s => s.line_item_name);
-    const baseTotal = filteredItems.reduce((sum, s) => {
-      const qty = s.quantity || 1;
-      return sum + (s.scope_labour_prices?.[trade] || 0) * qty;
-    }, 0);
-    const mgmtFeeTotal = mgmtEnabled
-      ? filteredItems.reduce((sum, s) => {
-          const qty = s.quantity || 1;
-          const base = (s.scope_labour_prices?.[trade] || 0) * qty;
-          return sum + base * 0.25;
-        }, 0)
-      : filteredItems.reduce((sum, s) => {
-          const qty = s.quantity || 1;
-          const base = (s.scope_labour_prices?.[trade] || 0) * qty;
-          return sum + (s.include_management_fee ? base * 0.25 : 0);
-        }, 0);
-    const hstRate = quote.tax_rate || 13;
-    const hstAmount = (baseTotal + mgmtFeeTotal) * (hstRate / 100);
-    const grandTotal = baseTotal + mgmtFeeTotal + hstAmount;
-
+    const html = buildTradeScopeHtml(quote, items, trade, {
+      showPrices: true,
+      mgmtFeeEnabled: mgmtEnabled,
+      contractor: selectedContractors[trade] || null,
+      contractorAssignedAt: contractorAssignedAt[trade] || null,
+    });
     const printWindow = window.open('', '_blank');
-    printWindow.document.write(`
-      <html><head>
-        <title>Scope of Work – ${trade} – ${quote.quote_number}</title>
-        <style>
-          * { margin:0;padding:0;box-sizing:border-box; }
-          body { font-family:-apple-system,sans-serif;color:#1a1a2e;padding:40px;font-size:12px; }
-          .header { display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px;border-bottom:4px solid ${color};padding-bottom:20px; }
-          .brand h1 { font-size:20px;font-weight:800;color:#1B2A4A; }
-          .brand h1 span { color:#F26522; }
-          .brand p { font-size:10px;color:#888;margin-top:4px; }
-          .trade-badge { background:${color};color:white;padding:8px 16px;border-radius:8px;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1px; }
-          .meta-grid { display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px; }
-          .meta-box { background:#f8f9fa;border-radius:8px;padding:14px; }
-          .meta-box h3 { font-size:10px;text-transform:uppercase;color:#888;margin-bottom:6px;font-weight:600; }
-          .meta-box p { font-size:12px;margin-bottom:2px; }
-          .meta-box .bold { font-weight:600; }
-          .scope-title { font-size:15px;font-weight:700;color:${color};margin-bottom:12px;border-left:4px solid ${color};padding-left:10px; }
-          .item { padding:10px 14px;border-bottom:1px solid #f0f0f0; }
-          .item:last-child { border-bottom:none; }
-          .item:nth-child(even) { background:#fafafa; }
-          .item-header { display:flex;justify-content:space-between;align-items:flex-start;gap:12px; }
-          .item-name { font-size:12px;font-weight:600;color:#1B2A4A; }
-          .item-price-col { text-align:right;min-width:100px; }
-          .item-desc { font-size:11px;color:#555;line-height:1.5;margin-top:3px; }
-          .item-qty { font-size:11px;color:#888;margin-top:2px; }
-          .item-mgmt { font-size:10px;color:#888;margin-top:2px; }
-          .items-wrapper { border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:16px; }
-          .totals-box { border:1px solid #e5e7eb;border-radius:8px;padding:14px;margin-bottom:24px;background:#f8f9fa; }
-          .totals-row { display:flex;justify-content:space-between;font-size:12px;padding:3px 0; }
-          .totals-row.divider { border-top:1px solid #ddd;margin-top:6px;padding-top:6px; }
-          .totals-row.grand { font-weight:700;font-size:13px;color:${color}; }
-          .totals-row .label { color:#555; }
-          .totals-row .amount { font-weight:600; }
-          .footer { margin-top:40px;padding-top:16px;border-top:2px solid #eee;display:flex;justify-content:space-between;font-size:10px;color:#999; }
-          .sig-box { margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px; }
-          .sig-line { border-bottom:1px solid #ccc;margin-bottom:6px;height:40px; }
-          .sig-label { font-size:10px;color:#888; }
-          @media print { body { padding:20px; } @page { margin:0.5in; } }
-        </style>
-      </head><body>
-        <div class="header">
-          <div class="brand"><h1><span>Tri Coast</span> Renovations</h1><p>Scope of Work Document</p></div>
-          <div class="trade-badge">${trade}</div>
-        </div>
-        <div class="meta-grid">
-          <div class="meta-box">
-            <h3>Customer</h3>
-            <p class="bold">${quote.customer_name || ''}</p>
-            <p>${quote.customer_address || ''}</p>
-            <p>${quote.customer_phone || ''}</p>
-          </div>
-          <div class="meta-box">
-            <h3>Quote Reference</h3>
-            <p class="bold">${quote.quote_number}</p>
-            <p>${quote.renovation_type || ''}</p>
-            <p>Date: ${quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : ''}</p>
-            <p>Sales Rep: ${quote.sales_rep_name || ''}</p>
-          </div>
-        </div>
-        ${contractor ? `<div class="meta-grid" style="margin-bottom:24px;"><div class="meta-box" style="border-left:4px solid ${color};"><h3>Assigned Contractor</h3><p class="bold">${contractor.name}</p>${contractor.email ? `<p>${contractor.email}</p>` : ''}${contractor.phone ? `<p>${contractor.phone}</p>` : ''}${assignedAt ? `<p style="margin-top:6px;font-size:10px;color:#999;">Assigned: ${assignedAt}</p>` : ''}</div></div>` : ''}
-        <div class="scope-title">${trade} Scope of Work</div>
-        <div class="items-wrapper">
-          ${filteredItems.map(s => {
-            const scopeDesc = getScopeDesc(s, trade);
-            const qty = s.quantity || 1;
-            const basePrice = (s.scope_labour_prices?.[trade] || 0) * qty;
-            const itemMgmt = s.include_management_fee && mgmtEnabled ? basePrice * 0.25 : 0;
-            const lineTotal = basePrice + itemMgmt;
-            return `<div class="item">
-              <div class="item-header">
-                <div class="flex-1">
-                  <div class="item-name">${s.line_item_name}</div>
-                  ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
-                  ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
-                  ${itemMgmt > 0 ? `<div class="item-mgmt">MGMT Fee (25%): $${itemMgmt.toFixed(2)}</div>` : ''}
-                </div>
-                ${lineTotal > 0 ? `<div class="item-price-col">
-                  <div style="font-weight:600;color:#1B2A4A;font-size:12px;">$${lineTotal.toFixed(2)}</div>
-                  ${itemMgmt > 0 ? `<div style="font-size:10px;color:#888;">Base: $${basePrice.toFixed(2)}</div>` : ''}
-                </div>` : ''}
-              </div>
-            </div>`;
-          }).join('')}
-        </div>
-        <div class="totals-box">
-          <div class="totals-row"><span class="label">Subtotal (Labour)</span><span class="amount">$${baseTotal.toFixed(2)}</span></div>
-          ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span class="label">Management Fee (25%)</span><span class="amount">$${mgmtFeeTotal.toFixed(2)}</span></div>` : ''}
-          <div class="totals-row"><span class="label">HST (${hstRate}%)</span><span class="amount">$${hstAmount.toFixed(2)}</span></div>
-          <div class="totals-row divider grand"><span class="label">Total – ${trade}</span><span class="amount">$${grandTotal.toFixed(2)}</span></div>
-        </div>
-        <div class="sig-box">
-          <div><div class="sig-line"></div><div class="sig-label">Contractor Signature</div></div>
-          <div><div class="sig-line"></div><div class="sig-label">Date</div></div>
-        </div>
-        <div class="footer">
-          <span>Tri Coast Renovations • Home Depot Authorized Contractor</span>
-          <span>Quote ${quote.quote_number} • ${trade} Scope</span>
-        </div>
-      </body></html>
-    `);
+    printWindow.document.write(html);
     printWindow.document.close();
     setTimeout(() => printWindow.print(), 250);
   };
@@ -473,7 +368,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0}>
                     <Printer className="w-3.5 h-3.5" /> Print
                   </Button>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { setSendScopeTrade(trade); setSendScopeOpen(true); setSendScopeItems(getTradeItems(trade)); }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
                   </Button>
                   <Button
@@ -876,6 +771,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           trade={sendScopeTrade}
           quoteId={quote.id}
           contractors={contractors}
+          getScopeHtml={({ showPrices, showMgmtFee }) => buildTradeScopeHtml(quote, sendScopeItems, sendScopeTrade, {
+            showPrices,
+            mgmtFeeEnabled: showMgmtFee && quote.management_fee_enabled,
+            contractor: selectedContractors[sendScopeTrade] || null,
+            contractorAssignedAt: contractorAssignedAt[sendScopeTrade] || null,
+          })}
         />
       )}
 
