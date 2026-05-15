@@ -114,12 +114,12 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     // 5. Base subtotal
     const base = serviceTotal + materialTotal + afsDifference;
 
-    // 6. Condo charge (10% surcharge on labour costs only)
+    // 6. Condo charge (10% surcharge on labour costs only — sum of scope_labour_prices)
     const TRADE_SCOPES_CONDO = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
     const totalLabourCost = billableServices.reduce((sum, s) => {
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES_CONDO.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
-      return sum + (tradeSum > 0 ? tradeSum : (s.total_price || 0));
+      return sum + tradeSum;
     }, 0);
     const condoCharge = condoChargeEnabled ? totalLabourCost * 0.10 : 0;
 
