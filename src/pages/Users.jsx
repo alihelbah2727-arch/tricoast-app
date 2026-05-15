@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Search, Users, Plus, Trash2, ExternalLink, X } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -191,6 +192,7 @@ export default function UsersPage() {
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Stores</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">First Sign-in</th>
                   <th className="px-4 py-3"></th>
@@ -275,8 +277,15 @@ export default function UsersPage() {
                         </SelectContent>
                       </Select>
                     </td>
+                    <td className="px-4 py-3">
+                      <Switch
+                        checked={!!user.can_bypass_custom_approval}
+                        onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { can_bypass_custom_approval: v } })}
+                        title="Allow this rep to bypass custom line item approval"
+                      />
+                    </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
+                     {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       {user.first_sign_in_date ? (

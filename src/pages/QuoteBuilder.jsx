@@ -959,7 +959,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold} canBypassApproval={isAdmin} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval} />
             </div>
           </CollapsibleContent>
         </Collapsible>

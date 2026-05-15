@@ -7,18 +7,30 @@
       "enum": [
         "admin",
         "user",
-        "sales_manager",
+        "finance",
         "scheduling",
-        "po_orderer",
-        "contractor",
-        "finance"
+        "po_orderer"
       ],
       "default": "user"
     },
-    "first_sign_in_date": {
+    "region": {
       "type": "string",
-      "format": "date-time",
-      "description": "Date and time of first sign-in"
+      "description": "Region this sales rep operates in"
+    },
+    "service_price_adjustment_pct": {
+      "type": "number",
+      "default": 0,
+      "description": "Percentage adjustment applied to catalog service prices for this rep (e.g. 10 = +10%)"
+    },
+    "commission_rate": {
+      "type": "number",
+      "default": 0,
+      "description": "Custom commission rate override for this rep"
+    },
+    "can_bypass_custom_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, custom line items added by this sales rep are auto-approved and can optionally be sent for approval"
     }
   }
 }
