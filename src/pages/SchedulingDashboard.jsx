@@ -244,6 +244,8 @@ export default function SchedulingDashboard() {
 
   const isLoading = loadingQuotes || loadingServices;
 
+  const [calendarExpanded, setCalendarExpanded] = useState(true);
+
   return (
     <div>
       {/* Header */}
@@ -262,15 +264,17 @@ export default function SchedulingDashboard() {
         </p>
       </div>
 
-
-
       {/* Master Calendar */}
       <div className="mb-8">
-        <div className="flex items-center gap-2 mb-3">
+        <button
+          onClick={() => setCalendarExpanded(e => !e)}
+          className="flex items-center gap-2 mb-3 w-full text-left group"
+        >
           <CalendarDays className="w-4 h-4 text-teal-600" />
-          <h2 className="text-sm font-bold text-foreground">Trade Start Date Calendar</h2>
-        </div>
-        <TradeCalendarView quotes={quotes} />
+          <h2 className="text-sm font-bold text-foreground">Job Start Date Calendar</h2>
+          {calendarExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
+        </button>
+        {calendarExpanded && <TradeCalendarView quotes={quotes} />}
       </div>
 
       {/* Action Tabs */}
