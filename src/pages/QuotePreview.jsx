@@ -319,12 +319,11 @@ export default function QuotePreview() {
 <body style="font-family: Arial, sans-serif; margin: 0; padding: 32px 40px; color:#111; font-size:12px; line-height:1.4; max-width: 720px; margin-left: auto; margin-right: auto;">
   <!-- Header -->
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:14px; border-bottom:3px solid #F26522;">
-    <div>
-      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:60px; width:auto;" />
-      <div style="font-size:10px; color:#f96302; font-weight:700; margin-top:4px;">The Home Depot's Trusted National Renovator</div>
-      <div style="font-size:10px; color:#555;">1-888-510-RENO (7366)</div>
-    </div>
-    <div style="text-align:right;">
+  <div style="display:flex; align-items:center; gap:16px;">
+    <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Logo" style="height:60px; width:auto;" />
+    <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style="height:54px; object-fit:contain;" />
+  </div>
+  <div style="text-align:right;">
       <div style="font-size:16px; font-weight:800; color:#1B2A4A;">QUOTATION</div>
       <div style="font-size:12px; color:#555; margin-top:2px;">${quote.quote_number || ''}</div>
       <div style="font-size:11px; color:#888;">${quoteDate}</div>
@@ -538,12 +537,8 @@ export default function QuotePreview() {
         <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
           <div className="logo-area" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" style={{ maxWidth: '160px', height: 'auto' }}/>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderLeft: '1px solid #e5e7eb', paddingLeft: '12px' }}>
-              <div style={{ background: '#F47920', color: 'white', fontWeight: 900, fontSize: '22px', padding: '4px 10px', borderRadius: '5px', lineHeight: 1, letterSpacing: '-1px' }}>HD</div>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '13px', color: '#1a1a1a', lineHeight: 1 }}>The Home Depot</div>
-                <div style={{ fontSize: '9px', color: '#888', marginTop: '2px' }}>Home Services</div>
-              </div>
+            <div style={{ borderLeft: '1px solid #e5e7eb', paddingLeft: '12px' }}>
+              <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style={{ height: '48px', objectFit: 'contain' }} />
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
