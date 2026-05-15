@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, ArrowLeft, CalendarDays } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, ArrowLeft, CalendarDays, MessageSquare } from 'lucide-react';
+import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -178,6 +179,7 @@ export default function SchedulingDashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const canEditScopes = user?.role === 'admin' || user?.role === 'scheduling';
+  const { openComments } = useCommentSidebar();
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
@@ -406,6 +408,9 @@ export default function SchedulingDashboard() {
                       {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                     </Button>
                   )}
+                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}>
+                    <MessageSquare className="w-3.5 h-3.5" /> Comments
+                  </Button>
                   <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
                     <Eye className="w-3.5 h-3.5" /> View Quote
                   </Button>
