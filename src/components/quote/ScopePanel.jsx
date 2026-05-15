@@ -660,7 +660,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                           const qty = item.quantity || 1;
                           return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
                         }, 0);
-                    const grandTotal = baseTotal + mgmtTotal;
+                    const hstRate = quote.tax_rate || 13;
+                    const hstAmount = (baseTotal + mgmtTotal) * (hstRate / 100);
+                    const grandTotal = baseTotal + mgmtTotal + hstAmount;
                     return (
                       <div className="border-t pt-2 space-y-1">
                         <div className="flex justify-between text-xs text-muted-foreground">
@@ -673,6 +675,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                             <span>{formatCurrency(mgmtTotal)}</span>
                           </div>
                         )}
+                        <div className="flex justify-between text-xs text-muted-foreground">
+                          <span>HST ({hstRate}%)</span>
+                          <span>{formatCurrency(hstAmount)}</span>
+                        </div>
                         <div className="flex justify-between text-xs font-semibold text-foreground border-t pt-1">
                           <span>Scope Total</span>
                           <span>{formatCurrency(grandTotal)}</span>
