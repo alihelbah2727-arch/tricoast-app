@@ -244,7 +244,8 @@ export default function QuoteBuilder() {
     }
 
     // Save service lines - filter blank rows
-    const validServices = serviceItems.filter(s => s.category && s.line_item_name);
+    // Custom items may have category set to 'Custom' but we also allow items with just a line_item_name
+    const validServices = serviceItems.filter(s => s.line_item_name && (s.category || s.is_custom));
 
     // Delete old service lines
     if (!isNew) {
@@ -354,7 +355,7 @@ export default function QuoteBuilder() {
   }, [existingQuote]);
 
   useEffect(() => {
-    if (existingServices.length > 0) {
+    if (existingServices.length > 0 && !hasUnsavedChanges) {
       const sorted = [...existingServices]
         .sort((a, b) => {
           const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
@@ -367,7 +368,7 @@ export default function QuoteBuilder() {
   }, [existingServices]);
 
   useEffect(() => {
-    if (existingMaterials.length > 0) {
+    if (existingMaterials.length > 0 && !hasUnsavedChanges) {
       setMaterialItems_raw(existingMaterials.map(m => ({ ...m, _key: m.id })));
     }
   }, [existingMaterials]);
