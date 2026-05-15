@@ -250,7 +250,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           const base = (s.scope_labour_prices?.[trade] || 0) * qty;
           return sum + (s.include_management_fee ? base * 0.25 : 0);
         }, 0);
-    const grandTotal = baseTotal + mgmtFeeTotal;
+    const hstRate = quote.tax_rate || 13;
+    const hstAmount = (baseTotal + mgmtFeeTotal) * (hstRate / 100);
+    const grandTotal = baseTotal + mgmtFeeTotal + hstAmount;
 
     const printWindow = window.open('', '_blank');
     printWindow.document.write(`
@@ -340,6 +342,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
         <div class="totals-box">
           <div class="totals-row"><span class="label">Subtotal (Labour)</span><span class="amount">$${baseTotal.toFixed(2)}</span></div>
           ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span class="label">Management Fee (25%)</span><span class="amount">$${mgmtFeeTotal.toFixed(2)}</span></div>` : ''}
+          <div class="totals-row"><span class="label">HST (${hstRate}%)</span><span class="amount">$${hstAmount.toFixed(2)}</span></div>
           <div class="totals-row divider grand"><span class="label">Total – ${trade}</span><span class="amount">$${grandTotal.toFixed(2)}</span></div>
         </div>
         <div class="sig-box">
