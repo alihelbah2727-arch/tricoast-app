@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { FileText, Loader2 } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+
+const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 
 export default function ScopeOfWorkPDF({ quote, services, materials }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
@@ -35,6 +37,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
     const taxAmount = quote.tax_amount || 0;
     const total = quote.total || 0;
     const taxRate = quote.tax_rate || 13;
+    const taxLabel = getTaxLabel(quote.region);
     const condoCharge = quote.condo_charge || 0;
     const monthlyPayment = total * 0.0233;
 
@@ -418,7 +421,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             <div class="totals-block">
              <div class="total-row-line"><span>Subtotal</span><span>${formatCurrency(subtotal)}</span></div>
              ${condoCharge > 0 ? `<div class="total-row-line"><span>Condo Surcharge (10%)</span><span>${formatCurrency(condoCharge)}</span></div>` : ''}
-             <div class="total-row-line"><span>${quote.region === 'British Columbia' ? 'GST' : 'HST'} (${taxRate}%)</span><span>${formatCurrency(taxAmount)}</span></div>
+             <div class="total-row-line"><span>${taxLabel} (${taxRate}%)</span><span>${formatCurrency(taxAmount)}</span></div>
              <div class="total-final"><span>TOTAL</span><span>${formatCurrency(total)}</span></div>
             </div>
 

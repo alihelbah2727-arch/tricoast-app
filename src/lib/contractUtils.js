@@ -1,11 +1,14 @@
 import { formatCurrency } from '@/lib/quoteUtils';
 
+const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
+
 export const buildContractHTML = (quote, services, materials, signatureData = null, sourceQuotes = []) => {
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name);
   const total = quote.total || 0;
   const subtotal = quote.subtotal || 0;
   const taxAmount = quote.tax_amount || 0;
+  const taxLabel = getTaxLabel(quote.region);
   const payment1 = total * 0.40;
   const payment2 = total * 0.40;
   const payment3 = total * 0.20;
@@ -145,7 +148,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       <span class='payment-label'>PRODUCTS AND SERVICES</span>
       ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
       ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
-      SUB TOTAL ${formatCurrency(subtotal)}<br>${quote.region === 'British Columbia' ? 'GST' : 'HST'} ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong>
+      SUB TOTAL ${formatCurrency(subtotal)}<br>${taxLabel} ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong>
     </div>
   </div>
   <table class='totals-table'>

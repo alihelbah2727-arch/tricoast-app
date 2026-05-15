@@ -21,6 +21,8 @@ import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
+const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
+
 export default function QuotePreview() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -277,9 +279,10 @@ export default function QuotePreview() {
       ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}</div>`
       : '';
 
-    // Always recalculate to ensure correct HST
+    // Always recalculate to ensure correct tax
     const freshTotals = getFreshTotals();
     const taxRate = quote.tax_rate || 13;
+    const taxLabel = getTaxLabel(quote.region);
     const subtotal = freshTotals.subtotal;
     const taxAmount = freshTotals.taxAmount;
     const total = freshTotals.total;
@@ -359,7 +362,7 @@ export default function QuotePreview() {
   <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
     <table style="width:100%; border-collapse:collapse; font-size:12px;">
       ${condoCharge > 0 ? `<tr><td style="color:#666; padding:3px 0;">Condo Surcharge (10%):</td><td style="text-align:right; font-weight:600;">${condoCharge.toFixed(2)}</td></tr>` : ''}
-      <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+${quote.region === 'British Columbia' ? 'GST' : 'HST'})</span></td></tr>
+      <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+${taxLabel})</span></td></tr>
     </table>
   </div>
   <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>
@@ -495,6 +498,7 @@ export default function QuotePreview() {
 
   // Use fresh calculated totals for the on-screen display too
   const freshTotals = getFreshTotals();
+  const taxLabel = getTaxLabel(quote.region);
 
   return (
     <div>
@@ -756,7 +760,7 @@ export default function QuotePreview() {
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
                 <span>Subtotal</span>
-                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)} <span style={{ fontWeight: '400', color: '#888' }}>(+{quote.region === 'British Columbia' ? 'GST' : 'HST'})</span></span>
+                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)} <span style={{ fontWeight: '400', color: '#888' }}>(+{taxLabel})</span></span>
               </div>
               <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
                 <span>TOTAL</span>
