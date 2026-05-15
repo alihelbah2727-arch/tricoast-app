@@ -128,7 +128,7 @@ export function buildScopeOfWorkHtml(quote, services, materials) {
         <div class="tagline">The Home Depot's Trusted National Renovator</div>
         <div class="tagline">1-888-510-RENO (7366)</div>
       </div>
-      <div class="hd-badge">HD</div>
+      <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style="height:48px; object-fit:contain;"/>
     </div>
     <div class="meta-grid">
       <div class="meta-box">

@@ -169,17 +169,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
               align-items: flex-end;
               gap: 2px;
             }
-            .hd-badge {
-              background: #F47920;
-              color: white;
-              font-weight: 900;
-              font-size: 18px;
-              padding: 6px 10px;
-              border-radius: 4px;
-              letter-spacing: -0.5px;
-              line-height: 1;
-            }
-            .hd-label { font-size: 9px; color: #888; text-align: right; margin-top: 2px; }
+            .hd-logo-box img { display: block; }
 
             /* Meta grid */
             .meta-grid {
@@ -383,8 +373,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
                 <div class="phone">1-888-510-RENO (7366)</div>
               </div>
               <div class="hd-logo-box">
-                <div class="hd-badge">HD</div>
-                <div class="hd-label">The Home Depot</div>
+                <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png" alt="Home Depot Home Services" style="height:54px; object-fit:contain;"/>
               </div>
             </div>
 

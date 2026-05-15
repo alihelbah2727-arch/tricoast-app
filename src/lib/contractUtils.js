@@ -12,7 +12,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const payment1 = total * 0.40;
   const payment2 = total * 0.40;
   const payment3 = total * 0.20;
-  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
+  const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
   const address = quote.customer_address || '';
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
