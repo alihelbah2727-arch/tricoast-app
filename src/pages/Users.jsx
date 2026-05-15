@@ -189,10 +189,10 @@ export default function UsersPage() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Stores</th>
-                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">First Sign-in</th>
                   <th className="px-4 py-3"></th>
@@ -218,20 +218,27 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <Select value={user.role || 'user'} onValueChange={v => handleUpdateRole(user.id, v)}>
-                        <SelectTrigger className="w-32 h-8 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                         <SelectItem value="user">Sales Rep</SelectItem>
-                         <SelectItem value="sales_manager">Sales Manager</SelectItem>
-                         <SelectItem value="scheduling">Scheduling</SelectItem>
-                         <SelectItem value="po_orderer">PO Orderer</SelectItem>
-                         <SelectItem value="project_manager">Project Manager</SelectItem>
-                         <SelectItem value="contractor">Contractor</SelectItem>
-                         <SelectItem value="finance">Finance</SelectItem>
-                         <SelectItem value="admin">Admin</SelectItem>
-                         </SelectContent>
+                       <SelectTrigger className="w-32 h-8 text-xs">
+                         <SelectValue />
+                       </SelectTrigger>
+                       <SelectContent>
+                        <SelectItem value="user">Sales Rep</SelectItem>
+                        <SelectItem value="sales_manager">Sales Manager</SelectItem>
+                        <SelectItem value="scheduling">Scheduling</SelectItem>
+                        <SelectItem value="po_orderer">PO Orderer</SelectItem>
+                        <SelectItem value="project_manager">Project Manager</SelectItem>
+                        <SelectItem value="contractor">Contractor</SelectItem>
+                        <SelectItem value="finance">Finance</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        </SelectContent>
                       </Select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Switch
+                        checked={!!user.can_bypass_custom_approval}
+                        onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { can_bypass_custom_approval: v } })}
+                        title="Allow this rep to bypass custom line item approval"
+                      />
                     </td>
                     <td className="px-4 py-3">
                       <Input
@@ -276,13 +283,6 @@ export default function UsersPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Switch
-                        checked={!!user.can_bypass_custom_approval}
-                        onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { can_bypass_custom_approval: v } })}
-                        title="Allow this rep to bypass custom line item approval"
-                      />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                      {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
