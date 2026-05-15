@@ -179,11 +179,6 @@ export default function Layout() {
             </h1>
           </Link>
 
-          {/* Global Search */}
-          <div className="hidden md:block w-64">
-            <GlobalSearch />
-          </div>
-
           {/* Desktop Nav Items */}
           <nav className="hidden lg:flex items-center gap-1">
             {visibleGroups.map((group, idx) => {
@@ -266,6 +261,9 @@ export default function Layout() {
 
           {/* Right side actions */}
           <div className="ml-auto flex items-center gap-2">
+            <div className="hidden md:block w-56">
+              <GlobalSearch />
+            </div>
             <NotificationBell userEmail={userEmail} />
             <button
               onClick={() => base44.auth.logout()}
