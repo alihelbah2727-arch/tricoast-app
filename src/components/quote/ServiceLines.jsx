@@ -15,7 +15,7 @@ const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
 
-export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false }) {
+export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
   const [bulkMode, setBulkMode] = useState(false);
   const [bulkScopes, setBulkScopes] = useState([]);
@@ -144,7 +144,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         updated[idx].total_price = 0;
         updated[idx].category = '';
         updated[idx].is_custom = value === 'Custom';
-        updated[idx].approval_status = value === 'Custom' ? 'Pending' : 'N/A';
+        updated[idx].approval_status = value === 'Custom' ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
         updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
 
@@ -155,7 +155,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         updated[idx].unit_price = 0;
         updated[idx].total_price = 0;
         updated[idx].is_custom = value === 'Custom';
-        updated[idx].approval_status = value === 'Custom' ? 'Pending' : 'N/A';
+        updated[idx].approval_status = value === 'Custom' ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
         updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
 
@@ -569,8 +569,28 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               />
               </div>
               {item.is_custom && (
-                <div className="flex items-end">
+                <div className="flex items-end gap-2 flex-wrap">
                   <ApprovalPill status={item.approval_status} />
+                  {canBypassApproval && item.approval_status === 'Approved' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50"
+                      onClick={() => updateRow(idx, 'approval_status', 'Pending')}
+                    >
+                      Send for Approval
+                    </Button>
+                  )}
+                  {canBypassApproval && item.approval_status === 'Pending' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      onClick={() => updateRow(idx, 'approval_status', 'Approved')}
+                    >
+                      Mark as Approved
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -627,7 +647,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             total_price: 0,
             is_custom: true,
             is_optional: false,
-            approval_status: 'Pending',
+            approval_status: canBypassApproval ? 'Approved' : 'Pending',
             sort_order: 4,
             quote_id: '',
             scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
