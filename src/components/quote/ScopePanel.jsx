@@ -51,6 +51,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [showTotals, setShowTotals] = useState(true);
 
   const [uploadingTrade, setUploadingTrade] = useState(null);
+  const [uploadTypeMap, setUploadTypeMap] = useState({}); // trade -> attachment_type
   const [selectedContractors, setSelectedContractors] = useState({});
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
   const [savingContractor, setSavingContractor] = useState(null);
@@ -215,18 +216,29 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     toast.success(`${trade} scope saved`);
   };
 
-  const handleImageUpload = async (trade, e) => {
+  const handleFileUpload = async (trade, e) => {
     const file = e.target.files?.[0];
     if (!file || !quote?.id) return;
+    e.target.value = '';
     setUploadingTrade(trade);
-    try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      await base44.entities.QuoteAttachment.create({
-        quote_id: quote.id, trade, file_name: file.name, file_url, file_type: file.type, file_size: file.size,
-      });
-      refetchAttachments();
-    } catch {}
+    const attachmentType = uploadTypeMap[trade] || 'Photo';
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    await base44.entities.QuoteAttachment.create({
+      quote_id: quote.id,
+      trade,
+      attachment_type: attachmentType,
+      file_name: file.name,
+      file_url,
+      file_type: file.type,
+      file_size: file.size,
+    });
+    refetchAttachments();
     setUploadingTrade(null);
+  };
+
+  const deleteAttachment = async (attachmentId) => {
+    await base44.entities.QuoteAttachment.delete(attachmentId);
+    refetchAttachments();
   };
 
   const printScope = (trade, itemsOverride) => {
@@ -736,33 +748,69 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     )}
                   </div>
 
-                  <div className="border-t pt-3">
-                  <label className="text-xs font-semibold text-foreground mb-2 block">Scope Images</label>
-                  {attachments.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No images attached to this quote yet.</p>
-                  ) : (
-                    <div className="grid grid-cols-3 gap-2 mb-2">
-                      {attachments.map((img, imgIdx) => {
-                        const isImg = img.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(img.file_name);
-                        return (
-                          <button
-                            key={img.id}
-                            onClick={() => setLightboxImages({ images: attachments, index: imgIdx })}
-                            className="block rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors group text-left w-full"
-                          >
-                            {isImg ? (
-                              <img src={img.file_url} alt={img.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
-                            ) : (
-                              <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
-                                <ImageIcon className="w-4 h-4 text-muted-foreground" />
-                                <span className="text-xs text-muted-foreground truncate px-1 w-full text-center">{img.file_name}</span>
-                              </div>
-                            )}
-                          </button>
-                        );
-                      })}
+                  <div className="border-t pt-3 space-y-2">
+                    <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      <ImageIcon className="w-3.5 h-3.5" /> Site Photos &amp; Documents
+                    </label>
+
+                    {/* Upload controls */}
+                    <div className="flex items-center gap-2">
+                      <select
+                        className="text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                        value={uploadTypeMap[trade] || 'Photo'}
+                        onChange={e => setUploadTypeMap(prev => ({ ...prev, [trade]: e.target.value }))}
+                      >
+                        <option value="Photo">Site Photo</option>
+                        <option value="Drawing">Permit / Drawing</option>
+                        <option value="Other">Other Document</option>
+                      </select>
+                      <label className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border cursor-pointer transition-colors ${uploadingTrade === trade ? 'opacity-50 pointer-events-none' : 'hover:bg-muted/40 border-input'}`}>
+                        {uploadingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                        {uploadingTrade === trade ? 'Uploading...' : 'Upload File'}
+                        <input type="file" className="hidden" accept="image/*,.pdf,.doc,.docx" onChange={e => handleFileUpload(trade, e)} />
+                      </label>
                     </div>
-                  )}
+
+                    {/* Trade-specific files */}
+                    {tradeAttachments.length === 0 ? (
+                      <p className="text-xs text-muted-foreground italic">No files attached to this trade yet.</p>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2">
+                        {tradeAttachments.map((file, fileIdx) => {
+                          const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.file_name);
+                          const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
+                          return (
+                            <div key={file.id} className="relative group rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors">
+                              <button
+                                className="w-full text-left"
+                                onClick={() => isImg ? setLightboxImages({ images: tradeAttachments, index: fileIdx }) : window.open(file.file_url, '_blank')}
+                              >
+                                {isImg ? (
+                                  <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
+                                ) : (
+                                  <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
+                                    <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                                    <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
+                                  </div>
+                                )}
+                              </button>
+                              {file.attachment_type && (
+                                <span className="absolute top-1 left-1 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
+                                  {file.attachment_type}
+                                </span>
+                              )}
+                              <button
+                                onClick={() => deleteAttachment(file.id)}
+                                className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-5 h-5 bg-destructive text-white rounded-full text-xs"
+                                title="Remove"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex justify-end gap-2 border-t pt-3">
