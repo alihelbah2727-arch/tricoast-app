@@ -102,22 +102,20 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     }, 0);
 
     // 4. Management Fee (25% per line item where include_management_fee is true)
-    // Uses scope_labour_prices from both ServiceLineItems and ScopeLineItems
+    // Uses scope_labour_prices from ScopeLineItems only
     const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-    const allScopeItems = [...billableServices, ...scopeLineItems];
-    const managementFee = allScopeItems.reduce((sum, s) => {
+    const managementFee = scopeLineItems.reduce((sum, s) => {
       if (!s.include_management_fee) return sum;
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
-      const base = tradeSum > 0 ? tradeSum : (s.total_price || 0);
-      return sum + base * 0.25;
+      return sum + tradeSum * 0.25;
     }, 0);
 
     // 5. Base subtotal
     const base = serviceTotal + materialTotal + afsDifference;
 
-    // 6. Condo charge (10% on scope labour costs only — scope_labour_prices from ServiceLineItems + ScopeLineItems, no fallback)
-    const condoLabourBase = allScopeItems.reduce((sum, s) => {
+    // 6. Condo charge (10% on scope labour costs only — scope_labour_prices from ScopeLineItems only, no fallback)
+    const condoLabourBase = scopeLineItems.reduce((sum, s) => {
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
       return sum + tradeSum;
