@@ -468,13 +468,10 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      // Generate the same HTML the Print/PDF button uses and upload it
+      // Generate the same HTML the Print/PDF button uses and upload it directly (same as generateAndUploadScopeHTML)
       const html = buildScopeHTML(sourceQuotes.filter(Boolean));
-      const res = await base44.functions.invoke('generateQuotePDF', {
-        html_content: html,
-        quote_number: quote.quote_number,
-      });
-      const pdfUrl = res.data?.file_url;
+      const htmlFile = new File([new Blob([html], { type: 'text/html' })], `quote-${quote.quote_number}.html`, { type: 'text/html' });
+      const { file_url: pdfUrl } = await base44.integrations.Core.UploadFile({ file: htmlFile });
 
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
