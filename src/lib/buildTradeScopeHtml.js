@@ -42,6 +42,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   const color = TRADE_COLORS[trade] || '#1B2A4A';
   const hstRate = quote.tax_rate || 13;
+  const condoEnabled = quote.condo_charge_enabled ?? false;
 
   const filteredItems = items.filter(s => s.line_item_name);
 
@@ -59,8 +60,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
         return sum + (s.include_management_fee ? base * 0.25 : 0);
       }, 0);
 
-  const hstAmount = (baseTotal + mgmtFeeTotal) * (hstRate / 100);
-  const grandTotal = baseTotal + mgmtFeeTotal + hstAmount;
+  const condoCharge = condoEnabled ? (baseTotal + mgmtFeeTotal) * 0.10 : 0;
+  const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
+  const grandTotal = baseTotal + mgmtFeeTotal + condoCharge + hstAmount;
 
   const fmt = (val) => '$' + Number(val || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -108,6 +110,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     <div class="totals-box">
       <div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>
       ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
+      ${condoCharge > 0 ? `<div class="totals-row"><span>Condo Surcharge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
       <div class="totals-row"><span>HST (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
       <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>
     </div>` : '';

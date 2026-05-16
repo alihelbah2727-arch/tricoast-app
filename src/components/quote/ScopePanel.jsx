@@ -113,10 +113,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
   // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
   const getTradeTotal = (items, trade) => {
-    return items.reduce((sum, s) => {
+    const subtotal = items.reduce((sum, s) => {
       const base = getTradePrice(s, trade) * (s.quantity || 1);
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
+    return subtotal * (quote.condo_charge_enabled ? 1.10 : 1);
   };
 
   const parseScopeDesc = (s) => {
@@ -569,8 +570,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                           return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
                         }, 0);
                     const hstRate = quote.tax_rate || 13;
-                    const hstAmount = (baseTotal + mgmtTotal) * (hstRate / 100);
-                    const grandTotal = baseTotal + mgmtTotal + hstAmount;
+                    const condoCharge = quote.condo_charge_enabled ? (baseTotal + mgmtTotal) * 0.10 : 0;
+                    const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
+                    const grandTotal = baseTotal + mgmtTotal + condoCharge + hstAmount;
                     return (
                       <div className="border-t pt-2 space-y-1">
                         <div className="flex justify-between text-xs text-muted-foreground">
@@ -581,6 +583,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                           <div className="flex justify-between text-xs text-muted-foreground">
                             <span>Management Fee (25%)</span>
                             <span>{formatCurrency(mgmtTotal)}</span>
+                          </div>
+                        )}
+                        {condoCharge > 0 && (
+                          <div className="flex justify-between text-xs text-muted-foreground">
+                            <span>Condo Surcharge (10%)</span>
+                            <span>{formatCurrency(condoCharge)}</span>
                           </div>
                         )}
                         <div className="flex justify-between text-xs text-muted-foreground">
