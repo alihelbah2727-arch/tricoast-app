@@ -42,7 +42,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
               onCheckedChange={v => !readOnly && setQuote(p => ({ ...p, condo_charge_enabled: v }))}
               disabled={readOnly}
             />
-            <Label className="text-sm">10% Condo Charge (on labour only)</Label>
+            <Label className="text-sm">10% Condo Charge (on scope labour)</Label>
           </div>
           {totals.condoCharge > 0 && (
             <span className="text-sm font-medium">{formatCurrency(totals.condoCharge)}</span>
