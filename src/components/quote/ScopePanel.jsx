@@ -111,7 +111,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     return s.scope_labour_prices?.[trade] || 0;
   };
 
-  const TRADE_MINIMUM = 795;
+  const TRADE_MINIMUM = 750;
 
   // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
   const getTradeTotal = (items, trade) => {

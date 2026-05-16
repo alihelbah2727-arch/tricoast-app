@@ -60,7 +60,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
         return sum + (s.include_management_fee ? base * 0.25 : 0);
       }, 0);
 
-  const TRADE_MINIMUM = 795;
+  const TRADE_MINIMUM = 750;
   const effectiveBaseTotal = ['Plumbing', 'Electrical', 'HVAC'].includes(trade) && baseTotal > 0 && baseTotal < TRADE_MINIMUM
     ? TRADE_MINIMUM
     : baseTotal;
