@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
@@ -15,12 +14,20 @@ export default function PublicQuoteView() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    base44.functions.invoke('getPublicQuoteData', { quote_id: id }).then(res => {
-      setQuote(res.data.quote || null);
-      setServices(res.data.services || []);
-      setMaterials(res.data.materials || []);
-      setLoading(false);
-    });
+    const appId = import.meta.env.VITE_BASE44_APP_ID;
+    fetch(`/api/functions/prod/${appId}/getPublicQuoteData`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quote_id: id }),
+    })
+      .then(r => r.json())
+      .then(data => {
+        setQuote(data.quote || null);
+        setServices(data.services || []);
+        setMaterials(data.materials || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, [id]);
 
   if (loading) return (
