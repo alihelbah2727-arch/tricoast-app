@@ -468,30 +468,30 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      const quoteLink = `${window.location.origin}/public-quote/${id}`;
+      // Generate the same HTML the Print/PDF button uses and upload it
+      const html = buildScopeHTML(sourceQuotes.filter(Boolean));
+      const res = await base44.functions.invoke('generateQuotePDF', {
+        html_content: html,
+        quote_number: quote.quote_number,
+      });
+      const pdfUrl = res.data?.file_url;
 
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
-      const viewQuoteButtonHtml = `
-        <div style="text-align:center;margin:24px 0;">
-          <a href="${quoteLink}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
-            View Your Quote
-          </a>
-        </div>
-      `;
-
-      const emailBody = `${formattedVerbiage}${viewQuoteButtonHtml}${attachmentLinksHtml}`;
+      const emailBody = `${formattedVerbiage}${attachmentLinksHtml}`;
 
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
+        attachment_url: pdfUrl,
+        attachment_name: `quote-${quote.quote_number}.html`,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
-      toast({ title: `Quote link sent to ${recipients.join(', ')}` });
+      toast({ title: `Quote sent to ${recipients.join(', ')}` });
     } catch (error) {
       toast({ title: error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : 'Failed to send: ' + error.message, variant: 'destructive' });
     } finally {
