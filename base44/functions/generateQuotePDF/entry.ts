@@ -15,31 +15,11 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing html_content' }, { status: 400 });
     }
 
-    const appId = Deno.env.get('BASE44_APP_ID');
-    const authHeader = req.headers.get('Authorization');
-
-    const formData = new FormData();
     const blob = new Blob([html_content], { type: 'text/html' });
-    formData.append('file', blob, `quote-${quote_number}.html`);
+    const file = new File([blob], `quote-${quote_number}.html`, { type: 'text/html' });
 
-    const uploadRes = await fetch(
-      `https://api.base44.com/api/apps/${appId}/integrations/Core/UploadFile`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': authHeader,
-        },
-        body: formData,
-      }
-    );
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
 
-    const responseText = await uploadRes.text();
-
-    if (!uploadRes.ok) {
-      throw new Error(`Upload failed (${uploadRes.status}): ${responseText.substring(0, 200)}`);
-    }
-
-    const { file_url } = JSON.parse(responseText);
     return Response.json({ success: true, file_url });
   } catch (error) {
     console.error('Error generating quote file:', error);
