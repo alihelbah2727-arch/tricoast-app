@@ -187,12 +187,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].hvac_description = catalogItem.hvac_description || '';
           if (updated[idx].approval_status !== 'Approved') {
             const basePrice = catalogItem.unit_price ?? catalogItem.default_unit_price ?? 0;
-            let computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
-            // Apply $795 minimum for Plumbing, Electrical, HVAC
-            const TRADE_MINIMUM = 795;
-            if (['Plumbing', 'Electrical', 'HVAC'].includes(autoCategory) && computedPrice < TRADE_MINIMUM) {
-              computedPrice = TRADE_MINIMUM;
-            }
+            const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
             updated[idx].unit_price = computedPrice;
           }
           // Populate scope_labour_prices from catalog
@@ -616,13 +611,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         value={item.scope_labour_prices?.[scope] || 0}
                         onChange={e => {
                           const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
-                          let totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
-                          // Apply $795 minimum for Plumbing, Electrical, HVAC when scope total is below minimum
-                          const TRADE_MINIMUM = 795;
-                          const tradeCategory = item.category || item.service_type || '';
-                          if (['Plumbing', 'Electrical', 'HVAC'].includes(tradeCategory) && totalUnitPrice < TRADE_MINIMUM && totalUnitPrice > 0) {
-                            totalUnitPrice = TRADE_MINIMUM;
-                          }
+                          const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
                           setServiceItems(prev => {
                             const updated = [...prev];
                             updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) };

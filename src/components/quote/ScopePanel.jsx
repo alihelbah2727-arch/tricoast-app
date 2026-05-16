@@ -111,12 +111,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     return s.scope_labour_prices?.[trade] || 0;
   };
 
+  const TRADE_MINIMUM = 795;
+
   // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
   const getTradeTotal = (items, trade) => {
-    const subtotal = items.reduce((sum, s) => {
+    let subtotal = items.reduce((sum, s) => {
       const base = getTradePrice(s, trade) * (s.quantity || 1);
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
+    // Apply $795 minimum to Plumbing, Electrical, HVAC trade totals
+    if (['Plumbing', 'Electrical', 'HVAC'].includes(trade) && subtotal > 0 && subtotal < TRADE_MINIMUM) {
+      subtotal = TRADE_MINIMUM;
+    }
     return subtotal * (quote.condo_charge_enabled ? 1.10 : 1);
   };
 
