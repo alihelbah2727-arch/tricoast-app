@@ -162,6 +162,12 @@ export default function QuoteBuilder() {
     enabled: !isNew,
   });
 
+  const { data: scopeLineItems = [] } = useQuery({
+    queryKey: ['scopeLineItems', id],
+    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
+    enabled: !isNew,
+  });
+
   // Calculate totals early (before saveQuote) so it's available in dependency array
   const totals = useMemo(() => {
     return calculateQuoteTotals(
@@ -169,9 +175,10 @@ export default function QuoteBuilder() {
       quote.management_fee_enabled,
       quote.materials_markup_pct,
       quote.tax_rate,
-      quote.condo_charge_enabled
+      quote.condo_charge_enabled,
+      scopeLineItems
     );
-  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled]);
+  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems]);
 
   // Placeholder for commission — will be calculated after commissionSlabs are loaded
   const commission = useMemo(() => {

@@ -75,7 +75,7 @@ export const CONSTRUCTION_ORDER = [
   'Tub-To-Shower',
 ];
 
-export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled) {
+export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled, scopeLineItems = []) {
   try {
     // Exclude optional items from all financial calculations
     const billableServices = serviceItems.filter(s => !s.is_optional);
@@ -102,8 +102,10 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     }, 0);
 
     // 4. Management Fee (25% per line item where include_management_fee is true)
+    // Uses scope_labour_prices from both ServiceLineItems and ScopeLineItems
     const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-    const managementFee = billableServices.reduce((sum, s) => {
+    const allScopeItems = [...billableServices, ...scopeLineItems];
+    const managementFee = allScopeItems.reduce((sum, s) => {
       if (!s.include_management_fee) return sum;
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
@@ -114,8 +116,8 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     // 5. Base subtotal
     const base = serviceTotal + materialTotal + afsDifference;
 
-    // 6. Condo charge (10% on scope labour costs — same basis as management fee)
-    const condoLabourBase = billableServices.reduce((sum, s) => {
+    // 6. Condo charge (10% on scope labour costs only — scope_labour_prices from ServiceLineItems + ScopeLineItems, no fallback)
+    const condoLabourBase = allScopeItems.reduce((sum, s) => {
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
       return sum + tradeSum;

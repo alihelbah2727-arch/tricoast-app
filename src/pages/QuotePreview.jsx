@@ -52,6 +52,11 @@ export default function QuotePreview() {
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: id }),
   });
 
+  const { data: scopeLineItems = [] } = useQuery({
+    queryKey: ['scopeLineItems', id],
+    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: id }),
+  });
+
   const { data: dependencies = [] } = useQuery({
     queryKey: ['serviceDependencies'],
     queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
@@ -162,7 +167,7 @@ export default function QuotePreview() {
   const toggleMgmtFee = async (val) => {
     setMgmtFeeEnabled(val);
     setSavingFee(true);
-    const newTotals = calculateQuoteTotals(services, materials, val, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled);
+    const newTotals = calculateQuoteTotals(services, materials, val, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems);
     await base44.entities.Quote.update(id, {
       management_fee_enabled: val,
       management_fee: newTotals.managementFee,
@@ -198,7 +203,8 @@ export default function QuotePreview() {
       quote.management_fee_enabled,
       quote.materials_markup_pct,
       quote.tax_rate,
-      quote.condo_charge_enabled
+      quote.condo_charge_enabled,
+      scopeLineItems
     );
   };
 
