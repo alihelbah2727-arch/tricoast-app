@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { useToast } from '@/components/ui/use-toast';
@@ -106,6 +106,24 @@ export default function QuotePreview() {
   const [showRepSigDialog, setShowRepSigDialog] = useState(false);
   const [showContractLinkDialog, setShowContractLinkDialog] = useState(false);
   const [sendingContractLink, setSendingContractLink] = useState(false);
+  const [inviting, setInviting] = useState(false);
+
+  const handleInviteCustomer = async () => {
+    if (!quote?.customer_email) {
+      toast({ title: 'No customer email on this quote', variant: 'destructive' });
+      return;
+    }
+    setInviting(true);
+    try {
+      await base44.users.inviteUser(quote.customer_email, 'user');
+      toast({ title: `Invitation sent to ${quote.customer_email}` });
+    } catch (err) {
+      toast({ title: err.message || 'Failed to send invitation', variant: 'destructive' });
+    } finally {
+      setInviting(false);
+    }
+  };
+
   const [openSections, setOpenSections] = useState({
     customer: true,
     scope: true,
@@ -527,6 +545,10 @@ export default function QuotePreview() {
           <Button variant="outline" onClick={() => setShowContractLinkDialog(true)} disabled={sendingContractLink || hasPendingCustomItems} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : undefined}>
             {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
+          </Button>
+          <Button variant="outline" onClick={handleInviteCustomer} disabled={inviting || !quote?.customer_email} className="gap-2" title={!quote?.customer_email ? 'No customer email on this quote' : 'Invite customer to the portal'}>
+            {inviting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+            {inviting ? 'Inviting...' : 'Invite Customer'}
           </Button>
           <Button onClick={handlePrint} className="gap-2">
             <Printer className="w-4 h-4" /> Print / PDF
