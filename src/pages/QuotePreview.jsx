@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { useToast } from '@/components/ui/use-toast';
@@ -85,6 +85,11 @@ export default function QuotePreview() {
   const { data: reportData = [] } = useQuery({
     queryKey: ['quoteReport', id],
     queryFn: () => base44.entities.QuoteReport.filter({ quote_id: id }),
+  });
+
+  const { data: quoteViews = [] } = useQuery({
+    queryKey: ['quoteViews', id],
+    queryFn: () => base44.entities.QuoteView.filter({ quote_id: id }, '-created_date', 50),
   });
   const report = reportData[0] || {};
 
@@ -888,6 +893,26 @@ export default function QuotePreview() {
           </p>
         </div>
       </div>
+
+      {/* Quote Views */}
+      {quoteViews.length > 0 && (
+        <div className="max-w-4xl mx-auto mt-6">
+          <div className="bg-white rounded-xl border shadow-sm p-5">
+            <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+              <Eye className="w-4 h-4 text-primary" /> Customer Portal Views ({quoteViews.length})
+            </h3>
+            <div className="space-y-2">
+              {quoteViews.map((view) => (
+                <div key={view.id} className="flex items-center justify-between text-xs bg-muted/30 rounded-lg px-3 py-2">
+                  <span className="font-medium text-foreground">{view.viewer_name || view.viewer_email}</span>
+                  <span className="text-muted-foreground">{view.viewer_email}</span>
+                  <span className="text-muted-foreground">{view.created_date ? format(new Date(view.created_date), 'MMM d, yyyy h:mm a') : ''}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Scope Documents Panel — hidden from sales reps */}
       {!isSalesRep && <div className="max-w-4xl mx-auto">
