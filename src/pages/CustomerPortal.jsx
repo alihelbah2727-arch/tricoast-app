@@ -163,19 +163,33 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
   const handleDownloadQuotePdf = async () => {
     if (quotePdfUrl) { window.open(quotePdfUrl, '_blank'); return; }
     setLoadingQuotePdf(true);
-    const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
-    setQuotePdfUrl(res.data.file_url);
-    window.open(res.data.file_url, '_blank');
-    setLoadingQuotePdf(false);
+    try {
+      const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
+      const url = res.data?.file_url;
+      if (!url) throw new Error('No file URL returned');
+      setQuotePdfUrl(url);
+      window.open(url, '_blank');
+    } catch (err) {
+      alert('Could not generate Quote PDF. Please try again or contact your consultant.');
+    } finally {
+      setLoadingQuotePdf(false);
+    }
   };
 
   const handleDownloadContractPdf = async () => {
     if (contractPdfUrl) { window.open(contractPdfUrl, '_blank'); return; }
     setLoadingContractPdf(true);
-    const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quote.id });
-    setContractPdfUrl(res.data.file_url);
-    window.open(res.data.file_url, '_blank');
-    setLoadingContractPdf(false);
+    try {
+      const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quote.id });
+      const url = res.data?.file_url;
+      if (!url) throw new Error('No file URL returned');
+      setContractPdfUrl(url);
+      window.open(url, '_blank');
+    } catch (err) {
+      alert('Could not generate Contract PDF. Please try again or contact your consultant.');
+    } finally {
+      setLoadingContractPdf(false);
+    }
   };
 
   const { data: attachments = [] } = useQuery({
