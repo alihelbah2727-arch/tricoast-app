@@ -46,6 +46,7 @@ import Warranties from '@/pages/Warranties';
 import PhotoGallery from '@/pages/PhotoGallery';
 import SystemDocumentation from '@/pages/SystemDocumentation';
 import CustomerPortal from '@/pages/CustomerPortal';
+import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -112,6 +113,7 @@ const AuthenticatedApp = () => {
         <Route path="/warranties" element={<Warranties />} />
         <Route path="/photo-gallery" element={<PhotoGallery />} />
         <Route path="/system-docs" element={<SystemDocumentation />} />
+        <Route path="/quote-engagement" element={<QuoteEngagementDashboard />} />
       </Route>
       <Route path="/customer-portal" element={<CustomerPortal />} />
       <Route path="*" element={<PageNotFound />} />

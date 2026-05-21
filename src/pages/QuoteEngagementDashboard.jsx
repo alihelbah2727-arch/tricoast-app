@@ -1,0 +1,224 @@
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { Card } from '@/components/ui/card';
+import { format, differenceInHours } from 'date-fns';
+import { Clock, Eye, AlertTriangle, CheckCircle, TrendingUp } from 'lucide-react';
+import { formatCurrency } from '@/lib/quoteUtils';
+
+const COLD_THRESHOLD_HOURS = 48;
+
+function formatDuration(secs) {
+  if (!secs || secs < 1) return '—';
+  if (secs < 60) return `${secs}s`;
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return s > 0 ? `${m}m ${s}s` : `${m}m`;
+}
+
+export default function QuoteEngagementDashboard() {
+  const { user } = useAuth();
+  const isSalesRep = user?.role === 'user';
+
+  const { data: quotes = [], isLoading: quotesLoading } = useQuery({
+    queryKey: ['engagement-quotes', user?.email],
+    queryFn: () => isSalesRep
+      ? base44.entities.Quote.filter({ sales_rep_email: user.email, is_active: true })
+      : base44.entities.Quote.filter({ is_active: true }),
+    enabled: !!user,
+  });
+
+  const { data: quoteViews = [], isLoading: viewsLoading } = useQuery({
+    queryKey: ['engagement-views'],
+    queryFn: () => base44.entities.QuoteView.list('-created_date', 1000),
+  });
+
+  const activeQuotes = useMemo(() =>
+    quotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)),
+    [quotes]
+  );
+
+  // Per-quote engagement stats
+  const quoteStats = useMemo(() => {
+    return activeQuotes.map(quote => {
+      const views = quoteViews.filter(v => v.quote_id === quote.id);
+      const totalSeconds = views.reduce((sum, v) => sum + (v.duration_seconds || 0), 0);
+      const viewCount = views.length;
+      const lastView = views
+        .filter(v => v.view_start)
+        .sort((a, b) => new Date(b.view_start) - new Date(a.view_start))[0];
+
+      const sentDate = quote.updated_date || quote.created_date;
+      const hoursSinceSent = sentDate ? differenceInHours(new Date(), new Date(sentDate)) : null;
+      const isCold = quote.status === 'Sent' && viewCount === 0 && hoursSinceSent !== null && hoursSinceSent >= COLD_THRESHOLD_HOURS;
+
+      return {
+        ...quote,
+        viewCount,
+        totalSeconds,
+        lastView,
+        isCold,
+        hoursSinceSent,
+      };
+    }).sort((a, b) => {
+      // Cold leads first, then by last view desc
+      if (a.isCold && !b.isCold) return -1;
+      if (!a.isCold && b.isCold) return 1;
+      return b.totalSeconds - a.totalSeconds;
+    });
+  }, [activeQuotes, quoteViews]);
+
+  const coldCount = quoteStats.filter(q => q.isCold).length;
+  const openedCount = quoteStats.filter(q => q.viewCount > 0).length;
+  const totalViewTime = quoteStats.reduce((sum, q) => sum + q.totalSeconds, 0);
+
+  const isLoading = quotesLoading || viewsLoading;
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-8">
+        <div className="p-2.5 rounded-xl bg-primary/10">
+          <Eye className="w-5 h-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">Quote Engagement</h1>
+          <p className="text-sm text-muted-foreground">Customer portal views & cold lead alerts</p>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        </div>
+      ) : (
+        <>
+          {/* KPI Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+            <Card className="p-4">
+              <p className="text-xs text-muted-foreground mb-1">Active Quotes</p>
+              <p className="text-3xl font-bold">{quoteStats.length}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-muted-foreground mb-1">Opened by Customer</p>
+              <p className="text-3xl font-bold text-emerald-600">{openedCount}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-muted-foreground mb-1">Total View Time</p>
+              <p className="text-3xl font-bold text-primary">{formatDuration(totalViewTime)}</p>
+            </Card>
+            <Card className="p-4 border-red-200 bg-red-50">
+              <p className="text-xs text-red-600 mb-1 font-medium">Cold Leads (&gt;48h)</p>
+              <p className="text-3xl font-bold text-red-600">{coldCount}</p>
+            </Card>
+          </div>
+
+          {/* Cold Lead Alert Banner */}
+          {coldCount > 0 && (
+            <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-6">
+              <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold text-red-700 text-sm">
+                  {coldCount} quote{coldCount > 1 ? 's have' : ' has'} not been opened in over 48 hours
+                </p>
+                <p className="text-xs text-red-600 mt-0.5">Consider following up with these customers directly.</p>
+              </div>
+            </div>
+          )}
+
+          {/* Quote Table */}
+          <Card className="overflow-hidden">
+            <div className="px-6 py-4 border-b">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" /> Quote Engagement Details
+              </h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="text-left px-4 py-2 text-xs font-semibold text-muted-foreground">Quote</th>
+                    <th className="text-left px-4 py-2 text-xs font-semibold text-muted-foreground">Customer</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Status</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Total</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Views</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Time Spent</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Last Viewed</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Alert</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quoteStats.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="text-center py-10 text-muted-foreground">No active quotes found.</td>
+                    </tr>
+                  ) : quoteStats.map(q => (
+                    <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/20 transition-colors ${q.isCold ? 'bg-red-50/50' : ''}`}>
+                      <td className="px-4 py-3">
+                        <a href={`/quote-preview/${q.id}`} className="font-mono text-xs font-semibold text-primary hover:underline">
+                          {q.quote_number}
+                        </a>
+                        <p className="text-xs text-muted-foreground mt-0.5">{q.renovation_type}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium">{q.customer_name}</p>
+                        {!isSalesRep && q.sales_rep_name && (
+                          <p className="text-xs text-muted-foreground">{q.sales_rep_name}</p>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
+                          {q.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-center text-sm font-semibold">
+                        {q.total > 0 ? formatCurrency(q.total) : '—'}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        {q.viewCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                            <Eye className="w-3 h-3" /> {q.viewCount}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        {q.totalSeconds > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                            <Clock className="w-3 h-3" /> {formatDuration(q.totalSeconds)}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-center text-xs text-muted-foreground">
+                        {q.lastView?.view_start
+                          ? format(new Date(q.lastView.view_start), 'MMM d, h:mm a')
+                          : '—'}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        {q.isCold ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                            <AlertTriangle className="w-3 h-3" /> Cold
+                          </span>
+                        ) : q.viewCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                            <CheckCircle className="w-3 h-3" /> Opened
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Not opened</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
