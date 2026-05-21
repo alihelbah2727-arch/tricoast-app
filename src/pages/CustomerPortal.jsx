@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { FileText, Image as ImageIcon, Download, ChevronDown, ChevronUp, Upload, Loader2, CheckCircle, AlertCircle, Home } from 'lucide-react';
+import { FileText, Image as ImageIcon, Download, ChevronDown, ChevronUp, Upload, Loader2, CheckCircle, AlertCircle, Home, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import QuoteComparisonTool from '@/components/customer/QuoteComparisonTool';
 
@@ -109,6 +109,10 @@ export default function CustomerPortal() {
 }
 
 function QuoteCard({ quote, isExpanded, onToggle }) {
+  const [quotePdfUrl, setQuotePdfUrl] = useState(null);
+  const [contractPdfUrl, setContractPdfUrl] = useState(null);
+  const [loadingQuotePdf, setLoadingQuotePdf] = useState(false);
+  const [loadingContractPdf, setLoadingContractPdf] = useState(false);
   const sessionIdRef = useRef(null);
   const viewStartRef = useRef(null);
 
@@ -155,6 +159,24 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
       }
     };
   }, [isExpanded, quote.id, quote.quote_number]);
+
+  const handleDownloadQuotePdf = async () => {
+    if (quotePdfUrl) { window.open(quotePdfUrl, '_blank'); return; }
+    setLoadingQuotePdf(true);
+    const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
+    setQuotePdfUrl(res.data.file_url);
+    window.open(res.data.file_url, '_blank');
+    setLoadingQuotePdf(false);
+  };
+
+  const handleDownloadContractPdf = async () => {
+    if (contractPdfUrl) { window.open(contractPdfUrl, '_blank'); return; }
+    setLoadingContractPdf(true);
+    const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quote.id });
+    setContractPdfUrl(res.data.file_url);
+    window.open(res.data.file_url, '_blank');
+    setLoadingContractPdf(false);
+  };
 
   const { data: attachments = [] } = useQuery({
     queryKey: ['portalAttachments', quote.id],
@@ -342,6 +364,21 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
               </div>
             </div>
           )}
+
+          {/* PDF Downloads */}
+          <div>
+            <p className="text-xs uppercase text-muted-foreground font-semibold mb-2">Download Documents</p>
+            <div className="flex gap-2 flex-wrap">
+              <Button variant="outline" size="sm" onClick={handleDownloadQuotePdf} disabled={loadingQuotePdf} className="gap-2">
+                {loadingQuotePdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+                {loadingQuotePdf ? 'Generating…' : 'Quote PDF'}
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleDownloadContractPdf} disabled={loadingContractPdf} className="gap-2">
+                {loadingContractPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+                {loadingContractPdf ? 'Generating…' : 'Contract PDF'}
+              </Button>
+            </div>
+          </div>
 
           {/* Attachments */}
           {attachments.length > 0 && (
