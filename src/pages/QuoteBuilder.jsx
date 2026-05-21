@@ -474,36 +474,40 @@ export default function QuoteBuilder() {
     }
   };
 
-  const handleSendQuote = async (recipients, message, selectedAttachments) => {
+  const handleSendQuote = async (recipients, message, selectedAttachments = []) => {
     setSendingQuote(true);
     try {
-      // Generate PDF from quote HTML
+      // Build scope HTML (same as QuotePreview "Send PDF Link")
       const htmlContent = generateQuoteHTML(quote, serviceItems.filter(s => !s.is_optional), materialItems.filter(m => m.material));
-      const pdfRes = await base44.functions.invoke('generateQuotePDF', { html_content: htmlContent, quote_number: quote.quote_number });
-      
-      if (!pdfRes.data?.success) {
-        throw new Error('Failed to generate PDF');
-      }
+      const htmlFile = new File([new Blob([htmlContent], { type: 'text/html' })], `quote-${quote.quote_number}.html`, { type: 'text/html' });
+      const { file_url: pdfUrl } = await base44.integrations.Core.UploadFile({ file: htmlFile });
 
-      // Send email with PDF attachment
+      const formattedMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${message.replace(/\n/g, '<br/>')}</div>`;
+      const viewButtonHtml = `
+        <div style="text-align:center;margin:24px 0;">
+          <a href="${pdfUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+            View Your Quote
+          </a>
+        </div>
+      `;
+      const attachmentLinksHtml = selectedAttachments.length > 0
+        ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
+        : '';
+
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
-        subject: `Quote ${quote.quote_number} - ${quote.renovation_type}`,
-        body: message,
-        attachment_url: pdfRes.data.file_url,
-        attachment_name: `Quote-${quote.quote_number}.pdf`,
+        subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
+        body: `${formattedMessage}${viewButtonHtml}${attachmentLinksHtml}`,
       });
 
       // Update quote status to Sent
-      if (quote.status === 'New' || quote.status === 'Pending') {
-        await base44.entities.Quote.update(id, { status: 'Sent' });
-        queryClient.invalidateQueries({ queryKey: ['quote', id] });
-      }
+      await base44.entities.Quote.update(id, { status: 'Sent' });
+      queryClient.invalidateQueries({ queryKey: ['quote', id] });
 
       toast.success('Quote sent successfully');
       setShowSendQuoteDialog(false);
     } catch (error) {
-      toast.error(error.message || 'Failed to send quote');
+      toast.error(error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : error.message || 'Failed to send quote');
     } finally {
       setSendingQuote(false);
     }
