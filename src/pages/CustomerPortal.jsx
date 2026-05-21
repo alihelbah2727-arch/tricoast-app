@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -109,6 +109,18 @@ export default function CustomerPortal() {
 }
 
 function QuoteCard({ quote, isExpanded, onToggle }) {
+  const viewRecorded = useRef(false);
+
+  useEffect(() => {
+    if (isExpanded && !viewRecorded.current) {
+      viewRecorded.current = true;
+      base44.functions.invoke('recordQuoteView', {
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+      }).catch(() => {});
+    }
+  }, [isExpanded, quote.id, quote.quote_number]);
+
   const { data: attachments = [] } = useQuery({
     queryKey: ['portalAttachments', quote.id],
     queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quote.id }),

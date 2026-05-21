@@ -1,0 +1,26 @@
+{
+  "name": "QuoteView",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote that was viewed"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Snapshot of the quote number"
+    },
+    "viewer_email": {
+      "type": "string",
+      "description": "Email of the customer who viewed the quote"
+    },
+    "viewer_name": {
+      "type": "string",
+      "description": "Name of the customer who viewed the quote"
+    }
+  },
+  "required": [
+    "quote_id",
+    "viewer_email"
+  ]
+}
