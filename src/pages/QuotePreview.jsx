@@ -89,7 +89,7 @@ export default function QuotePreview() {
 
   const { data: quoteViews = [] } = useQuery({
     queryKey: ['quoteViews', id],
-    queryFn: () => base44.entities.QuoteView.filter({ quote_id: id }, '-created_date', 50),
+    queryFn: () => base44.entities.QuoteView.filter({ quote_id: id }),
   });
   const report = reportData[0] || {};
 
