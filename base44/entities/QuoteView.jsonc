@@ -17,6 +17,24 @@
     "viewer_name": {
       "type": "string",
       "description": "Name of the customer who viewed the quote"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Unique ID for this viewing session"
+    },
+    "view_start": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the customer opened/expanded the quote"
+    },
+    "view_end": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the customer closed/collapsed the quote"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "description": "Total seconds spent viewing this session"
     }
   },
   "required": [

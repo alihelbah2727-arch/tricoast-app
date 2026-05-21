@@ -109,16 +109,51 @@ export default function CustomerPortal() {
 }
 
 function QuoteCard({ quote, isExpanded, onToggle }) {
-  const viewRecorded = useRef(false);
+  const sessionIdRef = useRef(null);
+  const viewStartRef = useRef(null);
 
   useEffect(() => {
-    if (isExpanded && !viewRecorded.current) {
-      viewRecorded.current = true;
+    if (isExpanded && !sessionIdRef.current) {
+      // Generate a simple unique session ID
+      const sid = `${quote.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const startTime = new Date().toISOString();
+      sessionIdRef.current = sid;
+      viewStartRef.current = startTime;
       base44.functions.invoke('recordQuoteView', {
         quote_id: quote.id,
         quote_number: quote.quote_number,
+        action: 'start',
+        session_id: sid,
+        view_start: startTime,
       }).catch(() => {});
     }
+
+    if (!isExpanded && sessionIdRef.current) {
+      const sid = sessionIdRef.current;
+      sessionIdRef.current = null;
+      base44.functions.invoke('recordQuoteView', {
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        action: 'end',
+        session_id: sid,
+        view_end: new Date().toISOString(),
+      }).catch(() => {});
+    }
+
+    // End session on unmount
+    return () => {
+      if (sessionIdRef.current) {
+        const sid = sessionIdRef.current;
+        sessionIdRef.current = null;
+        base44.functions.invoke('recordQuoteView', {
+          quote_id: quote.id,
+          quote_number: quote.quote_number,
+          action: 'end',
+          session_id: sid,
+          view_end: new Date().toISOString(),
+        }).catch(() => {});
+      }
+    };
   }, [isExpanded, quote.id, quote.quote_number]);
 
   const { data: attachments = [] } = useQuery({

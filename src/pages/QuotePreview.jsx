@@ -902,13 +902,29 @@ export default function QuotePreview() {
               <Eye className="w-4 h-4 text-primary" /> Customer Portal Views ({quoteViews.length})
             </h3>
             <div className="space-y-2">
-              {quoteViews.map((view) => (
-                <div key={view.id} className="flex items-center justify-between text-xs bg-muted/30 rounded-lg px-3 py-2">
-                  <span className="font-medium text-foreground">{view.viewer_name || view.viewer_email}</span>
-                  <span className="text-muted-foreground">{view.viewer_email}</span>
-                  <span className="text-muted-foreground">{view.created_date ? format(new Date(view.created_date), 'MMM d, yyyy h:mm a') : ''}</span>
-                </div>
-              ))}
+              {quoteViews.map((view) => {
+                const formatDuration = (secs) => {
+                  if (!secs || secs < 1) return null;
+                  if (secs < 60) return `${secs}s`;
+                  const m = Math.floor(secs / 60);
+                  const s = secs % 60;
+                  return s > 0 ? `${m}m ${s}s` : `${m}m`;
+                };
+                const duration = formatDuration(view.duration_seconds);
+                return (
+                  <div key={view.id} className="flex items-center justify-between text-xs bg-muted/30 rounded-lg px-3 py-2 gap-2">
+                    <span className="font-medium text-foreground">{view.viewer_name || view.viewer_email}</span>
+                    <span className="text-muted-foreground">{view.viewer_email}</span>
+                    <span className="text-muted-foreground">{view.view_start ? format(new Date(view.view_start), 'MMM d, yyyy h:mm a') : view.created_date ? format(new Date(view.created_date), 'MMM d, yyyy h:mm a') : ''}</span>
+                    {duration && (
+                      <span className="font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">{duration}</span>
+                    )}
+                    {!view.view_end && view.view_start && (
+                      <span className="text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">viewing…</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
