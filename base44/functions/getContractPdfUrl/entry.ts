@@ -220,11 +220,21 @@ Deno.serve(async (req) => {
 
     const pdfBuffer = await docraptorRes.arrayBuffer();
 
-    // Upload PDF using the Base44 SDK upload integration
-    const uploadResult = await base44.asServiceRole.integrations.Core.UploadFile({
-      file: new Blob([pdfBuffer], { type: 'application/pdf' }),
+    const formData = new FormData();
+    formData.append('file', new Blob([pdfBuffer], { type: 'application/pdf' }), `contract-${quote.quote_number || quote_id}.pdf`);
+
+    const appId = Deno.env.get('BASE44_APP_ID');
+    const uploadRes = await fetch(`https://api.base44.com/api/apps/${appId}/integrations/Core/UploadFile`, {
+      method: 'POST',
+      body: formData,
     });
 
+    if (!uploadRes.ok) {
+      const errText = await uploadRes.text();
+      return Response.json({ error: 'Upload failed', details: errText }, { status: 500 });
+    }
+
+    const uploadResult = await uploadRes.json();
     return Response.json({ file_url: uploadResult.file_url });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
