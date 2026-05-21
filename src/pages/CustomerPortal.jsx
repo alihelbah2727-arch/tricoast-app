@@ -136,6 +136,18 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
     enabled: isExpanded,
   });
 
+  const { data: services = [] } = useQuery({
+    queryKey: ['portalServices', quote.id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
+    enabled: isExpanded,
+  });
+
+  const { data: materials = [] } = useQuery({
+    queryKey: ['portalMaterials', quote.id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+    enabled: isExpanded,
+  });
+
   const statusColors = {
     New: 'bg-slate-100 text-slate-700',
     Pending: 'bg-amber-100 text-amber-700',
@@ -230,6 +242,71 @@ function QuoteCard({ quote, isExpanded, onToggle }) {
               </div>
             </div>
           </div>
+
+          {/* Services */}
+          {services.filter(s => !s.is_optional).length > 0 && (
+            <div>
+              <p className="text-xs uppercase text-muted-foreground font-semibold mb-2">Services Included</p>
+              <div className="border rounded-lg overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/40">
+                    <tr>
+                      <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground">Service</th>
+                      <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground w-12">Qty</th>
+                      <th className="text-right px-3 py-2 text-xs font-semibold text-muted-foreground w-24">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {services.filter(s => !s.is_optional).map((s, i) => (
+                      <tr key={s.id || i} className="hover:bg-muted/10">
+                        <td className="px-3 py-2">
+                          <p className="font-medium text-foreground text-sm">{s.line_item_name}</p>
+                          {s.description && <p className="text-xs text-muted-foreground mt-0.5">{s.description}</p>}
+                        </td>
+                        <td className="px-3 py-2 text-center text-sm text-muted-foreground">{s.quantity || 1}</td>
+                        <td className="px-3 py-2 text-right text-sm font-medium text-foreground">
+                          {s.total_price > 0 ? formatCurrency(s.total_price) : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Materials */}
+          {materials.length > 0 && (
+            <div>
+              <p className="text-xs uppercase text-muted-foreground font-semibold mb-2">Materials</p>
+              <div className="border rounded-lg overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/40">
+                    <tr>
+                      <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground">Material</th>
+                      <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground w-12">Qty</th>
+                      <th className="text-right px-3 py-2 text-xs font-semibold text-muted-foreground w-28">Allowance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {materials.map((m, i) => (
+                      <tr key={m.id || i} className="hover:bg-muted/10">
+                        <td className="px-3 py-2">
+                          <p className="font-medium text-foreground text-sm">{m.material}</p>
+                          {m.description && <p className="text-xs text-muted-foreground mt-0.5">{m.description}</p>}
+                          {m.sku && <p className="text-xs text-muted-foreground">SKU: {m.sku}</p>}
+                        </td>
+                        <td className="px-3 py-2 text-center text-sm text-muted-foreground">{m.quantity || 1}</td>
+                        <td className="px-3 py-2 text-right text-sm font-medium text-foreground">
+                          {m.total_allowance > 0 ? formatCurrency(m.total_allowance) : m.material_allowance > 0 ? formatCurrency(m.material_allowance) : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {/* Attachments */}
           {attachments.length > 0 && (
