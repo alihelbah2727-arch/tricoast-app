@@ -62,27 +62,54 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const { data: catalog = [] } = useQuery({
     queryKey: ['sharepointServices'],
     queryFn: async () => {
-      const res = await base44.functions.invoke('getSharePointServices', {});
-      return (res.data.items || []).map(item => ({
+      try {
+        const res = await base44.functions.invoke('getSharePointServices', {});
+        const items = res.data.items || [];
+        if (items.length > 0) {
+          return items.map(item => ({
+            id: item.id,
+            service_type: item.Title,
+            line_item: item.Lineitem,
+            renovation_type: item.Renovationtype,
+            region: item.Region,
+            service_number: item.ServiceNumber,
+            unit_price: item.UnitPrice || 0,
+            description: item.Description || '',
+            labour_description: item.LaborDescription || '',
+            plumbing_description: item.PlumbingDescription || '',
+            electrical_description: item.ElectricalDescription || '',
+            hvac_description: item.HVACDescription || '',
+            plumbing: item.Plumbing || 0,
+            labour: item.Labour || 0,
+            electrical: item.Electrical || 0,
+            hvac: item.HVAC || 0,
+          }));
+        }
+      } catch (_) {
+        // SharePoint unavailable — fall back to local ServiceCatalog entity
+      }
+      // Fallback: load from local ServiceCatalog entity
+      const localItems = await base44.entities.ServiceCatalog.list();
+      return localItems.map(item => ({
         id: item.id,
-        service_type: item.Title,
-        line_item: item.Lineitem,
-        renovation_type: item.Renovationtype,
-        region: item.Region,
-        service_number: item.ServiceNumber,
-        unit_price: item.UnitPrice || 0,
-        description: item.Description || '',
-        labour_description: item.LaborDescription || '',
-        plumbing_description: item.PlumbingDescription || '',
-        electrical_description: item.ElectricalDescription || '',
-        hvac_description: item.HVACDescription || '',
-        plumbing: item.Plumbing || 0,
-        labour: item.Labour || 0,
-        electrical: item.Electrical || 0,
-        hvac: item.HVAC || 0,
+        service_type: item.service_type,
+        line_item: item.line_item,
+        renovation_type: item.renovation_type,
+        region: item.region,
+        service_number: item.service_number,
+        unit_price: item.unit_price || 0,
+        description: item.description || '',
+        labour_description: item.labour_description || '',
+        plumbing_description: item.plumbing_description || '',
+        electrical_description: item.electrical_description || '',
+        hvac_description: item.hvac_description || '',
+        plumbing: item.plumbing || 0,
+        labour: item.labour || 0,
+        electrical: item.electrical || 0,
+        hvac: item.hvac || 0,
       }));
     },
-    staleTime: 5 * 60 * 1000, // cache for 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: dependencies = [] } = useQuery({
