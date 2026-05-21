@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Send, MessageSquare } from 'lucide-react';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
@@ -12,6 +12,21 @@ export default function PublicQuoteView() {
   const [services, setServices] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [comments, setComments] = useState([]);
+  const [commentName, setCommentName] = useState('');
+  const [commentEmail, setCommentEmail] = useState('');
+  const [commentMessage, setCommentMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const appId = import.meta.env.VITE_BASE44_APP_ID;
+
+  const callFn = (name, body) =>
+    fetch(`/api/functions/prod/${appId}/${name}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(r => r.json());
 
   useEffect(() => {
     const appId = import.meta.env.VITE_BASE44_APP_ID;
@@ -26,9 +41,30 @@ export default function PublicQuoteView() {
         setServices(data.services || []);
         setMaterials(data.materials || []);
         setLoading(false);
+        // Load comments
+        return callFn('getPublicQuoteComments', { quote_id: id });
       })
+      .then(data => setComments(data.comments || []))
       .catch(() => setLoading(false));
   }, [id]);
+
+  const handleSubmitComment = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    const data = await callFn('submitPublicQuoteComment', {
+      quote_id: id,
+      author_name: commentName,
+      author_email: commentEmail,
+      message: commentMessage,
+    });
+    if (data.success) {
+      setComments(prev => [...prev, data.comment]);
+      setCommentMessage('');
+      setSubmitted(true);
+      setTimeout(() => setSubmitted(false), 4000);
+    }
+    setSubmitting(false);
+  };
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
@@ -177,6 +213,73 @@ export default function PublicQuoteView() {
               <div style={{ fontSize: '12px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.notes}</div>
             </div>
           )}
+
+          {/* Comment Section */}
+          <div style={{ marginTop: '36px', paddingTop: '24px', borderTop: '2px solid #eee' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+              <MessageSquare size={18} color="#F26522" />
+              <span style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A' }}>Questions or Change Requests</span>
+            </div>
+
+            {/* Existing comments */}
+            {comments.length > 0 && (
+              <div style={{ marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {comments.map((c, i) => (
+                  <div key={c.id || i} style={{ background: c.author_role === 'customer' ? '#f8f9fa' : '#fff8f0', border: `1px solid ${c.author_role === 'customer' ? '#e5e7eb' : '#ffd89b'}`, borderRadius: '8px', padding: '12px 14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: '700', color: c.author_role === 'customer' ? '#1B2A4A' : '#F26522' }}>
+                        {c.author_name} {c.author_role !== 'customer' && '(Consultant)'}
+                      </span>
+                      <span style={{ fontSize: '11px', color: '#999' }}>
+                        {c.created_date ? format(new Date(c.created_date), 'MMM d, h:mm a') : ''}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '13px', color: '#444', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>{c.message}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Submission form */}
+            <form onSubmit={handleSubmitComment} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <input
+                  required
+                  placeholder="Your name"
+                  value={commentName}
+                  onChange={e => setCommentName(e.target.value)}
+                  style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', outline: 'none' }}
+                />
+                <input
+                  required
+                  type="email"
+                  placeholder="Your email"
+                  value={commentEmail}
+                  onChange={e => setCommentEmail(e.target.value)}
+                  style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', outline: 'none' }}
+                />
+              </div>
+              <textarea
+                required
+                placeholder="Ask a question or request a change…"
+                value={commentMessage}
+                onChange={e => setCommentMessage(e.target.value)}
+                rows={3}
+                style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', resize: 'vertical', outline: 'none', fontFamily: 'inherit' }}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#F26522', color: 'white', border: 'none', borderRadius: '6px', padding: '9px 18px', fontSize: '13px', fontWeight: '600', cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
+                >
+                  {submitting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Send size={14} />}
+                  {submitting ? 'Sending…' : 'Send Message'}
+                </button>
+                {submitted && <span style={{ fontSize: '12px', color: '#16a34a', fontWeight: '600' }}>✓ Message sent! Your consultant will be notified.</span>}
+              </div>
+            </form>
+          </div>
 
           {/* Footer */}
           <div style={{ marginTop: '32px', paddingTop: '16px', borderTop: '2px solid #eee', textAlign: 'center', fontSize: '11px', color: '#999' }}>
