@@ -1,11 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { format, differenceInHours } from 'date-fns';
-import { Clock, Eye, AlertTriangle, CheckCircle, TrendingUp } from 'lucide-react';
+import { Clock, Eye, AlertTriangle, CheckCircle, TrendingUp, Search, X } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 
 const COLD_THRESHOLD_HOURS = 48;
 
@@ -20,6 +23,10 @@ function formatDuration(secs) {
 export default function QuoteEngagementDashboard() {
   const { user } = useAuth();
   const isSalesRep = user?.role === 'user';
+
+  const [search, setSearch] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [filterEngagement, setFilterEngagement] = useState('all'); // all | opened | unopened | cold
 
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
     queryKey: ['engagement-quotes', user?.email],
@@ -72,6 +79,27 @@ export default function QuoteEngagementDashboard() {
   const coldCount = quoteStats.filter(q => q.isCold).length;
   const openedCount = quoteStats.filter(q => q.viewCount > 0).length;
   const totalViewTime = quoteStats.reduce((sum, q) => sum + q.totalSeconds, 0);
+
+  const filteredStats = useMemo(() => {
+    return quoteStats.filter(q => {
+      if (search) {
+        const s = search.toLowerCase();
+        const matches =
+          (q.quote_number || '').toLowerCase().includes(s) ||
+          (q.customer_name || '').toLowerCase().includes(s) ||
+          (q.sales_rep_name || '').toLowerCase().includes(s) ||
+          (q.renovation_type || '').toLowerCase().includes(s);
+        if (!matches) return false;
+      }
+      if (filterStatus !== 'all' && q.status !== filterStatus) return false;
+      if (filterEngagement === 'cold' && !q.isCold) return false;
+      if (filterEngagement === 'opened' && q.viewCount === 0) return false;
+      if (filterEngagement === 'unopened' && q.viewCount > 0) return false;
+      return true;
+    });
+  }, [quoteStats, search, filterStatus, filterEngagement]);
+
+  const hasFilters = search || filterStatus !== 'all' || filterEngagement !== 'all';
 
   const isLoading = quotesLoading || viewsLoading;
 
@@ -129,10 +157,48 @@ export default function QuoteEngagementDashboard() {
 
           {/* Quote Table */}
           <Card className="overflow-hidden">
-            <div className="px-6 py-4 border-b">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
+            <div className="px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center gap-3">
+              <h2 className="text-sm font-semibold flex items-center gap-2 shrink-0">
                 <TrendingUp className="w-4 h-4 text-primary" /> Quote Engagement Details
               </h2>
+              <div className="flex flex-wrap gap-2 sm:ml-auto items-center">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Search quote, customer…"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    className="pl-8 h-8 text-xs w-48"
+                  />
+                </div>
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="h-8 text-xs w-36">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="New">New</SelectItem>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Sent">Sent</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={filterEngagement} onValueChange={setFilterEngagement}>
+                  <SelectTrigger className="h-8 text-xs w-36">
+                    <SelectValue placeholder="Engagement" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Engagement</SelectItem>
+                    <SelectItem value="opened">Opened</SelectItem>
+                    <SelectItem value="unopened">Not Opened</SelectItem>
+                    <SelectItem value="cold">Cold Leads</SelectItem>
+                  </SelectContent>
+                </Select>
+                {hasFilters && (
+                  <Button variant="ghost" size="sm" className="h-8 px-2 text-xs gap-1" onClick={() => { setSearch(''); setFilterStatus('all'); setFilterEngagement('all'); }}>
+                    <X className="w-3 h-3" /> Clear
+                  </Button>
+                )}
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -149,11 +215,13 @@ export default function QuoteEngagementDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {quoteStats.length === 0 ? (
+                  {filteredStats.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-10 text-muted-foreground">No active quotes found.</td>
+                      <td colSpan={8} className="text-center py-10 text-muted-foreground">
+                        {hasFilters ? 'No quotes match your filters.' : 'No active quotes found.'}
+                      </td>
                     </tr>
-                  ) : quoteStats.map(q => (
+                  ) : filteredStats.map(q => (
                     <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/20 transition-colors ${q.isCold ? 'bg-red-50/50' : ''}`}>
                       <td className="px-4 py-3">
                         <a href={`/quote-preview/${q.id}`} className="font-mono text-xs font-semibold text-primary hover:underline">
