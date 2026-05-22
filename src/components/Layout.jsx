@@ -75,7 +75,7 @@ const NAV_GROUPS = [
     path: '/quote-engagement',
     label: 'Quote Engagement',
     icon: Eye,
-    hideFromNonSalesAndAdmin: true,
+    adminOrSalesManager: true,
   },
   {
     type: 'link',
