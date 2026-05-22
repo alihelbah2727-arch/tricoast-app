@@ -16,22 +16,13 @@ const CONSTRUCTION_ORDER = [
   'Custom', 'Tub-To-Shower',
 ];
 
-const formatCurrency = (n) => {
-  const num = parseFloat(n) || 0;
-  return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(num);
-};
-
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
-
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
 Deno.serve(async (req) => {
   try {
     const { quote_id } = await req.json();
-
-    if (!quote_id) {
-      return Response.json({ error: 'Missing quote_id' }, { status: 400 });
-    }
+    if (!quote_id) return Response.json({ error: 'Missing quote_id' }, { status: 400 });
 
     const base44 = createClientFromRequest(req);
 
@@ -42,9 +33,7 @@ Deno.serve(async (req) => {
     ]);
 
     const quote = quotes[0];
-    if (!quote) {
-      return Response.json({ error: 'Quote not found' }, { status: 404 });
-    }
+    if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
     // Fetch source quotes if merged
     const mergedFromIds = quote.merged_from_quote_ids || [];
@@ -64,11 +53,9 @@ Deno.serve(async (req) => {
     const optionalServices = services.filter(s => s.is_optional && s.line_item_name);
 
     const subtotal = quote.subtotal || 0;
-    const taxAmount = quote.tax_amount || 0;
     const total = quote.total || 0;
-    const taxRate = quote.tax_rate || 13;
-    const monthly = total * 0.00899;
     const condoCharge = quote.condo_charge || 0;
+    const monthly = total > 0 ? total * 0.00899 : 0;
     const taxLabel = getTaxLabel(quote.region);
 
     const quoteDate = quote.quote_date
@@ -78,7 +65,7 @@ Deno.serve(async (req) => {
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
     const hdLogoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
 
-    // Build service groups HTML — same logic as buildScopeHTML in QuotePreview
+    // Build service groups HTML — bullet list style matching buildScopeHTML / Print PDF
     const isMergedQuote = sourceQuotes.length > 0;
     let serviceGroupsHtml = '';
 
@@ -96,16 +83,10 @@ Deno.serve(async (req) => {
           .filter(key => renoGrouped[key])
           .map(key => {
             const items = renoGrouped[key];
-            const rows = items.map((s, i) => `<div style="padding:8px 12px;border-bottom:${i < items.length - 1 ? '1px solid #f0f0f0' : 'none'};background:${i % 2 === 0 ? 'white' : '#f8f9fa'};font-size:11px;color:#555;line-height:1.5;">${getDesc(s)}</div>`).join('');
-            return `<div style="margin-bottom:12px;">
-              <div style="background:#1B2A4A;color:white;padding:6px 12px;border-radius:4px 4px 0 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.3px;">${key}</div>
-              <div style="border:1px solid #e5e7eb;border-top:none;border-radius:0 0 4px 4px;overflow:hidden;">${rows}</div>
-            </div>`;
+            const listItems = items.map(s => `<li>${getDesc(s)}</li>`).join('');
+            return `<div style="font-weight:700;margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px;padding:0;">${listItems}</ul>`;
           }).join('');
-        return `<div style="margin-bottom:20px;">
-          <div style="background:#F26522;color:white;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:800;margin-bottom:10px;">${renoType}</div>
-          ${innerHtml}
-        </div>`;
+        return `<div style="font-weight:800;font-size:13px;margin:16px 0 6px 0;padding:4px 8px;background:#f0f0f0;border-left:3px solid #F26522;">${renoType}</div>${innerHtml}`;
       }).join('');
     } else {
       const grouped = {};
@@ -118,87 +99,72 @@ Deno.serve(async (req) => {
         .filter(key => grouped[key])
         .map(key => {
           const items = grouped[key];
-          const rows = items.map((s, i) => `<div style="padding:8px 12px;border-bottom:${i < items.length - 1 ? '1px solid #f0f0f0' : 'none'};background:${i % 2 === 0 ? 'white' : '#f8f9fa'};font-size:11px;color:#555;line-height:1.5;">${getDesc(s)}</div>`).join('');
-          return `<div style="margin-bottom:16px;">
-            <div style="background:#1B2A4A;color:white;padding:6px 12px;border-radius:4px 4px 0 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.3px;">${key}</div>
-            <div style="border:1px solid #e5e7eb;border-top:none;border-radius:0 0 4px 4px;overflow:hidden;">${rows}</div>
-          </div>`;
+          const listItems = items.map(s => `<li>${getDesc(s)}</li>`).join('');
+          return `<div style="font-weight:700;margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px;padding:0;">${listItems}</ul>`;
         }).join('');
     }
 
-    // Materials table HTML
-    const materialsTableHtml = validMaterials.length > 0 ? `
-      <div style="font-size:13px;font-weight:700;color:#1B2A4A;margin:16px 0 8px 0;">Material Allowances</div>
-      <table style="width:100%;border-collapse:collapse;">
-        <thead>
-          <tr>
-            <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px;">Material</th>
-            <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px;">Description</th>
-            <th style="background:#1B2A4A;color:white;text-align:center;padding:8px 12px;font-size:11px;">Qty</th>
-            <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px;">Price / Allowance</th>
-            <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px;">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${validMaterials.map((m, i) => {
-            const unitPrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
-            const rowTotal = unitPrice * (m.quantity || 1);
-            return `<tr style="background:${i % 2 === 0 ? 'white' : '#f8f9fa'};">
-              <td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #eee;">${m.material}</td>
-              <td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee;">${m.description || ''}</td>
-              <td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee;">${m.quantity || 1}</td>
-              <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;">${unitPrice > 0 ? formatCurrency(unitPrice) : '—'}</td>
-              <td style="padding:8px 12px;font-size:12px;text-align:right;font-weight:600;border-bottom:1px solid #eee;">${formatCurrency(rowTotal)}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>` : '';
+    // Allowances as bullet list (matching buildScopeHTML)
+    const allowancesHtml = validMaterials.length > 0 ? `
+      <div style="font-weight:700;margin:12px 0 6px 0;">Allowances</div>
+      <ul style="margin:0 0 10px 18px;padding:0;">
+        ${validMaterials.map(m => {
+          const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+          const rowTotal = effectivePrice * (m.quantity || 1);
+          const label = effectivePrice > 0 ? ` (${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${rowTotal.toFixed(2)})` : '';
+          return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label}</li>`;
+        }).join('')}
+      </ul>` : '';
 
-    // Merged from banner
-    const mergedBannerHtml = sourceQuotes.length > 0 ? `
-      <div style="background:#f8f9fa;border:1px solid #e5e7eb;border-radius:8px;padding:10px 16px;margin-bottom:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-        <span style="font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.5px;">Merged from:</span>
-        ${sourceQuotes.map(sq => `<span style="display:inline-flex;align-items:center;gap:6px;background:white;border:1px solid #e5e7eb;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:500;color:#374151;">
-          <span style="color:#F26522;font-family:monospace;">${sq.quote_number}</span>
-          ${sq.renovation_type ? `<span style="color:#9ca3af;">·</span><span>${sq.renovation_type}</span>` : ''}
-        </span>`).join('')}
+    // Merged from breakdown
+    const mergedBreakdownHtml = sourceQuotes.length > 0 ? `
+      <div style="margin-top:16px;border:1px solid #e5e7eb;border-radius:8px;padding:12px;background:#f8f9fa;">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#888;letter-spacing:0.5px;margin-bottom:8px;">Merged From</div>
+        ${sourceQuotes.map(sq => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #eee;font-size:12px;">
+            <div>
+              <span style="font-family:monospace;color:#F26522;font-weight:600;">${sq.quote_number}</span>
+              ${sq.renovation_type ? `<span style="color:#6b7280;margin-left:6px;">· ${sq.renovation_type}</span>` : ''}
+            </div>
+            <span style="font-weight:600;">${(sq.total || 0).toFixed(2)}</span>
+          </div>`).join('')}
       </div>` : '';
 
-    // Optional items HTML
+    // Optional items
     const optionalHtml = (optionalServices.length > 0 || quote.optional_line_items) ? `
-      <div style="background:#f0f8ff;border:1px solid #b3d9ff;border-radius:8px;padding:16px;margin-top:16px;">
-        <div style="font-size:13px;font-weight:700;margin-bottom:10px;color:#1B2A4A;">Optional Line Items</div>
-        ${optionalServices.map((s, i) => `<div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:${i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none'};font-size:11px;">
-          <span style="color:#555;">${s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name}</span>
-          ${s.unit_price > 0 ? `<span style="font-weight:600;color:#1B2A4A;margin-left:12px;white-space:nowrap;">${s.unit_price.toFixed(2)}</span>` : ''}
+      <div style="margin:20px 0;padding:12px;border:1px solid #a0c8f0;background:#f0f8ff;font-size:12px;border-radius:6px;">
+        <strong>Optional Line Items</strong>
+        ${optionalServices.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;">
+          <span style="color:#555;">${s.description || s.line_item_name}</span>
+          ${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">${s.unit_price.toFixed(2)}</span>` : ''}
         </div>`).join('')}
-        ${quote.optional_line_items ? `<p style="font-size:11px;color:#555;white-space:pre-wrap;margin-top:8px;">${quote.optional_line_items}</p>` : ''}
+        ${quote.optional_line_items ? `<div style="margin-top:6px;font-size:11px;white-space:pre-wrap;">${quote.optional_line_items}</div>` : ''}
       </div>` : '';
 
-    // Notes HTML
+    // Notes
     const notesHtml = quote.notes ? `
-      <div style="background:#fffbf0;border:1px solid #ffd89b;border-radius:8px;padding:16px;margin-top:16px;">
-        <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:#1B2A4A;">Notes</div>
-        <p style="font-size:11px;color:#555;white-space:pre-wrap;margin:0;">${quote.notes}</p>
+      <div style="margin:20px 0;padding:12px;border:1px solid #ddd;background:#f9f9f9;font-size:12px;">
+        <strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}
       </div>` : '';
 
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"/>
+<meta charset="UTF-8"/>
 <title>Quote ${quote.quote_number}</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #1a1a1a; padding: 36px 44px; background: white; margin: 0; }
+  @media print { @page { size: portrait; margin: 0.5in; } body { margin: 0 !important; } }
+  body { font-family: Arial, sans-serif; margin: 0; padding: 32px 40px; color: #111; font-size: 12px; line-height: 1.4; max-width: 720px; margin-left: auto; margin-right: auto; }
+  ul { line-height: 1.6; }
+  li { margin-bottom: 2px; }
 </style>
 </head>
 <body>
   <!-- Header -->
-  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #F26522;padding-bottom:16px;margin-bottom:18px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:14px;border-bottom:3px solid #F26522;">
     <div style="display:flex;align-items:center;gap:16px;">
-      <img src="${logoUrl}" alt="TriCoast" style="height:60px;width:auto;"/>
-      <div style="border-left:1px solid #e5e7eb;padding-left:12px;">
-        <img src="${hdLogoUrl}" alt="Home Depot" style="height:48px;object-fit:contain;"/>
-      </div>
+      <img src="${logoUrl}" alt="TriCoast Logo" style="height:60px;width:auto;"/>
+      <img src="${hdLogoUrl}" alt="Home Depot Home Services" style="height:54px;object-fit:contain;"/>
     </div>
     <div style="text-align:right;">
       <div style="font-size:16px;font-weight:800;color:#1B2A4A;">QUOTATION</div>
@@ -207,24 +173,21 @@ Deno.serve(async (req) => {
     </div>
   </div>
 
-  ${mergedBannerHtml}
-
   <!-- Customer & Consultant -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
-    <div style="background:#f6f7f8;border-radius:8px;padding:14px;">
-      <div style="font-size:10px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:6px;">Customer</div>
-      <div style="font-weight:700;font-size:13px;">${quote.customer_name || ''}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+    <div style="background:#f6f7f8;border-radius:6px;padding:12px;">
+      <div style="font-size:9px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px;">Customer</div>
+      <div style="font-weight:700;font-size:12px;">${quote.customer_name || ''}</div>
       ${quote.customer_address ? `<div style="font-size:11px;color:#555;margin-top:2px;">${quote.customer_address}</div>` : ''}
       ${quote.customer_email ? `<div style="font-size:11px;color:#555;">${quote.customer_email}</div>` : ''}
       ${quote.customer_phone ? `<div style="font-size:11px;color:#555;">${quote.customer_phone}</div>` : ''}
     </div>
-    <div style="background:#f6f7f8;border-radius:8px;padding:14px;">
-      <div style="font-size:10px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:6px;">Consultant</div>
-      <div style="font-weight:700;font-size:13px;">${quote.sales_rep_name || ''}</div>
+    <div style="background:#f6f7f8;border-radius:6px;padding:12px;">
+      <div style="font-size:9px;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px;">Consultant</div>
+      <div style="font-weight:700;font-size:12px;">${quote.sales_rep_name || ''}</div>
       ${quote.sales_rep_email ? `<div style="font-size:11px;color:#555;margin-top:2px;">${quote.sales_rep_email}</div>` : ''}
       ${quote.sales_rep_phone ? `<div style="font-size:11px;color:#555;">${quote.sales_rep_phone}</div>` : ''}
       ${quote.store_name ? `<div style="font-size:11px;color:#555;">Store: ${quote.store_name}${quote.store_number ? ' (' + quote.store_number + ')' : ''}</div>` : ''}
-      ${quote.district ? `<div style="font-size:11px;color:#555;">District: ${quote.district}</div>` : ''}
     </div>
   </div>
 
@@ -234,27 +197,26 @@ Deno.serve(async (req) => {
   </div>
 
   ${serviceGroupsHtml}
-  ${materialsTableHtml}
+  ${allowancesHtml}
+  ${mergedBreakdownHtml}
 
   <!-- Totals -->
-  <div style="max-width:320px;margin-left:auto;margin-top:16px;border-top:1px solid #d9d9d9;padding-top:12px;">
-    ${condoCharge > 0 ? `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">Condo Surcharge (10%):</span><span style="font-weight:600;">${formatCurrency(condoCharge)}</span></div>` : ''}
-    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;">
-      <span style="color:#666;">Subtotal:</span>
-      <span style="font-weight:600;">${formatCurrency(subtotal)} <span style="font-weight:400;color:#888;">(+${taxLabel})</span></span>
-    </div>
-    <div style="background:#F26522;color:white;padding:12px 16px;border-radius:8px;margin-top:8px;display:flex;justify-content:space-between;font-size:16px;font-weight:700;">
-      <span>TOTAL</span><span>${formatCurrency(total)}</span>
-    </div>
+  <div style="margin-top:16px;border-top:1px solid #d9d9d9;padding-top:12px;max-width:280px;margin-left:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      ${condoCharge > 0 ? `<tr><td style="color:#666;padding:3px 0;">Condo Surcharge (10%):</td><td style="text-align:right;font-weight:600;">${condoCharge.toFixed(2)}</td></tr>` : ''}
+      <tr>
+        <td style="color:#666;padding:3px 0;">Subtotal:</td>
+        <td style="text-align:right;font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400;color:#888;">(+${taxLabel})</span></td>
+      </tr>
+    </table>
   </div>
+  ${monthly > 0 ? `<div style="color:#666;font-size:11px;margin-top:8px;text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" style="color:#F26522;">Apply here</a></div>` : ''}
 
-  ${monthly > 0 ? `<div style="margin-top:12px;padding:10px 14px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:6px;font-size:11px;color:#1B2A4A;">💳 Home Depot Project Loan: <strong>$${monthly.toFixed(2)}/month for 60 months at 8.99% APR</strong></div>` : ''}
-
-  ${optionalHtml}
   ${notesHtml}
+  ${optionalHtml}
 
-  <div style="margin-top:32px;padding-top:14px;border-top:2px solid #eee;text-align:center;font-size:10px;color:#999;">
-    Prices valid for 30 days from the quote date · Tri Coast Renovations · Home Depot Authorized Contractor
+  <div style="margin-top:24px;padding-top:10px;border-top:1px solid #d9d9d9;font-size:10px;color:#999;text-align:center;">
+    Prices valid for 30 days • Home Services
   </div>
 </body>
 </html>`;
