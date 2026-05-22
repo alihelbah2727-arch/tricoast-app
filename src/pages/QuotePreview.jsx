@@ -13,6 +13,7 @@ import { buildContractHTML } from '@/lib/contractUtils';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
+import { appParams } from '@/lib/app-params';
 import ScopePanel from '@/components/quote/ScopePanel';
 import ScopeOfWorkPDF from '@/components/quote/ScopeOfWorkPDF';
 import ContractPDF from '@/components/quote/ContractPDF';
@@ -502,7 +503,7 @@ export default function QuotePreview() {
         : '';
 
       // Build a tracking URL that logs the view then redirects to the PDF
-      const trackingUrl = `${window.location.origin}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}&pdf_url=${encodeURIComponent(pdfUrl)}`;
+      const trackingUrl = `${appParams.appBaseUrl || 'https://api.base44.com'}/api/apps/${appParams.appId}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}&pdf_url=${encodeURIComponent(pdfUrl)}`;
 
       const viewButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
