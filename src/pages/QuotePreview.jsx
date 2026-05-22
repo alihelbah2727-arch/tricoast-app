@@ -491,23 +491,23 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      // Generate the same HTML the Print/PDF button uses and upload it directly (same as generateAndUploadScopeHTML)
-      const html = buildScopeHTML(sourceQuotes.filter(Boolean));
-      const htmlFile = new File([new Blob([html], { type: 'text/html' })], `quote-${quote.quote_number}.html`, { type: 'text/html' });
-      const { file_url: pdfUrl } = await base44.integrations.Core.UploadFile({ file: htmlFile });
+      // Generate a real PDF via DocRaptor and get a direct link to it
+      const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
+      const pdfUrl = pdfRes.data?.file_url;
+      if (!pdfUrl) throw new Error('Could not generate PDF');
 
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
-      const viewButtonHtml = pdfUrl ? `
+      const viewButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
           <a href="${pdfUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
         </div>
-      ` : '';
+      `;
 
       const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
 
