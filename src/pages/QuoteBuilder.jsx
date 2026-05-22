@@ -42,7 +42,7 @@ import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling', 'Merged'];
 const CANADIAN_REGIONS = [
   'Alberta',
   'British Columbia',
@@ -831,6 +831,13 @@ export default function QuoteBuilder() {
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
                     {isSold && !isAdmin ? (
                       <Input value={quote.status} readOnly className="bg-muted/50" />
+                    ) : isAdmin ? (
+                      <Input
+                        value={quote.status}
+                        onChange={e => setQuote(p => ({ ...p, status: e.target.value }))}
+                        list="status-options"
+                        placeholder="Select or type status"
+                      />
                     ) : (
                       <Select
                         value={quote.status}
@@ -839,7 +846,6 @@ export default function QuoteBuilder() {
                             toast.error('Cannot mark as Sent: custom line items are pending approval');
                             return;
                           }
-                          // Validate signatures before allowing Sold status
                           if (v === 'Sold' || v === 'Sold Paid in Full') {
                             if (!quote.rep_signature || !quote.rep_signature_date) {
                               toast.error('Sales rep signature is required before marking quote as Sold');
@@ -862,6 +868,11 @@ export default function QuoteBuilder() {
                           ))}
                         </SelectContent>
                       </Select>
+                    )}
+                    {isAdmin && (
+                      <datalist id="status-options">
+                        {STATUSES.map(s => <option key={s} value={s} />)}
+                      </datalist>
                     )}
                 </div>
                 <div>
