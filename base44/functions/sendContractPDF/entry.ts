@@ -29,7 +29,13 @@ async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo,
     const pdfRes = await fetch(pdfUrl);
     if (!pdfRes.ok) throw new Error('Failed to fetch PDF for attachment');
     const pdfBuffer = await pdfRes.arrayBuffer();
-    const base64 = btoa(String.fromCharCode(...new Uint8Array(pdfBuffer)));
+    const uint8 = new Uint8Array(pdfBuffer);
+    let binary = '';
+    const chunkSize = 8192;
+    for (let i = 0; i < uint8.length; i += chunkSize) {
+      binary += String.fromCharCode(...uint8.subarray(i, i + chunkSize));
+    }
+    const base64 = btoa(binary);
     payload.attachments = [{
       filename: pdfFileName || 'contract.pdf',
       content: base64,
