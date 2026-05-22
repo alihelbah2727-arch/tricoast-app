@@ -42,7 +42,7 @@ import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+const SOLD_STATUSES = ['Sold', 'Sold Paid in Full'];
 const CANADIAN_REGIONS = [
   'Alberta',
   'British Columbia',
@@ -127,7 +127,7 @@ export default function QuoteBuilder() {
   });
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
 
-  const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+  const isSold = SOLD_STATUSES.includes(quote.status);
 
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote } = useQuery({
@@ -205,7 +205,7 @@ export default function QuoteBuilder() {
 
     // Compute documentation status — only flag if quote is Sold
     const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+    const soldStatus = SOLD_STATUSES.includes(quote.status);
     const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
     const prevDocStatus = quote.documentation_status;
 
@@ -343,6 +343,12 @@ export default function QuoteBuilder() {
     queryKey: ['appSettings', 'renovation_types'],
     queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
   });
+
+  const { data: statusOptions = [] } = useQuery({
+    queryKey: ['quoteStatusOptions'],
+    queryFn: () => base44.entities.QuoteStatusOption.list('sort_order', 100),
+  });
+  const STATUSES = statusOptions.filter(s => s.is_active).map(s => s.label);
 
   const RENO_TYPES = renoSettings.length > 0
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
@@ -829,7 +835,7 @@ export default function QuoteBuilder() {
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
-                    {isSold && !isAdmin ? (
+                    {isSold && isSalesRep ? (
                       <Input value={quote.status} readOnly className="bg-muted/50" />
                     ) : (
                       <Select
@@ -840,7 +846,7 @@ export default function QuoteBuilder() {
                             return;
                           }
                           // Validate signatures before allowing Sold status
-                          if (v === 'Sold' || v === 'Sold Paid in Full') {
+                          if (SOLD_STATUSES.includes(v)) {
                             if (!quote.rep_signature || !quote.rep_signature_date) {
                               toast.error('Sales rep signature is required before marking quote as Sold');
                               return;
@@ -855,11 +861,14 @@ export default function QuoteBuilder() {
                       >
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          {STATUSES.map(s => (
+                          {STATUSES.length > 0 ? STATUSES.map(s => (
                             <SelectItem key={s} value={s} disabled={s === 'Sent' && hasPendingCustomItems}>
                               {s}
                             </SelectItem>
-                          ))}
+                          )) : (
+                            // Fallback if options haven't loaded yet
+                            <SelectItem value={quote.status}>{quote.status}</SelectItem>
+                          )}
                         </SelectContent>
                       </Select>
                     )}
