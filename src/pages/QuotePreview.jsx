@@ -501,9 +501,14 @@ export default function QuotePreview() {
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
+      // Build a tracking URL that logs the view then redirects to the PDF
+      const { appParams } = await import('@/lib/app-params');
+      const baseUrl = appParams.appBaseUrl || window.location.origin;
+      const trackingUrl = `${baseUrl}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}&pdf_url=${encodeURIComponent(pdfUrl)}`;
+
       const viewButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
-          <a href="${pdfUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+          <a href="${trackingUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
         </div>
@@ -899,7 +904,7 @@ export default function QuotePreview() {
         <div className="max-w-4xl mx-auto mt-6">
           <div className="bg-white rounded-xl border shadow-sm p-5">
             <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-              <Eye className="w-4 h-4 text-primary" /> Customer Portal Views ({quoteViews.length})
+              <Eye className="w-4 h-4 text-primary" /> Quote Views ({quoteViews.length})
             </h3>
             <div className="space-y-2">
               {quoteViews.map((view) => {
