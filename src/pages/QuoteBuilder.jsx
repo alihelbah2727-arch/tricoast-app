@@ -39,7 +39,6 @@ import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
 import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
-import SendEmailDialog from '@/components/quote/SendEmailDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -116,8 +115,7 @@ export default function QuoteBuilder() {
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
   const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
   const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
-  const [showSendQuoteDialog, setShowSendQuoteDialog] = useState(false);
-  const [sendingQuote, setSendingQuote] = useState(false);
+
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
@@ -474,46 +472,6 @@ export default function QuoteBuilder() {
     }
   };
 
-  const handleSendQuote = async (recipients, message, selectedAttachments = []) => {
-    setSendingQuote(true);
-    try {
-      // Build scope HTML (same as QuotePreview "Send PDF Link")
-      const htmlContent = generateQuoteHTML(quote, serviceItems.filter(s => !s.is_optional), materialItems.filter(m => m.material));
-      const htmlFile = new File([new Blob([htmlContent], { type: 'text/html' })], `quote-${quote.quote_number}.html`, { type: 'text/html' });
-      const { file_url: pdfUrl } = await base44.integrations.Core.UploadFile({ file: htmlFile });
-
-      const formattedMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${message.replace(/\n/g, '<br/>')}</div>`;
-      const viewButtonHtml = `
-        <div style="text-align:center;margin:24px 0;">
-          <a href="${pdfUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
-            View Your Quote
-          </a>
-        </div>
-      `;
-      const attachmentLinksHtml = selectedAttachments.length > 0
-        ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
-        : '';
-
-      await base44.functions.invoke('sendQuoteEmail', {
-        recipients,
-        subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
-        body: `${formattedMessage}${viewButtonHtml}${attachmentLinksHtml}`,
-      });
-
-      // Update quote status to Sent
-      await base44.entities.Quote.update(id, { status: 'Sent' });
-      queryClient.invalidateQueries({ queryKey: ['quote', id] });
-
-      toast.success('Quote sent successfully');
-      setShowSendQuoteDialog(false);
-    } catch (error) {
-      toast.error(error.message?.includes('connection') ? 'Outlook not connected — go to Profile to connect your email' : error.message || 'Failed to send quote');
-    } finally {
-      setSendingQuote(false);
-    }
-  };
-
-
   const exportCSV = () => {
     const labourCost = report.labour_cost || 0;
     const plumbingCost = report.plumbing_cost || 0;
@@ -752,15 +710,7 @@ export default function QuoteBuilder() {
               >
                 <Eye className="w-4 h-4" /> Preview
               </Button>
-              <Button
-                variant="default"
-                onClick={() => setShowSendQuoteDialog(true)}
-                disabled={hasPendingCustomItems}
-                className="gap-2"
-                title={hasPendingCustomItems ? 'Cannot send quote: custom line items are pending approval' : 'Send quote PDF to customer'}
-              >
-                <FileText className="w-4 h-4" /> Send Quote
-              </Button>
+
             </>
           )}
           {!isPOOrderer && (
@@ -1265,18 +1215,7 @@ export default function QuoteBuilder() {
         )}
       </div>
 
-      {/* Send Quote Dialog */}
-      <SendEmailDialog
-        open={showSendQuoteDialog}
-        onClose={() => setShowSendQuoteDialog(false)}
-        onSend={handleSendQuote}
-        sending={sendingQuote}
-        title="Send Quote PDF"
-        primaryEmail={quote.customer_email}
-        type="quote"
-        quoteData={quote}
-        attachments={existingAttachments}
-      />
+
     </div>
   );
 }
