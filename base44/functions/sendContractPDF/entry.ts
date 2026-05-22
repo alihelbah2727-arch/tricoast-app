@@ -2,23 +2,15 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, verbiage, quoteNumber, fromName, replyTo }) {
+async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, pdfUrl, pdfFileName }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
-  // Strip any large embedded HTML after the <hr> separator — keep only the custom message + sign button
-  let cleanVerbiage = verbiage || '';
-  const hrIndex = cleanVerbiage.indexOf('<hr');
-  if (hrIndex !== -1) {
-    cleanVerbiage = cleanVerbiage.substring(0, hrIndex);
-  }
-
-  // Wrap in a minimal, clean email template
   const emailHtml = `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"/></head>
 <body style="font-family:Arial,sans-serif;font-size:15px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
   <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="height:50px;margin-bottom:24px;"/>
-  <div>${cleanVerbiage}</div>
+  <div>${verbiage || ''}</div>
   <hr style="border:none;border-top:1px solid #eee;margin:32px 0;"/>
   <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
 </body>
@@ -30,8 +22,20 @@ async function sendViaResend({ recipients, subject, verbiage, quoteNumber, fromN
     reply_to: replyTo,
     subject,
     html: emailHtml,
-    // No HTML attachment — avoids spam flags from .html file attachments
   };
+
+  // If a PDF URL is provided, fetch it and attach as base64
+  if (pdfUrl) {
+    const pdfRes = await fetch(pdfUrl);
+    if (!pdfRes.ok) throw new Error('Failed to fetch PDF for attachment');
+    const pdfBuffer = await pdfRes.arrayBuffer();
+    const base64 = btoa(String.fromCharCode(...new Uint8Array(pdfBuffer)));
+    payload.attachments = [{
+      filename: pdfFileName || 'contract.pdf',
+      content: base64,
+      type: 'application/pdf',
+    }];
+  }
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -51,13 +55,13 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { to, subject, verbiage, contractHtml, quoteNumber } = await req.json();
+    const { to, subject, verbiage, pdfUrl, pdfFileName, quoteNumber } = await req.json();
 
-    if (!to || !contractHtml) return Response.json({ error: 'Missing required fields' }, { status: 400 });
+    if (!to) return Response.json({ error: 'Missing required fields' }, { status: 400 });
 
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
-    await sendViaResend({ recipients, subject: emailSubject, verbiage, quoteNumber, fromName: user.full_name, replyTo: user.email });
+    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: user.full_name, replyTo: user.email, pdfUrl, pdfFileName });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',

@@ -161,27 +161,26 @@ export default function QuotePreview() {
 
     try {
       const formattedCustomMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${customMessage.replace(/\n/g, '<br/>')}</div>`;
-      const contractHtml = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
 
-      // Email body: custom message → sign button → divider → contract preview
-      const emailBody = `
-        ${formattedCustomMessage}
-        ${signingButtonHtml}
-        <hr style="border:none;border-top:1px solid #ddd;margin:24px 0;"/>
-        ${contractHtml}
-      `;
+      // Generate a real PDF via DocRaptor
+      const pdfRes = await base44.functions.invoke('getContractPdfUrl', { quote_id: quote.id });
+      const pdfUrl = pdfRes.data?.file_url;
+      if (!pdfUrl) throw new Error('Could not generate contract PDF');
+
+      const emailBody = `${formattedCustomMessage}${signingButtonHtml}`;
 
       await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
         verbiage: emailBody,
-        contractHtml,
+        pdfUrl,
+        pdfFileName: `contract-${quote.quote_number}.pdf`,
         quoteNumber: quote.quote_number,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Contract sent to ${recipients.join(', ')}` });
-    } catch {
-      toast({ title: 'Failed to send contract', variant: 'destructive' });
+    } catch (err) {
+      toast({ title: err.message || 'Failed to send contract', variant: 'destructive' });
     } finally {
       setSendingContractLink(false);
     }
