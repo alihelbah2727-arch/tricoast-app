@@ -100,6 +100,10 @@
       ],
       "default": "New"
     },
+    "status_override": {
+      "type": "string",
+      "description": "Admin override label displayed in place of the system status (e.g. 'On Hold', 'Lost \u2013 Price'). Leave blank to use the system status."
+    },
     "is_active": {
       "type": "boolean",
       "default": true,

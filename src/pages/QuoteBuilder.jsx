@@ -624,7 +624,7 @@ export default function QuoteBuilder() {
           <div>
             <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
             <div className="flex items-center gap-2 mt-1">
-              <StatusPill status={quote.status} />
+              <StatusPill status={quote.status} statusOverride={quote.status_override} />
               {/* Auto-save indicator */}
               {!isNew && (
                 <div className={`text-xs font-medium px-2 py-1 rounded transition-all ${
@@ -864,6 +864,16 @@ export default function QuoteBuilder() {
                       </Select>
                     )}
                 </div>
+                {isAdmin && (
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Status Override <span className="text-muted-foreground font-normal">(admin)</span></Label>
+                    <Input
+                      value={quote.status_override || ''}
+                      onChange={e => setQuote(p => ({ ...p, status_override: e.target.value }))}
+                      placeholder="e.g. On Hold, Lost – Price…"
+                    />
+                  </div>
+                )}
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
                   {isSalesRep || isSold ? (
