@@ -89,8 +89,16 @@
     },
     "status": {
       "type": "string",
-      "default": "New",
-      "description": "Current status of the quote"
+      "enum": [
+        "New",
+        "Pending",
+        "Sent",
+        "Sold",
+        "Sold Paid in Full",
+        "Ready for Scheduling",
+        "Merged"
+      ],
+      "default": "New"
     },
     "is_active": {
       "type": "boolean",
