@@ -502,9 +502,7 @@ export default function QuotePreview() {
         : '';
 
       // Build a tracking URL that logs the view then redirects to the PDF
-      const { appParams } = await import('@/lib/app-params');
-      const baseUrl = appParams.appBaseUrl || window.location.origin;
-      const trackingUrl = `${baseUrl}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}&pdf_url=${encodeURIComponent(pdfUrl)}`;
+      const trackingUrl = `${window.location.origin}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}&pdf_url=${encodeURIComponent(pdfUrl)}`;
 
       const viewButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
