@@ -829,7 +829,9 @@ export default function QuoteBuilder() {
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
-                    {(isAdmin || isSalesRep) ? (
+                    {isSold && !isAdmin ? (
+                      <Input value={quote.status} readOnly className="bg-muted/50" />
+                    ) : (
                       <Select
                         value={quote.status}
                         onValueChange={v => {
@@ -860,8 +862,6 @@ export default function QuoteBuilder() {
                           ))}
                         </SelectContent>
                       </Select>
-                    ) : (
-                      <Input value={quote.status} readOnly className="bg-muted/50" />
                     )}
                 </div>
                 <div>
