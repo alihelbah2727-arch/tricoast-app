@@ -10,13 +10,13 @@ Deno.serve(async (req) => {
     }
 
     // Use service role to allow access without user authentication
-    const [quotes, services, materials] = await Promise.all([
-      base44.asServiceRole.entities.Quote.filter({ id: quote_id }),
+    const [quote, services, materials] = await Promise.all([
+      base44.asServiceRole.entities.Quote.get(quote_id),
       base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id }),
       base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id }),
     ]);
 
-    return Response.json({ quote: quotes[0] || null, services, materials });
+    return Response.json({ quote: quote || null, services, materials });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
