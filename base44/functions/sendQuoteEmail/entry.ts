@@ -45,7 +45,8 @@ async function sendViaResend({ recipients, subject, body, attachment_url, attach
       binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
     }
     const base64 = btoa(binary);
-    payload.attachments = [{ filename: attachment_name || 'attachment.html', content: base64 }];
+    const isPdf = (attachment_name || '').toLowerCase().endsWith('.pdf');
+    payload.attachments = [{ filename: attachment_name || 'attachment.html', content: base64, type: isPdf ? 'application/pdf' : 'text/html' }];
   }
 
   const res = await fetch('https://api.resend.com/emails', {
@@ -66,13 +67,13 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { recipients, subject, body, attachment_url, attachment_name } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name, pdf_url, pdf_name } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
     }
 
-    await sendViaResend({ recipients, subject, body, attachment_url, attachment_name, fromName: user.full_name, replyTo: user.email });
+    await sendViaResend({ recipients, subject, body, attachment_url: attachment_url || pdf_url, attachment_name: attachment_name || pdf_name || 'quote.pdf', fromName: user.full_name, replyTo: user.email });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'quote',

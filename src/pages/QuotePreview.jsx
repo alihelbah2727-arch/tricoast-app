@@ -490,7 +490,7 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      // Generate a real PDF via DocRaptor and get a direct link to it
+      // Generate a real PDF via DocRaptor
       const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
       const pdfUrl = pdfRes.data?.file_url;
       if (!pdfUrl) throw new Error('Could not generate PDF');
@@ -500,23 +500,14 @@ export default function QuotePreview() {
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
-      // Build a tracking URL that logs the view then redirects to the PDF
-      const trackingUrl = `${window.location.origin}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}&pdf_url=${encodeURIComponent(pdfUrl)}`;
-
-      const viewButtonHtml = `
-        <div style="text-align:center;margin:24px 0;">
-          <a href="${trackingUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
-            View Your Quote
-          </a>
-        </div>
-      `;
-
-      const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
+      const emailBody = `${formattedVerbiage}${attachmentLinksHtml}`;
 
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
+        pdf_url: pdfUrl,
+        pdf_name: `quote-${quote.quote_number}.pdf`,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote sent to ${recipients.join(', ')}` });
