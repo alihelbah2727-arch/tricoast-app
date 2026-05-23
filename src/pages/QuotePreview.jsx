@@ -499,12 +499,11 @@ export default function QuotePreview() {
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
-      // Build a short tracking URL — the function will generate the PDF fresh on click
-      const trackingUrl = `${window.location.origin}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}`;
+      const publicQuoteUrl = `${window.location.origin}/public-quote/${quote.id}`;
 
       const viewButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
-          <a href="${trackingUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
+          <a href="${publicQuoteUrl}" style="display:inline-block;padding:14px 32px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">
             View Your Quote
           </a>
         </div>
