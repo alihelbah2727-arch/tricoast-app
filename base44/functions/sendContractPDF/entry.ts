@@ -63,9 +63,9 @@ Deno.serve(async (req) => {
 
     const { to, subject, verbiage, pdfUrl, pdfFileName, quoteNumber } = await req.json();
 
-    if (!to) return Response.json({ error: 'Missing required fields' }, { status: 400 });
-
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
+    if (!recipients.length) return Response.json({ error: 'No recipients provided' }, { status: 400 });
+
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
     await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: user.full_name, replyTo: user.email, pdfUrl, pdfFileName });
 

@@ -160,7 +160,8 @@ export default function QuotePreview() {
     `;
 
     try {
-      const formattedCustomMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${customMessage.replace(/\n/g, '<br/>')}</div>`;
+      const safeMessage = (customMessage || '').replace(/\n/g, '<br/>');
+      const formattedCustomMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${safeMessage}</div>`;
 
       // Generate a real PDF via DocRaptor
       const pdfRes = await base44.functions.invoke('getContractPdfUrl', { quote_id: quote.id });
@@ -180,7 +181,9 @@ export default function QuotePreview() {
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Contract sent to ${recipients.join(', ')}` });
     } catch (err) {
-      toast({ title: err.message || 'Failed to send contract', variant: 'destructive' });
+      const msg = err?.response?.data?.error || err?.message || 'Failed to send contract';
+      toast({ title: msg, variant: 'destructive' });
+      console.error('sendContractLink error:', err);
     } finally {
       setSendingContractLink(false);
     }
