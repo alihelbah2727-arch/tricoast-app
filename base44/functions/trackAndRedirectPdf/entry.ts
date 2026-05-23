@@ -5,15 +5,13 @@ Deno.serve(async (req) => {
   const quote_id = url.searchParams.get('quote_id');
   const customer_email = url.searchParams.get('customer_email');
   const quote_number = url.searchParams.get('quote_number') || '';
-  const pdf_url = url.searchParams.get('pdf_url');
+  // pdf_url may be passed directly (legacy) or looked up from the quote record
+  let pdf_url = url.searchParams.get('pdf_url');
 
-  // Always redirect to PDF if available, even on error
-  const redirectToPdf = () => pdf_url
-    ? Response.redirect(pdf_url, 302)
-    : new Response('Missing pdf_url', { status: 400 });
-
-  if (!quote_id || !pdf_url) {
-    return redirectToPdf();
+  if (!quote_id) {
+    return pdf_url
+      ? Response.redirect(pdf_url, 302)
+      : new Response('Missing quote_id', { status: 400 });
   }
 
   try {
@@ -22,6 +20,17 @@ Deno.serve(async (req) => {
       serviceRoleKey: true,
     });
 
+    // If no pdf_url passed, generate a fresh one from DocRaptor
+    if (!pdf_url) {
+      const pdfRes = await base44.asServiceRole.functions.invoke('getQuotePdfUrl', { quote_id });
+      pdf_url = pdfRes?.file_url;
+    }
+
+    if (!pdf_url) {
+      return new Response('Could not generate PDF', { status: 500 });
+    }
+
+    // Track the view
     await base44.asServiceRole.entities.QuoteView.create({
       quote_id,
       quote_number,
@@ -33,7 +42,8 @@ Deno.serve(async (req) => {
       duration_seconds: 0,
     });
   } catch (_err) {
-    // Silently fail tracking — still redirect customer to PDF
+    // Silently fail — still try to redirect
+    if (!pdf_url) return new Response('Error generating PDF', { status: 500 });
   }
 
   return Response.redirect(pdf_url, 302);

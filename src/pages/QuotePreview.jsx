@@ -490,18 +490,13 @@ export default function QuotePreview() {
     setSendingPDFLink(true);
     setShowQuoteLinkDialog(false);
     try {
-      // Generate a real PDF via DocRaptor and get a direct link to it
-      const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
-      const pdfUrl = pdfRes.data?.file_url;
-      if (!pdfUrl) throw new Error('Could not generate PDF');
-
       const formattedVerbiage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${verbiage.replace(/\n/g, '<br/>')}</div>`;
       const attachmentLinksHtml = selectedAttachments.length > 0
         ? `<br/><br/><strong>Attachments:</strong><ul style="margin:8px 0 0 0;padding-left:20px;">${selectedAttachments.map(a => `<li><a href="${a.file_url}">${a.file_name}</a></li>`).join('')}</ul>`
         : '';
 
-      // Build a tracking URL that logs the view then redirects to the PDF
-      const trackingUrl = `${window.location.origin}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}&pdf_url=${encodeURIComponent(pdfUrl)}`;
+      // Build a short tracking URL — the function will generate the PDF fresh on click
+      const trackingUrl = `${window.location.origin}/functions/trackAndRedirectPdf?quote_id=${encodeURIComponent(quote.id)}&customer_email=${encodeURIComponent(recipients[0] || quote.customer_email || '')}&quote_number=${encodeURIComponent(quote.quote_number || '')}`;
 
       const viewButtonHtml = `
         <div style="text-align:center;margin:24px 0;">
