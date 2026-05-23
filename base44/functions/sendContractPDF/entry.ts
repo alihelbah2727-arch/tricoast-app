@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, pdfUrl, pdfFileName }) {
+async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, pdfBase64, pdfFileName }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
   const emailHtml = `<!DOCTYPE html>
@@ -24,21 +24,10 @@ async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo,
     html: emailHtml,
   };
 
-  // If a PDF URL is provided, fetch it and attach as base64
-  if (pdfUrl) {
-    const pdfRes = await fetch(pdfUrl);
-    if (!pdfRes.ok) throw new Error('Failed to fetch PDF for attachment');
-    const pdfBuffer = await pdfRes.arrayBuffer();
-    const uint8 = new Uint8Array(pdfBuffer);
-    let binary = '';
-    const chunkSize = 8192;
-    for (let i = 0; i < uint8.length; i += chunkSize) {
-      binary += String.fromCharCode(...uint8.subarray(i, i + chunkSize));
-    }
-    const base64 = btoa(binary);
+  if (pdfBase64) {
     payload.attachments = [{
       filename: pdfFileName || 'contract.pdf',
-      content: base64,
+      content: pdfBase64,
       type: 'application/pdf',
     }];
   }
@@ -61,13 +50,13 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { to, subject, verbiage, pdfUrl, pdfFileName, quoteNumber } = await req.json();
+    const { to, subject, verbiage, pdfBase64, pdfFileName, quoteNumber } = await req.json();
 
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
     if (!recipients.length) return Response.json({ error: 'No recipients provided' }, { status: 400 });
 
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
-    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: user.full_name, replyTo: user.email, pdfUrl, pdfFileName });
+    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: user.full_name, replyTo: user.email, pdfBase64, pdfFileName });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',

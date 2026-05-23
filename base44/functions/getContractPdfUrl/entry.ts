@@ -219,11 +219,15 @@ Deno.serve(async (req) => {
     }
 
     const pdfBuffer = await docraptorRes.arrayBuffer();
-    const pdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
-    const pdfFile = new File([pdfBlob], `contract-${quote.quote_number || quote_id}.pdf`, { type: 'application/pdf' });
-
-    const uploadResult = await base44.asServiceRole.integrations.Core.UploadFile({ file: pdfFile });
-    return Response.json({ file_url: uploadResult.file_url });
+    const uint8 = new Uint8Array(pdfBuffer);
+    let binary = '';
+    const chunkSize = 8192;
+    for (let i = 0; i < uint8.length; i += chunkSize) {
+      binary += String.fromCharCode(...uint8.subarray(i, i + chunkSize));
+    }
+    const base64 = btoa(binary);
+    const fileName = `contract-${quote.quote_number || quote_id}.pdf`;
+    return Response.json({ pdf_base64: base64, file_name: fileName });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

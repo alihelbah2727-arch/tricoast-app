@@ -165,8 +165,9 @@ export default function QuotePreview() {
 
       // Generate a real PDF via DocRaptor
       const pdfRes = await base44.functions.invoke('getContractPdfUrl', { quote_id: quote.id });
-      const pdfUrl = pdfRes.data?.file_url;
-      if (!pdfUrl) throw new Error('Could not generate contract PDF');
+      const pdfBase64 = pdfRes.data?.pdf_base64;
+      const pdfFileName = pdfRes.data?.file_name || `contract-${quote.quote_number}.pdf`;
+      if (!pdfBase64) throw new Error('Could not generate contract PDF');
 
       const emailBody = `${formattedCustomMessage}${signingButtonHtml}`;
 
@@ -174,8 +175,8 @@ export default function QuotePreview() {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
         verbiage: emailBody,
-        pdfUrl,
-        pdfFileName: `contract-${quote.quote_number}.pdf`,
+        pdfBase64,
+        pdfFileName,
         quoteNumber: quote.quote_number,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
