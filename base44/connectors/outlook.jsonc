@@ -1,0 +1,9 @@
+{
+  "type": "outlook",
+  "scopes": [
+    "offline_access",
+    "User.Read",
+    "Mail.Send",
+    "Mail.ReadWrite"
+  ]
+}
