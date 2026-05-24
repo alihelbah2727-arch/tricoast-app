@@ -60,39 +60,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const { data: catalog = [] } = useQuery({
-    queryKey: ['sharepointServices'],
+    queryKey: ['servicesEntity'],
     queryFn: async () => {
-      try {
-        const res = await base44.functions.invoke('getSharePointServices', {});
-        const items = res.data.items || [];
-        if (items.length > 0) {
-          return items.map(item => ({
-            id: item.id,
-            service_type: item.Title,
-            line_item: item.Lineitem,
-            renovation_type: item.Renovationtype,
-            region: item.Region,
-            service_number: item.ServiceNumber,
-            unit_price: item.UnitPrice || 0,
-            description: item.Description || '',
-            labour_description: item.LaborDescription || '',
-            plumbing_description: item.PlumbingDescription || '',
-            electrical_description: item.ElectricalDescription || '',
-            hvac_description: item.HVACDescription || '',
-            plumbing: item.Plumbing || 0,
-            labour: item.Labour || 0,
-            electrical: item.Electrical || 0,
-            hvac: item.HVAC || 0,
-          }));
-        }
-      } catch (_) {
-        // SharePoint unavailable — fall back to local ServiceCatalog entity
-      }
-      // Fallback: load from local ServiceCatalog entity
-      const localItems = await base44.entities.ServiceCatalog.list();
-      return localItems.map(item => ({
+      const items = await base44.entities.Services.list();
+      return items.map(item => ({
         id: item.id,
-        service_type: item.service_type,
+        service_type: item.title,
         line_item: item.line_item,
         renovation_type: item.renovation_type,
         region: item.region,

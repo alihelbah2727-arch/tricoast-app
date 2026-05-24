@@ -62,21 +62,18 @@ export default function QuotePreview() {
     queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
   });
 
-  // Fetch SharePoint catalog to map service_number → line_item_name
-  const { data: catalogData } = useQuery({
-    queryKey: ['spServiceCatalog'],
-    queryFn: () => base44.functions.invoke('getSharePointServices', {}),
+  // Fetch Services entity to map service_number → line_item_name
+  const { data: catalogData = [] } = useQuery({
+    queryKey: ['servicesEntity'],
+    queryFn: () => base44.entities.Services.list(),
     staleTime: 5 * 60 * 1000,
   });
   // Build map: service_number (string) → line_item name
   const serviceNumberToLineItemName = useMemo(() => {
     const map = {};
-    const items = catalogData?.data?.items || catalogData?.items || [];
-    items.forEach(item => {
-      const sn = item.ServiceNumber ?? item.service_number;
-      const li = item.Lineitem ?? item.line_item;
-      if (sn != null && li) {
-        map[String(sn)] = li;
+    catalogData.forEach(item => {
+      if (item.service_number != null && item.line_item) {
+        map[String(item.service_number)] = item.line_item;
       }
     });
     return map;
