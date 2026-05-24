@@ -62,7 +62,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const { data: catalog = [] } = useQuery({
     queryKey: ['servicesEntity'],
     queryFn: async () => {
-      const items = await base44.entities.Services.list();
+      const items = await base44.entities.Services.list(null, 5000);
       return items.map(item => ({
         id: item.id,
         service_type: item.title,

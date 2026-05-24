@@ -65,7 +65,7 @@ export default function QuotePreview() {
   // Fetch Services entity to map service_number → line_item_name
   const { data: catalogData = [] } = useQuery({
     queryKey: ['servicesEntity'],
-    queryFn: () => base44.entities.Services.list(),
+    queryFn: () => base44.entities.Services.list(null, 5000),
     staleTime: 5 * 60 * 1000,
   });
   // Build map: service_number (string) → line_item name
