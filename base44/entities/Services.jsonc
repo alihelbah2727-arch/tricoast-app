@@ -1,0 +1,31 @@
+{
+  "name": "Services",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Service name"
+    },
+    "description": {
+      "type": "string",
+      "description": "Service description"
+    },
+    "category": {
+      "type": "string",
+      "description": "Service category"
+    },
+    "price": {
+      "type": "number",
+      "default": 0,
+      "description": "Service price"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this service is active"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
