@@ -2,30 +2,77 @@
   "name": "Services",
   "type": "object",
   "properties": {
-    "name": {
+    "service_number": {
       "type": "string",
-      "description": "Service name"
+      "description": "Service number (e.g. 10.10.11)"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Type of renovation (e.g. 3PC Bathroom)"
+    },
+    "title": {
+      "type": "string",
+      "description": "Service title/category"
+    },
+    "line_item": {
+      "type": "string",
+      "description": "Line item description"
     },
     "description": {
       "type": "string",
-      "description": "Service description"
+      "description": "Detailed description of the service"
     },
-    "category": {
-      "type": "string",
-      "description": "Service category"
-    },
-    "price": {
+    "unit_price": {
       "type": "number",
       "default": 0,
-      "description": "Service price"
+      "description": "Unit price"
     },
-    "is_active": {
-      "type": "boolean",
-      "default": true,
-      "description": "Whether this service is active"
+    "region": {
+      "type": "string",
+      "description": "Region (e.g. Ontario)"
+    },
+    "sharepoint_id": {
+      "type": "string",
+      "description": "SharePoint item ID"
+    },
+    "plumbing": {
+      "type": "number",
+      "default": 0,
+      "description": "Plumbing cost component"
+    },
+    "labour": {
+      "type": "number",
+      "default": 0,
+      "description": "Labour cost component"
+    },
+    "electrical": {
+      "type": "number",
+      "default": 0,
+      "description": "Electrical cost component"
+    },
+    "hvac": {
+      "type": "number",
+      "default": 0,
+      "description": "HVAC cost component"
+    },
+    "plumbing_description": {
+      "type": "string",
+      "description": "Plumbing work description"
+    },
+    "labour_description": {
+      "type": "string",
+      "description": "Labour work description"
+    },
+    "electrical_description": {
+      "type": "string",
+      "description": "Electrical work description"
+    },
+    "hvac_description": {
+      "type": "string",
+      "description": "HVAC work description"
     }
   },
   "required": [
-    "name"
+    "line_item"
   ]
 }
