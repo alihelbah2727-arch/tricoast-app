@@ -59,10 +59,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('getSharePointContractors', {});
-      return res.data.contractors || [];
-    },
+    queryFn: () => base44.entities.Contractor.list(null, 200),
   });
 
   const { data: attachments = [], refetch: refetchAttachments } = useQuery({
@@ -463,7 +460,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       const itemMgmtFee = item.include_management_fee ?? false;
                       const displayUnitPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
                       const displayTotal = displayUnitPrice * qty;
-                      const lineContractors = contractors.filter(c => c.trade === trade || c.trade === 'All' || !c.trade);
+                      const lineContractors = contractors.filter(c => c.trade === trade || c.trade === 'All' || c.trade === 'General' || !c.trade);
                       return (
                         <div key={idx} className={`rounded-lg p-2 border space-y-1.5 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
                           {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
@@ -637,7 +634,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       }}
                     >
                       <option value="">— Select contractor —</option>
-                      {contractors.filter(c => c.trade === trade || c.trade === 'All').map(c => (
+                      {contractors.filter(c => c.trade === trade || c.trade === 'All' || c.trade === 'General').map(c => (
                         <option key={c.name} value={c.name}>{c.name}</option>
                       ))}
                     </select>
