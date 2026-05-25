@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 
-    const { subject, message, version, downloadUrl } = await req.json();
+    const { subject, message, version, downloadUrl, attachments } = await req.json();
 
     if (!subject || !message) {
       return Response.json({ error: 'Subject and message are required' }, { status: 400 });
@@ -39,6 +39,17 @@ Deno.serve(async (req) => {
             <div style="line-height: 1.6; color: #555;">
               ${message.replace(/\n/g, '<br/>')}
             </div>
+            ${attachments && attachments.length > 0 ? `
+              <div style="margin-top: 24px;">
+                ${attachments.map(a => {
+                  const isImage = /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(a.name);
+                  if (isImage) {
+                    return `<div style="margin-bottom: 12px;"><img src="${a.url}" alt="${a.name}" style="max-width: 100%; border-radius: 6px; border: 1px solid #eee;" /></div>`;
+                  }
+                  return `<div style="margin-bottom: 8px;"><a href="${a.url}" style="color: #F47920; text-decoration: none; font-size: 13px;">📎 ${a.name}</a></div>`;
+                }).join('')}
+              </div>
+            ` : ''}
             ${downloadUrl ? `
               <div style="margin-top: 24px; text-align: center;">
                 <a href="${downloadUrl}" style="display: inline-block; background: #F47920; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Download Update</a>
