@@ -56,6 +56,24 @@ export default function ServiceCatalogSettings() {
     return matchType && matchReno && matchRegion && matchSearch;
   }), [catalog, filterServiceType, filterReno, filterRegion, search]);
 
+  const groupedServices = useMemo(() => {
+    const groups = {};
+    filtered.forEach(item => {
+      const rType = item.renovation_type || 'General';
+      const sType = item.title || 'Miscellaneous';
+      if (!groups[rType]) groups[rType] = {};
+      if (!groups[rType][sType]) groups[rType][sType] = [];
+      groups[rType][sType].push(item);
+    });
+    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)).map(([renovationType, serviceTypesMap]) => ({
+      renovationType,
+      serviceTypes: Object.entries(serviceTypesMap).sort(([a], [b]) => a.localeCompare(b)).map(([serviceType, services]) => ({
+        serviceType,
+        services: services.sort((a, b) => (a.line_item || '').localeCompare(b.line_item || '')),
+      })),
+    }));
+  }, [filtered]);
+
   const openAdd = () => { setEditing(null); setForm(EMPTY_FORM); setShowForm(true); };
 
   const openEdit = (item) => {
@@ -283,50 +301,51 @@ export default function ServiceCatalogSettings() {
                   />
                 </th>
                 <th className="text-left py-2 pr-3 font-medium">#</th>
-                <th className="text-left py-2 pr-3 font-medium">Service Type</th>
                 <th className="text-left py-2 pr-3 font-medium">Line Item</th>
-                <th className="text-left py-2 pr-3 font-medium">Renovation Type</th>
                 <th className="text-left py-2 pr-3 font-medium">Region</th>
                 <th className="text-right py-2 pr-3 font-medium">Unit Price</th>
                 <th className="text-right py-2 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((item, i) => (
-                <tr key={item.id || i} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${selectedIds.has(item.id) ? 'bg-primary/5' : ''}`}>
-                  <td className="py-2 pr-2">
-                    <input
-                      type="checkbox"
-                      className="rounded"
-                      checked={selectedIds.has(item.id)}
-                      onChange={() => toggleSelect(item.id)}
-                    />
-                  </td>
-                  <td className="py-2 pr-3 text-muted-foreground font-mono text-xs">{item.service_number || '—'}</td>
-                  <td className="py-2 pr-3">
-                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-secondary/10 text-secondary">{item.title || '—'}</span>
-                  </td>
-                  <td className="py-2 pr-3 font-medium max-w-[200px] truncate">{item.line_item}</td>
-                  <td className="py-2 pr-3 text-muted-foreground text-xs">{item.renovation_type || 'All'}</td>
-                  <td className="py-2 pr-3 text-muted-foreground text-xs">{item.region || 'All'}</td>
-                  <td className="py-2 pr-3 text-right font-semibold">${(item.unit_price || 0).toFixed(2)}</td>
-                  <td className="py-2 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(item)}>
-                        <Pencil className="w-3 h-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        onClick={() => handleDelete(item)}
-                        disabled={deletingId === item.id}
-                      >
-                        {deletingId === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
+              {groupedServices.map(({ renovationType, serviceTypes: sTypes }) => (
+                <React.Fragment key={renovationType}>
+                  <tr className="bg-secondary/10 border-b">
+                    <td colSpan="6" className="py-2 px-3 text-xs font-bold text-secondary uppercase tracking-wide">
+                      {renovationType}
+                    </td>
+                  </tr>
+                  {sTypes.map(({ serviceType, services }) => (
+                    <React.Fragment key={`${renovationType}-${serviceType}`}>
+                      <tr className="bg-muted/30 border-b">
+                        <td colSpan="6" className="py-1.5 pl-6 pr-3 text-xs font-semibold text-muted-foreground">
+                          {serviceType}
+                        </td>
+                      </tr>
+                      {services.map((item, i) => (
+                        <tr key={item.id || i} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${selectedIds.has(item.id) ? 'bg-primary/5' : ''}`}>
+                          <td className="py-2 pr-2 pl-3">
+                            <input type="checkbox" className="rounded" checked={selectedIds.has(item.id)} onChange={() => toggleSelect(item.id)} />
+                          </td>
+                          <td className="py-2 pr-3 text-muted-foreground font-mono text-xs pl-6">{item.service_number || '—'}</td>
+                          <td className="py-2 pr-3 font-medium max-w-[300px] truncate pl-6">{item.line_item}</td>
+                          <td className="py-2 pr-3 text-muted-foreground text-xs">{item.region || '—'}</td>
+                          <td className="py-2 pr-3 text-right font-semibold">${(item.unit_price || 0).toFixed(2)}</td>
+                          <td className="py-2 text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(item)}>
+                                <Pencil className="w-3 h-3" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(item)} disabled={deletingId === item.id}>
+                                {deletingId === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </React.Fragment>
               ))}
             </tbody>
           </table>
