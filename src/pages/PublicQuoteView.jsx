@@ -27,6 +27,19 @@ export default function PublicQuoteView() {
   };
 
   useEffect(() => {
+    if (!id) return;
+    // Track view session for engagement dashboard
+    const session_id = `pub_${id}_${Date.now()}`;
+    const view_start = new Date().toISOString();
+    callFn('recordQuoteView', { quote_id: id, action: 'start', session_id, view_start }).catch(() => {});
+    const handleEnd = () => {
+      callFn('recordQuoteView', { quote_id: id, action: 'end', session_id, view_end: new Date().toISOString() }).catch(() => {});
+    };
+    window.addEventListener('beforeunload', handleEnd);
+    return () => window.removeEventListener('beforeunload', handleEnd);
+  }, [id]);
+
+  useEffect(() => {
     const load = async () => {
       try {
         const data = await callFn('getPublicQuoteData', { quote_id: id });
