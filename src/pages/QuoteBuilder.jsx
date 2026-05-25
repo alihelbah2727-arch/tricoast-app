@@ -351,6 +351,11 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
   });
 
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list(null, 200),
+  });
+
   const RENO_TYPES = renoSettings.length > 0
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;

@@ -43,19 +43,19 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   });
 
   const { data: stores = [] } = useQuery({
-    queryKey: ['sharepointStores'],
+    queryKey: ['storeCatalog'],
     queryFn: async () => {
-      const res = await base44.functions.invoke('getSharePointStores', {});
-      return (res.data.items || [])
-        .filter(item => item.StoreNumber && item.StoreName)
+      const items = await base44.entities.StoreCatalog.list(null, 200);
+      return items
+        .filter(item => item.store_number)
         .map(item => ({
-          store_number: String(item.StoreNumber),
-          store_name: String(item.StoreName),
-          district: String(item.District || ''),
+          store_number: String(item.store_number),
+          store_name: String(item.store_name || ''),
+          district: String(item.district || ''),
         }))
-        .sort((a, b) => a.store_number.localeCompare(b.store_number));
+        .sort((a, b) => a.store_number.localeCompare(b.store_number, undefined, { numeric: true }));
     },
-    staleTime: 0,
+    staleTime: 5 * 60 * 1000,
   });
 
   const allCustomers = [...customers, ...extraCustomers.filter(e => !customers.find(c => c.id === e.id))];
@@ -140,37 +140,34 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Number</Label>
-          <Input
-            value={quote.store_number || ''}
-            onChange={e => {
-              const val = e.target.value;
-              setQuote(p => ({ ...p, store_number: val }));
-              const match = stores.find(s => s.store_number === val);
-              if (match) {
-                setQuote(p => ({ ...p, store_number: match.store_number, store_name: match.store_name, district: match.district }));
-              }
-            }}
-            placeholder="e.g. 7002"
-            list="store-list"
-            readOnly={readOnly}
-            disabled={readOnly}
-          />
-          <datalist id="store-list">
-            {stores.map(s => (
-              <option key={s.store_number} value={s.store_number}>{s.store_number} - {s.store_name}</option>
-            ))}
-          </datalist>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store</Label>
+          {readOnly ? (
+            <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
+          ) : (
+            <Combobox
+              options={stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))}
+              value={quote.store_number || ''}
+              onValueChange={val => {
+                const match = stores.find(s => s.store_number === val);
+                if (match) {
+                  setQuote(p => ({ ...p, store_number: match.store_number, store_name: match.store_name, district: match.district }));
+                }
+              }}
+              placeholder="Select store..."
+              searchPlaceholder="Search by number or name..."
+              emptyText="No stores found."
+            />
+          )}
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store Name</Label>
-          <Input value={quote.store_name || ''} onChange={e => setQuote(p => ({ ...p, store_name: e.target.value }))} placeholder="Store name" readOnly={readOnly} disabled={readOnly} />
+          <Input value={quote.store_name || ''} readOnly className="bg-muted/50" placeholder="Auto-filled from store" />
         </div>
 
         <div>
           <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">District</Label>
-          <Input value={quote.district || ''} onChange={e => setQuote(p => ({ ...p, district: e.target.value }))} placeholder="District" readOnly={readOnly} disabled={readOnly} />
+          <Input value={quote.district || ''} readOnly className="bg-muted/50" placeholder="Auto-filled from store" />
         </div>
 
         <div>
