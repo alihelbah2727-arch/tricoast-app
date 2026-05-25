@@ -548,10 +548,7 @@ export default function QuotePreview() {
             {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
           </Button>
-          <Button variant="outline" onClick={handleInviteCustomer} disabled={inviting || !quote?.customer_email} className="gap-2" title={!quote?.customer_email ? 'No customer email on this quote' : 'Invite customer to the portal'}>
-            {inviting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
-            {inviting ? 'Inviting...' : 'Invite Customer'}
-          </Button>
+          {/* Invite Customer button hidden for now */}
           <Button onClick={handlePrint} className="gap-2">
             <Printer className="w-4 h-4" /> Print / PDF
           </Button>
