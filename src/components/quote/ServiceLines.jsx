@@ -62,7 +62,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const { data: catalog = [] } = useQuery({
     queryKey: ['servicesEntity'],
     queryFn: async () => {
-      const items = await base44.entities.Services.list(null, 5000);
+      const items = await base44.entities.Services.list(null, 10000);
       return items.map(item => ({
         id: item.id,
         service_type: item.title,
@@ -82,7 +82,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         hvac: item.hvac || 0,
       }));
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    keepPreviousData: true,
   });
 
   const { data: dependencies = [] } = useQuery({
@@ -113,23 +115,26 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   // Get unique service_type values from catalog filtered by renovation/region, ordered by CONSTRUCTION_ORDER
-  const availableServiceTypes = [...new Set([
-    ...catalog
-      .filter(c => {
-        const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
-        // Lenient region matching: trim, case-insensitive, partial match
-        const itemRegion = (c.region || '').trim().toLowerCase();
-        const selectedRegion = (region || '').trim().toLowerCase();
-        const matchRegion = !c.region || !region || itemRegion === 'all' || itemRegion === selectedRegion || itemRegion.includes(selectedRegion) || selectedRegion.includes(itemRegion);
-        return matchRenovation && matchRegion && c.service_type;
+  // Only recompute when catalog actually has data (avoid collapsing to ['Custom'] during re-fetches)
+  const filteredServiceTypes = catalog.length > 0
+    ? catalog
+        .filter(c => {
+          const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+          const itemRegion = (c.region || '').trim().toLowerCase();
+          const selectedRegion = (region || '').trim().toLowerCase();
+          const matchRegion = !c.region || !region || itemRegion === 'all' || itemRegion === selectedRegion || itemRegion.includes(selectedRegion) || selectedRegion.includes(itemRegion);
+          return matchRenovation && matchRegion && c.service_type;
+        })
+        .map(c => c.service_type)
+    : [];
+
+  const availableServiceTypes = filteredServiceTypes.length > 0
+    ? [...new Set([...filteredServiceTypes, 'Custom'])].sort((a, b) => {
+        const aIdx = CONSTRUCTION_ORDER.indexOf(a);
+        const bIdx = CONSTRUCTION_ORDER.indexOf(b);
+        return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
       })
-      .map(c => c.service_type),
-    'Custom'
-  ])].sort((a, b) => {
-    const aIdx = CONSTRUCTION_ORDER.indexOf(a);
-    const bIdx = CONSTRUCTION_ORDER.indexOf(b);
-    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
-  });
+    : ['Custom'];
 
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
