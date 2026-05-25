@@ -10,13 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { Dialog as ConfirmDialog, DialogContent as ConfirmContent, DialogHeader as ConfirmHeader, DialogTitle as ConfirmTitle, DialogFooter as ConfirmFooter } from '@/components/ui/dialog';
 
 const EMPTY_FORM = {
-  Title: '', Lineitem: '', Renovationtype: '', Region: '', ServiceNumber: '',
-  UnitPrice: 0, Description: '', LaborDescription: '', PlumbingDescription: '',
-  ElectricalDescription: '', HVACDescription: '',
-  Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0,
+  title: '', line_item: '', renovation_type: '', region: '', service_number: '',
+  unit_price: 0, description: '', labour_description: '', plumbing_description: '',
+  electrical_description: '', hvac_description: '',
+  labour: 0, plumbing: 0, electrical: 0, hvac: 0,
 };
 
 export default function ServiceCatalogSettings() {
@@ -38,25 +37,22 @@ export default function ServiceCatalogSettings() {
   const [collapsed, setCollapsed] = useState(true);
 
   const { data: catalog = [], isLoading } = useQuery({
-    queryKey: ['sharepointServices'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('getSharePointServices', {});
-      return res.data.items || [];
-    },
+    queryKey: ['servicesEntity'],
+    queryFn: () => base44.entities.Services.list(null, 5000),
     staleTime: 0,
   });
 
-  const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.Title).filter(Boolean))].sort(), [catalog]);
-  const renoTypes = useMemo(() => [...new Set(catalog.map(c => c.Renovationtype).filter(Boolean))].sort(), [catalog]);
-  const regions = useMemo(() => [...new Set(catalog.map(c => c.Region).filter(Boolean))].sort(), [catalog]);
+  const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.title).filter(Boolean))].sort(), [catalog]);
+  const renoTypes = useMemo(() => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(), [catalog]);
+  const regions = useMemo(() => [...new Set(catalog.map(c => c.region).filter(Boolean))].sort(), [catalog]);
 
   const filtered = useMemo(() => catalog.filter(c => {
-    const matchType = filterServiceType === 'all' || c.Title === filterServiceType;
-    const matchReno = filterReno === 'all' || c.Renovationtype === filterReno;
-    const matchRegion = filterRegion === 'all' || c.Region === filterRegion;
+    const matchType = filterServiceType === 'all' || c.title === filterServiceType;
+    const matchReno = filterReno === 'all' || c.renovation_type === filterReno;
+    const matchRegion = filterRegion === 'all' || c.region === filterRegion;
     const matchSearch = !search ||
-      (c.Lineitem || '').toLowerCase().includes(search.toLowerCase()) ||
-      (c.Title || '').toLowerCase().includes(search.toLowerCase());
+      (c.line_item || '').toLowerCase().includes(search.toLowerCase()) ||
+      (c.title || '').toLowerCase().includes(search.toLowerCase());
     return matchType && matchReno && matchRegion && matchSearch;
   }), [catalog, filterServiceType, filterReno, filterRegion, search]);
 
@@ -65,37 +61,37 @@ export default function ServiceCatalogSettings() {
   const openEdit = (item) => {
     setEditing(item);
     setForm({
-      Title: item.Title || '',
-      Lineitem: item.Lineitem || '',
-      Renovationtype: item.Renovationtype || '',
-      Region: item.Region || '',
-      ServiceNumber: item.ServiceNumber || '',
-      UnitPrice: item.UnitPrice || 0,
-      Description: item.Description || '',
-      LaborDescription: item.LaborDescription || '',
-      PlumbingDescription: item.PlumbingDescription || '',
-      ElectricalDescription: item.ElectricalDescription || '',
-      HVACDescription: item.HVACDescription || '',
-      Labour: item.Labour || 0,
-      Plumbing: item.Plumbing || 0,
-      Electrical: item.Electrical || 0,
-      HVAC: item.HVAC || 0,
+      title: item.title || '',
+      line_item: item.line_item || '',
+      renovation_type: item.renovation_type || '',
+      region: item.region || '',
+      service_number: item.service_number || '',
+      unit_price: item.unit_price || 0,
+      description: item.description || '',
+      labour_description: item.labour_description || '',
+      plumbing_description: item.plumbing_description || '',
+      electrical_description: item.electrical_description || '',
+      hvac_description: item.hvac_description || '',
+      labour: item.labour || 0,
+      plumbing: item.plumbing || 0,
+      electrical: item.electrical || 0,
+      hvac: item.hvac || 0,
     });
     setShowForm(true);
   };
 
   const handleSave = async () => {
-    if (!form.Lineitem.trim()) { toast.error('Line item name is required'); return; }
+    if (!form.line_item.trim()) { toast.error('Line item name is required'); return; }
     setSaving(true);
     try {
       if (editing) {
-        await base44.functions.invoke('updateSharePointService', { itemId: editing.id, ...form });
+        await base44.entities.Services.update(editing.id, form);
         toast.success('Service updated');
       } else {
-        await base44.functions.invoke('createSharePointService', form);
+        await base44.entities.Services.create(form);
         toast.success('Service created');
       }
-      queryClient.invalidateQueries({ queryKey: ['sharepointServices'] });
+      queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
       setShowForm(false);
     } catch {
       toast.error('Failed to save service');
@@ -105,12 +101,12 @@ export default function ServiceCatalogSettings() {
   };
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Delete "${item.Lineitem}"?`)) return;
+    if (!window.confirm(`Delete "${item.line_item}"?`)) return;
     setDeletingId(item.id);
     try {
-      await base44.functions.invoke('deleteSharePointService', { itemId: item.id });
+      await base44.entities.Services.delete(item.id);
       toast.success('Service deleted');
-      queryClient.invalidateQueries({ queryKey: ['sharepointServices'] });
+      queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
     } catch {
       toast.error('Failed to delete service');
     } finally {
@@ -139,20 +135,22 @@ export default function ServiceCatalogSettings() {
   const handleBulkUpdate = async () => {
     setBulkUpdating(true);
     setShowBulkConfirm(false);
+    const pct = parseFloat(bulkPct) / 100;
+    const priceFields = ['unit_price', 'labour', 'plumbing', 'electrical', 'hvac'];
     try {
-      const res = await base44.functions.invoke('bulkUpdateSharePointServices', {
-        itemIds: [...selectedIds],
-        percentage: parseFloat(bulkPct),
-        operation: bulkOp,
-      });
-      if (res.data.success) {
-        toast.success(`Updated ${res.data.updated} service${res.data.updated !== 1 ? 's' : ''}`);
-        setSelectedIds(new Set());
-        setBulkPct('');
-        queryClient.invalidateQueries({ queryKey: ['sharepointServices'] });
-      } else {
-        toast.error(res.data.error || 'Bulk update failed');
-      }
+      const toUpdate = catalog.filter(item => selectedIds.has(item.id));
+      await Promise.all(toUpdate.map(item => {
+        const updates = {};
+        priceFields.forEach(f => {
+          const val = item[f] || 0;
+          updates[f] = bulkOp === 'add' ? val * (1 + pct) : val * (1 - pct);
+        });
+        return base44.entities.Services.update(item.id, updates);
+      }));
+      toast.success(`Updated ${toUpdate.length} service${toUpdate.length !== 1 ? 's' : ''}`);
+      setSelectedIds(new Set());
+      setBulkPct('');
+      queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
     } catch {
       toast.error('Bulk update failed');
     } finally {
@@ -170,7 +168,7 @@ export default function ServiceCatalogSettings() {
         <div className="flex items-center gap-3">
           <BookOpen className="w-4 h-4 text-primary" />
           <div>
-            <h2 className="text-sm font-semibold text-foreground">SharePoint Service Catalog</h2>
+            <h2 className="text-sm font-semibold text-foreground">Service Catalog</h2>
             <p className="text-xs text-muted-foreground mt-0.5">{catalog.length} items in catalog</p>
           </div>
         </div>
@@ -304,14 +302,14 @@ export default function ServiceCatalogSettings() {
                       onChange={() => toggleSelect(item.id)}
                     />
                   </td>
-                  <td className="py-2 pr-3 text-muted-foreground font-mono text-xs">{item.ServiceNumber || '—'}</td>
+                  <td className="py-2 pr-3 text-muted-foreground font-mono text-xs">{item.service_number || '—'}</td>
                   <td className="py-2 pr-3">
-                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-secondary/10 text-secondary">{item.Title || '—'}</span>
+                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-secondary/10 text-secondary">{item.title || '—'}</span>
                   </td>
-                  <td className="py-2 pr-3 font-medium max-w-[200px] truncate">{item.Lineitem}</td>
-                  <td className="py-2 pr-3 text-muted-foreground text-xs">{item.Renovationtype || 'All'}</td>
-                  <td className="py-2 pr-3 text-muted-foreground text-xs">{item.Region || 'All'}</td>
-                  <td className="py-2 pr-3 text-right font-semibold">${(item.UnitPrice || 0).toFixed(2)}</td>
+                  <td className="py-2 pr-3 font-medium max-w-[200px] truncate">{item.line_item}</td>
+                  <td className="py-2 pr-3 text-muted-foreground text-xs">{item.renovation_type || 'All'}</td>
+                  <td className="py-2 pr-3 text-muted-foreground text-xs">{item.region || 'All'}</td>
+                  <td className="py-2 pr-3 text-right font-semibold">${(item.unit_price || 0).toFixed(2)}</td>
                   <td className="py-2 text-right">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(item)}>
@@ -338,25 +336,25 @@ export default function ServiceCatalogSettings() {
       </div>}
 
       {/* Bulk Confirm Dialog */}
-      <ConfirmDialog open={showBulkConfirm} onOpenChange={setShowBulkConfirm}>
-        <ConfirmContent className="max-w-sm">
-          <ConfirmHeader>
-            <ConfirmTitle>Confirm Bulk Price Update</ConfirmTitle>
-          </ConfirmHeader>
+      <Dialog open={showBulkConfirm} onOpenChange={setShowBulkConfirm}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Confirm Bulk Price Update</DialogTitle>
+          </DialogHeader>
           <p className="text-sm text-muted-foreground">
             This will <strong>{bulkOp === 'add' ? 'increase' : 'decrease'}</strong> all price fields
             (Unit Price, Labour, Plumbing, Electrical, HVAC) by <strong>{bulkPct}%</strong> for{' '}
             <strong>{selectedIds.size}</strong> selected service{selectedIds.size !== 1 ? 's' : ''}.
           </p>
           <p className="text-xs text-muted-foreground mt-1">This cannot be undone.</p>
-          <ConfirmFooter>
+          <DialogFooter>
             <Button variant="outline" onClick={() => setShowBulkConfirm(false)}>Cancel</Button>
             <Button variant={bulkOp === 'subtract' ? 'destructive' : 'default'} onClick={handleBulkUpdate}>
               Confirm
             </Button>
-          </ConfirmFooter>
-        </ConfirmContent>
-      </ConfirmDialog>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Add / Edit Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
@@ -368,31 +366,31 @@ export default function ServiceCatalogSettings() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Service Type</Label>
-                <Input value={form.Title} onChange={e => set('Title', e.target.value)} placeholder="e.g. Plumbing" />
+                <Input value={form.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Plumbing" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
-                <Input value={form.Lineitem} onChange={e => set('Lineitem', e.target.value)} placeholder="e.g. Rough-in shower valve" />
+                <Input value={form.line_item} onChange={e => set('line_item', e.target.value)} placeholder="e.g. Rough-in shower valve" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Renovation Type</Label>
-                <Input value={form.Renovationtype} onChange={e => set('Renovationtype', e.target.value)} placeholder="e.g. 3PC Bathroom" />
+                <Input value={form.renovation_type} onChange={e => set('renovation_type', e.target.value)} placeholder="e.g. 3PC Bathroom" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
-                <Input value={form.Region} onChange={e => set('Region', e.target.value)} placeholder="e.g. Ontario" />
+                <Input value={form.region} onChange={e => set('region', e.target.value)} placeholder="e.g. Ontario" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Service Number</Label>
-                <Input value={form.ServiceNumber} onChange={e => set('ServiceNumber', e.target.value)} placeholder="e.g. 101" />
+                <Input value={form.service_number} onChange={e => set('service_number', e.target.value)} placeholder="e.g. 101" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Unit Price ($)</Label>
-                <Input type="number" min="0" step="0.01" value={form.UnitPrice} onChange={e => set('UnitPrice', parseFloat(e.target.value) || 0)} />
+                <Input type="number" min="0" step="0.01" value={form.unit_price} onChange={e => set('unit_price', parseFloat(e.target.value) || 0)} />
               </div>
               <div className="col-span-2">
                 <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
-                <Textarea value={form.Description} onChange={e => set('Description', e.target.value)} rows={2} />
+                <Textarea value={form.description} onChange={e => set('description', e.target.value)} rows={2} />
               </div>
             </div>
 
@@ -400,10 +398,10 @@ export default function ServiceCatalogSettings() {
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Cost Components</p>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: 'Labour', field: 'Labour', desc: 'LaborDescription' },
-                  { label: 'Plumbing', field: 'Plumbing', desc: 'PlumbingDescription' },
-                  { label: 'Electrical', field: 'Electrical', desc: 'ElectricalDescription' },
-                  { label: 'HVAC', field: 'HVAC', desc: 'HVACDescription' },
+                  { label: 'Labour', field: 'labour', desc: 'labour_description' },
+                  { label: 'Plumbing', field: 'plumbing', desc: 'plumbing_description' },
+                  { label: 'Electrical', field: 'electrical', desc: 'electrical_description' },
+                  { label: 'HVAC', field: 'hvac', desc: 'hvac_description' },
                 ].map(({ label, field, desc }) => (
                   <React.Fragment key={field}>
                     <div>
@@ -421,7 +419,7 @@ export default function ServiceCatalogSettings() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving || !form.Lineitem.trim()} className="gap-2">
+            <Button onClick={handleSave} disabled={saving || !form.line_item.trim()} className="gap-2">
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               {saving ? 'Saving...' : editing ? 'Save Changes' : 'Add Service'}
             </Button>
