@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { Loader2, Send, MessageSquare } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
@@ -20,16 +21,9 @@ export default function PublicQuoteView() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const appId = import.meta.env.VITE_BASE44_APP_ID;
-
   const callFn = async (name, body) => {
-    const r = await fetch(`/api/functions/prod/${appId}/${name}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!r.ok) throw new Error(`Request failed: ${r.status}`);
-    return r.json();
+    const res = await base44.functions.invoke(name, body);
+    return res.data;
   };
 
   useEffect(() => {
