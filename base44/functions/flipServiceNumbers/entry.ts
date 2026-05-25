@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const entity = body.entity || 'Services';
     const region = body.region || null;
     const skip = body.skip || 0;
-    const batchSize = 25;
+    const batchSize = 10;
 
     // Use updated_date ascending to get oldest records (unflipped ones tend to be older)
     let items;
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       if (needsFlip(current)) {
         const flipped = flipServiceNumber(current);
         await base44.asServiceRole.entities[entity].update(item.id, { service_number: flipped });
-        await new Promise(r => setTimeout(r, 600));
+        await new Promise(r => setTimeout(r, 800));
         updated++;
       }
     }
