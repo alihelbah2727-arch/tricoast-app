@@ -12,6 +12,7 @@ export default function PublicQuoteView() {
   const [services, setServices] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [comments, setComments] = useState([]);
   const [commentName, setCommentName] = useState('');
   const [commentEmail, setCommentEmail] = useState('');
@@ -21,31 +22,39 @@ export default function PublicQuoteView() {
 
   const appId = import.meta.env.VITE_BASE44_APP_ID;
 
-  const callFn = (name, body) =>
-    fetch(`/api/functions/prod/${appId}/${name}`, {
+  const callFn = async (name, body) => {
+    const r = await fetch(`/api/functions/prod/${appId}/${name}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    }).then(r => r.json());
+    });
+    if (!r.ok) throw new Error(`Request failed: ${r.status}`);
+    return r.json();
+  };
 
   useEffect(() => {
-    const appId = import.meta.env.VITE_BASE44_APP_ID;
-    fetch(`/api/functions/prod/${appId}/getPublicQuoteData`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ quote_id: id }),
-    })
-      .then(r => r.json())
-      .then(data => {
-        setQuote(data.quote || null);
-        setServices(data.services || []);
-        setMaterials(data.materials || []);
+    const load = async () => {
+      try {
+        const data = await callFn('getPublicQuoteData', { quote_id: id });
+        if (data.error) {
+          setError('Quote not found. Please check your link or contact your consultant.');
+        } else {
+          setQuote(data.quote || null);
+          setServices(data.services || []);
+          setMaterials(data.materials || []);
+          if (!data.quote) setError('Quote not found. Please check your link or contact your consultant.');
+        }
+        try {
+          const commentsData = await callFn('getPublicQuoteComments', { quote_id: id });
+          setComments(commentsData.comments || []);
+        } catch (_) { /* comments are non-critical */ }
+      } catch (err) {
+        setError('Unable to load quote. Please check your link or contact your consultant.');
+      } finally {
         setLoading(false);
-        // Load comments
-        return callFn('getPublicQuoteComments', { quote_id: id });
-      })
-      .then(data => setComments(data.comments || []))
-      .catch(() => setLoading(false));
+      }
+    };
+    load();
   }, [id]);
 
   const handleSubmitComment = async (e) => {
@@ -72,9 +81,18 @@ export default function PublicQuoteView() {
     </div>
   );
 
-  if (!quote) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-500">Quote not found.</p>
+  if (error || !quote) return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+      <div className="bg-white rounded-xl shadow p-8 max-w-md text-center">
+        <div style={{ fontSize: '40px', marginBottom: '16px' }}>📋</div>
+        <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#1B2A4A', marginBottom: '8px' }}>Quote Not Found</h2>
+        <p style={{ fontSize: '14px', color: '#666', lineHeight: '1.6' }}>
+          {error || 'This quote link may be invalid or expired. Please contact your consultant for a new link.'}
+        </p>
+        <div style={{ marginTop: '20px', fontSize: '12px', color: '#F26522', fontWeight: '600' }}>
+          Tri Coast Renovations · 1-888-510-RENO (7366)
+        </div>
+      </div>
     </div>
   );
 
