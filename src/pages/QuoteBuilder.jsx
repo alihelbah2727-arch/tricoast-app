@@ -440,6 +440,16 @@ export default function QuoteBuilder() {
     enabled: !!quote.sales_rep_email,
   });
 
+  const { data: currentUserProfile = null } = useQuery({
+    queryKey: ['currentUserProfile', user?.email],
+    queryFn: async () => {
+      if (!user?.email) return null;
+      const users = await base44.entities.User.filter({ email: user.email });
+      return users.length > 0 ? users[0] : null;
+    },
+    enabled: !!user?.email,
+  });
+
   // Documentation completeness check — only based on Drawing/Photo attachment
   const docsIncomplete = useMemo(() => {
     return !existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
@@ -922,7 +932,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} />
             </div>
           </CollapsibleContent>
         </Collapsible>
