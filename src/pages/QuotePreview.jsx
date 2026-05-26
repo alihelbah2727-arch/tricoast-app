@@ -517,7 +517,7 @@ export default function QuotePreview() {
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
         attachment_url: pdfUrl || undefined,
-        attachment_name: pdfUrl ? `quote-${quote.quote_number}.pdf` : undefined,
+        attachment_name: pdfUrl ? `quote-${(quote.customer_name || '').replace(/[^a-zA-Z0-9]/g, '_')}-${(quote.renovation_type || '').replace(/[^a-zA-Z0-9]/g, '_')}-${quote.quote_number}.pdf` : undefined,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote sent to ${recipients.join(', ')}` });

@@ -242,7 +242,9 @@ Deno.serve(async (req) => {
 
     const pdfBuffer = await docraptorRes.arrayBuffer();
     const pdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
-    const pdfFile = new File([pdfBlob], `quote-${quote.quote_number || quote_id}.pdf`, { type: 'application/pdf' });
+    const safeName = (str) => (str || '').replace(/[^a-zA-Z0-9]/g, '_');
+    const pdfFileName = `quote-${safeName(quote.customer_name)}-${safeName(quote.renovation_type)}-${quote.quote_number || quote_id}.pdf`;
+    const pdfFile = new File([pdfBlob], pdfFileName, { type: 'application/pdf' });
 
     const uploadResult = await base44.asServiceRole.integrations.Core.UploadFile({ file: pdfFile });
     return Response.json({ file_url: uploadResult.file_url });
