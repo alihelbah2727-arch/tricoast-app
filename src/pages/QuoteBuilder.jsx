@@ -443,9 +443,7 @@ export default function QuoteBuilder() {
   const { data: currentUserProfile = null } = useQuery({
     queryKey: ['currentUserProfile', user?.email],
     queryFn: async () => {
-      if (!user?.email) return null;
-      const users = await base44.entities.User.filter({ email: user.email });
-      return users.length > 0 ? users[0] : null;
+      return await base44.auth.me();
     },
     enabled: !!user?.email,
   });
