@@ -658,7 +658,7 @@ export default function QuotePreview() {
                         <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
                           {renoType}
                         </div>
-                        {CONSTRUCTION_ORDER.filter(key => renoGrouped[key]).map(scope => (
+                        {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(key => renoGrouped[key]).map(scope => (
                           <div key={scope} style={{ marginBottom: '12px' }}>
                             <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                               {scope}
