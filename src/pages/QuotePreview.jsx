@@ -508,10 +508,16 @@ export default function QuotePreview() {
 
       const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
 
+      // Generate the quote PDF and attach it
+      const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
+      const pdfUrl = pdfRes.data?.file_url;
+
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
+        attachment_url: pdfUrl || undefined,
+        attachment_name: pdfUrl ? `quote-${quote.quote_number}.pdf` : undefined,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote sent to ${recipients.join(', ')}` });
