@@ -666,7 +666,9 @@ export default function QuotePreview() {
                             <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                               {renoGrouped[scope].map((s, i) => (
                                 <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                  {getDesc(s) && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
+                                  {s.is_custom && s.line_item_name && <div style={{ fontSize: '12px', fontWeight: '600', color: '#333', marginBottom: s.description ? '2px' : '0' }}>{s.line_item_name}</div>}
+                                  {getDesc(s) && !s.is_custom && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
+                                  {s.is_custom && s.description && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>}
                                 </div>
                               ))}
                             </div>
@@ -678,18 +680,20 @@ export default function QuotePreview() {
                 ) : (
                   // Single quote: group by trade only
                   [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])].filter(key => groupedServices[key]).map(scope => (
-                    <div key={scope} style={{ marginBottom: '16px' }}>
-                      <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                        {scope}
-                      </div>
-                      <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
-                        {groupedServices[scope].map((s, i) => (
-                          <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                            {getDesc(s) && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                  <div key={scope} style={{ marginBottom: '16px' }}>
+                  <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  {scope}
+                  </div>
+                  <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                  {groupedServices[scope].map((s, i) => (
+                  <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                   {s.is_custom && s.line_item_name && <div style={{ fontSize: '12px', fontWeight: '600', color: '#333', marginBottom: s.description ? '2px' : '0' }}>{s.line_item_name}</div>}
+                   {getDesc(s) && !s.is_custom && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
+                   {s.is_custom && s.description && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description}</div>}
+                  </div>
+                  ))}
+                  </div>
+                  </div>
                   ))
                 )}
               </div>
