@@ -387,9 +387,32 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   if (serviceItems.length === 0) {
     if (readOnly) return <div className="text-sm text-muted-foreground py-4">No service lines.</div>;
     return (
-      <div className="text-center py-6 space-y-2">
+      <div className="text-center py-6 flex gap-2 flex-wrap justify-center">
         <Button variant="outline" onClick={addRow} className="gap-2">
           <Plus className="w-4 h-4" /> Add Service Line
+        </Button>
+        <Button variant="ghost" onClick={() => {
+          setServiceItems(prev => [...prev, {
+            _key: Date.now(),
+            category: 'Custom',
+            service_type: 'Custom',
+            line_item_name: '',
+            description: '',
+            quantity: 1,
+            unit_price: 0,
+            total_price: 0,
+            is_custom: true,
+            is_optional: false,
+            approval_status: canBypassApproval ? 'Approved' : 'Pending',
+            sort_order: 4,
+            quote_id: '',
+            scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
+          }]);
+        }} className="gap-2 text-muted-foreground">
+          <Plus className="w-4 h-4" /> Add Custom Item
+        </Button>
+        <Button variant="outline" onClick={() => setOptionalGalleryOpen(true)} className="gap-2 text-muted-foreground border-dashed">
+          <BookOpen className="w-4 h-4" /> Add Optional Line Item
         </Button>
       </div>
     );
