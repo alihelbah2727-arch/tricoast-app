@@ -238,7 +238,7 @@ export default function QuotePreview() {
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const hiddenLineItemNames = getDependentLineItemNames(services);
     const sortedServices = services
-      .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name))
+      .filter(s => s.line_item_name && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.is_custom))
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -247,7 +247,7 @@ export default function QuotePreview() {
 
     const grouped = {};
     sortedServices.forEach(s => {
-      const key = s.service_type || s.category;
+      const key = s.service_type || s.category || 'Custom';
       if (!grouped[key]) grouped[key] = [];
       grouped[key].push(s);
     });
@@ -451,7 +451,7 @@ export default function QuotePreview() {
   // Filter blank, exclude optional items, exclude dependents, and sort by construction order
   const hiddenLineItemNames = getDependentLineItemNames(services);
   const validServices = services
-    .filter(s => s.category && s.line_item_name && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name))
+    .filter(s => s.line_item_name && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.is_custom))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -461,7 +461,7 @@ export default function QuotePreview() {
   // Group by service_type for display
   const groupedServices = {};
   validServices.forEach(s => {
-    const key = s.service_type || s.category;
+    const key = s.service_type || s.category || 'Custom';
     if (!groupedServices[key]) groupedServices[key] = [];
     groupedServices[key].push(s);
   });
