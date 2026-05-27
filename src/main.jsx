@@ -3,17 +3,18 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 
-// Unregister any stale service workers and clear their caches to prevent
-// cached stale JS chunks from causing React hook dispatcher errors.
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then((registrations) => {
-    registrations.forEach((reg) => reg.unregister());
-  });
-  caches.keys().then((keys) => {
-    keys.forEach((key) => caches.delete(key));
-  });
+async function clearStaleCache() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map(reg => reg.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.map(key => caches.delete(key)));
+  } catch (_) {}
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <App />
-)
+clearStaleCache().then(() => {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <App />
+  );
+});
