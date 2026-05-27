@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from 'lucide-react';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 
 const EMPTY_FORM = {
@@ -71,7 +72,11 @@ export default function ServiceCatalogSettings() {
       region,
       renovationTypes: Object.entries(renoMap).sort(([a], [b]) => a.localeCompare(b)).map(([renovationType, sTypeMap]) => ({
         renovationType,
-        serviceTypes: Object.entries(sTypeMap).sort(([a], [b]) => a.localeCompare(b)).map(([serviceType, services]) => ({
+        serviceTypes: Object.entries(sTypeMap).sort(([a], [b]) => {
+          const aIdx = CONSTRUCTION_ORDER.indexOf(a);
+          const bIdx = CONSTRUCTION_ORDER.indexOf(b);
+          return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+        }).map(([serviceType, services]) => ({
           serviceType,
           services: services.sort((a, b) => parseFloat(a.service_number || 0) - parseFloat(b.service_number || 0)),
         })),
