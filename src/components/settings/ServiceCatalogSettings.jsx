@@ -73,7 +73,7 @@ export default function ServiceCatalogSettings() {
         renovationType,
         serviceTypes: Object.entries(sTypeMap).sort(([a], [b]) => a.localeCompare(b)).map(([serviceType, services]) => ({
           serviceType,
-          services: services.sort((a, b) => (a.line_item || '').localeCompare(b.line_item || '')),
+          services: services.sort((a, b) => parseFloat(a.service_number || 0) - parseFloat(b.service_number || 0)),
         })),
       })),
     }));
