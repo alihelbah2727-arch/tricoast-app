@@ -58,8 +58,9 @@ Deno.serve(async (req) => {
 <meta charset='utf-8'>
 <title>Home Services Proposal and Agreement</title>
 <style>
+  @page { size: letter; margin: 0.4in; }
   body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; }
-  .page { width: 850px; margin: 0 auto; background: #ffffff; border: 1px solid #000; padding: 8px 14px; box-sizing: border-box; page-break-after: always; }
+  .page { width: 100%; background: #ffffff; border: 1px solid #000; padding: 8px 14px; box-sizing: border-box; page-break-after: always; }
   .logo { height: 44px; max-width: 120px; object-fit: contain; }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
   .logo-box { border: 1px solid #000; padding: 4px 5px; font-weight: bold; font-size: 13px; text-align: center; }
