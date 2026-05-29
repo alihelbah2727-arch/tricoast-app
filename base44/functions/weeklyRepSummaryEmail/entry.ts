@@ -20,8 +20,8 @@ Deno.serve(async (req) => {
       
       if (!quotes || quotes.length === 0) continue;
 
-      // Filter pending quotes (status = "Pending" or "Sent")
-      const pendingQuotes = quotes.filter(q => q.status === 'Pending' || q.status === 'Sent');
+      // Filter pending quotes (status = "Pending" only)
+      const pendingQuotes = quotes.filter(q => q.status === 'Pending');
       
       // Find deadline alerts: quotes in "Sent" status for 7+ days
       const deadlineAlerts = pendingQuotes.filter(q => {
