@@ -130,19 +130,23 @@ export default function SignContract() {
       customer_signature_date: sigDate,
       customer_printed_name: printedName.trim(),
     });
-    const quotePreviewUrl = `${window.location.origin}/quote-preview/${id}`;
-    await base44.functions.invoke('sendEmail', {
-      to: [quote.sales_rep_email].filter(Boolean),
-      subject: `ACTION REQUIRED: Please Sign the Contract – ${quote.customer_name} – ${quote.quote_number}`,
-      body: `
-        <p>Great news! <strong>${quote.customer_name}</strong> has just completed their digital signature on the contract for <strong>${quote.renovation_type}</strong> (Quote #${quote.quote_number}).</p>
-        <p><strong>Your signature is now required to finalize the contract.</strong> Please sign it as soon as possible.</p>
-        <br/>
-        <a href="${quotePreviewUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign the Contract Now</a>
-        <br/><br/>
-        <p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${quotePreviewUrl}</p>
-      `,
-    });
+    try {
+      const quotePreviewUrl = `${window.location.origin}/quote-preview/${id}`;
+      await base44.functions.invoke('sendEmail', {
+        to: quote.sales_rep_email,
+        subject: `ACTION REQUIRED: Please Sign the Contract – ${quote.customer_name} – ${quote.quote_number}`,
+        body: `
+          <p>Great news! <strong>${quote.customer_name}</strong> has just completed their digital signature on the contract for <strong>${quote.renovation_type}</strong> (Quote #${quote.quote_number}).</p>
+          <p><strong>Your signature is now required to finalize the contract.</strong> Please sign it as soon as possible.</p>
+          <br/>
+          <a href="${quotePreviewUrl}" style="display:inline-block;padding:12px 24px;background:#F26522;color:white;text-decoration:none;border-radius:6px;font-weight:700;font-size:15px;">Sign the Contract Now</a>
+          <br/><br/>
+          <p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${quotePreviewUrl}</p>
+        `,
+      });
+    } catch (emailErr) {
+      console.error('Failed to send rep notification email:', emailErr);
+    }
     setSubmitting(false);
     setSubmitted(true);
   };
