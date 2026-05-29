@@ -521,7 +521,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground truncate">{item.line_item_name || '—'}</div>
                 ) : item.is_custom ? (
                   <textarea
-                    className="w-full h-16 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+                    className="w-full min-h-[4rem] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y whitespace-pre-wrap"
                     value={item.line_item_name}
                     onChange={e => updateRow(idx, 'line_item_name', e.target.value)}
                     placeholder="Custom service name"
@@ -589,7 +589,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Description</label>
               <textarea
-                className="w-full h-16 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+                className="w-full min-h-[4rem] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y whitespace-pre-wrap"
                 value={item.description}
                 onChange={e => updateRow(idx, 'description', e.target.value)}
                 placeholder="Description"

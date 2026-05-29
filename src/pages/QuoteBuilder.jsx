@@ -1032,7 +1032,7 @@ export default function QuoteBuilder() {
       {/* Notes */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
-        <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={3} readOnly={isSold} disabled={isSold} />
+        <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold} disabled={isSold} />
       </Card>
 
       {/* Calculations — admins/estimators see full breakdown, sales reps see summary only */}
