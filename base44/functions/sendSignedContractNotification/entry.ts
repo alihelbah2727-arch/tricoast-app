@@ -215,21 +215,13 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: true, reason: 'No customer signature yet' });
     }
 
-    const contractHtml = buildContractHTML(quote, services, materials);
-
-    // Encode HTML as base64 for attachment
-    const encoder = new TextEncoder();
-    const htmlBytes = encoder.encode(contractHtml);
-    const base64Html = btoa(String.fromCharCode(...new Uint8Array(htmlBytes)));
-
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
-
     const recipients = [quote.customer_email, quote.sales_rep_email].filter(Boolean);
 
     if (recipients.length === 0) {
       return Response.json({ skipped: true, reason: 'No email recipients found' });
     }
 
+    const contractHtml = buildContractHTML(quote, services, materials);
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
     const emailBody = `
       <div style="text-align:center;margin-bottom:20px;">
@@ -242,29 +234,26 @@ Deno.serve(async (req) => {
       <p>Thank you,<br/>Tri Coast Renovations</p>
     `;
 
-    const message = {
-      subject: `Signed Contract – ${quote.renovation_type} – ${quote.quote_number}`,
-      body: { contentType: 'HTML', content: emailBody },
-      toRecipients: recipients.map(email => ({ emailAddress: { address: email } })),
-      attachments: [{
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: `signed-contract-${quote.quote_number}.html`,
-        contentType: 'text/html',
-        contentBytes: base64Html,
-      }],
-    };
-
-    const sendRes = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+    const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${accessToken}`,
+        'Authorization': `Bearer ${Deno.env.get('RESEND_API_KEY')}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({
+        from: 'Tri Coast Renovations <notifications@tricoastreno.ca>',
+        to: recipients,
+        subject: `Signed Contract – ${quote.renovation_type} – ${quote.quote_number}`,
+        html: emailBody,
+        attachments: [{
+          filename: `signed-contract-${quote.quote_number}.html`,
+          content: btoa(unescape(encodeURIComponent(contractHtml))),
+        }],
+      }),
     });
 
-    if (!sendRes.ok) {
-      const err = await sendRes.text();
+    if (!resendRes.ok) {
+      const err = await resendRes.text();
       return Response.json({ error: 'Failed to send email', details: err }, { status: 500 });
     }
 
