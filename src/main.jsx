@@ -19,17 +19,14 @@ async function clearStaleCache() {
 }
 
 // Force reload if Vite dep cache is stale (React null issue)
-const CACHE_VERSION = '3';
+const CACHE_VERSION = '4';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
 if (storedVersion !== CACHE_VERSION) {
   sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
-  // Only hard-reload once to avoid infinite loops
-  if (!sessionStorage.getItem('vite_cache_reloaded')) {
-    sessionStorage.setItem('vite_cache_reloaded', '1');
-    window.location.reload(true);
-  } else {
-    sessionStorage.removeItem('vite_cache_reloaded');
-  }
+  // Clear everything and reload
+  localStorage.clear();
+  sessionStorage.clear();
+  window.location.reload(true);
 }
 
 clearStaleCache().then(() => {
