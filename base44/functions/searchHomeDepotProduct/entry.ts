@@ -13,27 +13,17 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Product name is required' }, { status: 400 });
         }
 
-        // Use LLM with internet search to find and extract Home Depot Canada product details
-        const extractionResult = await base44.integrations.Core.InvokeLLM({
-            prompt: `Search specifically on homedepot.ca (Home Depot Canada) for this product: "${productName}". Find the official Home Depot Canada product page and extract the following information. Return ONLY a valid JSON object with these exact fields:
-{
-    "product_name": "full product name",
-    "sku": "SKU number or model number if found, otherwise null",
-    "description": "brief product description (2-3 sentences)",
-    "price": "price if found (in CAD), otherwise null",
-    "image_url": "direct URL to main product image (must be a valid http/https URL starting with https://)",
-    "product_url": "URL to the Home Depot Canada product page (homedepot.ca)"
-}
-
-Search for the product on homedepot.ca and extract accurate information. If you cannot find a field, use null. Return ONLY the JSON, no other text.`,
+        // Use LLM with internet search to find Home Depot product
+        const result = await base44.integrations.Core.InvokeLLM({
+            prompt: `Search the internet for this Home Depot product: "${productName}". Find the official Home Depot Canada (homedepot.ca) product page and extract: product name, SKU/model number, price, description, and main product image URL. Return ONLY valid JSON: {"product_name": "...", "sku": "...", "price": "...", "description": "...", "image_url": "...", "product_url": "..."}. Use null for missing fields.`,
             add_context_from_internet: true,
             response_json_schema: {
                 type: "object",
                 properties: {
                     product_name: { type: "string" },
                     sku: { type: "string" },
-                    description: { type: "string" },
                     price: { type: "string" },
+                    description: { type: "string" },
                     image_url: { type: "string" },
                     product_url: { type: "string" }
                 },
@@ -41,13 +31,13 @@ Search for the product on homedepot.ca and extract accurate information. If you 
             }
         });
 
-        if (!extractionResult.product_url) {
-            return Response.json({ error: 'No Home Depot product found' }, { status: 404 });
+        if (!result || !result.product_name) {
+            return Response.json({ error: 'No product found' }, { status: 404 });
         }
 
         return Response.json({
             success: true,
-            product: extractionResult
+            product: result
         });
     } catch (error) {
         return Response.json({ error: error.message }, { status: 500 });
