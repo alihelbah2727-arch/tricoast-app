@@ -310,6 +310,7 @@ export default function Dashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Address</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                   {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
@@ -330,6 +331,7 @@ export default function Dashboard() {
                     <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
                     <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground max-w-[180px] truncate" title={q.customer_address}>{q.customer_address || '—'}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3">
                       <StatusPill status={q.status} />
