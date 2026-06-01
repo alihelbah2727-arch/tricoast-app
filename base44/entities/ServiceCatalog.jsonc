@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "service_number": {
-      "type": "string",
+      "type": "number",
       "description": "Unique service number"
     },
     "renovation_type": {

@@ -1,0 +1,76 @@
+{
+  "name": "Warranty",
+  "type": "object",
+  "properties": {
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Associated quote number"
+    },
+    "customer_address": {
+      "type": "string",
+      "description": "Project address"
+    },
+    "customer_phone": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "renovation_type": {
+      "type": "string",
+      "description": "Type of renovation covered"
+    },
+    "warranty_type": {
+      "type": "string",
+      "enum": [
+        "Workmanship",
+        "Materials",
+        "Full"
+      ],
+      "default": "Workmanship"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Claimed",
+        "Expired",
+        "Void"
+      ],
+      "default": "Active"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Warranty start date"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Warranty expiry date"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional warranty notes or claim details"
+    },
+    "claim_description": {
+      "type": "string",
+      "description": "Description of warranty claim if applicable"
+    },
+    "claim_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "resolved_by": {
+      "type": "string",
+      "description": "Who resolved the warranty claim"
+    }
+  },
+  "required": [
+    "customer_name"
+  ]
+}

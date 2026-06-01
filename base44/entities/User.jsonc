@@ -32,5 +32,8 @@
       "default": false,
       "description": "If true, custom line items added by this sales rep are auto-approved and can optionally be sent for approval"
     }
-  }
+  },
+  "required": [
+    "region"
+  ]
 }
