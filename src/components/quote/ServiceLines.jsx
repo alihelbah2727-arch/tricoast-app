@@ -264,7 +264,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   function LineItemSearch({ item, idx }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
+    const [focusedIndex, setFocusedIndex] = useState(-1);
     const containerRef = useRef(null);
+    const listRef = useRef(null);
     const catalogItems = getFilteredCatalog(item.service_type);
     const filtered = catalogItems.filter(c => {
       if (!search) return true;
@@ -284,11 +286,27 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         if (containerRef.current && !containerRef.current.contains(e.target)) {
           setOpen(false);
           setSearch('');
+          setFocusedIndex(-1);
         }
       };
       document.addEventListener('mousedown', handler);
       return () => document.removeEventListener('mousedown', handler);
     }, []);
+
+    // Reset focused index when search changes or dropdown opens
+    useEffect(() => {
+      setFocusedIndex(-1);
+    }, [search, open]);
+
+    // Scroll focused item into view
+    useEffect(() => {
+      if (focusedIndex >= 0 && listRef.current) {
+        const focusedElement = listRef.current.children[focusedIndex];
+        if (focusedElement) {
+          focusedElement.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }, [focusedIndex]);
 
     // Helper to get line item name from service number
     const getLineItemName = (serviceNumber) => {
@@ -318,19 +336,48 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 placeholder="Search line items..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setFocusedIndex(prev => (prev < filtered.length - 1 ? prev + 1 : 0));
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setFocusedIndex(prev => (prev > 0 ? prev - 1 : filtered.length - 1));
+                  } else if (e.key === 'Enter' && focusedIndex >= 0) {
+                    e.preventDefault();
+                    const selected = filtered[focusedIndex];
+                    if (selected) {
+                      const itemDep = dependencies.find(d => String(d.service_number) === String(selected.service_number));
+                      const depSatisfied = !itemDep || serviceItems.some(s => String(s.service_number) === String(itemDep.depends_on_service_number));
+                      if (!depSatisfied) {
+                        const depName = getLineItemName(itemDep?.depends_on_service_number);
+                        const msg = itemDep?.error_message || `Service ${selected.service_number} requires "${depName}" to be selected first.`;
+                        toast.error(msg);
+                        return;
+                      }
+                      updateRow(idx, 'line_item_name', selected.line_item || selected.name);
+                      setOpen(false);
+                      setSearch('');
+                    }
+                  } else if (e.key === 'Escape') {
+                    setOpen(false);
+                    setSearch('');
+                  }
+                }}
                 className="h-8 text-sm"
                 onClick={e => e.stopPropagation()}
               />
             </div>
-            <div className="max-h-48 overflow-y-auto">
+            <div ref={listRef} className="max-h-48 overflow-y-auto">
               {filtered.length === 0 ? (
                 <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
               ) : (
-                filtered.map(c => {
+                filtered.map((c, index) => {
                   const itemDep = dependencies.find(d => String(d.service_number) === String(c.service_number));
                   const depSatisfied = !itemDep || 
                     serviceItems.some(s => String(s.service_number) === String(itemDep.depends_on_service_number));
                   const isDisabled = !depSatisfied;
+                  const isFocused = index === focusedIndex;
 
                   return (
                     <div
@@ -338,7 +385,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       className={`px-3 py-2 text-sm transition-colors ${
                         isDisabled
                           ? 'text-muted-foreground cursor-not-allowed bg-muted/30'
-                          : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''}`
+                          : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`
                       }`}
                       onMouseDown={e => {
                         if (isDisabled) {
@@ -353,6 +400,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         setOpen(false);
                         setSearch('');
                       }}
+                      onMouseEnter={() => setFocusedIndex(index)}
                     >
                       {c.line_item || c.name}
                       {isDisabled && <span className="text-red-500 ml-2 text-xs">(Requires {getLineItemName(itemDep?.depends_on_service_number)})</span>}
