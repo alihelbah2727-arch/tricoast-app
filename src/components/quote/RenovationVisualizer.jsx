@@ -580,7 +580,7 @@ function SendVisualizerDialog({ open, onClose, results, customerEmail, customerN
   );
 }
 
-export default function RenovationVisualizer({ quoteId, customerEmail, customerName, salesRepName }) {
+export default function RenovationVisualizer({ quoteId, customerEmail, customerName, salesRepName, defaultTab = 'photo' }) {
   const [results, setResults] = useState([]);
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
 
@@ -597,8 +597,8 @@ export default function RenovationVisualizer({ quoteId, customerEmail, customerN
           <Mail className="w-4 h-4" /> Send to Client
         </Button>
       </div>
-      <Tabs defaultValue="photo">
-        <TabsList className="mb-5">
+      <Tabs defaultValue={defaultTab}>
+          <TabsList className="mb-5">
           <TabsTrigger value="photo" className="gap-2">
             <Wand2 className="w-3.5 h-3.5" /> Photo Visualizer
           </TabsTrigger>

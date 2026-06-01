@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, Wand2, PenLine } from 'lucide-react';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -234,6 +234,16 @@ export default function Dashboard() {
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
+          )}
+          {(isSalesRep || isAdmin || isSalesManager) && (
+            <>
+              <Button variant="outline" onClick={() => navigate('/visualizer/photo')} className="gap-2">
+                <Wand2 className="w-4 h-4" /> Photo Visualizer
+              </Button>
+              <Button variant="outline" onClick={() => navigate('/visualizer/drawing')} className="gap-2">
+                <PenLine className="w-4 h-4" /> Design Sketch
+              </Button>
+            </>
           )}
           {!isPurchaser && (
             <Button data-tour="create-quote-btn" onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
