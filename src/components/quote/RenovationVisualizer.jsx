@@ -522,6 +522,9 @@ function HomeDepotMaterialSelector({ results, setResults }) {
 function PhotoVisualizer({ results, setResults }) {
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
+  const [materialImage, setMaterialImage] = useState(null);
+  const [materialImageUrl, setMaterialImageUrl] = useState(null);
+  const [materialImageUrlInput, setMaterialImageUrlInput] = useState('');
   const [selectedSurface, setSelectedSurface] = useState(null);
   const [selectedMaterial, setSelectedMaterial] = useState(null);
   const [customColor, setCustomColor] = useState('#FFFFFF');
@@ -544,19 +547,44 @@ function PhotoVisualizer({ results, setResults }) {
     setUploading(false);
   };
 
+  const handleMaterialUrlLoad = async () => {
+    if (!materialImageUrlInput.trim()) {
+      toast.error('Please enter an image URL');
+      return;
+    }
+    try {
+      new URL(materialImageUrlInput);
+    } catch {
+      toast.error('Please enter a valid URL');
+      return;
+    }
+    setMaterialImage(materialImageUrlInput);
+    setMaterialImageUrl(materialImageUrlInput);
+    toast.success('Material image loaded');
+  };
+
   const handleGenerate = async () => {
     if (!uploadedImageUrl) { toast.error('Please upload a photo first'); return; }
     if (!selectedSurface) { toast.error('Please select a surface type'); return; }
-    if (!customColorName) { toast.error('Please describe a material/color'); return; }
-    const materialDesc = `${customColorName}`;
-    const prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${materialDesc}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
+    if (!materialImageUrl && !customColorName) { toast.error('Please paste a material image URL OR describe a material/color'); return; }
+    
+    let prompt;
+    let imageUrls = [uploadedImageUrl];
+    
+    if (materialImageUrl) {
+      imageUrls.push(materialImageUrl);
+      prompt = `Interior renovation visualization: Take this room photo (first image) and realistically apply the exact material texture and appearance from the second image to the ${selectedSurface.value}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Match the texture, pattern, and color from the material image. Make it look like a professional renovation photo, photorealistic.`;
+    } else {
+      prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${customColorName}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
+    }
+    
     setGenerating(true);
     try {
-      const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: [uploadedImageUrl] });
+      const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: imageUrls });
       setResults(prev => [{
         id: Date.now(), imageUrl: url,
         surface: selectedSurface.label,
-        material: customColorName,
+        material: materialImageUrl ? 'Custom Material (from URL)' : customColorName,
         color: '#607D8B',
         note: '', isDrawing: false,
       }, ...prev]);
@@ -618,18 +646,44 @@ function PhotoVisualizer({ results, setResults }) {
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">3. Describe material / color</Label>
+            <Label className="text-xs text-muted-foreground mb-2 block">3. Paste material image URL (optional)</Label>
+            <div className="flex gap-2">
+              <Input
+                value={materialImageUrlInput}
+                onChange={e => setMaterialImageUrlInput(e.target.value)}
+                placeholder="https://homedepot.com/product-image.jpg"
+                className="flex-1 text-xs"
+              />
+              <Button variant="outline" size="sm" onClick={handleMaterialUrlLoad} disabled={!materialImageUrlInput.trim()}>
+                Load
+              </Button>
+            </div>
+            {materialImage && (
+              <div className="mt-2">
+                <img src={materialImage} alt="Material from URL" className="w-full object-cover rounded max-h-32 border" />
+                <Button variant="ghost" size="sm" className="mt-2 text-xs text-muted-foreground w-full" onClick={() => { setMaterialImage(null); setMaterialImageUrl(null); setMaterialImageUrlInput(''); }}>
+                  Remove material image
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <Label className="text-xs text-muted-foreground mb-2 block">Or describe material / color (if no URL)</Label>
             <input type="text" placeholder="e.g. white marble, midnight blue gloss tiles, warm beige travertine..."
               value={customColorName}
               onChange={e => { setCustomColorName(e.target.value); setSelectedMaterial(null); }}
               className="w-full h-9 px-3 text-sm rounded-md border border-input bg-transparent placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
           </div>
 
-          <Button onClick={handleGenerate} disabled={generating || uploading} className="w-full gap-2">
+          <Button onClick={handleGenerate} disabled={generating || uploading || (!materialImageUrl && !customColorName)} className="w-full gap-2">
             {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
             {generating ? 'Generating visualization...' : 'Generate Visualization'}
           </Button>
           <p className="text-xs text-muted-foreground text-center">Uses AI image generation — takes ~10 seconds</p>
+          {materialImageUrl && (
+            <p className="text-xs text-primary text-center">✓ Using exact material texture from URL</p>
+          )}
         </div>
       </div>
 
