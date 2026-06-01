@@ -30,17 +30,13 @@ Deno.serve(async (req) => {
     // Find ones with hyphens in this batch
     const toFix = batch.filter(s => s.service_number && s.service_number.includes('-'));
 
-    // Update them in small chunks to avoid rate limits
-    const chunkSize = 5;
+    // Update them one at a time with a delay to avoid rate limits
     let updatedCount = 0;
-    for (let i = 0; i < toFix.length; i += chunkSize) {
-      const chunk = toFix.slice(i, i + chunkSize);
-      await Promise.all(chunk.map(s => {
-        const fixed = normalizeServiceNumber(s.service_number);
-        return base44.asServiceRole.entities.Services.update(s.id, { service_number: fixed });
-      }));
-      updatedCount += chunk.length;
-      await new Promise(r => setTimeout(r, 2000));
+    for (const s of toFix) {
+      const fixed = normalizeServiceNumber(s.service_number);
+      await base44.asServiceRole.entities.Services.update(s.id, { service_number: fixed });
+      updatedCount++;
+      await new Promise(r => setTimeout(r, 1500));
     }
 
     return Response.json({
