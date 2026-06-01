@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Upload, Wand2, Loader2, Download, Trash2, ImageIcon, StickyNote, PenLine, ChevronDown, ChevronRight } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Upload, Wand2, Loader2, Download, Trash2, ImageIcon, StickyNote, PenLine, Send, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 
 const SURFACE_TYPES = [
@@ -463,25 +464,163 @@ function PhotoVisualizer({ results, setResults }) {
   );
 }
 
-export default function RenovationVisualizer({ quoteId }) {
-  const [results, setResults] = useState([]);
+function SendVisualizerDialog({ open, onClose, results, customerEmail, customerName, salesRepName }) {
+  const [toEmail, setToEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setToEmail(customerEmail || '');
+      setMessage(`Hi ${customerName || 'there'},\n\nPlease find attached the renovation visualizations we prepared for your project. These images show how different materials and design options could look in your space.\n\nFeel free to reach out if you have any questions or would like to explore other options.\n\n${salesRepName || 'Your Consultant'}\nTri Coast Renovations`);
+      setSelectedIds(new Set(results.map(r => r.id)));
+    }
+  }, [open]);
+
+  const toggleImage = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const handleSend = async () => {
+    const selectedImages = results.filter(r => selectedIds.has(r.id));
+    if (selectedImages.length === 0) { toast.error('Please select at least one image to send'); return; }
+    if (!toEmail) { toast.error('Please enter a recipient email'); return; }
+    setSending(true);
+    try {
+      const imagesHtml = selectedImages.map(r => `
+        <div style="margin-bottom: 20px;">
+          <div style="font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px;">${r.surface}${r.material && r.material !== 'Drawing' ? ` · ${r.material}` : ''}</div>
+          <img src="${r.imageUrl}" alt="${r.surface}" style="max-width: 100%; border-radius: 8px; border: 1px solid #e5e7eb;" />
+          ${r.note ? `<div style="font-size: 12px; color: #666; margin-top: 6px; font-style: italic;">${r.note}</div>` : ''}
+        </div>
+      `).join('');
+
+      const body = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" style="height: 48px; margin-bottom: 16px;" />
+          <div style="white-space: pre-wrap; font-size: 14px; color: #333; line-height: 1.6; margin-bottom: 28px;">${message}</div>
+          <hr style="border: none; border-top: 2px solid #F26522; margin-bottom: 24px;" />
+          <div style="font-size: 13px; font-weight: 700; color: #1B2A4A; margin-bottom: 16px;">Renovation Visualizations</div>
+          ${imagesHtml}
+          <div style="margin-top: 32px; font-size: 11px; color: #999; text-align: center;">Tri Coast Renovations · 1-888-510-RENO (7366) · Home Depot Authorized Contractor</div>
+        </div>
+      `;
+
+      await base44.integrations.Core.SendEmail({
+        to: toEmail,
+        subject: `Your Renovation Visualizations – Tri Coast Renovations`,
+        body,
+      });
+      toast.success('Visualizations sent successfully!');
+      onClose();
+    } catch {
+      toast.error('Failed to send email');
+    }
+    setSending(false);
+  };
 
   return (
-    <Tabs defaultValue="photo">
-      <TabsList className="mb-5">
-        <TabsTrigger value="photo" className="gap-2">
-          <Wand2 className="w-3.5 h-3.5" /> Photo Visualizer
-        </TabsTrigger>
-        <TabsTrigger value="drawing" className="gap-2">
-          <PenLine className="w-3.5 h-3.5" /> Drawings & Floor Plans
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="photo" className="mt-0">
-        <PhotoVisualizer results={results} setResults={setResults} />
-      </TabsContent>
-      <TabsContent value="drawing" className="mt-0">
-        <DrawingGenerator results={results} setResults={setResults} />
-      </TabsContent>
-    </Tabs>
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Mail className="w-4 h-4 text-primary" /> Send Visualizations to Client
+          </DialogTitle>
+        </DialogHeader>
+        <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Recipient Email</Label>
+            <Input value={toEmail} onChange={e => setToEmail(e.target.value)} placeholder="client@email.com" type="email" />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Message</Label>
+            <textarea
+              className="w-full h-36 px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-2 block">Select Images to Include ({selectedIds.size} of {results.length})</Label>
+            <div className="grid grid-cols-2 gap-2">
+              {results.map(r => (
+                <div
+                  key={r.id}
+                  onClick={() => toggleImage(r.id)}
+                  className={`relative cursor-pointer rounded-lg border-2 overflow-hidden transition-all ${selectedIds.has(r.id) ? 'border-primary ring-2 ring-primary/20' : 'border-border opacity-60'}`}
+                >
+                  <img src={r.imageUrl} alt={r.surface} className="w-full h-24 object-cover" />
+                  <div className="absolute bottom-0 left-0 right-0 bg-black/50 px-2 py-1">
+                    <span className="text-[10px] text-white font-medium truncate block">{r.surface}{r.material && r.material !== 'Drawing' ? ` · ${r.material}` : ''}</span>
+                  </div>
+                  {selectedIds.has(r.id) && (
+                    <div className="absolute top-1.5 right-1.5 w-5 h-5 bg-primary rounded-full flex items-center justify-center">
+                      <span className="text-white text-[10px] font-bold">✓</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <DialogFooter className="mt-4">
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSend} disabled={sending || selectedIds.size === 0 || !toEmail} className="gap-2">
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {sending ? 'Sending...' : `Send ${selectedIds.size} Image${selectedIds.size !== 1 ? 's' : ''}`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function RenovationVisualizer({ quoteId, customerEmail, customerName, salesRepName }) {
+  const [results, setResults] = useState([]);
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          disabled={results.length === 0}
+          onClick={() => setSendDialogOpen(true)}
+        >
+          <Mail className="w-4 h-4" /> Send to Client
+        </Button>
+      </div>
+      <Tabs defaultValue="photo">
+        <TabsList className="mb-5">
+          <TabsTrigger value="photo" className="gap-2">
+            <Wand2 className="w-3.5 h-3.5" /> Photo Visualizer
+          </TabsTrigger>
+          <TabsTrigger value="drawing" className="gap-2">
+            <PenLine className="w-3.5 h-3.5" /> Drawings & Floor Plans
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="photo" className="mt-0">
+          <PhotoVisualizer results={results} setResults={setResults} />
+        </TabsContent>
+        <TabsContent value="drawing" className="mt-0">
+          <DrawingGenerator results={results} setResults={setResults} />
+        </TabsContent>
+      </Tabs>
+      <SendVisualizerDialog
+        open={sendDialogOpen}
+        onClose={() => setSendDialogOpen(false)}
+        results={results}
+        customerEmail={customerEmail}
+        customerName={customerName}
+        salesRepName={salesRepName}
+      />
+    </div>
   );
 }
