@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     // Parse offset from request body
     const body = await req.json().catch(() => ({}));
     const offset = body.offset || 0;
-    const batchSize = 100;
+    const batchSize = 50;
 
     // Fetch one batch
     const batch = await base44.asServiceRole.entities.Services.list(null, batchSize, offset);
@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const toFix = batch.filter(s => s.service_number && s.service_number.includes('-'));
 
     // Update them in small chunks to avoid rate limits
-    const chunkSize = 10;
+    const chunkSize = 5;
     let updatedCount = 0;
     for (let i = 0; i < toFix.length; i += chunkSize) {
       const chunk = toFix.slice(i, i + chunkSize);
@@ -40,16 +40,14 @@ Deno.serve(async (req) => {
         return base44.asServiceRole.entities.Services.update(s.id, { service_number: fixed });
       }));
       updatedCount += chunk.length;
-      if (i + chunkSize < toFix.length) {
-        await new Promise(r => setTimeout(r, 800));
-      }
+      await new Promise(r => setTimeout(r, 2000));
     }
 
     return Response.json({
       fixed: updatedCount,
       batchSize: batch.length,
       offset,
-      hasMore: batch.length === batchSize,
+      hasMore: batch.length >= batchSize,
       examples: toFix.slice(0, 5).map(s => ({ before: s.service_number, after: normalizeServiceNumber(s.service_number) }))
     });
   } catch (error) {
