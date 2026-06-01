@@ -303,6 +303,10 @@ function DrawingGenerator({ results, setResults }) {
 function PhotoVisualizer({ results, setResults }) {
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
+  const [materialImage, setMaterialImage] = useState(null);
+  const [materialImageUrl, setMaterialImageUrl] = useState(null);
+  const [materialImageMode, setMaterialImageMode] = useState('upload'); // 'upload' or 'url'
+  const [materialImageUrlInput, setMaterialImageUrlInput] = useState('');
   const [selectedSurface, setSelectedSurface] = useState(null);
   const [selectedMaterial, setSelectedMaterial] = useState(null);
   const [customColor, setCustomColor] = useState('#FFFFFF');
@@ -311,6 +315,7 @@ function PhotoVisualizer({ results, setResults }) {
   const [uploading, setUploading] = useState(false);
   const [editingNoteIdx, setEditingNoteIdx] = useState(null);
   const fileInputRef = useRef(null);
+  const materialFileInputRef = useRef(null);
 
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -320,24 +325,65 @@ function PhotoVisualizer({ results, setResults }) {
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setUploadedImageUrl(file_url);
-      toast.success('Image uploaded');
+      toast.success('Room photo uploaded');
     } catch { toast.error('Failed to upload image'); }
     setUploading(false);
   };
 
+  const handleMaterialImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setMaterialImage(URL.createObjectURL(file));
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setMaterialImageUrl(file_url);
+      toast.success('Material image uploaded');
+    } catch { toast.error('Failed to upload material image'); }
+    setUploading(false);
+  };
+
+  const handleMaterialUrlLoad = async () => {
+    if (!materialImageUrlInput.trim()) {
+      toast.error('Please enter an image URL');
+      return;
+    }
+    // Validate URL
+    try {
+      new URL(materialImageUrlInput);
+    } catch {
+      toast.error('Please enter a valid URL');
+      return;
+    }
+    setMaterialImage(materialImageUrlInput);
+    setMaterialImageUrl(materialImageUrlInput);
+    toast.success('Material image loaded');
+  };
+
   const handleGenerate = async () => {
-    if (!uploadedImageUrl) { toast.error('Please upload a photo first'); return; }
+    if (!uploadedImageUrl) { toast.error('Please upload a photo of the space first'); return; }
     if (!selectedSurface) { toast.error('Please select a surface type'); return; }
-    if (!customColorName) { toast.error('Please describe a material/color'); return; }
-    const materialDesc = `${customColorName}`;
-    const prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${materialDesc}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
+    if (!materialImageUrl && !customColorName) { toast.error('Please upload/link a material image OR describe a material/color'); return; }
+    
+    let prompt;
+    let imageUrls = [uploadedImageUrl];
+    
+    if (materialImageUrl) {
+      // Use exact material texture from uploaded/linked image
+      imageUrls.push(materialImageUrl);
+      prompt = `Interior renovation visualization: Take this room photo (first image) and realistically apply the exact material texture and appearance from the second image to the ${selectedSurface.value}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Match the texture, pattern, and color from the material image. Make it look like a professional renovation photo, photorealistic.`;
+    } else {
+      // Use text description
+      prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${customColorName}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
+    }
+    
     setGenerating(true);
     try {
-      const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: [uploadedImageUrl] });
+      const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: imageUrls });
       setResults(prev => [{
         id: Date.now(), imageUrl: url,
         surface: selectedSurface.label,
-        material: customColorName,
+        material: materialImageUrl ? 'Custom Material (from image)' : customColorName,
         color: '#607D8B',
         note: '', isDrawing: false,
       }, ...prev]);
@@ -399,18 +445,78 @@ function PhotoVisualizer({ results, setResults }) {
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">3. Describe material / color</Label>
+            <Label className="text-xs text-muted-foreground mb-2 block">3. Add material reference (optional but recommended)</Label>
+            <Tabs value={materialImageMode} onValueChange={setMaterialImageMode}>
+              <TabsList className="w-full mb-3">
+                <TabsTrigger value="upload" className="flex-1 gap-1 text-xs">
+                  <Upload className="w-3 h-3" /> Upload Image
+                </TabsTrigger>
+                <TabsTrigger value="url" className="flex-1 gap-1 text-xs">
+                  <ImageIcon className="w-3 h-3" /> Paste URL
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="upload" className="mt-0">
+                <div
+                  className="border-2 border-dashed border-border rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-all p-4"
+                  style={{ minHeight: 120 }}
+                  onClick={() => materialFileInputRef.current?.click()}
+                >
+                  {uploading ? <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                    : materialImage ? <img src={materialImage} alt="Material" className="w-full object-cover rounded max-h-32" />
+                    : (
+                      <>
+                        <Upload className="w-5 h-5 text-muted-foreground" />
+                        <p className="text-xs text-center text-muted-foreground">Click to upload material image<br/>JPG, PNG supported</p>
+                      </>
+                    )}
+                </div>
+                <input ref={materialFileInputRef} type="file" accept="image/*" className="hidden" onChange={handleMaterialImageUpload} />
+                {materialImage && (
+                  <Button variant="ghost" size="sm" className="mt-2 text-xs text-muted-foreground w-full" onClick={() => { setMaterialImage(null); setMaterialImageUrl(null); }}>
+                    Remove material image
+                  </Button>
+                )}
+              </TabsContent>
+              <TabsContent value="url" className="mt-0">
+                <div className="flex gap-2">
+                  <Input
+                    value={materialImageUrlInput}
+                    onChange={e => setMaterialImageUrlInput(e.target.value)}
+                    placeholder="https://example.com/tile-image.jpg"
+                    className="text-xs"
+                  />
+                  <Button variant="outline" size="sm" onClick={handleMaterialUrlLoad} disabled={!materialImageUrlInput.trim()}>
+                    Load
+                  </Button>
+                </div>
+                {materialImage && (
+                  <div className="mt-2">
+                    <img src={materialImage} alt="Material from URL" className="w-full object-cover rounded max-h-32 border" />
+                    <Button variant="ghost" size="sm" className="mt-2 text-xs text-muted-foreground w-full" onClick={() => { setMaterialImage(null); setMaterialImageUrl(null); setMaterialImageUrlInput(''); }}>
+                      Remove material image
+                    </Button>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          <div>
+            <Label className="text-xs text-muted-foreground mb-2 block">Or describe material / color (if no image uploaded)</Label>
             <input type="text" placeholder="e.g. white marble, midnight blue gloss tiles, warm beige travertine..."
               value={customColorName}
               onChange={e => { setCustomColorName(e.target.value); setSelectedMaterial(null); }}
               className="w-full h-9 px-3 text-sm rounded-md border border-input bg-transparent placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
           </div>
 
-          <Button onClick={handleGenerate} disabled={generating || uploading} className="w-full gap-2">
+          <Button onClick={handleGenerate} disabled={generating || uploading || (!materialImageUrl && !customColorName)} className="w-full gap-2">
             {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
             {generating ? 'Generating visualization...' : 'Generate Visualization'}
           </Button>
           <p className="text-xs text-muted-foreground text-center">Uses AI image generation — takes ~10 seconds</p>
+          {materialImageUrl && (
+            <p className="text-xs text-primary text-center">✓ Using exact material texture from uploaded image</p>
+          )}
         </div>
       </div>
 
