@@ -4,13 +4,32 @@ import App from '@/App.jsx'
 import '@/index.css'
 
 async function clearStaleCache() {
-  if (!('serviceWorker' in navigator)) return;
   try {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(registrations.map(reg => reg.unregister()));
-    const keys = await caches.keys();
-    await Promise.all(keys.map(key => caches.delete(key)));
+    // Unregister any service workers
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(reg => reg.unregister()));
+    }
+    // Clear all caches
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(key => caches.delete(key)));
+    }
   } catch (_) {}
+}
+
+// Force reload if Vite dep cache is stale (React null issue)
+const CACHE_VERSION = '2';
+const storedVersion = sessionStorage.getItem('vite_cache_version');
+if (storedVersion !== CACHE_VERSION) {
+  sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
+  // Only hard-reload once to avoid infinite loops
+  if (!sessionStorage.getItem('vite_cache_reloaded')) {
+    sessionStorage.setItem('vite_cache_reloaded', '1');
+    window.location.reload(true);
+  } else {
+    sessionStorage.removeItem('vite_cache_reloaded');
+  }
 }
 
 clearStaleCache().then(() => {
