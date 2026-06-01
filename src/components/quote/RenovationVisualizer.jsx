@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -296,7 +297,7 @@ function DrawingGenerator({ results, setResults }) {
   );
 }
 
-function PhotoVisualizer({ results, setResults }) {
+function PhotoVisualizer({ results, setResults, materialItems = [] }) {
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
   const [selectedSurface, setSelectedSurface] = useState(null);
@@ -307,6 +308,18 @@ function PhotoVisualizer({ results, setResults }) {
   const [uploading, setUploading] = useState(false);
   const [editingNoteIdx, setEditingNoteIdx] = useState(null);
   const fileInputRef = useRef(null);
+
+  const handleMaterialSuggestionClick = (item) => {
+    const name = item.material || '';
+    setCustomColorName(name);
+    setSelectedMaterial(null);
+    // Try to auto-match a surface type based on material name
+    const lowerName = name.toLowerCase();
+    const matched = SURFACE_TYPES.find(s =>
+      lowerName.includes(s.label.toLowerCase()) || s.label.toLowerCase().split(' ').some(w => lowerName.includes(w))
+    );
+    if (matched) setSelectedSurface(matched);
+  };
 
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -382,8 +395,29 @@ function PhotoVisualizer({ results, setResults }) {
         </div>
 
         <div className="space-y-4">
+          {materialItems.length > 0 && (
+            <div>
+              <Label className="text-xs text-muted-foreground mb-2 block">2. Quick-fill from quote materials</Label>
+              <div className="flex flex-wrap gap-1.5 p-3 bg-muted/40 rounded-lg border border-border">
+                {materialItems.filter(m => m.material).map((item, i) => (
+                  <button
+                    key={i}
+                    onClick={() => handleMaterialSuggestionClick(item)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-all ${
+                      customColorName === item.material
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-background border-border hover:border-primary/50 hover:bg-primary/5'
+                    }`}
+                  >
+                    {item.material}
+                    {item.sku && <span className="text-[10px] opacity-60 ml-1">#{item.sku}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">2. Select surface to change</Label>
+            <Label className="text-xs text-muted-foreground mb-2 block">{materialItems.length > 0 ? '3. Select surface to change' : '2. Select surface to change'}</Label>
             <div className="flex flex-wrap gap-2">
               {SURFACE_TYPES.map(s => (
                 <button key={s.value} onClick={() => setSelectedSurface(s)}
@@ -395,7 +429,7 @@ function PhotoVisualizer({ results, setResults }) {
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">3. Describe material / color</Label>
+            <Label className="text-xs text-muted-foreground mb-2 block">{materialItems.length > 0 ? '4. Describe material / color' : '3. Describe material / color'}</Label>
             <input type="text" placeholder="e.g. white marble, midnight blue gloss tiles, warm beige travertine..."
               value={customColorName}
               onChange={e => { setCustomColorName(e.target.value); setSelectedMaterial(null); }}
@@ -466,6 +500,12 @@ function PhotoVisualizer({ results, setResults }) {
 export default function RenovationVisualizer({ quoteId }) {
   const [results, setResults] = useState([]);
 
+  const { data: materialItems = [] } = useQuery({
+    queryKey: ['materialItems', quoteId],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quoteId }),
+    enabled: !!quoteId,
+  });
+
   return (
     <Tabs defaultValue="photo">
       <TabsList className="mb-5">
@@ -477,7 +517,7 @@ export default function RenovationVisualizer({ quoteId }) {
         </TabsTrigger>
       </TabsList>
       <TabsContent value="photo" className="mt-0">
-        <PhotoVisualizer results={results} setResults={setResults} />
+        <PhotoVisualizer results={results} setResults={setResults} materialItems={materialItems} />
       </TabsContent>
       <TabsContent value="drawing" className="mt-0">
         <DrawingGenerator results={results} setResults={setResults} />
