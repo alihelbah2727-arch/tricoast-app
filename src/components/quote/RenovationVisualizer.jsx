@@ -1,5 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/AuthContext';
+import { Combobox } from '@/components/ui/combobox';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -469,9 +472,37 @@ function SendVisualizerDialog({ open, onClose, results, customerEmail, customerN
   const [message, setMessage] = useState('');
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [sending, setSending] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState('');
+  const { user } = useAuth();
+
+  const { data: customers = [] } = useQuery({
+    queryKey: ['customers-visualizer-send', user?.email],
+    queryFn: () => {
+      if (user?.role === 'admin' || user?.role === 'sales_manager') {
+        return base44.entities.Customer.list('-created_date', 300);
+      }
+      return base44.entities.Customer.filter({ assigned_to_email: user.email }, '-created_date', 300);
+    },
+    enabled: !!open && !!user,
+  });
+
+  const customerOptions = customers.map(c => ({
+    value: c.id,
+    label: c.name + (c.email ? ` — ${c.email}` : ''),
+  }));
+
+  const handleCustomerSelect = (customerId) => {
+    setSelectedCustomerId(customerId);
+    const c = customers.find(x => x.id === customerId);
+    if (c) {
+      setToEmail(c.email || '');
+      setMessage(`Hi ${c.name || 'there'},\n\nPlease find attached the renovation visualizations we prepared for your project. These images show how different materials and design options could look in your space.\n\nFeel free to reach out if you have any questions or would like to explore other options.\n\n${salesRepName || 'Your Consultant'}\nTri Coast Renovations`);
+    }
+  };
 
   useEffect(() => {
     if (open) {
+      setSelectedCustomerId('');
       setToEmail(customerEmail || '');
       setMessage(`Hi ${customerName || 'there'},\n\nPlease find attached the renovation visualizations we prepared for your project. These images show how different materials and design options could look in your space.\n\nFeel free to reach out if you have any questions or would like to explore other options.\n\n${salesRepName || 'Your Consultant'}\nTri Coast Renovations`);
       setSelectedIds(new Set(results.map(r => r.id)));
@@ -533,6 +564,17 @@ function SendVisualizerDialog({ open, onClose, results, customerEmail, customerN
           </DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Select a Customer</Label>
+            <Combobox
+              options={customerOptions}
+              value={selectedCustomerId}
+              onValueChange={handleCustomerSelect}
+              placeholder="Search customers..."
+              searchPlaceholder="Search by name or email..."
+              emptyText="No customers found."
+            />
+          </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Recipient Email</Label>
             <Input value={toEmail} onChange={e => setToEmail(e.target.value)} placeholder="client@email.com" type="email" />
