@@ -1005,7 +1005,12 @@ export default function QuoteBuilder() {
               <p className="text-xs text-muted-foreground">Upload a photo and preview different backsplash, floors, countertops & more</p>
             </div>
           </div>
-          <RenovationVisualizer quoteId={id} customerEmail={quote.customer_email} renovationType={quote.renovation_type} />
+          <RenovationVisualizer
+              quoteId={id}
+              renovationType={quote.renovation_type}
+              customerEmail={quote.customer_email}
+              customerName={quote.customer_name}
+            />
         </Card>
       )}
 
