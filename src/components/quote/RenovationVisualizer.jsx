@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Upload, Wand2, Loader2, Download, Trash2, ImageIcon, StickyNote, PenLine, Send, Mail } from 'lucide-react';
+import { Upload, Wand2, Loader2, Download, Trash2, ImageIcon, StickyNote, PenLine, Send, Mail, ShoppingCart, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 const SURFACE_TYPES = [
@@ -300,13 +300,228 @@ function DrawingGenerator({ results, setResults }) {
   );
 }
 
+function HomeDepotMaterialSelector({ results, setResults }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [productData, setProductData] = useState(null);
+  const [selectedSurface, setSelectedSurface] = useState(null);
+  const [uploadedImage, setUploadedImage] = useState(null);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
+  const [generating, setGenerating] = useState(false);
+  const [editingNoteIdx, setEditingNoteIdx] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) { toast.error('Please enter a product name'); return; }
+    setSearching(true);
+    try {
+      const response = await base44.functions.invoke('searchHomeDepotProduct', { productName: searchQuery });
+      if (response.data.success) {
+        setProductData(response.data.product);
+        toast.success('Product found!');
+      } else {
+        toast.error('Product not found');
+      }
+    } catch {
+      toast.error('Failed to search product');
+    }
+    setSearching(false);
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadedImage(URL.createObjectURL(file));
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setUploadedImageUrl(file_url);
+      toast.success('Image uploaded');
+    } catch { toast.error('Failed to upload image'); }
+  };
+
+  const handleGenerate = async () => {
+    if (!uploadedImageUrl) { toast.error('Please upload a room photo first'); return; }
+    if (!selectedSurface) { toast.error('Please select a surface type'); return; }
+    if (!productData) { toast.error('Please search for a product first'); return; }
+    
+    const prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${productData.description || productData.product_name}. The material should match the style and appearance from this product image: ${productData.image_url}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
+    
+    setGenerating(true);
+    try {
+      const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: [uploadedImageUrl, productData.image_url].filter(Boolean) });
+      setResults(prev => [{
+        id: Date.now(), imageUrl: url,
+        surface: selectedSurface.label,
+        material: productData.product_name,
+        color: '#607D8B',
+        note: productData.description || '',
+        isDrawing: false,
+        productUrl: productData.product_url,
+        productSku: productData.sku,
+      }, ...prev]);
+      toast.success('Visualization generated!');
+    } catch { toast.error('Failed to generate visualization'); }
+    setGenerating(false);
+  };
+
+  const updateNote = (idx, note) => setResults(prev => prev.map((r, i) => i === idx ? { ...r, note } : r));
+  const removeResult = (idx) => setResults(prev => prev.filter((_, i) => i !== idx));
+  const downloadImage = (url, label) => {
+    const a = document.createElement('a');
+    a.href = url; a.download = `visualization-${label.replace(/\s+/g, '-').toLowerCase()}.png`; a.target = '_blank'; a.click();
+  };
+
+  const photoResults = results.filter(r => !r.isDrawing);
+
+  return (
+    <div className="space-y-6">
+      {/* Step 1: Upload room photo */}
+      <div>
+        <Label className="text-xs text-muted-foreground mb-2 block">1. Upload a photo of the space</Label>
+        <div
+          className="border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-all"
+          style={{ minHeight: 200 }}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          {uploadedImage ? <img src={uploadedImage} alt="Uploaded space" className="w-full object-contain rounded-lg max-h-72" />
+            : (
+              <>
+                <div className="p-3 rounded-full bg-muted"><Upload className="w-6 h-6 text-muted-foreground" /></div>
+                <div className="text-center">
+                  <p className="text-sm font-medium">Click to upload photo</p>
+                  <p className="text-xs text-muted-foreground mt-1">JPG, PNG supported</p>
+                </div>
+              </>
+            )}
+        </div>
+        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+        {uploadedImage && (
+          <Button variant="ghost" size="sm" className="mt-2 text-xs text-muted-foreground" onClick={() => { setUploadedImage(null); setUploadedImageUrl(null); }}>
+            Remove photo
+          </Button>
+        )}
+      </div>
+
+      {/* Step 2: Search Home Depot product */}
+      <div>
+        <Label className="text-xs text-muted-foreground mb-2 block">2. Search Home Depot product</Label>
+        <div className="flex gap-2">
+          <Input
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="e.g. TrafficMaster 12x24 White Marble Tile"
+            className="flex-1"
+            onKeyDown={e => e.key === 'Enter' && handleSearch()}
+          />
+          <Button onClick={handleSearch} disabled={searching} className="gap-2">
+            {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            Search
+          </Button>
+        </div>
+        
+        {productData && (
+          <Card className="mt-3 p-4 bg-slate-50 border-border">
+            <div className="flex gap-4">
+              {productData.image_url && (
+                <img src={productData.image_url} alt={productData.product_name} className="w-24 h-24 object-cover rounded-lg border" />
+              )}
+              <div className="flex-1">
+                <h4 className="text-sm font-semibold text-foreground">{productData.product_name}</h4>
+                {productData.sku && <p className="text-xs text-muted-foreground mt-1">SKU: {productData.sku}</p>}
+                {productData.price && <p className="text-xs text-primary font-medium mt-1">{productData.price}</p>}
+                {productData.description && <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{productData.description}</p>}
+                {productData.product_url && (
+                  <a href={productData.product_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline mt-2 inline-block">
+                    View on Home Depot <ShoppingCart className="w-3 h-3 inline ml-1" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </Card>
+        )}
+      </div>
+
+      {/* Step 3: Select surface */}
+      <div>
+        <Label className="text-xs text-muted-foreground mb-2 block">3. Select surface to change</Label>
+        <div className="flex flex-wrap gap-2">
+          {SURFACE_TYPES.map(s => (
+            <button key={s.value} onClick={() => setSelectedSurface(s)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${selectedSurface?.value === s.value ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-border hover:border-primary/50'}`}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Button onClick={handleGenerate} disabled={generating || !uploadedImageUrl || !productData || !selectedSurface} className="w-full gap-2">
+        {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+        {generating ? 'Generating visualization...' : 'Generate Visualization'}
+      </Button>
+      <p className="text-xs text-muted-foreground text-center">Uses AI image generation — takes ~10 seconds</p>
+
+      {/* Results */}
+      {photoResults.length > 0 && (
+        <div>
+          <Label className="text-xs text-muted-foreground mb-3 block">Saved Visualizations ({photoResults.length})</Label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {photoResults.map((r) => {
+              const globalIdx = results.findIndex(res => res.id === r.id);
+              return (
+                <Card key={r.id} className="overflow-hidden">
+                  <div className="relative group">
+                    <img src={r.imageUrl} alt={`${r.surface} - ${r.material}`} className="w-full object-contain max-h-72" />
+                    <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => downloadImage(r.imageUrl, `${r.surface}-${r.material}`)}>
+                        <Download className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button size="icon" variant="destructive" className="h-7 w-7" onClick={() => removeResult(globalIdx)}>
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                    <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
+                      <div className="w-4 h-4 rounded-full border border-white/60 shadow" style={{ backgroundColor: r.color }} />
+                      <Badge variant="secondary" className="text-[10px] bg-black/50 text-white border-0">{r.surface} · {r.material}</Badge>
+                    </div>
+                  </div>
+                  <div className="p-3">
+                    {r.productUrl && (
+                      <a href={r.productUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline mb-2 block">
+                        <ShoppingCart className="w-3 h-3 inline mr-1" /> View Product
+                      </a>
+                    )}
+                    {editingNoteIdx === r.id ? (
+                      <div className="space-y-2">
+                        <Textarea value={r.note} onChange={e => updateNote(globalIdx, e.target.value)} placeholder="Add notes..." rows={2} className="text-xs" autoFocus />
+                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => setEditingNoteIdx(null)}>Done</Button>
+                      </div>
+                    ) : (
+                      <button className="flex items-start gap-2 w-full text-left group/note" onClick={() => setEditingNoteIdx(r.id)}>
+                        <StickyNote className="w-3.5 h-3.5 mt-0.5 text-muted-foreground shrink-0" />
+                        <span className={`text-xs ${r.note ? 'text-foreground' : 'text-muted-foreground'}`}>{r.note || 'Add a note...'}</span>
+                      </button>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {photoResults.length === 0 && !generating && (
+        <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
+          <ImageIcon className="w-10 h-10 mb-3 opacity-30" />
+          <p className="text-sm">No visualizations yet. Upload a photo, search a product, and generate.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PhotoVisualizer({ results, setResults }) {
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
-  const [materialImage, setMaterialImage] = useState(null);
-  const [materialImageUrl, setMaterialImageUrl] = useState(null);
-  const [materialImageMode, setMaterialImageMode] = useState('upload'); // 'upload' or 'url'
-  const [materialImageUrlInput, setMaterialImageUrlInput] = useState('');
   const [selectedSurface, setSelectedSurface] = useState(null);
   const [selectedMaterial, setSelectedMaterial] = useState(null);
   const [customColor, setCustomColor] = useState('#FFFFFF');
@@ -315,7 +530,6 @@ function PhotoVisualizer({ results, setResults }) {
   const [uploading, setUploading] = useState(false);
   const [editingNoteIdx, setEditingNoteIdx] = useState(null);
   const fileInputRef = useRef(null);
-  const materialFileInputRef = useRef(null);
 
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -325,65 +539,24 @@ function PhotoVisualizer({ results, setResults }) {
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setUploadedImageUrl(file_url);
-      toast.success('Room photo uploaded');
+      toast.success('Image uploaded');
     } catch { toast.error('Failed to upload image'); }
     setUploading(false);
   };
 
-  const handleMaterialImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setMaterialImage(URL.createObjectURL(file));
-    try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      setMaterialImageUrl(file_url);
-      toast.success('Material image uploaded');
-    } catch { toast.error('Failed to upload material image'); }
-    setUploading(false);
-  };
-
-  const handleMaterialUrlLoad = async () => {
-    if (!materialImageUrlInput.trim()) {
-      toast.error('Please enter an image URL');
-      return;
-    }
-    // Validate URL
-    try {
-      new URL(materialImageUrlInput);
-    } catch {
-      toast.error('Please enter a valid URL');
-      return;
-    }
-    setMaterialImage(materialImageUrlInput);
-    setMaterialImageUrl(materialImageUrlInput);
-    toast.success('Material image loaded');
-  };
-
   const handleGenerate = async () => {
-    if (!uploadedImageUrl) { toast.error('Please upload a photo of the space first'); return; }
+    if (!uploadedImageUrl) { toast.error('Please upload a photo first'); return; }
     if (!selectedSurface) { toast.error('Please select a surface type'); return; }
-    if (!materialImageUrl && !customColorName) { toast.error('Please upload/link a material image OR describe a material/color'); return; }
-    
-    let prompt;
-    let imageUrls = [uploadedImageUrl];
-    
-    if (materialImageUrl) {
-      // Use exact material texture from uploaded/linked image
-      imageUrls.push(materialImageUrl);
-      prompt = `Interior renovation visualization: Take this room photo (first image) and realistically apply the exact material texture and appearance from the second image to the ${selectedSurface.value}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Match the texture, pattern, and color from the material image. Make it look like a professional renovation photo, photorealistic.`;
-    } else {
-      // Use text description
-      prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${customColorName}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
-    }
-    
+    if (!customColorName) { toast.error('Please describe a material/color'); return; }
+    const materialDesc = `${customColorName}`;
+    const prompt = `Interior renovation visualization: Take this bathroom/kitchen photo and realistically replace the ${selectedSurface.value} with ${materialDesc}. Keep everything else in the room exactly the same — lighting, fixtures, cabinetry, layout. Make it look like a professional renovation photo, photorealistic.`;
     setGenerating(true);
     try {
-      const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: imageUrls });
+      const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: [uploadedImageUrl] });
       setResults(prev => [{
         id: Date.now(), imageUrl: url,
         surface: selectedSurface.label,
-        material: materialImageUrl ? 'Custom Material (from image)' : customColorName,
+        material: customColorName,
         color: '#607D8B',
         note: '', isDrawing: false,
       }, ...prev]);
@@ -445,78 +618,18 @@ function PhotoVisualizer({ results, setResults }) {
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">3. Add material reference (optional but recommended)</Label>
-            <Tabs value={materialImageMode} onValueChange={setMaterialImageMode}>
-              <TabsList className="w-full mb-3">
-                <TabsTrigger value="upload" className="flex-1 gap-1 text-xs">
-                  <Upload className="w-3 h-3" /> Upload Image
-                </TabsTrigger>
-                <TabsTrigger value="url" className="flex-1 gap-1 text-xs">
-                  <ImageIcon className="w-3 h-3" /> Paste URL
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="upload" className="mt-0">
-                <div
-                  className="border-2 border-dashed border-border rounded-lg flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-all p-4"
-                  style={{ minHeight: 120 }}
-                  onClick={() => materialFileInputRef.current?.click()}
-                >
-                  {uploading ? <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-                    : materialImage ? <img src={materialImage} alt="Material" className="w-full object-cover rounded max-h-32" />
-                    : (
-                      <>
-                        <Upload className="w-5 h-5 text-muted-foreground" />
-                        <p className="text-xs text-center text-muted-foreground">Click to upload material image<br/>JPG, PNG supported</p>
-                      </>
-                    )}
-                </div>
-                <input ref={materialFileInputRef} type="file" accept="image/*" className="hidden" onChange={handleMaterialImageUpload} />
-                {materialImage && (
-                  <Button variant="ghost" size="sm" className="mt-2 text-xs text-muted-foreground w-full" onClick={() => { setMaterialImage(null); setMaterialImageUrl(null); }}>
-                    Remove material image
-                  </Button>
-                )}
-              </TabsContent>
-              <TabsContent value="url" className="mt-0">
-                <div className="flex gap-2">
-                  <Input
-                    value={materialImageUrlInput}
-                    onChange={e => setMaterialImageUrlInput(e.target.value)}
-                    placeholder="https://example.com/tile-image.jpg"
-                    className="text-xs"
-                  />
-                  <Button variant="outline" size="sm" onClick={handleMaterialUrlLoad} disabled={!materialImageUrlInput.trim()}>
-                    Load
-                  </Button>
-                </div>
-                {materialImage && (
-                  <div className="mt-2">
-                    <img src={materialImage} alt="Material from URL" className="w-full object-cover rounded max-h-32 border" />
-                    <Button variant="ghost" size="sm" className="mt-2 text-xs text-muted-foreground w-full" onClick={() => { setMaterialImage(null); setMaterialImageUrl(null); setMaterialImageUrlInput(''); }}>
-                      Remove material image
-                    </Button>
-                  </div>
-                )}
-              </TabsContent>
-            </Tabs>
-          </div>
-
-          <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">Or describe material / color (if no image uploaded)</Label>
+            <Label className="text-xs text-muted-foreground mb-2 block">3. Describe material / color</Label>
             <input type="text" placeholder="e.g. white marble, midnight blue gloss tiles, warm beige travertine..."
               value={customColorName}
               onChange={e => { setCustomColorName(e.target.value); setSelectedMaterial(null); }}
               className="w-full h-9 px-3 text-sm rounded-md border border-input bg-transparent placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
           </div>
 
-          <Button onClick={handleGenerate} disabled={generating || uploading || (!materialImageUrl && !customColorName)} className="w-full gap-2">
+          <Button onClick={handleGenerate} disabled={generating || uploading} className="w-full gap-2">
             {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
             {generating ? 'Generating visualization...' : 'Generate Visualization'}
           </Button>
           <p className="text-xs text-muted-foreground text-center">Uses AI image generation — takes ~10 seconds</p>
-          {materialImageUrl && (
-            <p className="text-xs text-primary text-center">✓ Using exact material texture from uploaded image</p>
-          )}
         </div>
       </div>
 
@@ -633,6 +746,8 @@ function SendVisualizerDialog({ open, onClose, results, customerEmail, customerN
         <div style="margin-bottom: 20px;">
           <div style="font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px;">${r.surface}${r.material && r.material !== 'Drawing' ? ` · ${r.material}` : ''}</div>
           <img src="${r.imageUrl}" alt="${r.surface}" style="max-width: 100%; border-radius: 8px; border: 1px solid #e5e7eb;" />
+          ${r.productUrl ? `<div style="font-size: 11px; color: #F26522; margin-top: 4px;"><a href="${r.productUrl}" style="color: #F26522; text-decoration: none;">🛒 View Product on Home Depot</a></div>` : ''}
+          ${r.productSku ? `<div style="font-size: 10px; color: #999; margin-top: 2px;">SKU: ${r.productSku}</div>` : ''}
           ${r.note ? `<div style="font-size: 12px; color: #666; margin-top: 6px; font-style: italic;">${r.note}</div>` : ''}
         </div>
       `).join('');
@@ -746,9 +861,12 @@ export default function RenovationVisualizer({ quoteId, customerEmail, customerN
         </Button>
       </div>
       <Tabs defaultValue={defaultTab}>
-          <TabsList className="mb-5">
+        <TabsList className="mb-5">
           <TabsTrigger value="photo" className="gap-2">
             <Wand2 className="w-3.5 h-3.5" /> Photo Visualizer
+          </TabsTrigger>
+          <TabsTrigger value="homedepot" className="gap-2">
+            <ShoppingCart className="w-3.5 h-3.5" /> Home Depot Materials
           </TabsTrigger>
           <TabsTrigger value="drawing" className="gap-2">
             <PenLine className="w-3.5 h-3.5" /> Drawings & Floor Plans
@@ -756,6 +874,9 @@ export default function RenovationVisualizer({ quoteId, customerEmail, customerN
         </TabsList>
         <TabsContent value="photo" className="mt-0">
           <PhotoVisualizer results={results} setResults={setResults} />
+        </TabsContent>
+        <TabsContent value="homedepot" className="mt-0">
+          <HomeDepotMaterialSelector results={results} setResults={setResults} />
         </TabsContent>
         <TabsContent value="drawing" className="mt-0">
           <DrawingGenerator results={results} setResults={setResults} />
