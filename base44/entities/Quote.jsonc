@@ -116,13 +116,11 @@
       "description": "Whether all material lines are complete and a drawing/photo is attached. Flagged quotes cannot pay commission."
     },
     "documentation_notes": {
-      "type": "string",
-      "description": "Notes explaining why documentation is flagged or incomplete"
+      "type": "string"
     },
     "commission_override_by_finance": {
       "type": "boolean",
-      "default": false,
-      "description": "Admin override to allow commission payment even when documentation is flagged"
+      "default": false
     },
     "notes": {
       "type": "string"
@@ -210,20 +208,30 @@
       "type": "string",
       "description": "Customer's typed/printed name used as signature"
     },
+    "signed_contract_url": {
+      "type": "string",
+      "description": "URL to a manually uploaded signed contract file (PDF or image)"
+    },
+    "signed_contract_uploaded_by": {
+      "type": "string",
+      "description": "Name of the sales rep who uploaded the manual signed contract"
+    },
+    "signed_contract_uploaded_date": {
+      "type": "string",
+      "description": "Date the manual signed contract was uploaded"
+    },
     "scheduling_notified": {
       "type": "boolean",
-      "default": false,
-      "description": "Whether scheduling team has already been notified for this quote"
+      "default": false
     },
     "trade_start_dates": {
       "type": "object",
-      "description": "Tentative/confirmed start dates per trade (e.g. { Labour: '2026-05-20', Plumbing: '2026-05-22' })",
+      "description": "Tentative/confirmed start dates per trade",
       "default": {}
     },
     "materials_completion_notified": {
       "type": "boolean",
-      "default": false,
-      "description": "Whether the PO orderers have been notified that materials are complete for this quote"
+      "default": false
     }
   },
   "required": [

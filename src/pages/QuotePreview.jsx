@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { useToast } from '@/components/ui/use-toast';
@@ -110,6 +110,9 @@ export default function QuotePreview() {
   const [sendingContractLink, setSendingContractLink] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [showUploadContractDialog, setShowUploadContractDialog] = useState(false);
+  const [uploadingContract, setUploadingContract] = useState(false);
+  const [contractUploadFile, setContractUploadFile] = useState(null);
 
   const handleInviteCustomer = async () => {
     if (!quote?.customer_email) {
@@ -478,6 +481,26 @@ export default function QuotePreview() {
 
   const handleOpenPrintPreview = () => setShowPrintPreview(true);
 
+  const handleUploadSignedContract = async () => {
+    if (!contractUploadFile) return;
+    setUploadingContract(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file: contractUploadFile });
+    const today = new Date().toISOString().slice(0, 10);
+    await base44.entities.Quote.update(id, {
+      signed_contract_url: file_url,
+      signed_contract_uploaded_by: user?.full_name || user?.email || 'Unknown',
+      signed_contract_uploaded_date: today,
+      customer_signature: file_url,
+      customer_signature_date: today,
+      status: 'Sold',
+    });
+    queryClient.invalidateQueries({ queryKey: ['quote', id] });
+    setUploadingContract(false);
+    setShowUploadContractDialog(false);
+    setContractUploadFile(null);
+    toast({ title: 'Signed contract uploaded and quote marked as Sold' });
+  };
+
   const handleDownloadPDF = () => {
     const html = buildScopeHTML();
     const blob = new Blob([html], { type: 'text/html' });
@@ -556,6 +579,9 @@ export default function QuotePreview() {
           <Button variant="outline" onClick={() => setShowContractLinkDialog(true)} disabled={sendingContractLink || hasPendingCustomItems} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : undefined}>
             {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
+          </Button>
+          <Button variant="outline" onClick={() => setShowUploadContractDialog(true)} className="gap-2 border-emerald-300 text-emerald-700 hover:bg-emerald-50">
+            <Upload className="w-4 h-4" /> Upload Signed Contract
           </Button>
           {/* Invite Customer button hidden for now */}
           <Button onClick={handleOpenPrintPreview} className="gap-2">
@@ -857,7 +883,14 @@ export default function QuotePreview() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <div style={{ background: '#f8f9fa', borderRadius: '8px', padding: '14px' }}>
                 <p style={{ fontSize: '10px', textTransform: 'uppercase', color: '#888', fontWeight: '600', marginBottom: '8px' }}>Customer Signature</p>
-                {quote.customer_signature ? (
+                {quote.signed_contract_url ? (
+                  <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px' }}>
+                    <p style={{ fontSize: '11px', color: '#15803d', fontWeight: '600', marginBottom: '4px' }}>✓ Manual signed contract uploaded</p>
+                    {quote.signed_contract_uploaded_by && <p style={{ fontSize: '10px', color: '#555' }}>By: {quote.signed_contract_uploaded_by}</p>}
+                    {quote.signed_contract_uploaded_date && <p style={{ fontSize: '10px', color: '#555' }}>Date: {quote.signed_contract_uploaded_date}</p>}
+                    <a href={quote.signed_contract_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '10px', color: '#16a34a', textDecoration: 'underline', display: 'inline-block', marginTop: '4px' }}>View Document</a>
+                  </div>
+                ) : quote.customer_signature ? (
                   <>
                     <div style={{ border: '2px solid #16a34a', borderRadius: '6px', padding: '8px', background: '#f0fdf4', display: 'inline-block' }}>
                       <img src={quote.customer_signature} alt="Customer Signature" style={{ maxHeight: '70px', maxWidth: '100%', display: 'block', background: 'white' }} />
@@ -997,6 +1030,48 @@ export default function QuotePreview() {
         type="contract"
         quoteData={quote}
       />
+
+      {/* Upload Signed Contract Dialog */}
+      <Dialog open={showUploadContractDialog} onOpenChange={setShowUploadContractDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Upload className="w-4 h-4 text-emerald-600" /> Upload Signed Contract
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-muted-foreground">
+              Upload the manually signed contract. The quote will be marked as <strong>Sold</strong> automatically.
+            </p>
+            {quote.signed_contract_url && (
+              <div className="flex items-center gap-2 p-3 bg-emerald-50 rounded-lg text-sm text-emerald-700 border border-emerald-200">
+                <FileSignature className="w-4 h-4 shrink-0" />
+                <span>A signed contract is already on file.</span>
+                <a href={quote.signed_contract_url} target="_blank" rel="noopener noreferrer" className="underline font-medium ml-auto whitespace-nowrap">View</a>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Select File (PDF, JPG, PNG)</label>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={e => setContractUploadFile(e.target.files?.[0] || null)}
+                className="w-full text-sm border border-input rounded-md px-3 py-2 cursor-pointer"
+              />
+              {contractUploadFile && (
+                <p className="text-xs text-muted-foreground">Selected: {contractUploadFile.name}</p>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowUploadContractDialog(false); setContractUploadFile(null); }}>Cancel</Button>
+            <Button onClick={handleUploadSignedContract} disabled={!contractUploadFile || uploadingContract} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+              {uploadingContract ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {uploadingContract ? 'Uploading...' : 'Upload & Mark Sold'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Print Preview Dialog */}
       <Dialog open={showPrintPreview} onOpenChange={setShowPrintPreview}>

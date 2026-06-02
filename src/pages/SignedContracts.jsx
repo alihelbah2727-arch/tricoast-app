@@ -251,17 +251,25 @@ export default function SignedContracts() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {q.customer_signature && (
-                          <div className="flex flex-col gap-0.5">
-                            <img src={q.customer_signature} alt="Customer sig" className="h-8 w-20 object-contain border rounded bg-white" />
-                            {q.customer_printed_name && <span className="text-xs text-muted-foreground italic">{q.customer_printed_name}</span>}
-                          </div>
-                        )}
-                        {q.rep_signature && (
-                          <img src={q.rep_signature} alt="Rep sig" className="h-8 w-20 object-contain border rounded bg-white" />
-                        )}
-                      </div>
+                     <div className="flex items-center gap-2">
+                       {q.signed_contract_url ? (
+                         <a href={q.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 rounded px-2 py-1 hover:bg-emerald-100">
+                           <ExternalLink className="w-3 h-3" /> Manual Upload
+                         </a>
+                       ) : (
+                         <>
+                           {q.customer_signature && (
+                             <div className="flex flex-col gap-0.5">
+                               <img src={q.customer_signature} alt="Customer sig" className="h-8 w-20 object-contain border rounded bg-white" />
+                               {q.customer_printed_name && <span className="text-xs text-muted-foreground italic">{q.customer_printed_name}</span>}
+                             </div>
+                           )}
+                           {q.rep_signature && (
+                             <img src={q.rep_signature} alt="Rep sig" className="h-8 w-20 object-contain border rounded bg-white" />
+                           )}
+                         </>
+                       )}
+                     </div>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
