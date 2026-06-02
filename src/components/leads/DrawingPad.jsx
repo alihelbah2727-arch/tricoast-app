@@ -1,7 +1,8 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Eraser, Trash2, Save, Loader2, Pen, Ruler } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
@@ -20,7 +21,7 @@ const SNAP_THRESHOLD = 24; // pixels
 
 const ROOM_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f97316', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
 
-export default function DrawingPad({ open, onClose, onSave }) {
+export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = null, customerEmail = '', customerName = '' }) {
   const canvasRef = useRef(null);
   const overlayRef = useRef(null); // snap indicator layer
   const [isDrawing, setIsDrawing] = useState(false);
@@ -92,14 +93,29 @@ export default function DrawingPad({ open, onClose, onSave }) {
     }
   };
 
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const [sendEmail, setSendEmail] = useState('');
+  const [sendMessage, setSendMessage] = useState('');
+  const [sending, setSending] = useState(false);
+
   useEffect(() => {
     if (!open) return;
     setTimeout(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      drawGrid(canvas.getContext('2d'), canvas);
+      const ctx = canvas.getContext('2d');
+      drawGrid(ctx, canvas);
+      // Load existing sketch image if provided
+      if (initialSketchUrl) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = initialSketchUrl;
+      }
     }, 50);
-  }, [open]);
+  }, [open, initialSketchUrl]);
 
   // ── Coordinate helper ─────────────────────────────────────────────────────
   const getPos = (e, canvas) => {
@@ -549,7 +565,33 @@ export default function DrawingPad({ open, onClose, onSave }) {
     }, 'image/png');
   };
 
+  // ── Send to Customer ───────────────────────────────────────────────────────
+  const openSendDialog = () => {
+    setSendEmail(customerEmail || '');
+    setSendMessage(`Hi ${customerName || 'there'},\n\nPlease find attached the room sketch and material estimate for your upcoming renovation project.\n\nFeel free to reach out if you have any questions.\n\nBest regards`);
+    setSendDialogOpen(true);
+  };
+
+  const handleSendToCustomer = async () => {
+    if (!sendEmail) { toast.error('Please enter a recipient email'); return; }
+    setSending(true);
+    const canvas = canvasRef.current;
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], `sketch-${Date.now()}.png`, { type: 'image/png' });
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      await base44.integrations.Core.SendEmail({
+        to: sendEmail,
+        subject: `Room Sketch & Material Estimate${customerName ? ' for ' + customerName : ''}`,
+        body: `${sendMessage}\n\n<img src="${file_url}" alt="Room Sketch" style="max-width:100%;border-radius:8px;border:1px solid #e2e8f0;" />\n\n<p style="font-size:12px;color:#64748b;">This sketch was created using the design tool. The material estimates shown are approximate and subject to change.</p>`,
+      });
+      setSending(false);
+      setSendDialogOpen(false);
+      toast.success(`Sketch sent to ${sendEmail}`);
+    }, 'image/png');
+  };
+
   return (
+    <>
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5 pb-3 border-b">
@@ -630,6 +672,11 @@ export default function DrawingPad({ open, onClose, onSave }) {
             <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1.5 text-xs">
               <Trash2 className="w-3.5 h-3.5" /> Clear
             </Button>
+            {(customerEmail || true) && (
+              <Button variant="outline" size="sm" onClick={openSendDialog} className="gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50">
+                <Send className="w-3.5 h-3.5" /> Send to Customer
+              </Button>
+            )}
             <Button size="sm" onClick={handleSave} disabled={saving} className="gap-1.5 text-xs">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               {saving ? 'Saving...' : 'Save Sketch'}
@@ -714,5 +761,51 @@ export default function DrawingPad({ open, onClose, onSave }) {
         </div>
       </DialogContent>
     </Dialog>
+
+    {/* Send to Customer Dialog */}
+    <Dialog open={sendDialogOpen} onOpenChange={setSendDialogOpen}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Send className="w-4 h-4 text-blue-600" /> Send Sketch to Customer
+          </DialogTitle>
+          <DialogDescription>
+            The current sketch will be captured and emailed as an image.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Recipient Email</label>
+            <Input
+              value={sendEmail}
+              onChange={e => setSendEmail(e.target.value)}
+              placeholder="customer@email.com"
+              type="email"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Message</label>
+            <Textarea
+              value={sendMessage}
+              onChange={e => setSendMessage(e.target.value)}
+              rows={5}
+              className="text-sm resize-none"
+            />
+          </div>
+          <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg text-xs text-blue-700">
+            <ImageIcon className="w-4 h-4 shrink-0" />
+            The current canvas will be embedded as an image in the email.
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setSendDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleSendToCustomer} disabled={sending} className="gap-2">
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {sending ? 'Sending...' : 'Send Email'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

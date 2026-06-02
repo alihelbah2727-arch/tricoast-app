@@ -1019,13 +1019,28 @@ export default function QuoteBuilder() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold">Design Sketch</h3>
-                <p className="text-xs text-muted-foreground">Draw and save a design sketch for this quote</p>
+                <p className="text-xs text-muted-foreground">
+                  {existingAttachments.find(a => a.attachment_type === 'Drawing')
+                    ? 'Sketch saved — click to view or edit'
+                    : 'Draw and save a design sketch for this quote'}
+                </p>
               </div>
             </div>
             <Button variant="outline" onClick={() => setDrawingPadOpen(true)} className="gap-2">
-              <PenLine className="w-4 h-4" /> Open Drawing Pad
+              <PenLine className="w-4 h-4" />
+              {existingAttachments.find(a => a.attachment_type === 'Drawing') ? 'View / Edit Sketch' : 'Open Drawing Pad'}
             </Button>
           </div>
+          {existingAttachments.find(a => a.attachment_type === 'Drawing') && (
+            <div className="mt-4">
+              <img
+                src={existingAttachments.find(a => a.attachment_type === 'Drawing').file_url}
+                alt="Saved sketch"
+                className="rounded-lg border border-slate-200 max-h-48 object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                onClick={() => setDrawingPadOpen(true)}
+              />
+            </div>
+          )}
         </Card>
       )}
 
@@ -1122,6 +1137,9 @@ export default function QuoteBuilder() {
       <DrawingPad
         open={drawingPadOpen}
         onClose={() => setDrawingPadOpen(false)}
+        initialSketchUrl={existingAttachments.find(a => a.attachment_type === 'Drawing')?.file_url || null}
+        customerEmail={quote.customer_email}
+        customerName={quote.customer_name}
         onSave={async (fileUrl, notes) => {
           await base44.entities.QuoteAttachment.create({
             quote_id: id,
