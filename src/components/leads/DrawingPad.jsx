@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Eraser, Trash2, Save, Loader2, Pen } from 'lucide-react';
+import { Eraser, Trash2, Save, Loader2, Pen, Ruler } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
@@ -18,6 +18,8 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const [saving, setSaving] = useState(false);
   const [notes, setNotes] = useState('');
   const lastPos = useRef(null);
+  const strokePoints = useRef([]);
+  const [straightenMode, setStraightenMode] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +49,9 @@ export default function DrawingPad({ open, onClose, onSave }) {
     e.preventDefault();
     const canvas = canvasRef.current;
     setIsDrawing(true);
-    lastPos.current = getPos(e, canvas);
+    const pos = getPos(e, canvas);
+    lastPos.current = pos;
+    strokePoints.current = [pos];
   };
 
   const draw = useCallback((e) => {
@@ -65,9 +69,54 @@ export default function DrawingPad({ open, onClose, onSave }) {
     ctx.lineJoin = 'round';
     ctx.stroke();
     lastPos.current = pos;
+    strokePoints.current.push(pos);
   }, [isDrawing, color, thickness, isEraser]);
 
-  const stopDraw = () => setIsDrawing(false);
+  const stopDraw = useCallback(() => {
+    if (!isDrawing) return;
+    setIsDrawing(false);
+
+    if (!straightenMode || isEraser) {
+      strokePoints.current = [];
+      return;
+    }
+
+    const points = strokePoints.current;
+    strokePoints.current = [];
+    if (points.length < 2) return;
+
+    const start = points[0];
+    const end = points[points.length - 1];
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 10) return;
+
+    // Calculate max perpendicular deviation from the straight line start→end
+    const maxDeviation = points.reduce((max, p) => {
+      const t = ((p.x - start.x) * dx + (p.y - start.y) * dy) / (len * len);
+      const projX = start.x + t * dx;
+      const projY = start.y + t * dy;
+      const dev = Math.sqrt((p.x - projX) ** 2 + (p.y - projY) ** 2);
+      return Math.max(max, dev);
+    }, 0);
+
+    // If deviation is small relative to length, it's a "straight" stroke — snap it
+    if (maxDeviation / len < 0.25) {
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      // Redraw the stroke as a perfect straight line by overdrawing with bg first
+      // We do a full re-draw trick: just draw the straight line on top
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = thickness;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+  }, [isDrawing, straightenMode, isEraser, color, thickness]);
 
   const clearCanvas = () => {
     const canvas = canvasRef.current;
@@ -140,6 +189,17 @@ export default function DrawingPad({ open, onClose, onSave }) {
             }`}
           >
             <Eraser className="w-3.5 h-3.5" /> Eraser
+          </button>
+
+          {/* Auto-straighten */}
+          <button
+            onClick={() => setStraightenMode(s => !s)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+              straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'
+            }`}
+            title="Auto-straighten lines when enabled"
+          >
+            <Ruler className="w-3.5 h-3.5" /> Auto-Straighten
           </button>
 
           <div className="ml-auto flex items-center gap-2">
