@@ -100,6 +100,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const [customers, setCustomers] = useState([]);
   const [customerSearch, setCustomerSearch] = useState('');
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
+  const customerSearchRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -782,30 +783,38 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
         </DialogHeader>
         <div className="space-y-4 py-2">
           {/* Customer picker */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5" ref={customerSearchRef}>
             <label className="text-xs font-medium text-muted-foreground">Search Existing Customer</label>
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
+              <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
               <Input
                 value={customerSearch}
-                onChange={e => { setCustomerSearch(e.target.value); setShowCustomerDropdown(true); }}
+                onChange={e => {
+                  setCustomerSearch(e.target.value);
+                  setShowCustomerDropdown(true);
+                }}
                 onFocus={() => setShowCustomerDropdown(true)}
+                onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 150)}
                 placeholder="Type name to search..."
                 className="pl-8 text-sm"
+                autoComplete="off"
               />
-              {showCustomerDropdown && customerSearch.length > 0 && (
-                <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
-                  {customers
-                    .filter(c =>
-                      c.name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-                      c.email?.toLowerCase().includes(customerSearch.toLowerCase())
-                    )
-                    .slice(0, 10)
-                    .map(c => (
+              {showCustomerDropdown && customerSearch.length > 0 && (() => {
+                const filtered = customers.filter(c =>
+                  c.name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+                  c.email?.toLowerCase().includes(customerSearch.toLowerCase())
+                ).slice(0, 10);
+                return (
+                  <div className="absolute z-[200] w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-52 overflow-y-auto">
+                    {filtered.length === 0 ? (
+                      <div className="px-3 py-2 text-sm text-muted-foreground">No customers found</div>
+                    ) : filtered.map(c => (
                       <button
                         key={c.id}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 text-left"
-                        onMouseDown={() => {
+                        type="button"
+                        className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 text-left border-b border-slate-50 last:border-0"
+                        onMouseDown={e => {
+                          e.preventDefault(); // prevent blur firing first
                           setSendEmail(c.email || '');
                           setCustomerSearch(c.name || '');
                           setShowCustomerDropdown(false);
@@ -813,21 +822,15 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
                         }}
                       >
                         <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                        <div>
-                          <div className="font-medium">{c.name}</div>
-                          {c.email && <div className="text-xs text-muted-foreground">{c.email}</div>}
+                        <div className="min-w-0">
+                          <div className="font-medium truncate">{c.name}</div>
+                          {c.email && <div className="text-xs text-muted-foreground truncate">{c.email}</div>}
                         </div>
                       </button>
-                    ))
-                  }
-                  {customers.filter(c =>
-                    c.name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
-                    c.email?.toLowerCase().includes(customerSearch.toLowerCase())
-                  ).length === 0 && (
-                    <div className="px-3 py-2 text-sm text-muted-foreground">No customers found</div>
-                  )}
-                </div>
-              )}
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
