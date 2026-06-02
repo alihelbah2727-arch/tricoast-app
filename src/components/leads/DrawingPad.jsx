@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon } from 'lucide-react';
+import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
@@ -97,6 +97,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const [sendEmail, setSendEmail] = useState('');
   const [sendMessage, setSendMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [customers, setCustomers] = useState([]);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -566,10 +569,14 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   };
 
   // ── Send to Customer ───────────────────────────────────────────────────────
-  const openSendDialog = () => {
+  const openSendDialog = async () => {
     setSendEmail(customerEmail || '');
+    setCustomerSearch('');
     setSendMessage(`Hi ${customerName || 'there'},\n\nPlease find attached the room sketch and material estimate for your upcoming renovation project.\n\nFeel free to reach out if you have any questions.\n\nBest regards`);
     setSendDialogOpen(true);
+    // Load customers for picker
+    const list = await base44.entities.Customer.list('-created_date', 200);
+    setCustomers(list || []);
   };
 
   const handleSendToCustomer = async () => {
@@ -774,6 +781,56 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
+          {/* Customer picker */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Search Existing Customer</label>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                value={customerSearch}
+                onChange={e => { setCustomerSearch(e.target.value); setShowCustomerDropdown(true); }}
+                onFocus={() => setShowCustomerDropdown(true)}
+                placeholder="Type name to search..."
+                className="pl-8 text-sm"
+              />
+              {showCustomerDropdown && customerSearch.length > 0 && (
+                <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  {customers
+                    .filter(c =>
+                      c.name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+                      c.email?.toLowerCase().includes(customerSearch.toLowerCase())
+                    )
+                    .slice(0, 10)
+                    .map(c => (
+                      <button
+                        key={c.id}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 text-left"
+                        onMouseDown={() => {
+                          setSendEmail(c.email || '');
+                          setCustomerSearch(c.name || '');
+                          setShowCustomerDropdown(false);
+                          setSendMessage(`Hi ${c.name || 'there'},\n\nPlease find attached the room sketch and material estimate for your upcoming renovation project.\n\nFeel free to reach out if you have any questions.\n\nBest regards`);
+                        }}
+                      >
+                        <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        <div>
+                          <div className="font-medium">{c.name}</div>
+                          {c.email && <div className="text-xs text-muted-foreground">{c.email}</div>}
+                        </div>
+                      </button>
+                    ))
+                  }
+                  {customers.filter(c =>
+                    c.name?.toLowerCase().includes(customerSearch.toLowerCase()) ||
+                    c.email?.toLowerCase().includes(customerSearch.toLowerCase())
+                  ).length === 0 && (
+                    <div className="px-3 py-2 text-sm text-muted-foreground">No customers found</div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Recipient Email</label>
             <Input
