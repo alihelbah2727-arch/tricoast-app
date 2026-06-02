@@ -19,6 +19,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const [notes, setNotes] = useState('');
   const lastPos = useRef(null);
   const strokePoints = useRef([]);
+  const snapshotBeforeStroke = useRef(null);
   const [straightenMode, setStraightenMode] = useState(false);
 
   useEffect(() => {
@@ -52,6 +53,13 @@ export default function DrawingPad({ open, onClose, onSave }) {
     const pos = getPos(e, canvas);
     lastPos.current = pos;
     strokePoints.current = [pos];
+    // Save canvas state before this stroke so we can restore it if we straighten
+    if (straightenMode && !isEraser) {
+      const ctx = canvas.getContext('2d');
+      snapshotBeforeStroke.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    } else {
+      snapshotBeforeStroke.current = null;
+    }
   };
 
   const draw = useCallback((e) => {
@@ -105,8 +113,10 @@ export default function DrawingPad({ open, onClose, onSave }) {
     if (maxDeviation / len < 0.25) {
       const canvas = canvasRef.current;
       const ctx = canvas.getContext('2d');
-      // Redraw the stroke as a perfect straight line by overdrawing with bg first
-      // We do a full re-draw trick: just draw the straight line on top
+      // Restore canvas to before the freehand stroke, then draw a clean straight line
+      if (snapshotBeforeStroke.current) {
+        ctx.putImageData(snapshotBeforeStroke.current, 0, 0);
+      }
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
       ctx.lineTo(end.x, end.y);
@@ -116,6 +126,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.lineJoin = 'round';
       ctx.stroke();
     }
+    snapshotBeforeStroke.current = null;
   }, [isDrawing, straightenMode, isEraser, color, thickness]);
 
   const clearCanvas = () => {
