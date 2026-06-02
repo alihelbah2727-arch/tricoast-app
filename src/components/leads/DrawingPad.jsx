@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import MaterialSuggestionPanel from './MaterialSuggestionPanel';
+import RoomTemplates, { TEMPLATES } from './RoomTemplates';
 
 const COLORS = ['#1e293b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
 const THICKNESSES = [2, 4, 8, 14];
@@ -359,6 +360,69 @@ export default function DrawingPad({ open, onClose, onSave }) {
     ctx.fillText(label, c.x, c.y);
   };
 
+  // ── Apply Template ────────────────────────────────────────────────────────
+  const applyTemplate = (template) => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const pixPerFt = pixelsPerFootRef.current;
+
+    // Build segments using canvas dimensions
+    const segs = template.segments(canvas.width, canvas.height);
+
+    // Draw all segments and labels
+    segs.forEach(seg => {
+      ctx.beginPath();
+      ctx.moveTo(seg.start.x, seg.start.y);
+      ctx.lineTo(seg.end.x, seg.end.y);
+      ctx.strokeStyle = colorRef.current;
+      ctx.lineWidth = thicknessRef.current;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Measurement label per segment
+      const segLen = Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y);
+      const totalInches = Math.round((segLen / pixPerFt) * 12);
+      const feet = Math.floor(totalInches / 12);
+      const inches = totalInches % 12;
+      const label = feet > 0 ? (inches > 0 ? `${feet}' ${inches}"` : `${feet}'`) : `${inches}"`;
+      const midX = (seg.start.x + seg.end.x) / 2;
+      const midY = (seg.start.y + seg.end.y) / 2;
+      const angle = Math.atan2(seg.end.y - seg.start.y, seg.end.x - seg.start.x);
+      const perpX = -Math.sin(angle) * 14;
+      const perpY = Math.cos(angle) * 14;
+
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.roundRect(midX + perpX - tw / 2 - 4, midY + perpY - 9, tw + 8, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText(label, midX + perpX, midY + perpY);
+    });
+
+    // Register segments
+    snappedSegments.current = [...snappedSegments.current, ...segs];
+
+    // Update perimeter
+    const totalPerimPx = snappedSegments.current.reduce((sum, seg) =>
+      sum + Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y), 0);
+    setPerimeterFt(totalPerimPx / pixPerFt);
+
+    // Check for closed polygon and show area
+    const polygon = findClosedPolygon(snappedSegments.current);
+    if (polygon) {
+      drawAreaLabel(ctx, polygon, pixPerFt);
+      setDetectedAreaSqFt(polygonArea(polygon) / (pixPerFt * pixPerFt));
+    }
+
+    // Auto-enable straighten mode for clean editing
+    setStraightenMode(true);
+  };
+
   // ── Clear ─────────────────────────────────────────────────────────────────
   const clearCanvas = () => {
     const canvas = canvasRef.current;
@@ -455,6 +519,10 @@ export default function DrawingPad({ open, onClose, onSave }) {
               </SelectContent>
             </Select>
           )}
+
+          <div className="w-px h-6 bg-border" />
+
+          <RoomTemplates onApply={(t) => { clearCanvas(); applyTemplate(t); }} />
 
           <div className="ml-auto flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1.5 text-xs">
