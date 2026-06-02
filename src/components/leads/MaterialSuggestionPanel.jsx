@@ -131,7 +131,9 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
   const [baseboardPriceIdx, setBaseboardPriceIdx] = useState('0');
   const [baseboardPriceOverride, setBaseboardPriceOverride] = useState(null);
 
-  if ((!areaSqFt || areaSqFt <= 0) && (!perimeterFt || perimeterFt <= 0)) return null;
+  const hasArea = areaSqFt && areaSqFt > 0;
+  const hasPerimeter = perimeterFt && perimeterFt > 0;
+  if (!hasArea && !hasPerimeter) return null;
 
   const mat = MATERIAL_TYPES.find(m => m.id === selectedMaterialId) || MATERIAL_TYPES[0];
   const size = mat.commonSizes[Number(selectedSizeIdx)] || mat.commonSizes[0];
@@ -168,14 +170,15 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
         <div className="flex items-center gap-2">
           <Package className="w-4 h-4 text-emerald-600" />
           <span className="text-xs font-semibold text-emerald-800">
-            Material Cost Estimate — {areaSqFt.toFixed(1)} sq ft
+            Material Cost Estimate{hasArea ? ` — ${areaSqFt.toFixed(1)} sq ft` : ''}
           </span>
         </div>
         <span className="text-xs text-emerald-600">+{WASTE_PCT}% waste included</span>
       </div>
 
-      {/* Row 1: Material type + size */}
-      <div className="flex flex-wrap gap-2 items-center">
+      {/* Row 1: Material type + size — only shown when area is known */}
+      {!hasArea && <p className="text-xs text-emerald-600 italic">Close a shape to unlock flooring estimates.</p>}
+      <div className={`flex flex-wrap gap-2 items-center ${!hasArea ? 'opacity-40 pointer-events-none' : ''}`}>
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-emerald-700 whitespace-nowrap">Material:</span>
           <Select value={selectedMaterialId} onValueChange={handleMaterialChange}>
@@ -211,7 +214,7 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
       </div>
 
       {/* Row 2: Price inputs */}
-      <div className="flex flex-wrap gap-3 items-center">
+      <div className={`flex flex-wrap gap-3 items-center ${!hasArea ? 'opacity-40 pointer-events-none' : ''}`}>
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-emerald-700 whitespace-nowrap">Material $/sq ft:</span>
           <div className="relative">
@@ -254,7 +257,7 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
       </div>
 
       {/* Row 3: Calculated results */}
-      <div className="flex flex-wrap gap-4 items-center pt-1 border-t border-emerald-200">
+      <div className={`flex flex-wrap gap-4 items-center pt-1 border-t border-emerald-200 ${!hasArea ? 'opacity-40 pointer-events-none' : ''}`}>
         <Stat label={`${mat.unit}s needed`} value={unitsNeeded.toLocaleString()} />
         <Stat label="Area w/ waste" value={`${areaWithWaste.toFixed(1)} sq ft`} />
         <Stat label="Material cost" value={fmt(materialCost)} />
