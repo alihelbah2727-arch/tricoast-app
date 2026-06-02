@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import MaterialSuggestionPanel from './MaterialSuggestionPanel';
 
 const COLORS = ['#1e293b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
 const THICKNESSES = [2, 4, 8, 14];
@@ -31,6 +32,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const [straightenMode, setStraightenMode] = useState(false);
   const [pixelsPerFoot, setPixelsPerFoot] = useState(40);
   const snappedSegments = useRef([]);
+  const [detectedAreaSqFt, setDetectedAreaSqFt] = useState(null);
   // Refs for values used in callbacks to avoid stale closures
   const straightenModeRef = useRef(false);
   const isEraserRef = useRef(false);
@@ -250,7 +252,11 @@ export default function DrawingPad({ open, onClose, onSave }) {
       // Register segment & check for closed polygon
       snappedSegments.current = [...snappedSegments.current, { start: snappedStart, end: snappedEnd }];
       const polygon = findClosedPolygon(snappedSegments.current);
-      if (polygon) drawAreaLabel(ctx, polygon, pixPerFt);
+      if (polygon) {
+        drawAreaLabel(ctx, polygon, pixPerFt);
+        const areaSqFt = polygonArea(polygon) / (pixPerFt * pixPerFt);
+        setDetectedAreaSqFt(areaSqFt);
+      }
     }
     snapshotBeforeStroke.current = null;
   }, [isDrawing]);
@@ -350,6 +356,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
     const canvas = canvasRef.current;
     drawGrid(canvas.getContext('2d'), canvas);
     snappedSegments.current = [];
+    setDetectedAreaSqFt(null);
     clearOverlay();
   };
 
@@ -450,6 +457,9 @@ export default function DrawingPad({ open, onClose, onSave }) {
             </Button>
           </div>
         </div>
+
+        {/* Material suggestion panel — appears when a shape is closed */}
+        <MaterialSuggestionPanel areaSqFt={detectedAreaSqFt} />
 
         {/* Notes */}
         <div className="px-4 pt-3 pb-1 border-t bg-background">
