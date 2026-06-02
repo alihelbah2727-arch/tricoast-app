@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, Link2, RefreshCw, XCircle, Search } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -27,9 +27,6 @@ export default function Profile() {
     email_signature: '',
   });
   const [saving, setSaving] = useState(false);
-  const [outlookConnected, setOutlookConnected] = useState(false);
-  const [checkingOutlook, setCheckingOutlook] = useState(true);
-
   useEffect(() => {
     base44.auth.me().then(u => {
       if (u) {
@@ -41,45 +38,7 @@ export default function Profile() {
         });
       }
     });
-    checkOutlookConnection();
   }, []);
-
-  const checkOutlookConnection = async () => {
-    setCheckingOutlook(true);
-    try {
-      const res = await base44.functions.invoke('getOutlookCalendarEvents', {});
-      setOutlookConnected(!!(res?.data?.events));
-    } catch {
-      setOutlookConnected(false);
-    } finally {
-      setCheckingOutlook(false);
-    }
-  };
-
-  const handleConnectOutlook = async () => {
-    try {
-      const url = await base44.connectors.connectAppUser('69fe47d47271a0db3c7ddfda');
-      const popup = window.open(url, '_blank');
-      const timer = setInterval(() => {
-        if (!popup || popup.closed) {
-          clearInterval(timer);
-          checkOutlookConnection();
-        }
-      }, 500);
-    } catch (error) {
-      toast.error('Failed to connect Outlook');
-    }
-  };
-
-  const handleDisconnectOutlook = async () => {
-    try {
-      await base44.connectors.disconnectAppUser('69fe47d47271a0db3c7ddfda');
-      setOutlookConnected(false);
-      toast.success('Outlook account disconnected');
-    } catch (error) {
-      toast.error('Failed to disconnect Outlook');
-    }
-  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -169,46 +128,6 @@ export default function Profile() {
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : 'Save Profile'}
         </Button>
-        </Card>
-
-        <Card className="p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Mail className="w-4 h-4 text-primary" />
-          <h2 className="font-semibold">Email Connection</h2>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Connect your Outlook account to send quotes and contracts from your personal email address.
-        </p>
-
-        {checkingOutlook ? (
-          <div className="flex items-center gap-2 py-2">
-            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Checking connection...</span>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between p-4 rounded-lg bg-muted/50">
-            <div className="flex items-center gap-3">
-              {outlookConnected ? (
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                  <span className="text-sm font-medium text-emerald-700">Connected</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Link2 className="w-5 h-5 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">Not connected</span>
-                </div>
-              )}
-            </div>
-            <Button
-              onClick={outlookConnected ? handleDisconnectOutlook : handleConnectOutlook}
-              variant={outlookConnected ? 'destructive' : 'default'}
-              size="sm"
-            >
-              {outlookConnected ? 'Disconnect' : 'Connect Outlook'}
-            </Button>
-          </div>
-        )}
         </Card>
 
         {/* Email Logs */}
