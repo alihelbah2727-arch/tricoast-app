@@ -215,23 +215,73 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: true, reason: 'No customer signature yet' });
     }
 
-    const recipients = [quote.customer_email, quote.sales_rep_email].filter(Boolean);
-
-    if (recipients.length === 0) {
-      return Response.json({ skipped: true, reason: 'No email recipients found' });
-    }
-
     const contractHtml = buildContractHTML(quote, services, materials);
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png';
-    const emailBody = `
-      <div style="text-align:center;margin-bottom:20px;">
-        <img src="${logoUrl}" alt="Tri Coast Renovations" style="max-width:200px;height:auto;" />
+    const contractAttachment = {
+      filename: `signed-contract-${quote.quote_number}.html`,
+      content: btoa(unescape(encodeURIComponent(contractHtml))),
+    };
+
+    // --- 1. Alert the sales rep immediately ---
+    if (quote.sales_rep_email) {
+      const repEmailBody = `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
+          <div style="text-align:center;margin-bottom:20px;">
+            <img src="${logoUrl}" alt="Tri Coast Renovations" style="max-width:200px;height:auto;" />
+          </div>
+          <div style="background:#e8f5e9;border-left:4px solid #2e7d32;padding:16px 20px;border-radius:4px;margin-bottom:20px;">
+            <p style="margin:0;font-size:18px;font-weight:bold;color:#2e7d32;">🎉 Deal Signed! Contract Approved</p>
+          </div>
+          <p>Hi ${quote.sales_rep_name || 'there'},</p>
+          <p><strong>${quote.customer_name}</strong> has officially signed their contract for a <strong>${quote.renovation_type}</strong>.</p>
+          <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+            <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;width:40%;">Quote #</td><td style="padding:8px;border:1px solid #e0e0e0;">${quote.quote_number}</td></tr>
+            <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Customer</td><td style="padding:8px;border:1px solid #e0e0e0;">${quote.customer_name}</td></tr>
+            <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Renovation Type</td><td style="padding:8px;border:1px solid #e0e0e0;">${quote.renovation_type}</td></tr>
+            <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Contract Total</td><td style="padding:8px;border:1px solid #e0e0e0;font-weight:bold;color:#2e7d32;">$${(quote.total || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</td></tr>
+            <tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Date Signed</td><td style="padding:8px;border:1px solid #e0e0e0;">${quote.customer_signature_date || 'Today'}</td></tr>
+            ${quote.customer_address ? `<tr><td style="padding:8px;background:#f5f5f5;font-weight:bold;">Address</td><td style="padding:8px;border:1px solid #e0e0e0;">${quote.customer_address}</td></tr>` : ''}
+          </table>
+          <p>The signed contract is attached. Please follow up with the customer and begin scheduling next steps.</p>
+          <br/>
+          <p style="color:#666;font-size:12px;">Tri Coast Renovations · Home Depot Authorized Contractor</p>
+        </div>
+      `;
+
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${Deno.env.get('RESEND_API_KEY')}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: 'Tri Coast Renovations <onboarding@resend.dev>',
+          to: [quote.sales_rep_email],
+          subject: `🎉 Contract Signed – ${quote.customer_name} – ${quote.quote_number}`,
+          html: repEmailBody,
+          attachments: [contractAttachment],
+        }),
+      });
+    }
+
+    // --- 2. Send contract copy to the customer ---
+    const customerRecipients = [quote.customer_email].filter(Boolean);
+    if (customerRecipients.length === 0) {
+      return Response.json({ success: true, note: 'Rep notified; no customer email on file.' });
+    }
+
+    const customerEmailBody = `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
+        <div style="text-align:center;margin-bottom:20px;">
+          <img src="${logoUrl}" alt="Tri Coast Renovations" style="max-width:200px;height:auto;" />
+        </div>
+        <p>Hi ${quote.customer_name || 'there'},</p>
+        <p>Thank you for signing your contract with Tri Coast Renovations! Please find your signed contract attached for your records.</p>
+        <p>Your consultant <strong>${quote.sales_rep_name || 'your sales representative'}</strong> will be in touch shortly to discuss next steps.</p>
+        <br/>
+        <p>Thank you,<br/>Tri Coast Renovations</p>
+        <p style="color:#666;font-size:12px;">1-888-510-RENO (7366) · Home Depot Authorized Contractor</p>
       </div>
-      <p>Hi,</p>
-      <p>Please find attached a copy of the signed contract for <strong>${quote.renovation_type}</strong> (Quote #${quote.quote_number}) for <strong>${quote.customer_name}</strong>.</p>
-      <p>The customer signed on <strong>${quote.customer_signature_date || 'today'}</strong>. Please keep this for your records.</p>
-      <br/>
-      <p>Thank you,<br/>Tri Coast Renovations</p>
     `;
 
     const resendRes = await fetch('https://api.resend.com/emails', {
@@ -241,23 +291,20 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Tri Coast Renovations <notifications@tricoastreno.ca>',
-        to: recipients,
-        subject: `Signed Contract – ${quote.renovation_type} – ${quote.quote_number}`,
-        html: emailBody,
-        attachments: [{
-          filename: `signed-contract-${quote.quote_number}.html`,
-          content: btoa(unescape(encodeURIComponent(contractHtml))),
-        }],
+        from: 'Tri Coast Renovations <onboarding@resend.dev>',
+        to: customerRecipients,
+        subject: `Your Signed Contract – ${quote.renovation_type} – ${quote.quote_number}`,
+        html: customerEmailBody,
+        attachments: [contractAttachment],
       }),
     });
 
     if (!resendRes.ok) {
       const err = await resendRes.text();
-      return Response.json({ error: 'Failed to send email', details: err }, { status: 500 });
+      return Response.json({ error: 'Failed to send customer email', details: err }, { status: 500 });
     }
 
-    return Response.json({ success: true, sentTo: recipients });
+    return Response.json({ success: true, repNotified: quote.sales_rep_email, customerNotified: quote.customer_email });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
