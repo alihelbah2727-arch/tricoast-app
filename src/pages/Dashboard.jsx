@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, Wand2, PenLine } from 'lucide-react';
+import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -27,6 +28,7 @@ export default function Dashboard() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All');
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
+  const [sketchPadOpen, setSketchPadOpen] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -240,7 +242,7 @@ export default function Dashboard() {
               <Button variant="outline" onClick={() => navigate('/visualizer/photo')} className="gap-2">
                 <Wand2 className="w-4 h-4" /> Photo Visualizer
               </Button>
-              <Button variant="outline" onClick={() => navigate('/visualizer/drawing')} className="gap-2">
+              <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
                 <PenLine className="w-4 h-4" /> Design Sketch
               </Button>
             </>
@@ -439,6 +441,7 @@ export default function Dashboard() {
         </Card>
       )}
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
+      <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
       {/* Activity Feed — admin and scheduling only */}
       {(isAdmin || isEstimator || isFinance) && (
