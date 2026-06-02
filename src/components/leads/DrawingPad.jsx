@@ -22,15 +22,32 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const snapshotBeforeStroke = useRef(null);
   const [straightenMode, setStraightenMode] = useState(false);
 
+  const drawGrid = (ctx, canvas) => {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 0.5;
+    const spacing = 40;
+    for (let x = 0; x <= canvas.width; x += spacing) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= canvas.height; y += spacing) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
-    // small delay to let dialog render
     setTimeout(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawGrid(canvas.getContext('2d'), canvas);
     }, 50);
   }, [open]);
 
@@ -131,9 +148,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
 
   const clearCanvas = () => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawGrid(canvas.getContext('2d'), canvas);
   };
 
   const handleSave = async () => {
