@@ -29,6 +29,8 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const snapshotBeforeStroke = useRef(null);
   const [straightenMode, setStraightenMode] = useState(false);
   const [pixelsPerFoot, setPixelsPerFoot] = useState(40);
+  // Tracks all snapped straight-line segments for area calculation
+  const snappedSegments = useRef([]);
 
   const drawGrid = (ctx, canvas) => {
     ctx.fillStyle = '#f8fafc';
@@ -138,13 +140,18 @@ export default function DrawingPad({ open, onClose, onSave }) {
     if (maxDeviation / len < 0.25) {
       const canvas = canvasRef.current;
       const ctx = canvas.getContext('2d');
+
+      // Snap start/end to nearby existing endpoints for cleaner polygon closure
+      const snappedStart = snapToNearestEndpoint(start);
+      const snappedEnd = snapToNearestEndpoint(end);
+
       // Restore canvas to before the freehand stroke, then draw a clean straight line
       if (snapshotBeforeStroke.current) {
         ctx.putImageData(snapshotBeforeStroke.current, 0, 0);
       }
       ctx.beginPath();
-      ctx.moveTo(start.x, start.y);
-      ctx.lineTo(end.x, end.y);
+      ctx.moveTo(snappedStart.x, snappedStart.y);
+      ctx.lineTo(snappedEnd.x, snappedEnd.y);
       ctx.strokeStyle = color;
       ctx.lineWidth = thickness;
       ctx.lineCap = 'round';
@@ -152,22 +159,21 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.stroke();
 
       // Draw measurement label
-      const totalInches = Math.round((len / pixelsPerFoot) * 12);
+      const snappedLen = Math.hypot(snappedEnd.x - snappedStart.x, snappedEnd.y - snappedStart.y);
+      const totalInches = Math.round((snappedLen / pixelsPerFoot) * 12);
       const feet = Math.floor(totalInches / 12);
       const inches = totalInches % 12;
       const label = feet > 0 ? (inches > 0 ? `${feet}' ${inches}"` : `${feet}'`) : `${inches}"`;
 
-      const midX = (start.x + end.x) / 2;
-      const midY = (start.y + end.y) / 2;
-      // Offset label perpendicular to the line
-      const angle = Math.atan2(dy, dx);
+      const midX = (snappedStart.x + snappedEnd.x) / 2;
+      const midY = (snappedStart.y + snappedEnd.y) / 2;
+      const angle = Math.atan2(snappedEnd.y - snappedStart.y, snappedEnd.x - snappedStart.x);
       const perpX = -Math.sin(angle) * 14;
       const perpY = Math.cos(angle) * 14;
 
       ctx.font = 'bold 13px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      // White background pill
       const textWidth = ctx.measureText(label).width;
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
@@ -175,13 +181,143 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.fill();
       ctx.fillStyle = '#1e293b';
       ctx.fillText(label, midX + perpX, midY + perpY);
+
+      // Register segment and check for closed polygon
+      snappedSegments.current = [...snappedSegments.current, { start: snappedStart, end: snappedEnd }];
+      const polygon = findClosedPolygon(snappedSegments.current);
+      if (polygon) {
+        drawAreaLabel(ctx, polygon, pixelsPerFoot);
+      }
     }
     snapshotBeforeStroke.current = null;
   }, [isDrawing, straightenMode, isEraser, color, thickness, pixelsPerFoot]);
 
+  // --- Area detection helpers ---
+
+  // Snap a point to the nearest existing segment endpoint within a threshold
+  const snapToNearestEndpoint = (pt, threshold = 20) => {
+    let nearest = null;
+    let bestDist = Infinity;
+    for (const seg of snappedSegments.current) {
+      for (const ep of [seg.start, seg.end]) {
+        const d = Math.hypot(pt.x - ep.x, pt.y - ep.y);
+        if (d < threshold && d < bestDist) { bestDist = d; nearest = ep; }
+      }
+    }
+    return nearest || pt;
+  };
+
+  // Build adjacency list and find a closed polygon loop starting from a given node key
+  const findClosedPolygon = (segments) => {
+    if (segments.length < 3) return null;
+    const SNAP = 20;
+    const keyOf = (p) => `${Math.round(p.x / SNAP) * SNAP},${Math.round(p.y / SNAP) * SNAP}`;
+
+    // Build adjacency
+    const adj = {};
+    for (const seg of segments) {
+      const a = keyOf(seg.start), b = keyOf(seg.end);
+      if (!adj[a]) adj[a] = [];
+      if (!adj[b]) adj[b] = [];
+      adj[a].push({ key: b, pt: seg.end });
+      adj[b].push({ key: a, pt: seg.start });
+    }
+
+    // DFS to find a cycle of length >= 3
+    const nodes = Object.keys(adj);
+    for (const startKey of nodes) {
+      const visited = new Map();
+      const path = [];
+      const dfs = (key, prevKey) => {
+        if (visited.has(key)) {
+          if (key === startKey && path.length >= 3) return [...path];
+          return null;
+        }
+        visited.set(key, true);
+        path.push(key);
+        for (const neighbor of (adj[key] || [])) {
+          if (neighbor.key === prevKey) continue;
+          const result = dfs(neighbor.key, key);
+          if (result) return result;
+        }
+        path.pop();
+        visited.delete(key);
+        return null;
+      };
+      const cycle = dfs(startKey, null);
+      if (cycle) {
+        // Convert keys back to points
+        const pts = cycle.map(k => {
+          const [x, y] = k.split(',').map(Number);
+          return { x, y };
+        });
+        return pts;
+      }
+    }
+    return null;
+  };
+
+  // Shoelace formula — area in square pixels
+  const polygonArea = (pts) => {
+    let area = 0;
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      area += pts[i].x * pts[j].y;
+      area -= pts[j].x * pts[i].y;
+    }
+    return Math.abs(area) / 2;
+  };
+
+  // Centroid of polygon
+  const polygonCentroid = (pts) => {
+    const n = pts.length;
+    let cx = 0, cy = 0;
+    for (const p of pts) { cx += p.x; cy += p.y; }
+    return { x: cx / n, y: cy / n };
+  };
+
+  const drawAreaLabel = (ctx, pts, pixPerFt) => {
+    const areaSqPx = polygonArea(pts);
+    const areaSqFt = areaSqPx / (pixPerFt * pixPerFt);
+    const label = areaSqFt < 1
+      ? `${Math.round(areaSqFt * 144)} sq in`
+      : `${areaSqFt.toFixed(1)} sq ft`;
+
+    const c = polygonCentroid(pts);
+
+    // Shaded fill
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(59,130,246,0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(59,130,246,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.restore();
+
+    // Area label badge
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width;
+    const pad = 8, rh = 22;
+    ctx.fillStyle = 'rgba(59,130,246,0.92)';
+    ctx.beginPath();
+    ctx.roundRect(c.x - tw / 2 - pad, c.y - rh / 2, tw + pad * 2, rh, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, c.x, c.y);
+  };
+
   const clearCanvas = () => {
     const canvas = canvasRef.current;
     drawGrid(canvas.getContext('2d'), canvas);
+    snappedSegments.current = [];
   };
 
   const handleSave = async () => {
