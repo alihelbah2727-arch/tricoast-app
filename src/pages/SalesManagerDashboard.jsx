@@ -12,7 +12,7 @@ import {
   ResponsiveContainer, Cell, PieChart, Pie, ScatterChart, Scatter
 } from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
@@ -420,10 +420,18 @@ export default function SalesManagerDashboard() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="reps">
-        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-3">
+        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-4">
           <TabsTrigger value="reps">Sales Reps Performance</TabsTrigger>
           <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
+          <TabsTrigger value="contracts" className="flex items-center gap-1.5">
+            <FileSignature className="w-3.5 h-3.5" /> Signed Contracts
+            {quotes.filter(q => q.customer_signature).length > 0 && (
+              <span className="ml-1 bg-emerald-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">
+                {quotes.filter(q => q.customer_signature).length}
+              </span>
+            )}
+          </TabsTrigger>
         </TabsList>
 
         {/* Sales Reps Performance Tab */}
@@ -836,6 +844,67 @@ export default function SalesManagerDashboard() {
                   </div>
                 );
               })()}
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* Signed Contracts Tab */}
+        <TabsContent value="contracts" className="space-y-4 mt-4">
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileSignature className="w-4 h-4 text-emerald-600" />
+                <h2 className="font-semibold text-sm">Signed Contracts</h2>
+                <span className="text-xs text-muted-foreground">
+                  ({quotes.filter(q => q.customer_signature && (!selectedRep || q.sales_rep_email === selectedRep) && (!selectedRegion || q.region === selectedRegion)).length} total)
+                </span>
+              </div>
+              <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/signed-contracts')}>
+                View Full Page <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b bg-muted/30">
+                  <tr>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Sales Rep</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Region</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Signed Date</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Total</th>
+                    <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {quotes
+                    .filter(q => q.customer_signature)
+                    .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
+                    .filter(q => !selectedRegion || q.region === selectedRegion)
+                    .filter(q => !selectedDistrict || q.district === selectedDistrict)
+                    .sort((a, b) => new Date(b.customer_signature_date || b.updated_date) - new Date(a.customer_signature_date || a.updated_date))
+                    .map(q => (
+                      <tr key={q.id} className="hover:bg-muted/20">
+                        <td className="px-5 py-3 font-medium">{q.customer_name}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{q.quote_number || '—'}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{q.region || '—'}</td>
+                        <td className="px-5 py-3 text-muted-foreground">
+                          {q.customer_signature_date ? new Date(q.customer_signature_date).toLocaleDateString() : '—'}
+                        </td>
+                        <td className="px-5 py-3 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
+                        <td className="px-5 py-3 text-center">
+                          <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="gap-1.5 text-xs">
+                            Open <ArrowRight className="w-3 h-3" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              {quotes.filter(q => q.customer_signature).length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-10">No signed contracts found</p>
+              )}
             </div>
           </Card>
         </TabsContent>
