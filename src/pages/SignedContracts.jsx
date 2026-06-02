@@ -7,10 +7,13 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign } from 'lucide-react';
+import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function SignedContracts() {
   const { user } = useAuth();
@@ -23,6 +26,8 @@ export default function SignedContracts() {
   const [regionFilter, setRegionFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [viewingLog, setViewingLog] = useState(null);
+  const [uploadLogs, setUploadLogs] = useState([]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
@@ -30,6 +35,12 @@ export default function SignedContracts() {
       if (isAdmin) return base44.entities.Quote.list('-updated_date', 500);
       return base44.entities.Quote.filter({ sales_rep_email: user?.email }, '-updated_date', 500);
     },
+    enabled: !!user,
+  });
+
+  const { data: allLogs = [] } = useQuery({
+    queryKey: ['signed-contract-logs'],
+    queryFn: () => base44.entities.SignedContractUploadLog.list('-uploaded_date', 500),
     enabled: !!user,
   });
 
@@ -81,6 +92,12 @@ export default function SignedContracts() {
     printWindow.document.write(html);
     printWindow.document.close();
     setTimeout(() => printWindow.print(), 300);
+  };
+
+  const viewUploadLog = async (quote) => {
+    const quoteLogs = allLogs.filter(log => log.quote_id === quote.id);
+    setUploadLogs(quoteLogs.sort((a, b) => new Date(b.uploaded_date) - new Date(a.uploaded_date)));
+    setViewingLog(quote);
   };
 
   const bothSigned = (q) => q.customer_signature && q.rep_signature;
@@ -277,6 +294,14 @@ export default function SignedContracts() {
                           variant="ghost"
                           size="sm"
                           className="gap-1.5 h-8 text-xs"
+                          onClick={() => viewUploadLog(q)}
+                        >
+                          <History className="w-3.5 h-3.5" /> Log
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1.5 h-8 text-xs"
                           onClick={() => navigate(`/quote-preview/${q.id}`)}
                         >
                           <ExternalLink className="w-3.5 h-3.5" /> View
@@ -298,6 +323,78 @@ export default function SignedContracts() {
           </div>
         </Card>
       )}
+
+      {/* Upload Log Dialog */}
+      <Dialog open={!!viewingLog} onOpenChange={(open) => { if (!open) setViewingLog(null); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5" />
+              Upload History - {viewingLog?.quote_number}
+            </DialogTitle>
+            <DialogClose />
+          </DialogHeader>
+          <ScrollArea className="max-h-[60vh] pr-4">
+            {uploadLogs.length === 0 ? (
+              <div className="text-center py-12">
+                <FileText className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-muted-foreground font-medium">No upload history</p>
+                <p className="text-sm text-muted-foreground mt-1">This contract hasn't been manually uploaded yet.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {uploadLogs.map((log, idx) => (
+                  <Card key={log.id} className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3 flex-1">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                          <User className="w-4 h-4 text-primary" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-semibold text-sm">{log.uploaded_by_name || log.uploaded_by_email}</p>
+                            <Badge variant="outline" className="text-xs">
+                              <FileText className="w-3 h-3 mr-1" />
+                              {log.file_name || 'Contract'}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Uploaded on {new Date(log.uploaded_date).toLocaleString('en-CA', { 
+                              dateStyle: 'medium', 
+                              timeStyle: 'short',
+                              timeZone: 'America/Toronto'
+                            })}
+                          </p>
+                          {log.notes && (
+                            <div className="mt-3 p-2 bg-muted/50 rounded text-sm">
+                              <p className="text-muted-foreground font-medium text-xs mb-1">Notes:</p>
+                              <p className="text-sm">{log.notes}</p>
+                            </div>
+                          )}
+                          <a
+                            href={log.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline mt-2"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            View uploaded file
+                          </a>
+                        </div>
+                      </div>
+                      {idx > 0 && (
+                        <div className="text-xs text-muted-foreground text-right shrink-0">
+                          Upload #{uploadLogs.length - idx}
+                        </div>
+                      )}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

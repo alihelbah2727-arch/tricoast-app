@@ -486,14 +486,30 @@ export default function QuotePreview() {
     setUploadingContract(true);
     const { file_url } = await base44.integrations.Core.UploadFile({ file: contractUploadFile });
     const today = new Date().toISOString().slice(0, 10);
+    const uploaderName = user?.full_name || user?.email || 'Unknown';
+    
     await base44.entities.Quote.update(id, {
       signed_contract_url: file_url,
-      signed_contract_uploaded_by: user?.full_name || user?.email || 'Unknown',
+      signed_contract_uploaded_by: uploaderName,
       signed_contract_uploaded_date: today,
       customer_signature: file_url,
       customer_signature_date: today,
       status: 'Sold',
     });
+    
+    // Create upload log entry
+    await base44.entities.SignedContractUploadLog.create({
+      quote_id: id,
+      quote_number: quote.quote_number,
+      uploaded_by_email: user?.email || 'Unknown',
+      uploaded_by_name: uploaderName,
+      uploaded_date: new Date().toISOString(),
+      file_url,
+      file_name: contractUploadFile.name,
+      file_type: contractUploadFile.type,
+      notes: 'Manual signed contract upload',
+    });
+    
     queryClient.invalidateQueries({ queryKey: ['quote', id] });
     setUploadingContract(false);
     setShowUploadContractDialog(false);
