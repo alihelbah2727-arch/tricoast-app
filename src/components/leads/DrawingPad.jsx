@@ -2,12 +2,19 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Eraser, Trash2, Save, Loader2, Pen, Ruler } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
 const COLORS = ['#1e293b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
 const THICKNESSES = [2, 4, 8, 14];
+// Scale options: pixels per foot
+const SCALE_OPTIONS = [
+  { label: '1ft = 20px', value: 20 },
+  { label: '1ft = 40px', value: 40 },
+  { label: '1ft = 80px', value: 80 },
+];
 
 export default function DrawingPad({ open, onClose, onSave }) {
   const canvasRef = useRef(null);
@@ -21,6 +28,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const strokePoints = useRef([]);
   const snapshotBeforeStroke = useRef(null);
   const [straightenMode, setStraightenMode] = useState(false);
+  const [pixelsPerFoot, setPixelsPerFoot] = useState(40);
 
   const drawGrid = (ctx, canvas) => {
     ctx.fillStyle = '#f8fafc';
@@ -142,9 +150,34 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
+
+      // Draw measurement label
+      const totalInches = Math.round((len / pixelsPerFoot) * 12);
+      const feet = Math.floor(totalInches / 12);
+      const inches = totalInches % 12;
+      const label = feet > 0 ? (inches > 0 ? `${feet}' ${inches}"` : `${feet}'`) : `${inches}"`;
+
+      const midX = (start.x + end.x) / 2;
+      const midY = (start.y + end.y) / 2;
+      // Offset label perpendicular to the line
+      const angle = Math.atan2(dy, dx);
+      const perpX = -Math.sin(angle) * 14;
+      const perpY = Math.cos(angle) * 14;
+
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      // White background pill
+      const textWidth = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.roundRect(midX + perpX - textWidth / 2 - 4, midY + perpY - 9, textWidth + 8, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText(label, midX + perpX, midY + perpY);
     }
     snapshotBeforeStroke.current = null;
-  }, [isDrawing, straightenMode, isEraser, color, thickness]);
+  }, [isDrawing, straightenMode, isEraser, color, thickness, pixelsPerFoot]);
 
   const clearCanvas = () => {
     const canvas = canvasRef.current;
@@ -227,6 +260,20 @@ export default function DrawingPad({ open, onClose, onSave }) {
           >
             <Ruler className="w-3.5 h-3.5" /> Auto-Straighten
           </button>
+
+          {/* Scale selector — only shown when straighten mode is active */}
+          {straightenMode && (
+            <Select value={String(pixelsPerFoot)} onValueChange={v => setPixelsPerFoot(Number(v))}>
+              <SelectTrigger className="h-7 text-xs w-28 border-blue-300 text-blue-700 bg-blue-50">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SCALE_OPTIONS.map(o => (
+                  <SelectItem key={o.value} value={String(o.value)} className="text-xs">{o.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
 
           <div className="ml-auto flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1.5 text-xs">
