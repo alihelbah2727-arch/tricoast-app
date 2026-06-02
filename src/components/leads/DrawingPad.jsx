@@ -33,6 +33,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const [pixelsPerFoot, setPixelsPerFoot] = useState(40);
   const snappedSegments = useRef([]);
   const [detectedAreaSqFt, setDetectedAreaSqFt] = useState(null);
+  const [perimeterFt, setPerimeterFt] = useState(null);
   // Refs for values used in callbacks to avoid stale closures
   const straightenModeRef = useRef(false);
   const isEraserRef = useRef(false);
@@ -250,8 +251,15 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.fillText(label, midX + perpX, midY + perpY);
 
       // Register segment & check for closed polygon
-      snappedSegments.current = [...snappedSegments.current, { start: snappedStart, end: snappedEnd }];
-      const polygon = findClosedPolygon(snappedSegments.current);
+      const newSegments = [...snappedSegments.current, { start: snappedStart, end: snappedEnd }];
+      snappedSegments.current = newSegments;
+
+      // Always update running perimeter
+      const totalPerimPx = newSegments.reduce((sum, seg) =>
+        sum + Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y), 0);
+      setPerimeterFt(totalPerimPx / pixPerFt);
+
+      const polygon = findClosedPolygon(newSegments);
       if (polygon) {
         drawAreaLabel(ctx, polygon, pixPerFt);
         const areaSqFt = polygonArea(polygon) / (pixPerFt * pixPerFt);
@@ -357,6 +365,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
     drawGrid(canvas.getContext('2d'), canvas);
     snappedSegments.current = [];
     setDetectedAreaSqFt(null);
+    setPerimeterFt(null);
     clearOverlay();
   };
 
@@ -459,7 +468,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
         </div>
 
         {/* Material suggestion panel — appears when a shape is closed */}
-        <MaterialSuggestionPanel areaSqFt={detectedAreaSqFt} />
+        <MaterialSuggestionPanel areaSqFt={detectedAreaSqFt} perimeterFt={perimeterFt} />
 
         {/* Notes */}
         <div className="px-4 pt-3 pb-1 border-t bg-background">

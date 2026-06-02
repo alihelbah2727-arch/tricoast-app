@@ -116,14 +116,22 @@ function Stat({ label, value, highlight }) {
   );
 }
 
-export default function MaterialSuggestionPanel({ areaSqFt }) {
+const BASEBOARD_PRICES = [
+  { label: 'Basic MDF ($/ln ft)', default: 1.5 },
+  { label: 'Hardwood ($/ln ft)', default: 4.0 },
+  { label: 'PVC/Vinyl ($/ln ft)', default: 2.0 },
+];
+
+export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
   const [selectedMaterialId, setSelectedMaterialId] = useState('ceramic_tile');
   const [selectedSizeIdx, setSelectedSizeIdx] = useState('0');
   const [pricePerSqFt, setPricePerSqFt] = useState(null); // null = use default
   const [installPerSqFt, setInstallPerSqFt] = useState(null);
   const [showInstall, setShowInstall] = useState(false);
+  const [baseboardPriceIdx, setBaseboardPriceIdx] = useState('0');
+  const [baseboardPriceOverride, setBaseboardPriceOverride] = useState(null);
 
-  if (!areaSqFt || areaSqFt <= 0) return null;
+  if ((!areaSqFt || areaSqFt <= 0) && (!perimeterFt || perimeterFt <= 0)) return null;
 
   const mat = MATERIAL_TYPES.find(m => m.id === selectedMaterialId) || MATERIAL_TYPES[0];
   const size = mat.commonSizes[Number(selectedSizeIdx)] || mat.commonSizes[0];
@@ -145,6 +153,13 @@ export default function MaterialSuggestionPanel({ areaSqFt }) {
   };
 
   const fmt = (n) => `$${n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+
+  // Baseboard calcs — add 10% waste to perimeter too
+  const baseboardLinFt = perimeterFt ? perimeterFt * 1.1 : null;
+  const baseboardUnitPrice = baseboardPriceOverride !== null
+    ? baseboardPriceOverride
+    : BASEBOARD_PRICES[Number(baseboardPriceIdx)].default;
+  const baseboardCost = baseboardLinFt ? baseboardLinFt * baseboardUnitPrice : null;
 
   return (
     <div className="mx-4 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-3">
@@ -248,10 +263,56 @@ export default function MaterialSuggestionPanel({ areaSqFt }) {
           <DollarSign className="w-3.5 h-3.5" />
           <div>
             <div className="text-base font-bold leading-tight">{fmt(totalCost)}</div>
-            <div className="text-xs opacity-80">Total Est.</div>
+            <div className="text-xs opacity-80">Flooring Total</div>
           </div>
         </div>
       </div>
+
+      {/* Baseboard / Molding section — shows as soon as any segments are drawn */}
+      {baseboardLinFt && (
+        <div className="pt-2 border-t border-emerald-200 space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-emerald-800">Baseboard / Molding</span>
+            <span className="text-xs text-emerald-600">— {perimeterFt.toFixed(1)} ln ft perimeter (+10% waste = {baseboardLinFt.toFixed(1)} ln ft)</span>
+          </div>
+          <div className="flex flex-wrap gap-3 items-center">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-emerald-700 whitespace-nowrap">Material:</span>
+              <Select value={baseboardPriceIdx} onValueChange={(v) => { setBaseboardPriceIdx(v); setBaseboardPriceOverride(null); }}>
+                <SelectTrigger className="h-7 text-xs w-44 border-emerald-300 bg-white text-emerald-800">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {BASEBOARD_PRICES.map((b, i) => (
+                    <SelectItem key={i} value={String(i)} className="text-xs">{b.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-emerald-700 whitespace-nowrap">$/ln ft:</span>
+              <div className="relative">
+                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-emerald-600">$</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.25"
+                  value={baseboardPriceOverride !== null ? baseboardPriceOverride : BASEBOARD_PRICES[Number(baseboardPriceIdx)].default}
+                  onChange={e => setBaseboardPriceOverride(parseFloat(e.target.value) || 0)}
+                  className="h-7 w-20 pl-5 pr-2 text-xs border border-emerald-300 rounded-md bg-white text-emerald-800 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                />
+              </div>
+            </div>
+            <div className="ml-auto flex items-center gap-1.5 bg-slate-700 text-white rounded-md px-3 py-1.5">
+              <DollarSign className="w-3.5 h-3.5" />
+              <div>
+                <div className="text-base font-bold leading-tight">{fmt(baseboardCost)}</div>
+                <div className="text-xs opacity-80">Baseboard Est.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
