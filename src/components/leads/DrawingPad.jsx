@@ -18,6 +18,8 @@ const SCALE_OPTIONS = [
 ];
 const SNAP_THRESHOLD = 24; // pixels
 
+const ROOM_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f97316', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
+
 export default function DrawingPad({ open, onClose, onSave }) {
   const canvasRef = useRef(null);
   const overlayRef = useRef(null); // snap indicator layer
@@ -35,6 +37,12 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const snappedSegments = useRef([]);
   const [detectedAreaSqFt, setDetectedAreaSqFt] = useState(null);
   const [perimeterFt, setPerimeterFt] = useState(null);
+
+  // ── Multi-room state ───────────────────────────────────────────────────────
+  const [rooms, setRooms] = useState([{ id: 1, name: 'Room 1', areaSqFt: null, perimeterFt: null, color: ROOM_COLORS[0] }]);
+  const [activeRoomId, setActiveRoomId] = useState(1);
+  const roomSegments = useRef({ 1: [] }); // roomId -> segments[]
+  const nextRoomId = useRef(2);
   // Refs for values used in callbacks to avoid stale closures
   const straightenModeRef = useRef(false);
   const isEraserRef = useRef(false);
@@ -47,6 +55,27 @@ export default function DrawingPad({ open, onClose, onSave }) {
   useEffect(() => { colorRef.current = color; }, [color]);
   useEffect(() => { thicknessRef.current = thickness; }, [thickness]);
   useEffect(() => { pixelsPerFootRef.current = pixelsPerFoot; }, [pixelsPerFoot]);
+
+  const activeRoomIdRef = useRef(activeRoomId);
+  useEffect(() => { activeRoomIdRef.current = activeRoomId; }, [activeRoomId]);
+  const activeRoomColorRef = useRef(ROOM_COLORS[0]);
+  useEffect(() => {
+    const room = rooms.find(r => r.id === activeRoomId);
+    if (room) activeRoomColorRef.current = room.color;
+  }, [activeRoomId, rooms]);
+
+  // Helper: get/set segments for active room
+  const getActiveSegs = () => roomSegments.current[activeRoomIdRef.current] || [];
+  const setActiveSegs = (segs) => { roomSegments.current[activeRoomIdRef.current] = segs; snappedSegments.current = segs; };
+
+  // Sync snappedSegments ref when active room changes
+  useEffect(() => {
+    snappedSegments.current = roomSegments.current[activeRoomId] || [];
+    // Update perimeter/area display for the newly active room
+    const room = rooms.find(r => r.id === activeRoomId);
+    setDetectedAreaSqFt(room?.areaSqFt || null);
+    setPerimeterFt(room?.perimeterFt || null);
+  }, [activeRoomId]);
 
   // ── Grid ──────────────────────────────────────────────────────────────────
   const drawGrid = (ctx, canvas) => {
@@ -86,13 +115,14 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const getNearestEndpoint = (pt, threshold = SNAP_THRESHOLD) => {
     let nearest = null;
     let bestDist = Infinity;
-    for (const seg of snappedSegments.current) {
+    const segs = getActiveSegs();
+    for (const seg of segs) {
       for (const ep of [seg.start, seg.end]) {
         const d = Math.hypot(pt.x - ep.x, pt.y - ep.y);
         if (d < threshold && d < bestDist) { bestDist = d; nearest = ep; }
       }
     }
-    return nearest; // null if nothing nearby
+    return nearest;
   };
 
   // ── Overlay: snap indicator ───────────────────────────────────────────────
@@ -216,11 +246,11 @@ export default function DrawingPad({ open, onClose, onSave }) {
         ctx.putImageData(snapshotBeforeStroke.current, 0, 0);
       }
 
-      // Draw clean line
+      // Draw clean line using active room color in straighten mode
       ctx.beginPath();
       ctx.moveTo(snappedStart.x, snappedStart.y);
       ctx.lineTo(snappedEnd.x, snappedEnd.y);
-      ctx.strokeStyle = colorRef.current;
+      ctx.strokeStyle = activeRoomColorRef.current;
       ctx.lineWidth = thicknessRef.current;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -252,20 +282,29 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.fillText(label, midX + perpX, midY + perpY);
 
       // Register segment & check for closed polygon
-      const newSegments = [...snappedSegments.current, { start: snappedStart, end: snappedEnd }];
-      snappedSegments.current = newSegments;
+      const newSegments = [...getActiveSegs(), { start: snappedStart, end: snappedEnd }];
+      setActiveSegs(newSegments);
 
       // Always update running perimeter
       const totalPerimPx = newSegments.reduce((sum, seg) =>
         sum + Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y), 0);
-      setPerimeterFt(totalPerimPx / pixPerFt);
+      const newPerimFt = totalPerimPx / pixPerFt;
+      setPerimeterFt(newPerimFt);
 
       const polygon = findClosedPolygon(newSegments);
+      let newAreaSqFt = null;
       if (polygon) {
         drawAreaLabel(ctx, polygon, pixPerFt);
-        const areaSqFt = polygonArea(polygon) / (pixPerFt * pixPerFt);
-        setDetectedAreaSqFt(areaSqFt);
+        newAreaSqFt = polygonArea(polygon) / (pixPerFt * pixPerFt);
+        setDetectedAreaSqFt(newAreaSqFt);
       }
+
+      // Update rooms state
+      const rid = activeRoomIdRef.current;
+      setRooms(prev => prev.map(r => r.id === rid
+        ? { ...r, perimeterFt: newPerimFt, areaSqFt: newAreaSqFt !== null ? newAreaSqFt : r.areaSqFt }
+        : r
+      ));
     }
     snapshotBeforeStroke.current = null;
   }, [isDrawing]);
@@ -374,7 +413,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.beginPath();
       ctx.moveTo(seg.start.x, seg.start.y);
       ctx.lineTo(seg.end.x, seg.end.y);
-      ctx.strokeStyle = colorRef.current;
+      ctx.strokeStyle = activeRoomColorRef.current;
       ctx.lineWidth = thicknessRef.current;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -405,33 +444,96 @@ export default function DrawingPad({ open, onClose, onSave }) {
     });
 
     // Register segments
-    snappedSegments.current = [...snappedSegments.current, ...segs];
+    const newSegs = [...getActiveSegs(), ...segs];
+    setActiveSegs(newSegs);
 
     // Update perimeter
-    const totalPerimPx = snappedSegments.current.reduce((sum, seg) =>
+    const totalPerimPx = newSegs.reduce((sum, seg) =>
       sum + Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y), 0);
-    setPerimeterFt(totalPerimPx / pixPerFt);
+    const newPerimFt = totalPerimPx / pixPerFt;
+    setPerimeterFt(newPerimFt);
 
     // Check for closed polygon and show area
-    const polygon = findClosedPolygon(snappedSegments.current);
+    const polygon = findClosedPolygon(newSegs);
+    let newAreaSqFt = null;
     if (polygon) {
       drawAreaLabel(ctx, polygon, pixPerFt);
-      setDetectedAreaSqFt(polygonArea(polygon) / (pixPerFt * pixPerFt));
+      newAreaSqFt = polygonArea(newSegs) / (pixPerFt * pixPerFt);
+      setDetectedAreaSqFt(newAreaSqFt);
     }
+
+    // Update rooms state
+    const rid = activeRoomIdRef.current;
+    setRooms(prev => prev.map(r => r.id === rid
+      ? { ...r, perimeterFt: newPerimFt, areaSqFt: newAreaSqFt }
+      : r
+    ));
 
     // Auto-enable straighten mode for clean editing
     setStraightenMode(true);
   };
 
+  // ── Add Room ──────────────────────────────────────────────────────────────
+  const addRoom = () => {
+    const id = nextRoomId.current++;
+    const colorIdx = (id - 1) % ROOM_COLORS.length;
+    const newRoom = { id, name: `Room ${id}`, areaSqFt: null, perimeterFt: null, color: ROOM_COLORS[colorIdx] };
+    roomSegments.current[id] = [];
+    setRooms(prev => [...prev, newRoom]);
+    setActiveRoomId(id);
+  };
+
+  const removeRoom = (id) => {
+    if (rooms.length === 1) return; // keep at least one
+    delete roomSegments.current[id];
+    setRooms(prev => {
+      const next = prev.filter(r => r.id !== id);
+      if (activeRoomId === id) setActiveRoomId(next[0].id);
+      return next;
+    });
+    // Redraw canvas from scratch
+    setTimeout(() => redrawAll(), 0);
+  };
+
+  const redrawAll = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    drawGrid(ctx, canvas);
+    // Re-draw all rooms' segments and labels
+    Object.entries(roomSegments.current).forEach(([rid, segs]) => {
+      const room = rooms.find(r => r.id === Number(rid));
+      const col = room?.color || '#1e293b';
+      segs.forEach(seg => {
+        ctx.beginPath();
+        ctx.moveTo(seg.start.x, seg.start.y);
+        ctx.lineTo(seg.end.x, seg.end.y);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = thicknessRef.current;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      });
+    });
+  };
+
   // ── Clear ─────────────────────────────────────────────────────────────────
   const clearCanvas = () => {
-    const canvas = canvasRef.current;
-    drawGrid(canvas.getContext('2d'), canvas);
+    // Reset all rooms to just one
+    roomSegments.current = { 1: [] };
+    nextRoomId.current = 2;
+    const freshRoom = { id: 1, name: 'Room 1', areaSqFt: null, perimeterFt: null, color: ROOM_COLORS[0] };
+    setRooms([freshRoom]);
+    setActiveRoomId(1);
     snappedSegments.current = [];
     setDetectedAreaSqFt(null);
     setPerimeterFt(null);
     clearOverlay();
+    const canvas = canvasRef.current;
+    drawGrid(canvas.getContext('2d'), canvas);
   };
+
+  // ── Auto-use active room color for drawing ─────────────────────────────────
+  const activeRoomColor = rooms.find(r => r.id === activeRoomId)?.color || '#1e293b';
 
   // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
@@ -522,7 +624,7 @@ export default function DrawingPad({ open, onClose, onSave }) {
 
           <div className="w-px h-6 bg-border" />
 
-          <RoomTemplates onApply={(t) => { clearCanvas(); applyTemplate(t); }} />
+          <RoomTemplates onApply={(t) => { applyTemplate(t); }} />
 
           <div className="ml-auto flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1.5 text-xs">
@@ -535,8 +637,42 @@ export default function DrawingPad({ open, onClose, onSave }) {
           </div>
         </div>
 
-        {/* Material suggestion panel — appears when a shape is closed */}
-        <MaterialSuggestionPanel areaSqFt={detectedAreaSqFt} perimeterFt={perimeterFt} />
+        {/* Rooms tab bar */}
+        <div className="flex items-center gap-1.5 px-4 py-2 bg-slate-50 border-b overflow-x-auto">
+          {rooms.map(room => (
+            <div key={room.id} className="flex items-center gap-1">
+              <button
+                onClick={() => setActiveRoomId(room.id)}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all whitespace-nowrap ${
+                  activeRoomId === room.id
+                    ? 'text-white border-transparent shadow'
+                    : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'
+                }`}
+                style={activeRoomId === room.id ? { backgroundColor: room.color, borderColor: room.color } : {}}
+              >
+                <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: room.color }} />
+                {room.name}
+                {room.areaSqFt ? ` (${room.areaSqFt.toFixed(0)} sq ft)` : ''}
+              </button>
+              {rooms.length > 1 && (
+                <button
+                  onClick={() => removeRoom(room.id)}
+                  className="text-slate-300 hover:text-red-400 transition-colors text-xs leading-none"
+                  title="Remove room"
+                >×</button>
+              )}
+            </div>
+          ))}
+          <button
+            onClick={addRoom}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-dashed border-slate-300 text-slate-500 hover:border-primary hover:text-primary transition-all whitespace-nowrap"
+          >
+            + Add Room
+          </button>
+        </div>
+
+        {/* Material suggestion panel — shows totals across all rooms */}
+        <MaterialSuggestionPanel rooms={rooms} />
 
         {/* Notes */}
         <div className="px-4 pt-3 pb-1 border-t bg-background">
