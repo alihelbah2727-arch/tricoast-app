@@ -24,7 +24,7 @@ const TYPE_CONFIG = {
 export default function AttachmentsPanel({ quoteId, tempKey }) {
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
-  const [pendingFiles, setPendingFiles] = useState(null);
+  const [pendingFiles, setPendingFiles] = useState(null); // array of { file, type }
   const [selectedType, setSelectedType] = useState(null);
   const [editingNames, setEditingNames] = useState({});
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -42,17 +42,20 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
-    setPendingFiles(files);
-    setSelectedType(null);
+    setPendingFiles(files.map(file => ({ file, type: 'Other' })));
     e.target.value = '';
   };
 
-  const confirmUpload = async (type) => {
+  const setPendingFileType = (index, type) => {
+    setPendingFiles(prev => prev.map((item, i) => i === index ? { ...item, type } : item));
+  };
+
+  const confirmUpload = async () => {
     if (!pendingFiles) return;
     setUploading(true);
     const filesSnapshot = pendingFiles;
     setPendingFiles(null);
-    for (const file of filesSnapshot) {
+    for (const { file, type } of filesSnapshot) {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       await base44.entities.QuoteAttachment.create({
         quote_id: effectiveId,
@@ -65,7 +68,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
     }
     queryClient.invalidateQueries({ queryKey: ['attachments', effectiveId] });
     setUploading(false);
-    toast.success(`${filesSnapshot.length || 1} file(s) uploaded as ${type}`);
+    toast.success(`${filesSnapshot.length} file(s) uploaded`);
   };
 
   const handleDelete = async (attachment) => {
@@ -107,27 +110,40 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
 
       {/* Type selection dialog */}
       <Dialog open={!!pendingFiles} onOpenChange={open => !open && setPendingFiles(null)}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>What type of file is this?</DialogTitle>
+            <DialogTitle>Categorize Files Before Uploading</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-3 gap-3 py-2">
-            {Object.entries(TYPE_CONFIG).map(([type, cfg]) => {
-              const Icon = cfg.icon;
+          <div className="space-y-3 py-2 max-h-[60vh] overflow-y-auto pr-1">
+            {(pendingFiles || []).map((item, index) => {
               return (
-                <button
-                  key={type}
-                  onClick={() => confirmUpload(type)}
-                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all hover:border-primary ${selectedType === type ? 'border-primary bg-primary/5' : 'border-border'}`}
-                >
-                  <Icon className="w-6 h-6 text-muted-foreground" />
-                  <span className="text-sm font-medium">{cfg.label}</span>
-                </button>
+                <div key={index} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/20">
+                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="flex-1 min-w-0 text-sm font-medium truncate" title={item.file.name}>{item.file.name}</span>
+                  <div className="flex gap-1.5 shrink-0">
+                    {Object.entries(TYPE_CONFIG).map(([type, cfg]) => {
+                      const Icon = cfg.icon;
+                      return (
+                        <button
+                          key={type}
+                          onClick={() => setPendingFileType(index, type)}
+                          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all ${item.type === type ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground hover:border-primary/50'}`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />{cfg.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>
-          <DialogFooter>
+          <DialogFooter className="mt-2">
             <Button variant="outline" onClick={() => setPendingFiles(null)}>Cancel</Button>
+            <Button onClick={confirmUpload} disabled={uploading}>
+              {uploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Upload {pendingFiles?.length || 0} File{(pendingFiles?.length || 0) !== 1 ? 's' : ''}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
