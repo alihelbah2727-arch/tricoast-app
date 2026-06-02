@@ -9,15 +9,16 @@ import { toast } from 'sonner';
 
 const COLORS = ['#1e293b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
 const THICKNESSES = [2, 4, 8, 14];
-// Scale options: pixels per foot
 const SCALE_OPTIONS = [
   { label: '1ft = 20px', value: 20 },
   { label: '1ft = 40px', value: 40 },
   { label: '1ft = 80px', value: 80 },
 ];
+const SNAP_THRESHOLD = 24; // pixels
 
 export default function DrawingPad({ open, onClose, onSave }) {
   const canvasRef = useRef(null);
+  const overlayRef = useRef(null); // snap indicator layer
   const [isDrawing, setIsDrawing] = useState(false);
   const [color, setColor] = useState('#1e293b');
   const [thickness, setThickness] = useState(4);
@@ -29,9 +30,21 @@ export default function DrawingPad({ open, onClose, onSave }) {
   const snapshotBeforeStroke = useRef(null);
   const [straightenMode, setStraightenMode] = useState(false);
   const [pixelsPerFoot, setPixelsPerFoot] = useState(40);
-  // Tracks all snapped straight-line segments for area calculation
   const snappedSegments = useRef([]);
+  // Refs for values used in callbacks to avoid stale closures
+  const straightenModeRef = useRef(false);
+  const isEraserRef = useRef(false);
+  const colorRef = useRef('#1e293b');
+  const thicknessRef = useRef(4);
+  const pixelsPerFootRef = useRef(40);
 
+  useEffect(() => { straightenModeRef.current = straightenMode; }, [straightenMode]);
+  useEffect(() => { isEraserRef.current = isEraser; }, [isEraser]);
+  useEffect(() => { colorRef.current = color; }, [color]);
+  useEffect(() => { thicknessRef.current = thickness; }, [thickness]);
+  useEffect(() => { pixelsPerFootRef.current = pixelsPerFoot; }, [pixelsPerFoot]);
+
+  // ── Grid ──────────────────────────────────────────────────────────────────
   const drawGrid = (ctx, canvas) => {
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -39,16 +52,10 @@ export default function DrawingPad({ open, onClose, onSave }) {
     ctx.lineWidth = 0.5;
     const spacing = 40;
     for (let x = 0; x <= canvas.width; x += spacing) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
     }
     for (let y = 0; y <= canvas.height; y += spacing) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
     }
   };
 
@@ -61,57 +68,115 @@ export default function DrawingPad({ open, onClose, onSave }) {
     }, 50);
   }, [open]);
 
+  // ── Coordinate helper ─────────────────────────────────────────────────────
   const getPos = (e, canvas) => {
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return {
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY,
-    };
+    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
   };
 
-  const startDraw = (e) => {
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    setIsDrawing(true);
-    const pos = getPos(e, canvas);
-    lastPos.current = pos;
-    strokePoints.current = [pos];
-    // Save canvas state before this stroke so we can restore it if we straighten
-    if (straightenMode && !isEraser) {
-      const ctx = canvas.getContext('2d');
-      snapshotBeforeStroke.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    } else {
-      snapshotBeforeStroke.current = null;
+  // ── Snap helpers ──────────────────────────────────────────────────────────
+  const getNearestEndpoint = (pt, threshold = SNAP_THRESHOLD) => {
+    let nearest = null;
+    let bestDist = Infinity;
+    for (const seg of snappedSegments.current) {
+      for (const ep of [seg.start, seg.end]) {
+        const d = Math.hypot(pt.x - ep.x, pt.y - ep.y);
+        if (d < threshold && d < bestDist) { bestDist = d; nearest = ep; }
+      }
     }
+    return nearest; // null if nothing nearby
   };
 
-  const draw = useCallback((e) => {
-    e.preventDefault();
-    if (!isDrawing) return;
+  // ── Overlay: snap indicator ───────────────────────────────────────────────
+  const clearOverlay = () => {
+    const ov = overlayRef.current;
+    if (!ov) return;
+    ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
+  };
+
+  const drawSnapIndicator = (pt) => {
+    const ov = overlayRef.current;
+    if (!ov) return;
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, ov.width, ov.height);
+    // Green glowing ring
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#22c55e';
+    ctx.fill();
+  };
+
+  // ── Mouse/touch handlers ──────────────────────────────────────────────────
+  const handleMouseMove = useCallback((e) => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
     const pos = getPos(e, canvas);
+
+    // Show snap indicator when in straighten mode and near an endpoint
+    if (straightenModeRef.current && !isEraserRef.current) {
+      const snap = getNearestEndpoint(pos);
+      if (snap) {
+        drawSnapIndicator(snap);
+      } else {
+        clearOverlay();
+      }
+    } else {
+      clearOverlay();
+    }
+
+    // Normal drawing
+    if (!isDrawing) return;
+    e.preventDefault();
+    const ctx = canvas.getContext('2d');
     ctx.beginPath();
     ctx.moveTo(lastPos.current.x, lastPos.current.y);
     ctx.lineTo(pos.x, pos.y);
-    ctx.strokeStyle = isEraser ? '#f8fafc' : color;
-    ctx.lineWidth = isEraser ? thickness * 3 : thickness;
+    ctx.strokeStyle = isEraserRef.current ? '#f8fafc' : colorRef.current;
+    ctx.lineWidth = isEraserRef.current ? thicknessRef.current * 3 : thicknessRef.current;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.stroke();
     lastPos.current = pos;
     strokePoints.current.push(pos);
-  }, [isDrawing, color, thickness, isEraser]);
+  }, [isDrawing]);
+
+  const startDraw = useCallback((e) => {
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    let pos = getPos(e, canvas);
+
+    // Snap start point to nearest endpoint if in straighten mode
+    if (straightenModeRef.current && !isEraserRef.current) {
+      const snap = getNearestEndpoint(pos);
+      if (snap) pos = snap;
+    }
+
+    setIsDrawing(true);
+    lastPos.current = pos;
+    strokePoints.current = [pos];
+
+    if (straightenModeRef.current && !isEraserRef.current) {
+      const ctx = canvas.getContext('2d');
+      snapshotBeforeStroke.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    } else {
+      snapshotBeforeStroke.current = null;
+    }
+  }, []);
 
   const stopDraw = useCallback(() => {
     if (!isDrawing) return;
     setIsDrawing(false);
+    clearOverlay();
 
-    if (!straightenMode || isEraser) {
+    if (!straightenModeRef.current || isEraserRef.current) {
       strokePoints.current = [];
       return;
     }
@@ -120,47 +185,47 @@ export default function DrawingPad({ open, onClose, onSave }) {
     strokePoints.current = [];
     if (points.length < 2) return;
 
-    const start = points[0];
-    const end = points[points.length - 1];
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
+    const rawStart = points[0];
+    const rawEnd = points[points.length - 1];
+    const dx = rawEnd.x - rawStart.x;
+    const dy = rawEnd.y - rawStart.y;
     const len = Math.sqrt(dx * dx + dy * dy);
     if (len < 10) return;
 
-    // Calculate max perpendicular deviation from the straight line start→end
+    // Perpendicular deviation check
     const maxDeviation = points.reduce((max, p) => {
-      const t = ((p.x - start.x) * dx + (p.y - start.y) * dy) / (len * len);
-      const projX = start.x + t * dx;
-      const projY = start.y + t * dy;
-      const dev = Math.sqrt((p.x - projX) ** 2 + (p.y - projY) ** 2);
-      return Math.max(max, dev);
+      const t = ((p.x - rawStart.x) * dx + (p.y - rawStart.y) * dy) / (len * len);
+      const projX = rawStart.x + t * dx;
+      const projY = rawStart.y + t * dy;
+      return Math.max(max, Math.hypot(p.x - projX, p.y - projY));
     }, 0);
 
-    // If deviation is small relative to length, it's a "straight" stroke — snap it
     if (maxDeviation / len < 0.25) {
       const canvas = canvasRef.current;
       const ctx = canvas.getContext('2d');
 
-      // Snap start/end to nearby existing endpoints for cleaner polygon closure
-      const snappedStart = snapToNearestEndpoint(start);
-      const snappedEnd = snapToNearestEndpoint(end);
+      // Snap both endpoints (start was already snapped on mousedown, snap end here too)
+      const snappedStart = getNearestEndpoint(rawStart) || rawStart;
+      const snappedEnd = getNearestEndpoint(rawEnd) || rawEnd;
 
-      // Restore canvas to before the freehand stroke, then draw a clean straight line
       if (snapshotBeforeStroke.current) {
         ctx.putImageData(snapshotBeforeStroke.current, 0, 0);
       }
+
+      // Draw clean line
       ctx.beginPath();
       ctx.moveTo(snappedStart.x, snappedStart.y);
       ctx.lineTo(snappedEnd.x, snappedEnd.y);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = thickness;
+      ctx.strokeStyle = colorRef.current;
+      ctx.lineWidth = thicknessRef.current;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Draw measurement label
+      // Measurement label
       const snappedLen = Math.hypot(snappedEnd.x - snappedStart.x, snappedEnd.y - snappedStart.y);
-      const totalInches = Math.round((snappedLen / pixelsPerFoot) * 12);
+      const pixPerFt = pixelsPerFootRef.current;
+      const totalInches = Math.round((snappedLen / pixPerFt) * 12);
       const feet = Math.floor(totalInches / 12);
       const inches = totalInches % 12;
       const label = feet > 0 ? (inches > 0 ? `${feet}' ${inches}"` : `${feet}'`) : `${inches}"`;
@@ -182,62 +247,43 @@ export default function DrawingPad({ open, onClose, onSave }) {
       ctx.fillStyle = '#1e293b';
       ctx.fillText(label, midX + perpX, midY + perpY);
 
-      // Register segment and check for closed polygon
+      // Register segment & check for closed polygon
       snappedSegments.current = [...snappedSegments.current, { start: snappedStart, end: snappedEnd }];
       const polygon = findClosedPolygon(snappedSegments.current);
-      if (polygon) {
-        drawAreaLabel(ctx, polygon, pixelsPerFoot);
-      }
+      if (polygon) drawAreaLabel(ctx, polygon, pixPerFt);
     }
     snapshotBeforeStroke.current = null;
-  }, [isDrawing, straightenMode, isEraser, color, thickness, pixelsPerFoot]);
+  }, [isDrawing]);
 
-  // --- Area detection helpers ---
-
-  // Snap a point to the nearest existing segment endpoint within a threshold
-  const snapToNearestEndpoint = (pt, threshold = 20) => {
-    let nearest = null;
-    let bestDist = Infinity;
-    for (const seg of snappedSegments.current) {
-      for (const ep of [seg.start, seg.end]) {
-        const d = Math.hypot(pt.x - ep.x, pt.y - ep.y);
-        if (d < threshold && d < bestDist) { bestDist = d; nearest = ep; }
-      }
-    }
-    return nearest || pt;
-  };
-
-  // Build adjacency list and find a closed polygon loop starting from a given node key
+  // ── Polygon helpers ───────────────────────────────────────────────────────
   const findClosedPolygon = (segments) => {
     if (segments.length < 3) return null;
-    const SNAP = 20;
+    const SNAP = SNAP_THRESHOLD;
     const keyOf = (p) => `${Math.round(p.x / SNAP) * SNAP},${Math.round(p.y / SNAP) * SNAP}`;
 
-    // Build adjacency
     const adj = {};
     for (const seg of segments) {
       const a = keyOf(seg.start), b = keyOf(seg.end);
       if (!adj[a]) adj[a] = [];
       if (!adj[b]) adj[b] = [];
-      adj[a].push({ key: b, pt: seg.end });
-      adj[b].push({ key: a, pt: seg.start });
+      adj[a].push(b);
+      adj[b].push(a);
     }
 
-    // DFS to find a cycle of length >= 3
     const nodes = Object.keys(adj);
     for (const startKey of nodes) {
-      const visited = new Map();
+      const visited = new Set();
       const path = [];
       const dfs = (key, prevKey) => {
         if (visited.has(key)) {
           if (key === startKey && path.length >= 3) return [...path];
           return null;
         }
-        visited.set(key, true);
+        visited.add(key);
         path.push(key);
         for (const neighbor of (adj[key] || [])) {
-          if (neighbor.key === prevKey) continue;
-          const result = dfs(neighbor.key, key);
+          if (neighbor === prevKey) continue;
+          const result = dfs(neighbor, key);
           if (result) return result;
         }
         path.pop();
@@ -246,47 +292,34 @@ export default function DrawingPad({ open, onClose, onSave }) {
       };
       const cycle = dfs(startKey, null);
       if (cycle) {
-        // Convert keys back to points
-        const pts = cycle.map(k => {
-          const [x, y] = k.split(',').map(Number);
-          return { x, y };
-        });
-        return pts;
+        return cycle.map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; });
       }
     }
     return null;
   };
 
-  // Shoelace formula — area in square pixels
   const polygonArea = (pts) => {
     let area = 0;
-    const n = pts.length;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      area += pts[i].x * pts[j].y;
-      area -= pts[j].x * pts[i].y;
+    for (let i = 0; i < pts.length; i++) {
+      const j = (i + 1) % pts.length;
+      area += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
     }
     return Math.abs(area) / 2;
   };
 
-  // Centroid of polygon
   const polygonCentroid = (pts) => {
-    const n = pts.length;
     let cx = 0, cy = 0;
     for (const p of pts) { cx += p.x; cy += p.y; }
-    return { x: cx / n, y: cy / n };
+    return { x: cx / pts.length, y: cy / pts.length };
   };
 
   const drawAreaLabel = (ctx, pts, pixPerFt) => {
-    const areaSqPx = polygonArea(pts);
-    const areaSqFt = areaSqPx / (pixPerFt * pixPerFt);
+    const areaSqFt = polygonArea(pts) / (pixPerFt * pixPerFt);
     const label = areaSqFt < 1
       ? `${Math.round(areaSqFt * 144)} sq in`
       : `${areaSqFt.toFixed(1)} sq ft`;
-
     const c = polygonCentroid(pts);
 
-    // Shaded fill
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
@@ -300,26 +333,27 @@ export default function DrawingPad({ open, onClose, onSave }) {
     ctx.stroke();
     ctx.restore();
 
-    // Area label badge
     ctx.font = 'bold 15px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const tw = ctx.measureText(label).width;
-    const pad = 8, rh = 22;
     ctx.fillStyle = 'rgba(59,130,246,0.92)';
     ctx.beginPath();
-    ctx.roundRect(c.x - tw / 2 - pad, c.y - rh / 2, tw + pad * 2, rh, 5);
+    ctx.roundRect(c.x - tw / 2 - 8, c.y - 11, tw + 16, 22, 5);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.fillText(label, c.x, c.y);
   };
 
+  // ── Clear ─────────────────────────────────────────────────────────────────
   const clearCanvas = () => {
     const canvas = canvasRef.current;
     drawGrid(canvas.getContext('2d'), canvas);
     snappedSegments.current = [];
+    clearOverlay();
   };
 
+  // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
     const canvas = canvasRef.current;
     setSaving(true);
@@ -344,7 +378,6 @@ export default function DrawingPad({ open, onClose, onSave }) {
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-muted/30 border-b">
-          {/* Colors */}
           <div className="flex items-center gap-1.5">
             {COLORS.map(c => (
               <button
@@ -360,7 +393,6 @@ export default function DrawingPad({ open, onClose, onSave }) {
 
           <div className="w-px h-6 bg-border" />
 
-          {/* Thickness */}
           <div className="flex items-center gap-1.5">
             {THICKNESSES.map(t => (
               <button
@@ -376,7 +408,6 @@ export default function DrawingPad({ open, onClose, onSave }) {
 
           <div className="w-px h-6 bg-border" />
 
-          {/* Eraser */}
           <button
             onClick={() => setIsEraser(e => !e)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
@@ -386,18 +417,16 @@ export default function DrawingPad({ open, onClose, onSave }) {
             <Eraser className="w-3.5 h-3.5" /> Eraser
           </button>
 
-          {/* Auto-straighten */}
           <button
             onClick={() => setStraightenMode(s => !s)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
               straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'
             }`}
-            title="Auto-straighten lines when enabled"
+            title="Auto-straighten lines + endpoint snapping"
           >
             <Ruler className="w-3.5 h-3.5" /> Auto-Straighten
           </button>
 
-          {/* Scale selector — only shown when straighten mode is active */}
           {straightenMode && (
             <Select value={String(pixelsPerFoot)} onValueChange={v => setPixelsPerFoot(Number(v))}>
               <SelectTrigger className="h-7 text-xs w-28 border-blue-300 text-blue-700 bg-blue-50">
@@ -433,22 +462,32 @@ export default function DrawingPad({ open, onClose, onSave }) {
           />
         </div>
 
-        {/* Canvas */}
+        {/* Canvas stack */}
         <div className="p-4 bg-slate-100">
-          <canvas
-            ref={canvasRef}
-            width={800}
-            height={480}
-            className="w-full rounded-lg shadow-inner border border-slate-200 touch-none"
-            style={{ cursor: isEraser ? 'cell' : 'crosshair', background: '#f8fafc' }}
-            onMouseDown={startDraw}
-            onMouseMove={draw}
-            onMouseUp={stopDraw}
-            onMouseLeave={stopDraw}
-            onTouchStart={startDraw}
-            onTouchMove={draw}
-            onTouchEnd={stopDraw}
-          />
+          <div className="relative w-full">
+            <canvas
+              ref={canvasRef}
+              width={800}
+              height={480}
+              className="w-full rounded-lg shadow-inner border border-slate-200 touch-none block"
+              style={{ background: '#f8fafc' }}
+            />
+            {/* Overlay for snap indicators — pointer-events passthrough */}
+            <canvas
+              ref={overlayRef}
+              width={800}
+              height={480}
+              className="absolute inset-0 w-full h-full rounded-lg touch-none"
+              style={{ cursor: isEraser ? 'cell' : 'crosshair', pointerEvents: 'auto' }}
+              onMouseDown={startDraw}
+              onMouseMove={handleMouseMove}
+              onMouseUp={stopDraw}
+              onMouseLeave={stopDraw}
+              onTouchStart={startDraw}
+              onTouchMove={handleMouseMove}
+              onTouchEnd={stopDraw}
+            />
+          </div>
         </div>
       </DialogContent>
     </Dialog>
