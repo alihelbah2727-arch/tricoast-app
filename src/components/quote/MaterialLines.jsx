@@ -187,18 +187,18 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         {materialItems.map((item, idx) => (
-          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-xl p-4 border ${isMaterialComplete(item) ? 'border-border/50' : 'border-amber-300'}`}>
+          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-lg p-2.5 border ${isMaterialComplete(item) ? 'border-border/50' : 'border-amber-300'}`}>
             {!isMaterialComplete(item) && (
               <div className="flex items-center gap-1.5 mb-3 text-amber-600 text-xs font-medium">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 Incomplete — requires material name, SKU, and unit price to be sent for scheduling
               </div>
             )}
-            <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-5 gap-2">
               <div className="col-span-2 sm:col-span-2">
-                <label className="text-xs text-muted-foreground mb-1 block">Material</label>
+                <label className="text-xs text-muted-foreground mb-0.5 block">Material</label>
                 <div className="flex gap-1">
                   <MaterialSearch
                     value={item.material}
@@ -210,7 +210,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-9 w-9 shrink-0"
+                      className="h-8 w-8 shrink-0"
                       title="Add new material"
                       onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}
                     >
@@ -220,41 +220,41 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                 </div>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">SKU</label>
-                <Input className="h-9 text-sm" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
+                <label className="text-xs text-muted-foreground mb-0.5 block">SKU</label>
+                <Input className="h-8 text-sm" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Store</label>
-                <Input className="h-9 text-sm" value={item.store} onChange={e => updateRow(idx, 'store', e.target.value)} placeholder="Store" readOnly={readOnly} disabled={readOnly} />
+                <label className="text-xs text-muted-foreground mb-0.5 block">Store</label>
+                <Input className="h-8 text-sm" value={item.store} onChange={e => updateRow(idx, 'store', e.target.value)} placeholder="Store" readOnly={readOnly} disabled={readOnly} />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-                <Input type="number" min="1" className="h-9 text-sm" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                <label className="text-xs text-muted-foreground mb-0.5 block">Qty</label>
+                <Input type="number" min="1" className="h-8 text-sm" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
               </div>
               {!hidePrices && (
                 <>
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
-                    <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    <label className="text-xs text-muted-foreground mb-0.5 block">Allowance</label>
+                    <Input type="number" min="0" step="0.01" className="h-8 text-sm" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                    <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    <label className="text-xs text-muted-foreground mb-0.5 block">Unit Price</label>
+                    <Input type="number" min="0" step="0.01" className="h-8 text-sm" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                   </div>
                 </>
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 mt-2">
               {!hidePrices && (
                 <>
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Retail</label>
-                    <div className="h-9 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
+                    <label className="text-xs text-muted-foreground mb-0.5 block">Retail</label>
+                    <div className="h-8 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">AFS Unit Price</label>
-                    <Input type="number" min="0" step="0.01" className="h-9 text-sm" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    <label className="text-xs text-muted-foreground mb-0.5 block">AFS Unit Price</label>
+                    <Input type="number" min="0" step="0.01" className="h-8 text-sm" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                   </div>
                 </>
               )}
@@ -282,16 +282,16 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               </div>
               {!readOnly && (
                 <div className="flex items-end">
-                  <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
               )}
             </div>
 
-            <div className="mt-3">
-              <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-              <Input className="h-9 text-sm" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
+            <div className="mt-2">
+              <label className="text-xs text-muted-foreground mb-0.5 block">Description</label>
+              <Input className="h-8 text-sm" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
             </div>
           </div>
         ))}

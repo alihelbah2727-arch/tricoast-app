@@ -530,11 +530,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         {regularItems.map((item) => {
           const idx = serviceItems.indexOf(item);
           return (
-          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-xl p-4 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : 'border-border/50'}`}>
+          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : 'border-border/50'}`}>
             {bulkMode && (
               <div className="flex items-center gap-2 mb-2">
                 <Checkbox
@@ -544,14 +544,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 <span className="text-xs text-muted-foreground">{item.line_item_name || 'Unnamed item'}</span>
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3 overflow-visible">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-2 overflow-visible">
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Service</label>
+                <label className="text-xs text-muted-foreground mb-0.5 block">Service</label>
                 {(item.is_custom || readOnly) ? (
-                  <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-muted-foreground">{item.service_type || 'Custom'}</div>
+                  <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-muted-foreground">{item.service_type || 'Custom'}</div>
                 ) : (
                   <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
-                    <SelectTrigger className="h-9 text-sm">
+                    <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Service" />
                     </SelectTrigger>
                     <SelectContent>
@@ -564,9 +564,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               </div>
 
               <div className="lg:col-span-3">
-                <label className="text-xs text-muted-foreground mb-1 block">Line Item</label>
+                <label className="text-xs text-muted-foreground mb-0.5 block">Line Item</label>
                 {readOnly ? (
-                  <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground truncate">{item.line_item_name || '—'}</div>
+                  <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground truncate">{item.line_item_name || '—'}</div>
                 ) : item.is_custom ? (
                   <textarea
                     className="w-full min-h-[4rem] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y whitespace-pre-wrap"
@@ -580,11 +580,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               </div>
 
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
+                <label className="text-xs text-muted-foreground mb-0.5 block">Qty</label>
                 <Input
                   type="number"
                   min="1"
-                  className="h-9 text-sm"
+                  className="h-8 text-sm"
                   value={item.quantity}
                   onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
                   readOnly={readOnly}
@@ -594,46 +594,44 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
               {!hidePrices && (
                 <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
+                  <label className="text-xs text-muted-foreground mb-0.5 block">Unit Price</label>
                   {item.is_custom && !readOnly ? (
                     <Input
                       type="number"
                       min="0"
                       step="0.01"
-                      className="h-9 text-sm"
+                      className="h-8 text-sm"
                       value={item.unit_price || 0}
                       onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
                     />
                   ) : (
-                    <div className="h-9 flex items-center text-sm font-semibold">
+                    <div className="h-8 flex items-center text-sm font-semibold">
                       ${(item.unit_price || 0).toFixed(2)}
                     </div>
                   )}
                 </div>
               )}
 
-
-
               <div className="flex items-end gap-2">
                 <div className="flex-1">
                   {!hidePrices && (
                     <>
-                      <label className="text-xs text-muted-foreground mb-1 block">Total</label>
-                      <div className="h-9 flex items-center text-sm font-semibold">
+                      <label className="text-xs text-muted-foreground mb-0.5 block">Total</label>
+                      <div className="h-8 flex items-center text-sm font-semibold">
                         ${(item.total_price || 0).toFixed(2)}
                       </div>
                     </>
                   )}
                 </div>
                 {!readOnly && (
-                  <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 )}
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Description</label>
               <textarea
@@ -673,17 +671,17 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             </div>
 
             {!isSalesRep && !isPOOrderer && (
-              <div className="mt-3 pt-3 border-t border-border/30">
-                <label className="text-xs text-muted-foreground mb-2 block font-semibold">Scope Prices</label>
+              <div className="mt-2 pt-2 border-t border-border/30">
+                <label className="text-xs text-muted-foreground mb-1 block font-semibold">Scope Prices</label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
                     <div key={scope}>
-                      <label className="text-xs text-muted-foreground mb-1 block">{scope}</label>
+                      <label className="text-xs text-muted-foreground mb-0.5 block">{scope}</label>
                       <Input
                         type="number"
                         min="0"
                         step="0.01"
-                        className="h-9 text-sm"
+                        className="h-8 text-sm"
                         value={item.scope_labour_prices?.[scope] || 0}
                         onChange={e => {
                           const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
