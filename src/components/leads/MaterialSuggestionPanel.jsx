@@ -1,69 +1,257 @@
 import React, { useState } from 'react';
-import { Package } from 'lucide-react';
+import { Package, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-// Common tile/flooring sizes in inches × inches
-const TILE_SIZES = [
-  { label: '12" × 12" (1 sq ft)', w: 12, h: 12 },
-  { label: '18" × 18" (2.25 sq ft)', w: 18, h: 18 },
-  { label: '24" × 24" (4 sq ft)', w: 24, h: 24 },
-  { label: '12" × 24" (2 sq ft)', w: 12, h: 24 },
-  { label: '3" × 6" Subway', w: 3, h: 6 },
-  { label: '4" × 4"', w: 4, h: 4 },
-  { label: '6" × 6"', w: 6, h: 6 },
-  { label: '6" × 24" Plank', w: 6, h: 24 },
+const WASTE_PCT = 10;
+
+const MATERIAL_TYPES = [
+  {
+    id: 'ceramic_tile',
+    label: 'Ceramic Tile',
+    category: 'Tile',
+    defaultPricePerSqFt: 3.5,
+    defaultInstallPerSqFt: 8,
+    unit: 'tile',
+    commonSizes: [
+      { label: '12" × 12"', sqFt: 1 },
+      { label: '18" × 18"', sqFt: 2.25 },
+      { label: '24" × 24"', sqFt: 4 },
+      { label: '12" × 24"', sqFt: 2 },
+    ],
+  },
+  {
+    id: 'porcelain_tile',
+    label: 'Porcelain Tile',
+    category: 'Tile',
+    defaultPricePerSqFt: 5.5,
+    defaultInstallPerSqFt: 9,
+    unit: 'tile',
+    commonSizes: [
+      { label: '12" × 12"', sqFt: 1 },
+      { label: '18" × 18"', sqFt: 2.25 },
+      { label: '24" × 24"', sqFt: 4 },
+      { label: '12" × 24"', sqFt: 2 },
+    ],
+  },
+  {
+    id: 'subway_tile',
+    label: 'Subway Tile',
+    category: 'Tile',
+    defaultPricePerSqFt: 4.0,
+    defaultInstallPerSqFt: 10,
+    unit: 'tile',
+    commonSizes: [
+      { label: '3" × 6"', sqFt: 0.125 },
+      { label: '4" × 8"', sqFt: 0.222 },
+      { label: '4" × 12"', sqFt: 0.333 },
+    ],
+  },
+  {
+    id: 'lvp',
+    label: 'Luxury Vinyl Plank (LVP)',
+    category: 'Flooring',
+    defaultPricePerSqFt: 4.5,
+    defaultInstallPerSqFt: 3,
+    unit: 'plank',
+    commonSizes: [
+      { label: '6" × 48" plank', sqFt: 2 },
+      { label: '7" × 48" plank', sqFt: 2.33 },
+      { label: '9" × 60" plank', sqFt: 3.75 },
+    ],
+  },
+  {
+    id: 'hardwood',
+    label: 'Hardwood',
+    category: 'Flooring',
+    defaultPricePerSqFt: 8.0,
+    defaultInstallPerSqFt: 5,
+    unit: 'board',
+    commonSizes: [
+      { label: '3" × 36" strip', sqFt: 0.75 },
+      { label: '5" × 48" plank', sqFt: 1.67 },
+      { label: '7" × 60" plank', sqFt: 2.92 },
+    ],
+  },
+  {
+    id: 'laminate',
+    label: 'Laminate',
+    category: 'Flooring',
+    defaultPricePerSqFt: 3.0,
+    defaultInstallPerSqFt: 2.5,
+    unit: 'plank',
+    commonSizes: [
+      { label: '5" × 48" plank', sqFt: 1.67 },
+      { label: '7" × 48" plank', sqFt: 2.33 },
+    ],
+  },
+  {
+    id: 'carpet',
+    label: 'Carpet',
+    category: 'Flooring',
+    defaultPricePerSqFt: 3.5,
+    defaultInstallPerSqFt: 1.5,
+    unit: 'sq ft',
+    commonSizes: [{ label: 'Sold by sq ft', sqFt: 1 }],
+  },
+  {
+    id: 'mosaic_tile',
+    label: 'Mosaic / Backsplash Tile',
+    category: 'Tile',
+    defaultPricePerSqFt: 12.0,
+    defaultInstallPerSqFt: 12,
+    unit: 'sheet',
+    commonSizes: [
+      { label: '12" × 12" sheet', sqFt: 1 },
+      { label: '12" × 24" sheet', sqFt: 2 },
+    ],
+  },
 ];
 
-const WASTE_PCT = 10; // percent
+function Stat({ label, value, highlight }) {
+  return (
+    <div className="text-center">
+      <div className={`text-base font-bold leading-tight ${highlight ? 'text-emerald-900' : 'text-emerald-800'}`}>{value}</div>
+      <div className="text-xs text-emerald-600">{label}</div>
+    </div>
+  );
+}
 
 export default function MaterialSuggestionPanel({ areaSqFt }) {
-  const [selectedSize, setSelectedSize] = useState('0');
+  const [selectedMaterialId, setSelectedMaterialId] = useState('ceramic_tile');
+  const [selectedSizeIdx, setSelectedSizeIdx] = useState('0');
+  const [pricePerSqFt, setPricePerSqFt] = useState(null); // null = use default
+  const [installPerSqFt, setInstallPerSqFt] = useState(null);
+  const [showInstall, setShowInstall] = useState(false);
 
   if (!areaSqFt || areaSqFt <= 0) return null;
 
-  const tileSize = TILE_SIZES[Number(selectedSize)];
-  const tileSqFt = (tileSize.w * tileSize.h) / 144;
+  const mat = MATERIAL_TYPES.find(m => m.id === selectedMaterialId) || MATERIAL_TYPES[0];
+  const size = mat.commonSizes[Number(selectedSizeIdx)] || mat.commonSizes[0];
+
+  const effectivePrice = pricePerSqFt !== null ? pricePerSqFt : mat.defaultPricePerSqFt;
+  const effectiveInstall = installPerSqFt !== null ? installPerSqFt : mat.defaultInstallPerSqFt;
+
   const areaWithWaste = areaSqFt * (1 + WASTE_PCT / 100);
-  const tilesNeeded = Math.ceil(areaWithWaste / tileSqFt);
-  const boxesOf10 = Math.ceil(tilesNeeded / 10);
+  const unitsNeeded = Math.ceil(areaWithWaste / size.sqFt);
+  const materialCost = areaWithWaste * effectivePrice;
+  const installCost = showInstall ? areaWithWaste * effectiveInstall : 0;
+  const totalCost = materialCost + installCost;
+
+  const handleMaterialChange = (id) => {
+    setSelectedMaterialId(id);
+    setSelectedSizeIdx('0');
+    setPricePerSqFt(null);
+    setInstallPerSqFt(null);
+  };
+
+  const fmt = (n) => `$${n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
   return (
-    <div className="mx-4 mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-      <div className="flex items-center gap-2 mb-2">
-        <Package className="w-4 h-4 text-emerald-600" />
-        <span className="text-xs font-semibold text-emerald-800">Material Estimate — {areaSqFt.toFixed(1)} sq ft area</span>
+    <div className="mx-4 mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-3">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Package className="w-4 h-4 text-emerald-600" />
+          <span className="text-xs font-semibold text-emerald-800">
+            Material Cost Estimate — {areaSqFt.toFixed(1)} sq ft
+          </span>
+        </div>
+        <span className="text-xs text-emerald-600">+{WASTE_PCT}% waste included</span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-emerald-700">Tile / Flooring size:</span>
-          <Select value={selectedSize} onValueChange={setSelectedSize}>
-            <SelectTrigger className="h-7 text-xs w-44 border-emerald-300 bg-white text-emerald-800">
+      {/* Row 1: Material type + size */}
+      <div className="flex flex-wrap gap-2 items-center">
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-emerald-700 whitespace-nowrap">Material:</span>
+          <Select value={selectedMaterialId} onValueChange={handleMaterialChange}>
+            <SelectTrigger className="h-7 text-xs w-52 border-emerald-300 bg-white text-emerald-800">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {TILE_SIZES.map((t, i) => (
-                <SelectItem key={i} value={String(i)} className="text-xs">{t.label}</SelectItem>
+              {['Tile', 'Flooring'].map(cat => (
+                <React.Fragment key={cat}>
+                  <div className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">{cat}</div>
+                  {MATERIAL_TYPES.filter(m => m.category === cat).map(m => (
+                    <SelectItem key={m.id} value={m.id} className="text-xs pl-4">{m.label}</SelectItem>
+                  ))}
+                </React.Fragment>
               ))}
             </SelectContent>
           </Select>
         </div>
 
-        <div className="flex items-center gap-4 flex-wrap">
-          <Stat label="Tiles needed" value={tilesNeeded} note={`+${WASTE_PCT}% waste`} />
-          <Stat label="Area w/ waste" value={`${areaWithWaste.toFixed(1)} sq ft`} />
-          <Stat label="Boxes of 10" value={boxesOf10} />
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-emerald-700 whitespace-nowrap">Size:</span>
+          <Select value={selectedSizeIdx} onValueChange={setSelectedSizeIdx}>
+            <SelectTrigger className="h-7 text-xs w-40 border-emerald-300 bg-white text-emerald-800">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {mat.commonSizes.map((s, i) => (
+                <SelectItem key={i} value={String(i)} className="text-xs">{s.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
-    </div>
-  );
-}
 
-function Stat({ label, value, note }) {
-  return (
-    <div className="text-center">
-      <div className="text-lg font-bold text-emerald-800 leading-tight">{value}</div>
-      <div className="text-xs text-emerald-600">{label}{note ? ` (${note})` : ''}</div>
+      {/* Row 2: Price inputs */}
+      <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-emerald-700 whitespace-nowrap">Material $/sq ft:</span>
+          <div className="relative">
+            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-emerald-600">$</span>
+            <input
+              type="number"
+              min="0"
+              step="0.25"
+              value={pricePerSqFt !== null ? pricePerSqFt : mat.defaultPricePerSqFt}
+              onChange={e => setPricePerSqFt(parseFloat(e.target.value) || 0)}
+              className="h-7 w-20 pl-5 pr-2 text-xs border border-emerald-300 rounded-md bg-white text-emerald-800 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+            />
+          </div>
+        </div>
+
+        <button
+          onClick={() => setShowInstall(s => !s)}
+          className="flex items-center gap-1 text-xs text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+        >
+          {showInstall ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          {showInstall ? 'Hide install cost' : '+ Add install cost'}
+        </button>
+
+        {showInstall && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-emerald-700 whitespace-nowrap">Install $/sq ft:</span>
+            <div className="relative">
+              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-emerald-600">$</span>
+              <input
+                type="number"
+                min="0"
+                step="0.25"
+                value={installPerSqFt !== null ? installPerSqFt : mat.defaultInstallPerSqFt}
+                onChange={e => setInstallPerSqFt(parseFloat(e.target.value) || 0)}
+                className="h-7 w-20 pl-5 pr-2 text-xs border border-emerald-300 rounded-md bg-white text-emerald-800 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Row 3: Calculated results */}
+      <div className="flex flex-wrap gap-4 items-center pt-1 border-t border-emerald-200">
+        <Stat label={`${mat.unit}s needed`} value={unitsNeeded.toLocaleString()} />
+        <Stat label="Area w/ waste" value={`${areaWithWaste.toFixed(1)} sq ft`} />
+        <Stat label="Material cost" value={fmt(materialCost)} />
+        {showInstall && <Stat label="Install cost" value={fmt(installCost)} />}
+        <div className="ml-auto flex items-center gap-1.5 bg-emerald-700 text-white rounded-md px-3 py-1.5">
+          <DollarSign className="w-3.5 h-3.5" />
+          <div>
+            <div className="text-base font-bold leading-tight">{fmt(totalCost)}</div>
+            <div className="text-xs opacity-80">Total Est.</div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
