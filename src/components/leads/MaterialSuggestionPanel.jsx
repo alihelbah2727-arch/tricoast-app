@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Package, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const WASTE_PCT = 10;
+const DEFAULT_WASTE_PCT = 10;
 
 const MATERIAL_TYPES = [
   {
@@ -130,6 +130,7 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
   const [showInstall, setShowInstall] = useState(false);
   const [baseboardPriceIdx, setBaseboardPriceIdx] = useState('0');
   const [baseboardPriceOverride, setBaseboardPriceOverride] = useState(null);
+  const [wastePct, setWastePct] = useState(DEFAULT_WASTE_PCT);
 
   const hasArea = areaSqFt && areaSqFt > 0;
   const hasPerimeter = perimeterFt && perimeterFt > 0;
@@ -141,7 +142,7 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
   const effectivePrice = pricePerSqFt !== null ? pricePerSqFt : mat.defaultPricePerSqFt;
   const effectiveInstall = installPerSqFt !== null ? installPerSqFt : mat.defaultInstallPerSqFt;
 
-  const areaWithWaste = areaSqFt * (1 + WASTE_PCT / 100);
+  const areaWithWaste = areaSqFt ? areaSqFt * (1 + wastePct / 100) : 0;
   const unitsNeeded = Math.ceil(areaWithWaste / size.sqFt);
   const materialCost = areaWithWaste * effectivePrice;
   const installCost = showInstall ? areaWithWaste * effectiveInstall : 0;
@@ -156,8 +157,8 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
 
   const fmt = (n) => `$${n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
-  // Baseboard calcs — add 10% waste to perimeter too
-  const baseboardLinFt = perimeterFt ? perimeterFt * 1.1 : null;
+  // Baseboard calcs — use same waste % as flooring
+  const baseboardLinFt = perimeterFt ? perimeterFt * (1 + wastePct / 100) : null;
   const baseboardUnitPrice = baseboardPriceOverride !== null
     ? baseboardPriceOverride
     : BASEBOARD_PRICES[Number(baseboardPriceIdx)].default;
@@ -173,7 +174,19 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
             Material Cost Estimate{hasArea ? ` — ${areaSqFt.toFixed(1)} sq ft` : ''}
           </span>
         </div>
-        <span className="text-xs text-emerald-600">+{WASTE_PCT}% waste included</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-emerald-600">Waste:</span>
+          <input
+            type="number"
+            min="0"
+            max="50"
+            step="1"
+            value={wastePct}
+            onChange={e => setWastePct(Math.max(0, Math.min(50, parseFloat(e.target.value) || 0)))}
+            className="h-6 w-14 px-2 text-xs border border-emerald-300 rounded-md bg-white text-emerald-800 focus:outline-none focus:ring-1 focus:ring-emerald-400"
+          />
+          <span className="text-xs text-emerald-600">%</span>
+        </div>
       </div>
 
       {/* Row 1: Material type + size — only shown when area is known */}
@@ -276,7 +289,7 @@ export default function MaterialSuggestionPanel({ areaSqFt, perimeterFt }) {
         <div className="pt-2 border-t border-emerald-200 space-y-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-emerald-800">Baseboard / Molding</span>
-            <span className="text-xs text-emerald-600">— {perimeterFt.toFixed(1)} ln ft perimeter (+10% waste = {baseboardLinFt.toFixed(1)} ln ft)</span>
+            <span className="text-xs text-emerald-600">— {perimeterFt.toFixed(1)} ln ft perimeter (+{wastePct}% waste = {baseboardLinFt.toFixed(1)} ln ft)</span>
           </div>
           <div className="flex flex-wrap gap-3 items-center">
             <div className="flex items-center gap-1.5">
