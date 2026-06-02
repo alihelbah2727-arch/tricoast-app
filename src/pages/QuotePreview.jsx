@@ -109,6 +109,7 @@ export default function QuotePreview() {
   const [showContractLinkDialog, setShowContractLinkDialog] = useState(false);
   const [sendingContractLink, setSendingContractLink] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [showPrintPreview, setShowPrintPreview] = useState(false);
 
   const handleInviteCustomer = async () => {
     if (!quote?.customer_email) {
@@ -475,6 +476,8 @@ export default function QuotePreview() {
     setTimeout(() => printWindow.print(), 250);
   };
 
+  const handleOpenPrintPreview = () => setShowPrintPreview(true);
+
   const handleDownloadPDF = () => {
     const html = buildScopeHTML();
     const blob = new Blob([html], { type: 'text/html' });
@@ -555,7 +558,7 @@ export default function QuotePreview() {
             {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
           </Button>
           {/* Invite Customer button hidden for now */}
-          <Button onClick={handlePrint} className="gap-2">
+          <Button onClick={handleOpenPrintPreview} className="gap-2">
             <Printer className="w-4 h-4" /> Print / PDF
           </Button>
         </div>
@@ -994,6 +997,25 @@ export default function QuotePreview() {
         type="contract"
         quoteData={quote}
       />
+
+      {/* Print Preview Dialog */}
+      <Dialog open={showPrintPreview} onOpenChange={setShowPrintPreview}>
+        <DialogContent className="max-w-5xl w-full h-[90vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="flex flex-row items-center justify-between px-6 py-4 border-b shrink-0">
+            <DialogTitle>Quote Preview — {quote.quote_number}</DialogTitle>
+            <Button onClick={handlePrint} className="gap-2 mr-6">
+              <Printer className="w-4 h-4" /> Print / Save as PDF
+            </Button>
+          </DialogHeader>
+          <div className="flex-1 overflow-hidden">
+            <iframe
+              srcDoc={buildScopeHTML()}
+              className="w-full h-full border-0"
+              title="Quote Print Preview"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
