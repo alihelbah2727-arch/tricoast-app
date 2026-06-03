@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Pencil, Trash2, Mail, Phone, UserCircle, ShieldCheck, FileText, ExternalLink, AlertTriangle, Send, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Mail, Phone, UserCircle, ShieldCheck, FileText, ExternalLink, AlertTriangle, Send, Loader2, ClipboardList } from 'lucide-react';
+import OnboardingChecklist from './OnboardingChecklist';
 import { toast } from 'sonner';
 import InstallerFormDialog from './InstallerFormDialog';
 import CredentialFormDialog from './CredentialFormDialog';
@@ -252,11 +253,20 @@ export default function VendorDetailPanel({ vendor, onEdit, onClose }) {
         {vendor.notes && <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">{vendor.notes}</p>}
       </div>
 
-      <Tabs defaultValue="installers" className="flex-1 flex flex-col overflow-hidden">
+      <Tabs defaultValue={vendor.onboarding_status === 'Onboarding' ? 'onboarding' : 'installers'} className="flex-1 flex flex-col overflow-hidden">
         <TabsList className="mx-5 mt-4 mb-0 shrink-0">
+          {vendor.onboarding_status === 'Onboarding' && (
+            <TabsTrigger value="onboarding" className="gap-1.5 text-blue-700"><ClipboardList className="w-3.5 h-3.5" />Onboarding</TabsTrigger>
+          )}
           <TabsTrigger value="installers" className="gap-1.5"><UserCircle className="w-3.5 h-3.5" />Installers ({installers.length})</TabsTrigger>
           <TabsTrigger value="credentials" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Company Credentials</TabsTrigger>
         </TabsList>
+
+        {vendor.onboarding_status === 'Onboarding' && (
+          <TabsContent value="onboarding" className="flex-1 overflow-y-auto mt-0">
+            <OnboardingChecklist vendor={vendor} />
+          </TabsContent>
+        )}
 
         <TabsContent value="installers" className="flex-1 overflow-y-auto p-5 mt-0">
           <div className="flex items-center justify-between mb-3">

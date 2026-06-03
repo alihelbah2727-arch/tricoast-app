@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import VendorFormDialog from '@/components/vendors/VendorFormDialog';
 import VendorDetailPanel from '@/components/vendors/VendorDetailPanel';
 import ComplianceOverview from '@/components/vendors/ComplianceOverview';
+import VendorOnboardingWizard from '@/components/vendors/VendorOnboardingWizard';
 import { useAuth } from '@/lib/AuthContext';
 
 const TRADE_COLORS = {
@@ -29,6 +30,7 @@ export default function Vendors() {
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [vendorDialog, setVendorDialog] = useState(null); // null | 'create' | vendor obj
   const [view, setView] = useState('vendors'); // 'vendors' | 'compliance'
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
@@ -67,6 +69,56 @@ export default function Vendors() {
     else createVendor.mutate(form);
   };
 
+  const handleOnboardingComplete = async ({ vendor: vendorForm, requiredDocs, installer, sendWelcome }) => {
+    // 1. Create the vendor
+    const newVendor = await base44.entities.Vendor.create({ ...vendorForm, onboarding_status: 'Onboarding' });
+    queryClient.invalidateQueries({ queryKey: ['vendors'] });
+
+    // 2. Create placeholder credentials for required docs
+    for (const docType of requiredDocs) {
+      await base44.entities.VendorCredential.create({
+        owner_id: newVendor.id,
+        owner_type: 'vendor',
+        owner_name: newVendor.name,
+        credential_type: docType,
+        status: 'Active',
+      });
+    }
+    queryClient.invalidateQueries({ queryKey: ['credentials', newVendor.id] });
+
+    // 3. Create installer if provided
+    if (installer && installer.name) {
+      await base44.entities.Installer.create({ ...installer, vendor_id: newVendor.id });
+      queryClient.invalidateQueries({ queryKey: ['installers', newVendor.id] });
+      queryClient.invalidateQueries({ queryKey: ['all-installers'] });
+    }
+
+    // 4. Send welcome email
+    if (sendWelcome && newVendor.email) {
+      try {
+        await base44.integrations.Core.SendEmail({
+          to: newVendor.email,
+          subject: `Welcome to Our Vendor Network — ${newVendor.name}`,
+          body: `
+            <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
+              <h2 style="color:#1B2A4A;">Welcome to Trico Astro Renovations!</h2>
+              <p>Dear ${newVendor.contact_person || newVendor.name},</p>
+              <p>We're pleased to welcome you as an approved vendor partner. To complete your onboarding, please submit the following documents:</p>
+              <ul style="line-height:2;">${requiredDocs.map(d => `<li>${d}</li>`).join('')}</ul>
+              <p>Please send copies to <a href="mailto:operations@tricoastrenovations.com">operations@tricoastrenovations.com</a>.</p>
+              <p>Regards,<br/>Trico Astro Renovations Operations Team</p>
+            </div>
+          `,
+        });
+        await base44.entities.Vendor.update(newVendor.id, { welcome_email_sent: true });
+      } catch { /* email failure is non-blocking */ }
+    }
+
+    setShowOnboarding(false);
+    setSelectedVendor(newVendor);
+    toast.success(`${newVendor.name} added and onboarding started!`);
+  };
+
   const filtered = vendors.filter(v =>
     !search || v.name.toLowerCase().includes(search.toLowerCase()) ||
     (v.trade || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -102,7 +154,7 @@ export default function Vendors() {
               <Building2 className="w-5 h-5 text-primary" />
               <h1 className="text-lg font-bold">Vendors</h1>
             </div>
-            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setVendorDialog('create')}>
+            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setShowOnboarding(true)}>
               <Plus className="w-3.5 h-3.5" /> Add
             </Button>
           </div>
@@ -161,6 +213,9 @@ export default function Vendors() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-semibold truncate">{v.name}</p>
+                      {v.onboarding_status === 'Onboarding' && (
+                        <span className="text-xs font-medium px-1.5 py-0 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Onboarding</span>
+                      )}
                       {alerts && (alerts.expired > 0 || alerts.expiring > 0) && (
                         <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${alerts.expired > 0 ? 'text-red-500' : 'text-amber-500'}`} />
                       )}
@@ -207,6 +262,12 @@ export default function Vendors() {
         onSave={handleSaveVendor}
         vendor={vendorDialog !== 'create' ? vendorDialog : null}
         isSaving={isSaving}
+      />
+
+      <VendorOnboardingWizard
+        open={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
+        onComplete={handleOnboardingComplete}
       />
     </div>
   );

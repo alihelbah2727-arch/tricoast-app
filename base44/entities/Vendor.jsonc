@@ -46,6 +46,25 @@
     "is_active": {
       "type": "boolean",
       "default": true
+    },
+    "onboarding_status": {
+      "type": "string",
+      "enum": [
+        "Onboarding",
+        "Active"
+      ],
+      "default": "Onboarding",
+      "description": "Whether this vendor has completed the onboarding process"
+    },
+    "onboarding_completed_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date onboarding was marked complete"
+    },
+    "welcome_email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the welcome email has been sent to the vendor"
     }
   },
   "required": [
