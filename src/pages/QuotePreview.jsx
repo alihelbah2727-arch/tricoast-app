@@ -110,6 +110,8 @@ export default function QuotePreview() {
   const [sendingContractLink, setSendingContractLink] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [previewHTML, setPreviewHTML] = useState(null);
+  const [previewTitle, setPreviewTitle] = useState('');
   const [showUploadContractDialog, setShowUploadContractDialog] = useState(false);
   const [uploadingContract, setUploadingContract] = useState(false);
   const [contractUploadFile, setContractUploadFile] = useState(null);
@@ -472,14 +474,24 @@ export default function QuotePreview() {
 
   const validMaterials = materials.filter(m => m.material);
 
-  const handlePrint = () => {
+  const handleOpenPrintPreview = () => {
+    setPreviewHTML(buildScopeHTML());
+    setPreviewTitle(`Quote Preview — ${quote.quote_number}`);
+    setShowPrintPreview(true);
+  };
+
+  const handleOpenContractPreview = (html, title) => {
+    setPreviewHTML(html);
+    setPreviewTitle(title);
+    setShowPrintPreview(true);
+  };
+
+  const handlePrintPreview = () => {
     const printWindow = window.open('', '_blank');
-    printWindow.document.write(buildScopeHTML());
+    printWindow.document.write(previewHTML);
     printWindow.document.close();
     setTimeout(() => printWindow.print(), 250);
   };
-
-  const handleOpenPrintPreview = () => setShowPrintPreview(true);
 
   const handleUploadSignedContract = async () => {
     if (!contractUploadFile) return;
@@ -583,7 +595,7 @@ export default function QuotePreview() {
           <ArrowLeft className="w-4 h-4" /> Back to Quote
         </Button>
         <div className="flex gap-2 flex-wrap items-center">
-          <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} />
+          <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={handleOpenContractPreview} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : undefined}>
             <Download className="w-4 h-4" /> Send PDF Link
@@ -1093,16 +1105,16 @@ export default function QuotePreview() {
       <Dialog open={showPrintPreview} onOpenChange={setShowPrintPreview}>
         <DialogContent className="max-w-5xl w-full h-[90vh] flex flex-col p-0 gap-0">
           <DialogHeader className="flex flex-row items-center justify-between px-6 py-4 border-b shrink-0">
-            <DialogTitle>Quote Preview — {quote.quote_number}</DialogTitle>
-            <Button onClick={handlePrint} className="gap-2 mr-6">
+            <DialogTitle>{previewTitle}</DialogTitle>
+            <Button onClick={handlePrintPreview} className="gap-2 mr-6">
               <Printer className="w-4 h-4" /> Print / Save as PDF
             </Button>
           </DialogHeader>
           <div className="flex-1 overflow-hidden">
             <iframe
-              srcDoc={buildScopeHTML()}
+              srcDoc={previewHTML || ''}
               className="w-full h-full border-0"
-              title="Quote Print Preview"
+              title="Print Preview"
             />
           </div>
         </DialogContent>
