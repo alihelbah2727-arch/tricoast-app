@@ -61,7 +61,9 @@ export default function CredentialFormDialog({ open, onClose, onSave, credential
   };
 
   const handleSave = () => {
-    const status = form.has_no_expiry ? 'No Expiry' : 'Active';
+    let status = 'Active';
+    if (form.has_no_expiry) status = 'No Expiry';
+    if (form.credential_type === 'Home Depot Badge') status = 'Home Depot Badged';
     onSave({ ...form, document_url: docUrl, document_name: docName, status });
   };
 
@@ -109,6 +111,9 @@ export default function CredentialFormDialog({ open, onClose, onSave, credential
             <input type="checkbox" checked={form.has_no_expiry} onChange={e => set('has_no_expiry', e.target.checked)} className="rounded" />
             No expiry date
           </label>
+          {form.credential_type === 'Home Depot Badge' && (
+            <p className="text-xs text-blue-600 font-medium">✓ This credential will be marked as "Home Depot Badged"</p>
+          )}
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Compliance Document</Label>
             {docUrl ? (

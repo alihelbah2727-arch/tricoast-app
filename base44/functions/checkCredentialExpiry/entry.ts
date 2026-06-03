@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     const expired = [];
 
     for (const cred of credentials) {
-      if (!cred.expiry_date || cred.status === 'No Expiry') continue;
+      if (!cred.expiry_date || cred.status === 'No Expiry' || cred.status === 'Home Depot Badged') continue;
 
       const expiry = new Date(cred.expiry_date);
       expiry.setHours(0, 0, 0, 0);
