@@ -135,14 +135,14 @@ export default function Layout() {
     if (item.contractorOnly && !isContractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance) return false;
-    if (item.adminOrSalesManager && !isAdmin && !isSalesManager && !isFinance) return false;
+    if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
     if (item.adminOrEstimator && isUser) return false;
     if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/sales-manager', '/contractor-report', '/vendors', '/operations', '/profile', '/reporting'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/vendors', '/operations', '/profile', '/reporting'].includes(item.path)) return false;
     return true;
   };
 
@@ -151,7 +151,7 @@ export default function Layout() {
     .filter(group => {
       if (group.adminOnly && !isAdmin) return false;
       if (group.adminOrFinance && !isAdmin && !isFinance) return false;
-      if (group.adminOrSalesManager && !isAdmin && !isSalesManager && !isFinance) return false;
+      if (group.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
       if (group.type === 'dropdown') {
         const visibleItems = group.items.filter(filterItem);
         return visibleItems.length > 0;
