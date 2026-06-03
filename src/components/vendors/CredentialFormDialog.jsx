@@ -9,7 +9,7 @@ import { Loader2, Upload, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-const CREDENTIAL_TYPES = ['Red Seal', 'Electrical License', 'Plumbing License', 'HVAC License', 'WSIB/WCB', 'Liability Insurance', 'Vehicle Insurance', 'HST Registration', 'Business License', 'Other'];
+const CREDENTIAL_TYPES = ['Red Seal', 'Electrical License', 'Plumbing License', 'HVAC License', 'WSIB/WCB', 'Liability Insurance', 'Vehicle Insurance', 'HST Registration', 'Business License', 'Home Depot Badge', 'Other'];
 const EMPTY = { credential_type: '', credential_label: '', issuing_authority: '', credential_number: '', issue_date: '', expiry_date: '', notes: '', has_no_expiry: false };
 
 export default function CredentialFormDialog({ open, onClose, onSave, credential, ownerName, isSaving }) {
