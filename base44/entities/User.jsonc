@@ -9,7 +9,8 @@
         "user",
         "finance",
         "scheduling",
-        "po_orderer"
+        "po_orderer",
+        "contract_admin"
       ],
       "default": "user"
     },
