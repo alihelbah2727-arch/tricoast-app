@@ -140,7 +140,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -210,7 +210,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           {attachments.length > 0 && (
             <TabsContent value="attachments" className="space-y-3 py-2">
               <Label className="text-xs text-muted-foreground block">Select attachments to include in the email</Label>
-              <div className="space-y-2">
+              <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
                 {attachments.map((att, i) => (
                   <div key={i} className="flex items-center gap-3 p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 cursor-pointer" onClick={() => toggleAttachment(att)}>
                     <Checkbox
