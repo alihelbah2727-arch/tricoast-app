@@ -43,7 +43,6 @@ import OperationsDashboard from '@/pages/OperationsDashboard';
 import EmailLogs from '@/pages/EmailLogs';
 import Escalations from '@/pages/Escalations';
 import Warranties from '@/pages/Warranties';
-import PhotoGallery from '@/pages/PhotoGallery';
 import SystemDocumentation from '@/pages/SystemDocumentation';
 import CustomerPortal from '@/pages/CustomerPortal';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
@@ -112,7 +111,6 @@ const AuthenticatedApp = () => {
         <Route path="/email-logs" element={<EmailLogs />} />
         <Route path="/escalations" element={<Escalations />} />
         <Route path="/warranties" element={<Warranties />} />
-        <Route path="/photo-gallery" element={<PhotoGallery />} />
         <Route path="/system-docs" element={<SystemDocumentation />} />
         <Route path="/quote-engagement" element={<QuoteEngagementDashboard />} />
         <Route path="/visualizer/:tab" element={<StandaloneVisualizer />} />
