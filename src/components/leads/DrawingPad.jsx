@@ -45,7 +45,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const roomSegments = useRef({ 1: [] }); // roomId -> segments[]
   const nextRoomId = useRef(2);
   // Refs for values used in callbacks to avoid stale closures
-  const straightenModeRef = useRef(false);
+  const straightenModeRef = useRef(true);
   const isEraserRef = useRef(false);
   const colorRef = useRef('#1e293b');
   const thicknessRef = useRef(4);
