@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
 import { Combobox } from '@/components/ui/combobox';
 import { Button } from '@/components/ui/button';
@@ -502,10 +502,75 @@ function SendVisualizerDialog({ open, onClose, results, customerEmail, customerN
 export default function RenovationVisualizer({ quoteId, customerEmail, customerName, salesRepName, defaultTab = 'photo' }) {
   const [results, setResults] = useState([]);
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const queryClient = useQueryClient();
+
+  // Load saved visualizer results from QuoteAttachment
+  const { data: savedAttachments = [] } = useQuery({
+    queryKey: ['visualizer-attachments', quoteId],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId, attachment_type: 'Visualizer' }),
+    enabled: !!quoteId,
+    onSuccess: (data) => {
+      if (data.length > 0 && results.length === 0) {
+        const loaded = data.map(a => {
+          try { return JSON.parse(a.file_name); } catch { return null; }
+        }).filter(Boolean);
+        if (loaded.length > 0) setResults(loaded);
+      }
+    },
+  });
+
+  // Initialize results from saved attachments on first load
+  useEffect(() => {
+    if (savedAttachments.length > 0 && results.length === 0) {
+      const loaded = savedAttachments.map(a => {
+        try { return JSON.parse(a.file_name); } catch { return null; }
+      }).filter(Boolean);
+      if (loaded.length > 0) setResults(loaded);
+    }
+  }, [savedAttachments]);
+
+  // Save mutation — syncs all results to QuoteAttachment records
+  const saveMutation = useMutation({
+    mutationFn: async (currentResults) => {
+      if (!quoteId) return;
+      // Delete existing visualizer attachments
+      for (const att of savedAttachments) {
+        await base44.entities.QuoteAttachment.delete(att.id);
+      }
+      // Re-create one record per result
+      for (const r of currentResults) {
+        await base44.entities.QuoteAttachment.create({
+          quote_id: quoteId,
+          attachment_type: 'Visualizer',
+          file_url: r.imageUrl,
+          file_name: JSON.stringify(r),
+          file_type: 'application/json',
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['visualizer-attachments', quoteId] });
+    },
+  });
+
+  // Wrap setResults to auto-save after any change when quoteId is present
+  const setResultsAndSave = (updater) => {
+    setResults(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      if (quoteId) {
+        // Debounce save slightly to avoid double-saves on rapid updates
+        setTimeout(() => saveMutation.mutate(next), 300);
+      }
+      return next;
+    });
+  };
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      <div className="flex justify-between items-center mb-4">
+        {quoteId ? (
+          <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+            {saveMutation.isPending ? <><Loader2 className="w-3 h-3 animate-spin" /> Saving...</> : results.length > 0 ? '✓ Auto-saved to quote' : ''}
+          </span>
+        ) : <span />}
         <Button
           variant="outline"
           size="sm"
@@ -526,10 +591,10 @@ export default function RenovationVisualizer({ quoteId, customerEmail, customerN
           </TabsTrigger>
         </TabsList>
         <TabsContent value="photo" className="mt-0">
-          <PhotoVisualizer results={results} setResults={setResults} />
+          <PhotoVisualizer results={results} setResults={setResultsAndSave} />
         </TabsContent>
         <TabsContent value="drawing" className="mt-0">
-          <DrawingGenerator results={results} setResults={setResults} />
+          <DrawingGenerator results={results} setResults={setResultsAndSave} />
         </TabsContent>
       </Tabs>
       <SendVisualizerDialog

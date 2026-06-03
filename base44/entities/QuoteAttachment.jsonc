@@ -22,7 +22,8 @@
       "enum": [
         "Drawing",
         "Photo",
-        "Other"
+        "Other",
+        "Visualizer"
       ],
       "default": "Other",
       "description": "Type of attachment"
@@ -53,7 +54,7 @@
     },
     "file_name": {
       "type": "string",
-      "description": "Original file name"
+      "description": "Original file name or JSON payload for Visualizer type"
     },
     "file_url": {
       "type": "string",
