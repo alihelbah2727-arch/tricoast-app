@@ -33,7 +33,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const lastPos = useRef(null);
   const strokePoints = useRef([]);
   const snapshotBeforeStroke = useRef(null);
-  const [straightenMode, setStraightenMode] = useState(false);
+  const [straightenMode, setStraightenMode] = useState(true);
   const [pixelsPerFoot, setPixelsPerFoot] = useState(40);
   const snappedSegments = useRef([]);
   const [detectedAreaSqFt, setDetectedAreaSqFt] = useState(null);
@@ -104,6 +104,8 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
   useEffect(() => {
     if (!open) return;
+    setStraightenMode(true);
+    straightenModeRef.current = true;
     setTimeout(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
