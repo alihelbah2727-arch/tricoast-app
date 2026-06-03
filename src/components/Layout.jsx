@@ -59,7 +59,6 @@ const NAV_GROUPS = [
     items: [
       { path: '/users', label: 'Users', icon: Users },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
-      { path: '/photo-gallery', label: 'Photo Gallery', icon: Images },
       { path: '/settings', label: 'Settings', icon: Settings },
       { path: '/system-docs', label: 'SOPs', icon: BookOpen },
     ],
