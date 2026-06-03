@@ -47,9 +47,10 @@ export default function OperationsDashboard() {
   const isAdmin = user?.role === 'admin';
   const isScheduling = user?.role === 'scheduling';
   const isPOOrderer = user?.role === 'po_orderer';
+  const isFinance = user?.role === 'finance';
 
-  const showScheduling = isAdmin || isScheduling;
-  const showPurchasing = isAdmin || isPOOrderer;
+  const showScheduling = isAdmin || isScheduling || isFinance;
+  const showPurchasing = isAdmin || isPOOrderer || isFinance;
 
   return (
     <div className="space-y-8">
