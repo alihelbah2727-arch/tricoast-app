@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Pencil, Trash2, Mail, Phone, UserCircle, ShieldCheck, FileText, ExternalLink, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Mail, Phone, UserCircle, ShieldCheck, FileText, ExternalLink, AlertTriangle, Send, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import InstallerFormDialog from './InstallerFormDialog';
 import CredentialFormDialog from './CredentialFormDialog';
@@ -22,9 +22,43 @@ const TRADE_COLORS = {
   Multiple:    'bg-gray-50 text-gray-700',
 };
 
-function CredentialsList({ ownerId, ownerType, ownerName }) {
+function CredentialsList({ ownerId, ownerType, ownerName, vendorEmail }) {
   const queryClient = useQueryClient();
   const [credDialog, setCredDialog] = useState(null); // null | 'create' | credential obj
+  const [sendingRenewal, setSendingRenewal] = useState(null);
+
+  const handleRequestRenewal = async (cred) => {
+    const email = vendorEmail;
+    if (!email) { toast.error('No email address on file for this vendor.'); return; }
+    setSendingRenewal(cred.id);
+    const credLabel = cred.credential_type + (cred.credential_label ? ` — ${cred.credential_label}` : '');
+    const expiryStr = cred.expiry_date ? new Date(cred.expiry_date).toLocaleDateString('en-CA', { dateStyle: 'long' }) : 'N/A';
+    try {
+      await base44.integrations.Core.SendEmail({
+        to: email,
+        subject: `Action Required: Please Renew Your ${credLabel}`,
+        body: `
+          <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
+            <h2 style="color:#1B2A4A;">Credential Renewal Required</h2>
+            <p>Dear ${ownerName},</p>
+            <p>This is a reminder that the following credential requires renewal:</p>
+            <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+              <tr style="background:#f5f5f5;"><td style="padding:8px 12px;font-weight:600;">Credential</td><td style="padding:8px 12px;">${credLabel}</td></tr>
+              <tr><td style="padding:8px 12px;font-weight:600;">Expiry Date</td><td style="padding:8px 12px;color:#dc2626;">${expiryStr}</td></tr>
+              ${cred.issuing_authority ? `<tr style="background:#f5f5f5;"><td style="padding:8px 12px;font-weight:600;">Issuing Authority</td><td style="padding:8px 12px;">${cred.issuing_authority}</td></tr>` : ''}
+            </table>
+            <p>Please renew this credential as soon as possible and send us a copy of the updated document to remain in compliance.</p>
+            <p>Thank you,<br/>Trico Astro Renovations Operations Team</p>
+          </div>
+        `,
+      });
+      toast.success(`Renewal request sent to ${email}`);
+    } catch {
+      toast.error('Failed to send renewal request.');
+    } finally {
+      setSendingRenewal(null);
+    }
+  };
 
   const { data: credentials = [] } = useQuery({
     queryKey: ['credentials', ownerId],
@@ -95,7 +129,18 @@ function CredentialsList({ ownerId, ownerType, ownerName }) {
                   </a>
                 )}
               </div>
-              <div className="flex gap-0.5 shrink-0">
+              <div className="flex gap-0.5 shrink-0 items-start">
+                {(c.status === 'Expired' || c.status === 'Expiring Soon') && vendorEmail && (
+                  <Button
+                    variant="ghost" size="sm"
+                    className="h-7 text-xs gap-1 text-amber-700 hover:text-amber-800 hover:bg-amber-50"
+                    onClick={() => handleRequestRenewal(c)}
+                    disabled={sendingRenewal === c.id}
+                  >
+                    {sendingRenewal === c.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                    Request
+                  </Button>
+                )}
                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setCredDialog(c)}><Pencil className="w-3 h-3" /></Button>
                 <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteCred.mutate(c.id)}><Trash2 className="w-3 h-3" /></Button>
               </div>
@@ -116,7 +161,7 @@ function CredentialsList({ ownerId, ownerType, ownerName }) {
   );
 }
 
-function InstallerRow({ installer, onEdit, onDelete }) {
+function InstallerRow({ installer, onEdit, onDelete, vendorEmail }) {
   const [expanded, setExpanded] = useState(false);
   const tradeCls = TRADE_COLORS[installer.trade] || TRADE_COLORS.General;
 
@@ -142,7 +187,7 @@ function InstallerRow({ installer, onEdit, onDelete }) {
       {expanded && (
         <div className="px-4 pb-4 pt-1 border-t bg-muted/10">
           {installer.notes && <p className="text-xs text-muted-foreground mb-3">{installer.notes}</p>}
-          <CredentialsList ownerId={installer.id} ownerType="installer" ownerName={installer.name} />
+          <CredentialsList ownerId={installer.id} ownerType="installer" ownerName={installer.name} vendorEmail={installer.email || vendorEmail} />
         </div>
       )}
     </div>
@@ -233,6 +278,7 @@ export default function VendorDetailPanel({ vendor, onEdit, onClose }) {
                   installer={inst}
                   onEdit={(i) => setInstallerDialog(i)}
                   onDelete={(id) => deleteInstaller.mutate(id)}
+                  vendorEmail={vendor.email}
                 />
               ))}
             </div>
@@ -240,7 +286,7 @@ export default function VendorDetailPanel({ vendor, onEdit, onClose }) {
         </TabsContent>
 
         <TabsContent value="credentials" className="flex-1 overflow-y-auto p-5 mt-0">
-          <CredentialsList ownerId={vendor.id} ownerType="vendor" ownerName={vendor.name} />
+          <CredentialsList ownerId={vendor.id} ownerType="vendor" ownerName={vendor.name} vendorEmail={vendor.email} />
         </TabsContent>
       </Tabs>
 

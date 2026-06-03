@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Plus, Search, Mail, Phone, UserCircle, ShieldCheck, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import VendorFormDialog from '@/components/vendors/VendorFormDialog';
 import VendorDetailPanel from '@/components/vendors/VendorDetailPanel';
+import ComplianceOverview from '@/components/vendors/ComplianceOverview';
 import { useAuth } from '@/lib/AuthContext';
 
 const TRADE_COLORS = {
@@ -27,6 +28,7 @@ export default function Vendors() {
   const [search, setSearch] = useState('');
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [vendorDialog, setVendorDialog] = useState(null); // null | 'create' | vendor obj
+  const [view, setView] = useState('vendors'); // 'vendors' | 'compliance'
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
@@ -104,6 +106,21 @@ export default function Vendors() {
               <Plus className="w-3.5 h-3.5" /> Add
             </Button>
           </div>
+          <div className="flex gap-1 mb-3">
+            <button
+              onClick={() => setView('vendors')}
+              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors ${view === 'vendors' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+            >
+              <Building2 className="w-3 h-3" /> Vendors
+            </button>
+            <button
+              onClick={() => setView('compliance')}
+              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors relative ${view === 'compliance' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+            >
+              <ShieldCheck className="w-3 h-3" /> Compliance
+              {(totalExpired > 0 || totalExpiring > 0) && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500" />}
+            </button>
+          </div>
 
           {(totalExpired > 0 || totalExpiring > 0) && (
             <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium mb-3">
@@ -120,7 +137,7 @@ export default function Vendors() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto" style={{ display: view === 'compliance' ? 'none' : undefined }}>
           {isLoading ? (
             <div className="flex justify-center py-12"><div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
           ) : filtered.length === 0 ? (
@@ -162,9 +179,14 @@ export default function Vendors() {
         </div>
       </div>
 
-      {/* Right: detail panel */}
+      {/* Right: detail panel or compliance overview */}
       <div className="flex-1 overflow-hidden bg-background">
-        {selectedVendor ? (
+        {view === 'compliance' ? (
+          <ComplianceOverview
+            vendors={vendors}
+            onSelectVendor={(v) => { setSelectedVendor(v); setView('vendors'); }}
+          />
+        ) : selectedVendor ? (
           <VendorDetailPanel
             vendor={vendors.find(v => v.id === selectedVendor.id) || selectedVendor}
             onEdit={(v) => setVendorDialog(v)}
