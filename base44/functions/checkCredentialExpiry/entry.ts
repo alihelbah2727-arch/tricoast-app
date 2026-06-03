@@ -10,8 +10,8 @@ Deno.serve(async (req) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const sevenDaysFromNow = new Date(today);
-    sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
+    const tenDaysFromNow = new Date(today);
+    tenDaysFromNow.setDate(tenDaysFromNow.getDate() + 10);
 
     const expiringSoon = [];
     const expired = [];
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
       const expiry = new Date(cred.expiry_date);
       expiry.setHours(0, 0, 0, 0);
 
-      const newStatus = expiry < today ? 'Expired' : expiry <= sevenDaysFromNow ? 'Expiring Soon' : 'Active';
+      const newStatus = expiry < today ? 'Expired' : expiry <= tenDaysFromNow ? 'Expiring Soon' : 'Active';
 
       // Update status if it changed
       if (cred.status !== newStatus) {
@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
       // Fetch vendor/installer names for context
       const rows = alertItems.map(c => {
         const expiryStr = c.expiry_date ? new Date(c.expiry_date).toLocaleDateString('en-CA') : 'N/A';
-        const statusLabel = c.status === 'Expired' ? '🔴 EXPIRED' : '🟡 Expiring in ≤7 days';
+        const statusLabel = c.status === 'Expired' ? '🔴 EXPIRED' : '🟡 Expiring in ≤10 days';
         return `<tr style="border-bottom:1px solid #eee;">
           <td style="padding:8px 12px;">${c.owner_name || c.owner_id}</td>
           <td style="padding:8px 12px;">${c.credential_type}${c.credential_label ? ' – ' + c.credential_label : ''}</td>
