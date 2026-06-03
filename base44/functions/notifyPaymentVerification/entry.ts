@@ -26,46 +26,66 @@ Deno.serve(async (req) => {
 
   const quoteNumber = quote.quote_number || 'N/A';
   const customerName = quote.customer_name || 'N/A';
+  const customerEmail = quote.customer_email || null;
   const paymentAmount = report.payment_1_amount || 0;
 
-  // Fetch all users with Scheduling or PO Orderer roles
+  // Fetch internal users to notify
   const allUsers = await base44.asServiceRole.entities.User.list();
   const targetUsers = allUsers.filter(u =>
     u.role === 'scheduling' || u.role === 'po_orderer' || u.role === 'admin' || u.role === 'finance'
   );
 
-  if (targetUsers.length === 0) {
-    return Response.json({ message: 'No target users found', notified: 0 });
+  // Fetch HD executive emails from AppSettings
+  const execSettings = await base44.asServiceRole.entities.AppSettings.filter({ key: 'payment_notification_emails' });
+  let execEmails = [];
+  if (execSettings.length > 0) {
+    try { execEmails = JSON.parse(execSettings[0].value); } catch { execEmails = []; }
   }
 
   const message = `Initial payment of $${paymentAmount.toFixed(2)} has been verified for Quote ${quoteNumber} — ${customerName}. Please proceed with your next steps.`;
   const subject = `Payment Verified: Quote ${quoteNumber} — ${customerName}`;
 
-  const notifyPromises = targetUsers.map(async (user) => {
-    // In-app notification
-    await base44.asServiceRole.entities.Notification.create({
+  const promises = [];
+
+  // Notify internal users (in-app + email)
+  for (const user of targetUsers) {
+    promises.push(base44.asServiceRole.entities.Notification.create({
       user_email: user.email,
       quote_id: report.quote_id,
       quote_number: quoteNumber,
       type: 'scheduling',
       message,
       read: false,
-    });
-
-    // Email notification
-    await base44.asServiceRole.integrations.Core.SendEmail({
+    }));
+    promises.push(base44.asServiceRole.integrations.Core.SendEmail({
       from_name: 'Tri Coast Renovations',
       to: user.email,
       subject,
-      body: `<p>Hi ${user.full_name || user.email},</p>
-<p>${message}</p>
-<p>Please log into the system to view the full project details.</p>
-<br/>
-<p>— Tri Coast Renovations</p>`,
-    });
-  });
+      body: `<p>Hi ${user.full_name || user.email},</p><p>${message}</p><p>Please log into the system to view the full project details.</p><br/><p>— Tri Coast Renovations</p>`,
+    }));
+  }
 
-  await Promise.all(notifyPromises);
+  // Email the customer
+  if (customerEmail) {
+    promises.push(base44.asServiceRole.integrations.Core.SendEmail({
+      from_name: 'Tri Coast Renovations',
+      to: customerEmail,
+      subject: `Payment Confirmation: Quote ${quoteNumber}`,
+      body: `<p>Hi ${customerName},</p><p>We have received and confirmed your initial payment of <strong>$${paymentAmount.toFixed(2)}</strong> for Quote ${quoteNumber}. Our team will be in touch shortly with next steps.</p><p>Thank you for choosing Tri Coast Renovations!</p><br/><p>— Tri Coast Renovations</p>`,
+    }));
+  }
 
-  return Response.json({ success: true, notified: targetUsers.length });
+  // Email Home Depot executives
+  for (const email of execEmails) {
+    promises.push(base44.asServiceRole.integrations.Core.SendEmail({
+      from_name: 'Tri Coast Renovations',
+      to: email,
+      subject,
+      body: `<p>Hi,</p><p>${message}</p><br/><p>— Tri Coast Renovations</p>`,
+    }));
+  }
+
+  await Promise.all(promises);
+
+  return Response.json({ success: true, notified: targetUsers.length, customer_notified: !!customerEmail, executives_notified: execEmails.length });
 });

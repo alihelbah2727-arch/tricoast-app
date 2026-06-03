@@ -11,12 +11,14 @@ import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import SharePointImportPanel from '@/components/settings/SharePointImportPanel';
 import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
+import PaymentNotificationSettings from '@/components/settings/PaymentNotificationSettings';
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
   { id: 'contractors', label: 'Contractors', icon: HardHat },
   { id: 'financial', label: 'Financial', icon: DollarSign },
   { id: 'catalog', label: 'Service Catalog', icon: Wrench },
+  { id: 'notifications', label: 'Notifications', icon: Settings },
   { id: 'system', label: 'System', icon: RefreshCw },
 ];
 
@@ -181,6 +183,7 @@ export default function SettingsPage() {
       {activeTab === 'contractors' && <ContractorsSettings />}
       {activeTab === 'financial' && <FinancialSettings />}
       {activeTab === 'catalog' && <ServiceCatalogSettings />}
+      {activeTab === 'notifications' && <PaymentNotificationSettings />}
       {activeTab === 'system' && (
         <>
           <SoftwareUpdatePanel />
