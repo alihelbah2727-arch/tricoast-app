@@ -15,7 +15,7 @@ export default function StandaloneVisualizer() {
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">
-          {tab === 'drawing' ? 'Design Sketch' : 'Photo Visualizer'}
+          {tab === 'drawing' ? 'Design Sketch' : 'Room Visualizer'}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
           Generate AI-powered renovation visuals and send them to clients

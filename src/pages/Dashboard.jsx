@@ -240,7 +240,7 @@ export default function Dashboard() {
           {(isSalesRep || isAdmin || isSalesManager) && (
             <>
               <Button variant="outline" onClick={() => navigate('/visualizer/photo')} className="gap-2">
-                <Wand2 className="w-4 h-4" /> Photo Visualizer
+                <Wand2 className="w-4 h-4" /> Room Visualizer
               </Button>
               <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
                 <PenLine className="w-4 h-4" /> Design Sketch
