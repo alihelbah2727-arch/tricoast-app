@@ -11,11 +11,12 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Upload, Wand2, Loader2, Download, Trash2, ImageIcon, StickyNote, PenLine, Send, Mail, Eye, Pencil } from 'lucide-react';
+import { Upload, Wand2, Loader2, Download, Trash2, ImageIcon, StickyNote, PenLine, Send, Mail, Eye, Pencil, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
 import BeforeAfterSlider from './BeforeAfterSlider';
 import ImageAnnotator from './ImageAnnotator';
 import DrawingGenerator from './DrawingGenerator';
+import AttachToQuoteDialog from './AttachToQuoteDialog';
 
 const SURFACE_TYPES = [
   { label: 'Backsplash', value: 'backsplash' },
@@ -43,6 +44,7 @@ function PhotoVisualizer({ results, setResults }) {
   const [editingNoteIdx, setEditingNoteIdx] = useState(null);
   const [viewingComparison, setViewingComparison] = useState(null);
   const [annotatingResult, setAnnotatingResult] = useState(null);
+  const [attachingResult, setAttachingResult] = useState(null);
   const fileInputRef = useRef(null);
 
   const handleImageUpload = async (e) => {
@@ -258,6 +260,9 @@ function PhotoVisualizer({ results, setResults }) {
                       <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => downloadImage(r.imageUrl, `${r.surface}-${r.material}`)}>
                         <Download className="w-3.5 h-3.5" />
                       </Button>
+                      <Button size="icon" variant="secondary" className="h-7 w-7" onClick={() => setAttachingResult(r)} title="Attach to Quote">
+                        <Paperclip className="w-3.5 h-3.5" />
+                      </Button>
                       <Button size="icon" variant="destructive" className="h-7 w-7" onClick={() => removeResult(globalIdx)}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -323,6 +328,15 @@ function PhotoVisualizer({ results, setResults }) {
             </div>
           </DialogContent>
         </Dialog>
+      )}
+
+      {/* Attach to Quote Dialog */}
+      {attachingResult && (
+        <AttachToQuoteDialog
+          open={!!attachingResult}
+          onClose={() => setAttachingResult(null)}
+          result={attachingResult}
+        />
       )}
 
       {/* Annotation Tool Modal */}
