@@ -120,7 +120,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
       return sum + tradeSum;
     }, 0);
-    const condoCharge = condoChargeEnabled ? condoLabourBase * 0.10 : 0;
+    const condoCharge = condoChargeEnabled ? (condoLabourBase + serviceTotal) * 0.10 : 0;
 
     const preTax = base + condoCharge;
 
