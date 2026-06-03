@@ -129,6 +129,16 @@ export default function UsersPage() {
     updateMutation.mutate({ id: userId, data: { assigned_stores: currentStores.filter(s => s !== storeNum) } });
   };
 
+  const handleAddDistrict = (userId, district, currentDistricts) => {
+    const trimmed = district.trim();
+    if (!trimmed || currentDistricts.includes(trimmed)) return;
+    updateMutation.mutate({ id: userId, data: { assigned_districts: [...currentDistricts, trimmed] } });
+  };
+
+  const handleRemoveDistrict = (userId, district, currentDistricts) => {
+    updateMutation.mutate({ id: userId, data: { assigned_districts: currentDistricts.filter(d => d !== district) } });
+  };
+
   return (
     <div>
       <div className="flex items-center gap-3 mb-8">
@@ -192,6 +202,7 @@ export default function UsersPage() {
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Districts</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Stores</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">First Sign-in</th>
@@ -261,6 +272,32 @@ export default function UsersPage() {
                         onChange={e => handleUpdatePriceAdjustment(user.id, e.target.value)}
                         className="w-20 h-8 text-xs"
                       />
+                    </td>
+                    <td className="px-4 py-3">
+                      {user.role === 'scheduling' ? (
+                        <div>
+                          <div className="flex flex-wrap gap-1 mb-1">
+                            {(user.assigned_districts || []).map(d => (
+                              <span key={d} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-teal-50 text-teal-700 font-medium">
+                                {d}
+                                <button onClick={() => handleRemoveDistrict(user.id, d, user.assigned_districts || [])} className="hover:text-destructive">
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                          <Input
+                            placeholder="+ Add district"
+                            className="w-32 h-7 text-xs"
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                handleAddDistrict(user.id, e.target.value, user.assigned_districts || []);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </div>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1 mb-1">

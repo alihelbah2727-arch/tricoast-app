@@ -18,6 +18,14 @@
       "type": "string",
       "description": "Region this sales rep operates in"
     },
+    "assigned_districts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Districts this scheduling user is responsible for. If empty, all districts are visible."
+    },
     "service_price_adjustment_pct": {
       "type": "number",
       "default": 0,

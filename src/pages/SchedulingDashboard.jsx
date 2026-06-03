@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -171,6 +171,8 @@ export default function SchedulingDashboard() {
   const [regionFilter, setRegionFilter] = useState('All');
   const [storeFilter, setStoreFilter] = useState('All');
   const [districtFilter, setDistrictFilter] = useState('All');
+  // For scheduling users with assigned districts, track which of their districts are active
+  const [activeDistricts, setActiveDistricts] = useState(null); // null = not yet initialized
   const [statusTab, setStatusTab] = useState(['Ready for Scheduling', 'Sold']);
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
@@ -179,7 +181,16 @@ export default function SchedulingDashboard() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const canEditScopes = user?.role === 'admin' || user?.role === 'scheduling';
+  const isScheduling = user?.role === 'scheduling';
+  const assignedDistricts = user?.assigned_districts || [];
   const { openComments } = useCommentSidebar();
+
+  // Initialize activeDistricts for scheduling users once user loads
+  useEffect(() => {
+    if (user && isScheduling && assignedDistricts.length > 0 && activeDistricts === null) {
+      setActiveDistricts(new Set(assignedDistricts));
+    }
+  }, [user]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
@@ -230,7 +241,9 @@ export default function SchedulingDashboard() {
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
     const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction;
+    // For scheduling users with assigned districts, only show their districts
+    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || !activeDistricts || activeDistricts.has(q.district);
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned;
   });
 
   const toggleActioned = async (q) => {
@@ -308,6 +321,43 @@ export default function SchedulingDashboard() {
           </span>
         </button>
       </div>
+
+      {/* District Territory Filter — only shown to scheduling users with assigned districts */}
+      {isScheduling && assignedDistricts.length > 0 && (
+        <div className="mb-4">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Your Districts</p>
+          <div className="flex flex-wrap gap-2">
+            {assignedDistricts.map(d => {
+              const isActive = activeDistricts?.has(d);
+              return (
+                <button
+                  key={d}
+                  onClick={() => {
+                    setActiveDistricts(prev => {
+                      const next = new Set(prev);
+                      if (next.has(d)) { next.delete(d); } else { next.add(d); }
+                      return next;
+                    });
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
+                    isActive
+                      ? 'bg-teal-500 text-white border-teal-500'
+                      : 'bg-card text-muted-foreground border-border hover:border-teal-400'
+                  }`}
+                >
+                  {d}
+                </button>
+              );
+            })}
+            <button
+              onClick={() => setActiveDistricts(new Set(assignedDistricts))}
+              className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all"
+            >
+              Show All
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <Card className="p-4 mb-6">
