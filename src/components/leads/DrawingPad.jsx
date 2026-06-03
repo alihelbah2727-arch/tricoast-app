@@ -601,7 +601,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   return (
     <>
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl p-0 overflow-hidden">
+      <DialogContent className="max-w-4xl p-0 overflow-hidden max-h-[95vh] flex flex-col">
         <DialogHeader className="px-5 pt-5 pb-3 border-b">
           <DialogTitle className="flex items-center gap-2">
             <Pen className="w-4 h-4 text-primary" /> Design Sketch
@@ -726,6 +726,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           </button>
         </div>
 
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto">
+
         {/* Material suggestion panel — shows totals across all rooms */}
         <MaterialSuggestionPanel rooms={rooms} />
 
@@ -767,6 +770,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
             />
           </div>
         </div>
+        </div>{/* end scrollable body */}
       </DialogContent>
     </Dialog>
 
