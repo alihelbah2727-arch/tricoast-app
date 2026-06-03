@@ -519,7 +519,7 @@ export default function RenovationVisualizer({ quoteId, customerEmail, customerN
       <Tabs defaultValue={defaultTab}>
         <TabsList className="mb-5">
           <TabsTrigger value="photo" className="gap-2">
-            <Wand2 className="w-3.5 h-3.5" /> Photo Visualizer
+            <Wand2 className="w-3.5 h-3.5" /> Room Visualizer
           </TabsTrigger>
           <TabsTrigger value="drawing" className="gap-2">
             <PenLine className="w-3.5 h-3.5" /> Drawings & Floor Plans
