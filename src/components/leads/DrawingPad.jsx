@@ -601,7 +601,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   return (
     <>
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden">
+      <DialogContent className="max-w-4xl p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5 pb-3 border-b">
           <DialogTitle className="flex items-center gap-2">
             <Pen className="w-4 h-4 text-primary" /> Design Sketch
