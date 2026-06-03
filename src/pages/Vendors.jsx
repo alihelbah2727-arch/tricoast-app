@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck } from 'lucide-react';
+import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import VendorFormDialog from '@/components/vendors/VendorFormDialog';
 import VendorDetailPanel from '@/components/vendors/VendorDetailPanel';
 import ComplianceOverview from '@/components/vendors/ComplianceOverview';
 import VendorOnboardingWizard from '@/components/vendors/VendorOnboardingWizard';
+import InstallerComplianceReport from '@/components/vendors/InstallerComplianceReport';
 import { useAuth } from '@/lib/AuthContext';
 
 const TRADE_COLORS = {
@@ -29,7 +30,7 @@ export default function Vendors() {
   const [search, setSearch] = useState('');
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [vendorDialog, setVendorDialog] = useState(null); // null | 'create' | vendor obj
-  const [view, setView] = useState('vendors'); // 'vendors' | 'compliance'
+  const [view, setView] = useState('vendors'); // 'vendors' | 'compliance' | 'installers'
   const [showOnboarding, setShowOnboarding] = useState(false);
 
   const { data: vendors = [], isLoading } = useQuery({
@@ -172,6 +173,12 @@ export default function Vendors() {
               <ShieldCheck className="w-3 h-3" /> Compliance
               {(totalExpired > 0 || totalExpiring > 0) && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500" />}
             </button>
+            <button
+              onClick={() => setView('installers')}
+              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors ${view === 'installers' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+            >
+              <Users className="w-3 h-3" /> Installers
+            </button>
           </div>
 
           {(totalExpired > 0 || totalExpiring > 0) && (
@@ -238,6 +245,11 @@ export default function Vendors() {
       <div className="flex-1 overflow-hidden bg-background">
         {view === 'compliance' ? (
           <ComplianceOverview
+            vendors={vendors}
+            onSelectVendor={(v) => { setSelectedVendor(v); setView('vendors'); }}
+          />
+        ) : view === 'installers' ? (
+          <InstallerComplianceReport
             vendors={vendors}
             onSelectVendor={(v) => { setSelectedVendor(v); setView('vendors'); }}
           />
