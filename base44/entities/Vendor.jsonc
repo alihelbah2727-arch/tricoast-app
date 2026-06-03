@@ -6,25 +6,46 @@
       "type": "string",
       "description": "Vendor company name"
     },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General",
+        "Tile",
+        "Carpentry",
+        "Multiple"
+      ],
+      "description": "Primary trade type"
+    },
     "contact_person": {
       "type": "string",
-      "description": "Primary contact person at the vendor"
+      "description": "Primary contact person"
     },
     "email": {
       "type": "string",
-      "description": "Vendor contact email address"
+      "description": "Primary contact email"
     },
     "phone": {
       "type": "string",
-      "description": "Vendor contact phone number"
+      "description": "Primary contact phone"
     },
     "address": {
       "type": "string",
-      "description": "Vendor's physical address"
+      "description": "Physical address"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this vendor operates in"
     },
     "notes": {
       "type": "string",
-      "description": "Additional notes about the vendor"
+      "description": "Additional notes"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
     }
   },
   "required": [

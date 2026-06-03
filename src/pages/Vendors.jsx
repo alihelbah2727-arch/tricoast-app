@@ -4,143 +4,188 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Building2, Mail, Phone, MapPin, Loader2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Building2, Plus, Search, Mail, Phone, UserCircle, ShieldCheck, AlertTriangle, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
+import VendorFormDialog from '@/components/vendors/VendorFormDialog';
+import VendorDetailPanel from '@/components/vendors/VendorDetailPanel';
+import { useAuth } from '@/lib/AuthContext';
 
-const EMPTY = { name: '', contact_person: '', email: '', phone: '', address: '', notes: '' };
+const TRADE_COLORS = {
+  Plumbing:    'bg-blue-50 text-blue-700 border-blue-200',
+  Electrical:  'bg-amber-50 text-amber-700 border-amber-200',
+  HVAC:        'bg-purple-50 text-purple-700 border-purple-200',
+  General:     'bg-slate-50 text-slate-700 border-slate-200',
+  Tile:        'bg-teal-50 text-teal-700 border-teal-200',
+  Carpentry:   'bg-orange-50 text-orange-700 border-orange-200',
+  Multiple:    'bg-gray-50 text-gray-700 border-gray-200',
+};
 
 export default function Vendors() {
-  const [dialog, setDialog] = useState(null); // null | 'create' | 'edit'
-  const [form, setForm] = useState(EMPTY);
-  const [editingId, setEditingId] = useState(null);
+  const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [selectedVendor, setSelectedVendor] = useState(null);
+  const [vendorDialog, setVendorDialog] = useState(null); // null | 'create' | vendor obj
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
     queryFn: () => base44.entities.Vendor.list('name', 500),
   });
 
-  const createMutation = useMutation({
+  const { data: allInstallers = [] } = useQuery({
+    queryKey: ['all-installers'],
+    queryFn: () => base44.entities.Installer.list('name', 1000),
+  });
+
+  const { data: allCredentials = [] } = useQuery({
+    queryKey: ['all-credentials'],
+    queryFn: () => base44.entities.VendorCredential.list('-expiry_date', 2000),
+  });
+
+  const createVendor = useMutation({
     mutationFn: (data) => base44.entities.Vendor.create(data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vendors'] }); toast.success('Vendor created'); setDialog(null); },
+    onSuccess: (v) => { queryClient.invalidateQueries({ queryKey: ['vendors'] }); toast.success('Vendor added'); setVendorDialog(null); setSelectedVendor(v); },
   });
 
-  const updateMutation = useMutation({
+  const updateVendor = useMutation({
     mutationFn: ({ id, data }) => base44.entities.Vendor.update(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vendors'] }); toast.success('Vendor updated'); setDialog(null); },
+    onSuccess: (v, { id }) => { queryClient.invalidateQueries({ queryKey: ['vendors'] }); toast.success('Vendor updated'); setVendorDialog(null); if (selectedVendor?.id === id) setSelectedVendor(v); },
   });
 
-  const deleteMutation = useMutation({
+  const deleteVendor = useMutation({
     mutationFn: (id) => base44.entities.Vendor.delete(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vendors'] }); toast.success('Vendor deleted'); },
+    onSuccess: (_, id) => { queryClient.invalidateQueries({ queryKey: ['vendors'] }); toast.success('Vendor deleted'); if (selectedVendor?.id === id) setSelectedVendor(null); },
   });
 
-  const openCreate = () => { setForm(EMPTY); setEditingId(null); setDialog('edit'); };
-  const openEdit = (v) => { setForm({ name: v.name, contact_person: v.contact_person || '', email: v.email || '', phone: v.phone || '', address: v.address || '', notes: v.notes || '' }); setEditingId(v.id); setDialog('edit'); };
+  const isSaving = createVendor.isPending || updateVendor.isPending;
 
-  const handleSave = () => {
-    if (!form.name.trim()) { toast.error('Vendor name is required'); return; }
-    if (editingId) updateMutation.mutate({ id: editingId, data: form });
-    else createMutation.mutate(form);
+  const handleSaveVendor = (form) => {
+    if (vendorDialog && vendorDialog !== 'create') updateVendor.mutate({ id: vendorDialog.id, data: form });
+    else createVendor.mutate(form);
   };
 
-  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const filtered = vendors.filter(v =>
+    !search || v.name.toLowerCase().includes(search.toLowerCase()) ||
+    (v.trade || '').toLowerCase().includes(search.toLowerCase()) ||
+    (v.region || '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  // Compute alert counts per vendor
+  const alertsByVendor = {};
+  allCredentials.forEach(c => {
+    if (c.status === 'Expired' || c.status === 'Expiring Soon') {
+      // Find which vendor this belongs to
+      const vendorId = c.owner_type === 'vendor' ? c.owner_id :
+        allInstallers.find(i => i.id === c.owner_id)?.vendor_id;
+      if (vendorId) {
+        if (!alertsByVendor[vendorId]) alertsByVendor[vendorId] = { expired: 0, expiring: 0 };
+        if (c.status === 'Expired') alertsByVendor[vendorId].expired++;
+        else alertsByVendor[vendorId].expiring++;
+      }
+    }
+  });
+
+  // Summary stats
+  const totalExpired = allCredentials.filter(c => c.status === 'Expired').length;
+  const totalExpiring = allCredentials.filter(c => c.status === 'Expiring Soon').length;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10">
-            <Building2 className="w-5 h-5 text-primary" />
+    <div className="flex h-[calc(100vh-80px)] overflow-hidden gap-0">
+      {/* Left: Vendor list */}
+      <div className="w-80 shrink-0 flex flex-col border-r bg-background overflow-hidden">
+        <div className="p-4 border-b">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-primary" />
+              <h1 className="text-lg font-bold">Vendors</h1>
+            </div>
+            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setVendorDialog('create')}>
+              <Plus className="w-3.5 h-3.5" /> Add
+            </Button>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold">Vendors</h1>
-            <p className="text-sm text-muted-foreground">Manage vendor contacts for purchase orders</p>
+
+          {(totalExpired > 0 || totalExpiring > 0) && (
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium mb-3">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              {totalExpired > 0 && <span>{totalExpired} expired</span>}
+              {totalExpired > 0 && totalExpiring > 0 && <span>·</span>}
+              {totalExpiring > 0 && <span>{totalExpiring} expiring soon</span>}
+            </div>
+          )}
+
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search vendors..." className="pl-8 h-8 text-sm" />
           </div>
         </div>
-        <Button onClick={openCreate} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Vendor
-        </Button>
+
+        <div className="flex-1 overflow-y-auto">
+          {isLoading ? (
+            <div className="flex justify-center py-12"><div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-12">
+              <Building2 className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">{search ? 'No results' : 'No vendors yet'}</p>
+            </div>
+          ) : (
+            filtered.map(v => {
+              const alerts = alertsByVendor[v.id];
+              const installerCount = allInstallers.filter(i => i.vendor_id === v.id).length;
+              const isSelected = selectedVendor?.id === v.id;
+              const tradeCls = TRADE_COLORS[v.trade] || TRADE_COLORS.General;
+
+              return (
+                <div
+                  key={v.id}
+                  onClick={() => setSelectedVendor(v)}
+                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer border-b hover:bg-muted/30 transition-colors ${isSelected ? 'bg-primary/5 border-l-2 border-l-primary' : ''}`}
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-semibold truncate">{v.name}</p>
+                      {alerts && (alerts.expired > 0 || alerts.expiring > 0) && (
+                        <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${alerts.expired > 0 ? 'text-red-500' : 'text-amber-500'}`} />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                      {v.trade && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${tradeCls}`}>{v.trade}</span>}
+                      <span className="text-xs text-muted-foreground flex items-center gap-1"><UserCircle className="w-3 h-3" />{installerCount}</span>
+                      {v.region && <span className="text-xs text-muted-foreground">{v.region}</span>}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
-      ) : vendors.length === 0 ? (
-        <Card className="p-12 text-center">
-          <Building2 className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-          <p className="text-muted-foreground mb-4">No vendors yet</p>
-          <Button onClick={openCreate} className="gap-2"><Plus className="w-4 h-4" /> Add First Vendor</Button>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {vendors.map(v => (
-            <Card key={v.id} className="p-5">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <h3 className="font-semibold text-base">{v.name}</h3>
-                  {v.contact_person && <p className="text-sm text-muted-foreground">{v.contact_person}</p>}
-                </div>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(v)}><Pencil className="w-3.5 h-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteMutation.mutate(v.id)} disabled={deleteMutation.isPending}><Trash2 className="w-3.5 h-3.5" /></Button>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                {v.email && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Mail className="w-3.5 h-3.5 shrink-0" />{v.email}</div>}
-                {v.phone && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Phone className="w-3.5 h-3.5 shrink-0" />{v.phone}</div>}
-                {v.address && <div className="flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="w-3.5 h-3.5 shrink-0" />{v.address}</div>}
-                {v.notes && <p className="text-xs text-muted-foreground/70 mt-2 pt-2 border-t">{v.notes}</p>}
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      <Dialog open={dialog === 'edit'} onOpenChange={o => !o && setDialog(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{editingId ? 'Edit Vendor' : 'Add Vendor'}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Name <span className="text-destructive">*</span></Label>
-              <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. ABC Supplies Inc." />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Contact Person</Label>
-              <Input value={form.contact_person} onChange={e => setForm(f => ({ ...f, contact_person: e.target.value }))} placeholder="John Smith" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
-                <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="vendor@email.com" />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Phone</Label>
-                <Input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="(416) 555-0000" />
-              </div>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Address</Label>
-              <Input value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} placeholder="123 Main St, City, Province" />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
-              <Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Any additional notes..." rows={3} />
-            </div>
+      {/* Right: detail panel */}
+      <div className="flex-1 overflow-hidden bg-background">
+        {selectedVendor ? (
+          <VendorDetailPanel
+            vendor={vendors.find(v => v.id === selectedVendor.id) || selectedVendor}
+            onEdit={(v) => setVendorDialog(v)}
+            onClose={() => setSelectedVendor(null)}
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+            <Building2 className="w-16 h-16 opacity-20 mb-4" />
+            <p className="text-sm font-medium">Select a vendor to view details</p>
+            <p className="text-xs mt-1">Manage installers, credentials, and compliance documents</p>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(null)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={isSaving} className="gap-2">
-              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-              {editingId ? 'Save Changes' : 'Add Vendor'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        )}
+      </div>
+
+      <VendorFormDialog
+        open={!!vendorDialog}
+        onClose={() => setVendorDialog(null)}
+        onSave={handleSaveVendor}
+        vendor={vendorDialog !== 'create' ? vendorDialog : null}
+        isSaving={isSaving}
+      />
     </div>
   );
 }

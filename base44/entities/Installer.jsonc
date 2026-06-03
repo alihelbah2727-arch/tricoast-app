@@ -1,0 +1,43 @@
+{
+  "name": "Installer",
+  "type": "object",
+  "properties": {
+    "vendor_id": {
+      "type": "string",
+      "description": "Parent vendor company ID"
+    },
+    "name": {
+      "type": "string",
+      "description": "Installer full name"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General",
+        "Tile",
+        "Carpentry"
+      ],
+      "description": "Trade specialty"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "vendor_id",
+    "name"
+  ]
+}
