@@ -33,6 +33,9 @@ function PhotoVisualizer({ results, setResults }) {
   const [materialImage, setMaterialImage] = useState(null);
   const [materialImageUrl, setMaterialImageUrl] = useState(null);
   const [materialImageUrlInput, setMaterialImageUrlInput] = useState('');
+  const [uploadingMaterial, setUploadingMaterial] = useState(false);
+  const [generationStep, setGenerationStep] = useState('');
+  const materialFileRef = useRef(null);
   const [selectedSurface, setSelectedSurface] = useState(null);
   const [customColorName, setCustomColorName] = useState('');
   const [generating, setGenerating] = useState(false);
@@ -53,6 +56,20 @@ function PhotoVisualizer({ results, setResults }) {
       toast.success('Image uploaded');
     } catch { toast.error('Failed to upload image'); }
     setUploading(false);
+  };
+
+  const handleMaterialFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingMaterial(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setMaterialImage(URL.createObjectURL(file));
+      setMaterialImageUrl(file_url);
+      setMaterialImageUrlInput('');
+      toast.success('Material image uploaded');
+    } catch { toast.error('Failed to upload material image'); }
+    setUploadingMaterial(false);
   };
 
   const handleMaterialUrlLoad = async () => {
@@ -87,8 +104,13 @@ function PhotoVisualizer({ results, setResults }) {
     }
     
     setGenerating(true);
+    setGenerationStep('Uploading inputs...');
+    setTimeout(() => setGenerationStep('Sending to AI model...'), 1500);
+    setTimeout(() => setGenerationStep('Rendering visualization...'), 5000);
+    setTimeout(() => setGenerationStep('Almost done...'), 9000);
     try {
       const { url } = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: imageUrls });
+      setGenerationStep('');
       setResults(prev => [{
         id: Date.now(), imageUrl: url,
         beforeImageUrl: uploadedImageUrl,
@@ -100,7 +122,7 @@ function PhotoVisualizer({ results, setResults }) {
         annotations: [],
       }, ...prev]);
       toast.success('Visualization generated!');
-    } catch { toast.error('Failed to generate visualization'); }
+    } catch { toast.error('Failed to generate visualization'); setGenerationStep(''); }
     setGenerating(false);
   };
 
@@ -158,7 +180,15 @@ function PhotoVisualizer({ results, setResults }) {
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground mb-2 block">3. Paste material image URL (optional)</Label>
+            <Label className="text-xs text-muted-foreground mb-2 block">3. Add material image (optional)</Label>
+            <div className="flex gap-2 mb-2">
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => materialFileRef.current?.click()} disabled={uploadingMaterial}>
+                {uploadingMaterial ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                Upload swatch
+              </Button>
+              <input ref={materialFileRef} type="file" accept="image/*" className="hidden" onChange={handleMaterialFileUpload} />
+              <span className="text-xs text-muted-foreground self-center">or paste URL:</span>
+            </div>
             <div className="flex gap-2">
               <Input
                 value={materialImageUrlInput}
@@ -172,7 +202,7 @@ function PhotoVisualizer({ results, setResults }) {
             </div>
             {materialImage && (
               <div className="mt-2">
-                <img src={materialImage} alt="Material from URL" className="w-full object-cover rounded max-h-32 border" />
+                <img src={materialImage} alt="Material" className="w-full object-cover rounded max-h-32 border" />
                 <Button variant="ghost" size="sm" className="mt-2 text-xs text-muted-foreground w-full" onClick={() => { setMaterialImage(null); setMaterialImageUrl(null); setMaterialImageUrlInput(''); }}>
                   Remove material image
                 </Button>
@@ -190,9 +220,16 @@ function PhotoVisualizer({ results, setResults }) {
 
           <Button onClick={handleGenerate} disabled={generating || uploading || (!materialImageUrl && !customColorName)} className="w-full gap-2">
             {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-            {generating ? 'Generating visualization...' : 'Generate Visualization'}
+            {generating ? (generationStep || 'Generating visualization...') : 'Generate Visualization'}
           </Button>
-          <p className="text-xs text-muted-foreground text-center">Uses AI image generation — takes ~10 seconds</p>
+          {generating && (
+            <div className="flex items-center justify-center gap-1.5">
+              {['Uploading inputs...', 'Sending to AI model...', 'Rendering visualization...', 'Almost done...'].map((step, i) => (
+                <div key={i} className={`h-1.5 rounded-full transition-all duration-500 ${generationStep === step ? 'w-8 bg-primary' : 'w-2 bg-muted-foreground/30'}`} />
+              ))}
+            </div>
+          )}
+          {!generating && <p className="text-xs text-muted-foreground text-center">Uses AI image generation — takes ~10 seconds</p>}
           {materialImageUrl && (
             <p className="text-xs text-primary text-center">✓ Using exact material texture from URL</p>
           )}

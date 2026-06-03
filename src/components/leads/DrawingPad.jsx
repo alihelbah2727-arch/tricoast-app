@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User } from 'lucide-react';
+import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User, Undo2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
@@ -24,6 +24,7 @@ const ROOM_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f97316', '#8b5cf6', '#ec
 export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = null, customerEmail = '', customerName = '' }) {
   const canvasRef = useRef(null);
   const overlayRef = useRef(null); // snap indicator layer
+  const undoStack = useRef([]); // stack of ImageData snapshots
   const [isDrawing, setIsDrawing] = useState(false);
   const [color, setColor] = useState('#1e293b');
   const [thickness, setThickness] = useState(4);
@@ -219,8 +220,12 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     lastPos.current = pos;
     strokePoints.current = [pos];
 
+    // Always save undo snapshot before drawing
+    const ctx = canvas.getContext('2d');
+    undoStack.current.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    if (undoStack.current.length > 40) undoStack.current.shift(); // cap at 40 steps
+
     if (straightenModeRef.current && !isEraserRef.current) {
-      const ctx = canvas.getContext('2d');
       snapshotBeforeStroke.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
     } else {
       snapshotBeforeStroke.current = null;
@@ -538,6 +543,48 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     });
   };
 
+  // ── Undo ──────────────────────────────────────────────────────────────────
+  const handleUndo = useCallback(() => {
+    if (undoStack.current.length === 0) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const snapshot = undoStack.current.pop();
+    ctx.putImageData(snapshot, 0, 0);
+    // Also pop the last segment from the active room
+    const segs = getActiveSegs();
+    if (segs.length > 0) {
+      setActiveSegs(segs.slice(0, -1));
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        handleUndo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo]);
+
+  // ── Room renaming ─────────────────────────────────────────────────────────
+  const [renamingRoomId, setRenamingRoomId] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
+
+  const startRename = (room, e) => {
+    e.stopPropagation();
+    setRenamingRoomId(room.id);
+    setRenameValue(room.name);
+  };
+
+  const commitRename = () => {
+    if (renameValue.trim()) {
+      setRooms(prev => prev.map(r => r.id === renamingRoomId ? { ...r, name: renameValue.trim() } : r));
+    }
+    setRenamingRoomId(null);
+  };
+
   // ── Clear ─────────────────────────────────────────────────────────────────
   const clearCanvas = () => {
     // Reset all rooms to just one
@@ -679,6 +726,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           <RoomTemplates onApply={(t) => { applyTemplate(t); }} />
 
           <div className="ml-auto flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1.5 text-xs" title="Undo (Ctrl+Z)">
+              <Undo2 className="w-3.5 h-3.5" /> Undo
+            </Button>
             <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1.5 text-xs">
               <Trash2 className="w-3.5 h-3.5" /> Clear
             </Button>
@@ -698,20 +748,34 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
         <div className="flex items-center gap-1.5 px-4 py-2 bg-slate-50 border-b overflow-x-auto">
           {rooms.map(room => (
             <div key={room.id} className="flex items-center gap-1">
+              {renamingRoomId === room.id ? (
+                <input
+                  autoFocus
+                  value={renameValue}
+                  onChange={e => setRenameValue(e.target.value)}
+                  onBlur={commitRename}
+                  onKeyDown={e => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setRenamingRoomId(null); }}
+                  className="px-2 py-0.5 rounded-lg text-xs font-medium border border-primary ring-1 ring-primary/30 outline-none w-28"
+                  style={{ borderColor: room.color }}
+                />
+              ) : (
               <button
                 onClick={() => setActiveRoomId(room.id)}
+                onDoubleClick={(e) => startRename(room, e)}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all whitespace-nowrap ${
                   activeRoomId === room.id
                     ? 'text-white border-transparent shadow'
                     : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'
                 }`}
                 style={activeRoomId === room.id ? { backgroundColor: room.color, borderColor: room.color } : {}}
+                title="Double-click to rename"
               >
                 <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: room.color }} />
                 {room.name}
                 {room.areaSqFt ? ` (${room.areaSqFt.toFixed(0)} sq ft)` : ''}
               </button>
-              {rooms.length > 1 && (
+              )}
+              {rooms.length > 1 && renamingRoomId !== room.id && (
                 <button
                   onClick={() => removeRoom(room.id)}
                   className="text-slate-300 hover:text-red-400 transition-colors text-xs leading-none"
