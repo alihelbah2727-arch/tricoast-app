@@ -140,7 +140,7 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-20">Type</TableHead>
+                  <TableHead>Service Name</TableHead>
                   <TableHead>Service #</TableHead>
                   <TableHead>Line Item</TableHead>
                   <TableHead>Description</TableHead>
