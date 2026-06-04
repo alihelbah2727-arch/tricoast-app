@@ -197,18 +197,10 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.Quote.list('-updated_date', 500),
   });
 
-  const quoteIds = useMemo(() => quotes.map(q => q.id), [quotes]);
-
   const { data: allServiceItems = [], isLoading: loadingServices } = useQuery({
-    queryKey: ['scheduling-service-lines', quoteIds.join(',')],
-    queryFn: async () => {
-      if (quoteIds.length === 0) return [];
-      const results = await Promise.all(
-        quoteIds.map(id => base44.entities.ServiceLineItem.filter({ quote_id: id }))
-      );
-      return results.flat();
-    },
-    enabled: quoteIds.length > 0,
+    queryKey: ['scheduling-service-lines'],
+    queryFn: () => base44.entities.ServiceLineItem.list(null, 2000),
+    enabled: quotes.length > 0,
   });
 
   const servicesByQuote = useMemo(() => {
