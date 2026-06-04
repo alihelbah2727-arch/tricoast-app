@@ -32,6 +32,7 @@ export default function Dashboard() {
   const [sketchPadOpen, setSketchPadOpen] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState({ pipeline: true, quotes: true, activity: true, engagement: true });
+  const [showAllQuotes, setShowAllQuotes] = useState(false);
   const toggleSection = (key) => setSectionsOpen(prev => ({ ...prev, [key]: !prev[key] }));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -357,7 +358,7 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(q => (
+                {(showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
                   <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''}`} onClick={() => !isPurchaser && navigate(`/quote/${q.id}`)}>
 
                     <td className="px-2 py-3 text-center">
@@ -464,6 +465,13 @@ export default function Dashboard() {
             </table>
           </div>
         </Card>
+      )}
+      {filtered.length > 15 && (
+        <div className="mt-3 text-center">
+          <button onClick={() => setShowAllQuotes(v => !v)} className="text-sm text-primary hover:underline">
+            {showAllQuotes ? 'Show less' : `Show all ${filtered.length} quotes`}
+          </button>
+        </div>
       )}
       </>}
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
