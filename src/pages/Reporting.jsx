@@ -45,6 +45,7 @@ export default function Reporting() {
   const [filterReno, setFilterReno] = useState('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
+  const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes'],
@@ -233,7 +234,6 @@ export default function Reporting() {
   const [showProjectExport, setShowProjectExport] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [exportingProject, setExportingProject] = useState(false);
-  const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
 
   const exportProjectSummaryCSV = async () => {
     if (!selectedProjectId) return;
