@@ -2,11 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
@@ -18,7 +20,9 @@ function StatusBadge({ received, outstanding }) {
 
 export default function PaymentSummary() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [markingPaidId, setMarkingPaidId] = useState(null);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
@@ -44,6 +48,15 @@ export default function PaymentSummary() {
     await base44.entities.QuoteReport.update(reportId, { [field]: !currentValue });
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
     toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
+  };
+
+  const handleMarkPaidInFull = async (row, e) => {
+    e.stopPropagation();
+    setMarkingPaidId(row.id);
+    await base44.entities.Quote.update(row.id, { status: 'Sold Paid in Full' });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
+    toast.success('Marked as Paid in Full');
+    setMarkingPaidId(null);
   };
 
   const handleUpdateDate = async (row, field, value) => {
@@ -247,7 +260,11 @@ export default function PaymentSummary() {
               </thead>
               <tbody>
                 {filtered.map(row => (
-                  <tr key={row.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                  <tr
+                    key={row.id}
+                    className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer"
+                    onClick={() => navigate(`/quote-preview/${row.id}`)}
+                  >
                     <td className="px-4 py-3 font-mono font-medium text-primary">{row.quoteNumber}</td>
                     <td className="px-4 py-3 font-medium">{row.customerName}</td>
                     <td className="px-4 py-3 text-muted-foreground">{row.salesRepName}</td>
@@ -257,7 +274,7 @@ export default function PaymentSummary() {
                     <td className={`px-4 py-3 text-right font-semibold ${row.outstanding > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
                       {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex flex-col gap-1.5 min-w-[260px]">
                         {[
                           { amount: row.p1, date: row.p1Date, field: 'payment_1_date', label: 'P1 (40%)' },
@@ -279,7 +296,7 @@ export default function PaymentSummary() {
                         })}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex gap-1">
                         {[
                           { amount: row.p1, verified: row.p1Verified, field: 'payment_1_verified', label: 'P1' },
@@ -305,8 +322,22 @@ export default function PaymentSummary() {
                         })}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge received={row.collected} outstanding={row.outstanding} />
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge received={row.collected} outstanding={row.outstanding} />
+                        {row.outstanding <= 0 && row.status !== 'Sold Paid in Full' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                            disabled={markingPaidId === row.id}
+                            onClick={(e) => handleMarkPaidInFull(row, e)}
+                          >
+                            <BadgeCheck className="w-3.5 h-3.5" />
+                            Paid in Full
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
