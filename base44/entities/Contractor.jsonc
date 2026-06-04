@@ -32,6 +32,32 @@
       "type": "string",
       "description": "Additional notes"
     },
+    "documents": {
+      "type": "array",
+      "default": [],
+      "description": "Certifications, insurance, and compliance documents",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "e.g. Insurance, WSIB, Red Seal"
+          },
+          "url": {
+            "type": "string"
+          },
+          "file_type": {
+            "type": "string"
+          },
+          "uploaded_date": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "report_photos": {
       "type": "array",
       "default": [],

@@ -8,8 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, HardHat } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, HardHat, Upload, FileText, X, Loader2, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
 
 const TRADES = ['General', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -20,7 +21,7 @@ const TRADE_COLORS = {
   HVAC: 'bg-emerald-100 text-emerald-700',
 };
 
-const EMPTY_FORM = { name: '', trade: 'General', email: '', phone: '', region: '', notes: '' };
+const EMPTY_FORM = { name: '', trade: 'General', email: '', phone: '', region: '', notes: '', documents: [] };
 
 export default function ContractorsManagement() {
   const { user } = useAuth();
@@ -35,6 +36,8 @@ export default function ContractorsManagement() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [docLabel, setDocLabel] = useState('');
 
   const { data: contractors = [], isLoading } = useQuery({
     queryKey: ['contractors-mgmt'],
@@ -76,8 +79,31 @@ export default function ContractorsManagement() {
 
   const openEdit = (c) => {
     setEditing(c);
-    setForm({ name: c.name || '', trade: c.trade || 'General', email: c.email || '', phone: c.phone || '', region: c.region || '', notes: c.notes || '' });
+    setForm({ name: c.name || '', trade: c.trade || 'General', email: c.email || '', phone: c.phone || '', region: c.region || '', notes: c.notes || '', documents: c.documents || [] });
     setDialogOpen(true);
+  };
+
+  const handleDocUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    setUploadingDoc(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    const newDoc = {
+      name: file.name,
+      label: docLabel || file.name,
+      url: file_url,
+      file_type: file.type,
+      uploaded_date: new Date().toISOString(),
+    };
+    setForm(f => ({ ...f, documents: [...(f.documents || []), newDoc] }));
+    setDocLabel('');
+    setUploadingDoc(false);
+    toast.success('Document uploaded');
+  };
+
+  const removeDoc = (idx) => {
+    setForm(f => ({ ...f, documents: f.documents.filter((_, i) => i !== idx) }));
   };
 
   const handleSave = () => {
@@ -151,6 +177,7 @@ export default function ContractorsManagement() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Notes</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Docs</th>
                   {canEdit && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>}
                 </tr>
               </thead>
@@ -177,6 +204,13 @@ export default function ContractorsManagement() {
                       {c.region ? <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />{c.region}</span> : '—'}
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground max-w-[200px] truncate" title={c.notes}>{c.notes || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {c.documents?.length > 0 ? (
+                        <span className="flex items-center gap-1 text-xs text-blue-600">
+                          <FileText className="w-3.5 h-3.5" />{c.documents.length} doc{c.documents.length !== 1 ? 's' : ''}
+                        </span>
+                      ) : '—'}
+                    </td>
                     {canEdit && (
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -199,7 +233,7 @@ export default function ContractorsManagement() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Contractor' : 'Add Contractor'}</DialogTitle>
           </DialogHeader>
@@ -234,6 +268,53 @@ export default function ContractorsManagement() {
             <div>
               <label className="text-sm font-medium mb-1.5 block">Notes</label>
               <Input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Additional notes" />
+            </div>
+
+            {/* Documents */}
+            <div>
+              <label className="text-sm font-medium mb-2 block flex items-center gap-1.5">
+                <FileText className="w-4 h-4" /> Documents &amp; Certifications
+              </label>
+
+              {/* Existing documents */}
+              {(form.documents || []).length > 0 && (
+                <div className="space-y-2 mb-3">
+                  {form.documents.map((doc, idx) => (
+                    <div key={idx} className="flex items-center gap-2 p-2 rounded-lg border bg-muted/30 text-sm">
+                      <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{doc.label || doc.name}</p>
+                        {doc.uploaded_date && (
+                          <p className="text-xs text-muted-foreground">
+                            {format(new Date(doc.uploaded_date), 'MMM d, yyyy')}
+                          </p>
+                        )}
+                      </div>
+                      <a href={doc.url} target="_blank" rel="noreferrer" className="text-primary hover:text-primary/80 shrink-0" title="Open">
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button onClick={() => removeDoc(idx)} className="text-destructive hover:text-destructive/80 shrink-0">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Upload new */}
+              <div className="flex gap-2">
+                <Input
+                  value={docLabel}
+                  onChange={e => setDocLabel(e.target.value)}
+                  placeholder="Label (e.g. Insurance, WSIB, Red Seal)"
+                  className="flex-1 text-sm"
+                />
+                <label className={`flex items-center gap-1.5 px-3 py-2 rounded-md border text-sm cursor-pointer transition-colors ${uploadingDoc ? 'opacity-50 pointer-events-none' : 'hover:bg-muted/60'}`}>
+                  {uploadingDoc ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                  Upload
+                  <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onChange={handleDocUpload} />
+                </label>
+              </div>
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
