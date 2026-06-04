@@ -4,9 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, HardHat, DollarSign, List, Wrench, RefreshCw, Store } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store } from 'lucide-react';
 import { toast } from 'sonner';
-import ContractorsSettings from '@/components/settings/ContractorsSettings';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import SharePointImportPanel from '@/components/settings/SharePointImportPanel';
@@ -16,7 +15,6 @@ import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
-  { id: 'contractors', label: 'Contractors', icon: HardHat },
   { id: 'financial', label: 'Financial', icon: DollarSign },
   { id: 'catalog', label: 'Service Catalog', icon: Wrench },
   { id: 'stores', label: 'Store Catalog', icon: Store },
@@ -182,7 +180,6 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {activeTab === 'contractors' && <ContractorsSettings />}
       {activeTab === 'financial' && <FinancialSettings />}
       {activeTab === 'catalog' && <ServiceCatalogSettings />}
       {activeTab === 'stores' && <StoreCatalogSettings />}
