@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, HardHat, Upload, FileText, X, Loader2, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import ContractorProfilePanel from '@/components/contractors/ContractorProfilePanel';
 
 const TRADES = ['General', 'Plumbing', 'Electrical', 'HVAC'];
 
@@ -38,6 +39,7 @@ export default function ContractorsManagement() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
+  const [profileContractor, setProfileContractor] = useState(null);
 
   const { data: contractors = [], isLoading } = useQuery({
     queryKey: ['contractors-mgmt'],
@@ -183,8 +185,8 @@ export default function ContractorsManagement() {
               </thead>
               <tbody>
                 {filtered.map(c => (
-                  <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 text-sm font-medium">{c.name}</td>
+                  <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setProfileContractor(c)}>
+                    <td className="px-4 py-3 text-sm font-medium text-primary hover:underline">{c.name}</td>
                     <td className="px-4 py-3">
                       <Badge className={`text-xs ${TRADE_COLORS[c.trade] || TRADE_COLORS.General}`}>{c.trade || '—'}</Badge>
                     </td>
@@ -212,7 +214,7 @@ export default function ContractorsManagement() {
                       ) : '—'}
                     </td>
                     {canEdit && (
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(c)}>
                             <Pencil className="w-4 h-4" />
@@ -325,6 +327,13 @@ export default function ContractorsManagement() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Contractor Profile Panel */}
+      <ContractorProfilePanel
+        contractor={profileContractor}
+        open={!!profileContractor}
+        onClose={() => setProfileContractor(null)}
+      />
 
       {/* Delete Confirm Dialog */}
       <Dialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
