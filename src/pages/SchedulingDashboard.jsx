@@ -173,7 +173,7 @@ export default function SchedulingDashboard() {
   const [districtFilter, setDistrictFilter] = useState('All');
   // For scheduling users with assigned districts, track which of their districts are active
   const [activeDistricts, setActiveDistricts] = useState(null); // null = not yet initialized
-  const [statusTab, setStatusTab] = useState(['Ready for Scheduling', 'Sold']);
+  const [statusTab, setStatusTab] = useState(['Sold']);
   const [viewMode, setViewMode] = useState('my_districts'); // 'my_districts' | 'all_sold'
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
@@ -192,7 +192,7 @@ export default function SchedulingDashboard() {
       setActiveDistricts(new Set(assignedDistricts));
     }
     if (user && isScheduling) {
-      setStatusTab(['Sold', 'Ready for Scheduling']);
+      setStatusTab(['Sold']);
     }
   }, [user]);
 

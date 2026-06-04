@@ -95,7 +95,6 @@
         "Sent",
         "Sold",
         "Sold Paid in Full",
-        "Ready for Scheduling",
         "Merged"
       ],
       "default": "New"
