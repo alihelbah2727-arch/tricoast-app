@@ -82,7 +82,10 @@ export default function PaymentSummary() {
       const collected = (r.payment_1_date ? p1 : 0) + (r.payment_2_date ? p2 : 0) + (r.payment_3_date ? p3 : 0);
       const pending = (!r.payment_1_date && p1 > 0 ? p1 : 0) + (!r.payment_2_date && p2 > 0 ? p2 : 0) + (!r.payment_3_date && p3 > 0 ? p3 : 0);
       const totalDefined = p1 + p2 + p3;
-      const outstanding = (q.total || 0) - collected;
+      // All installments collected = every defined payment has a date
+      const allInstallmentsPaid = totalDefined > 0 &&
+        (!p1 || r.payment_1_date) && (!p2 || r.payment_2_date) && (!p3 || r.payment_3_date);
+      const outstanding = allInstallmentsPaid ? 0 : (q.total || 0) - collected;
       return {
         id: q.id,
         quoteNumber: q.quote_number,
@@ -103,7 +106,7 @@ export default function PaymentSummary() {
         pending,
         outstanding,
         totalDefined,
-        paymentStatus: outstanding <= 0 ? 'paid' : collected > 0 ? 'partial' : 'unpaid',
+        paymentStatus: allInstallmentsPaid || outstanding <= 0 ? 'paid' : collected > 0 ? 'partial' : 'unpaid',
       };
     });
   }, [quotes, reportMap]);
