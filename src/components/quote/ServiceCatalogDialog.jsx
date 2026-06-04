@@ -142,7 +142,6 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
                 <TableRow>
                   <TableHead>Service Name</TableHead>
                   <TableHead>Service #</TableHead>
-                  <TableHead>Line Item</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead className="text-right">Price</TableHead>
                   <TableHead className="w-20"></TableHead>
@@ -173,17 +172,11 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
                     const Icon = SERVICE_ICONS[serviceType] || Plus;
                     return (
                       <TableRow key={service.id} className="hover:bg-muted/50">
-                        <TableCell>
-                          <Badge variant="outline" className="gap-1">
-                            <Icon className="w-3 h-3" />
-                            {serviceType}
-                          </Badge>
+                        <TableCell className="font-medium">
+                          {service.line_item}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
                           {service.service_number || '—'}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {service.line_item}
                         </TableCell>
                         <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
                           {service.description}
