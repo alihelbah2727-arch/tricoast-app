@@ -47,6 +47,7 @@ import SystemDocumentation from '@/pages/SystemDocumentation';
 import CustomerPortal from '@/pages/CustomerPortal';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 import StandaloneVisualizer from '@/pages/StandaloneVisualizer';
+import ContractorsManagement from '@/pages/ContractorsManagement';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -114,6 +115,7 @@ const AuthenticatedApp = () => {
         <Route path="/system-docs" element={<SystemDocumentation />} />
         <Route path="/quote-engagement" element={<QuoteEngagementDashboard />} />
         <Route path="/visualizer/:tab" element={<StandaloneVisualizer />} />
+        <Route path="/contractors" element={<ContractorsManagement />} />
       </Route>
       <Route path="/customer-portal" element={<CustomerPortal />} />
       <Route path="*" element={<PageNotFound />} />
