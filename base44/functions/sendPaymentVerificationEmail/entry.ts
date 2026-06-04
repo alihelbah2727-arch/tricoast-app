@@ -82,6 +82,14 @@ Deno.serve(async (req) => {
         const emailResult = await emailRes.json();
         console.log('Payment verification email sent:', emailResult.id);
 
+        // Update the quote report to mark email as sent
+        if (data.id) {
+            await base44.entities.QuoteReport.update(data.id, {
+                payment_1_email_sent: true,
+                payment_1_email_sent_at: new Date().toISOString()
+            });
+        }
+
         return Response.json({ 
             success: true, 
             message: 'Payment verification email sent successfully',

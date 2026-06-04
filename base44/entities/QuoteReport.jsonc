@@ -45,6 +45,16 @@
       "default": false,
       "description": "Whether payment 1 has been verified by admin"
     },
+    "payment_1_email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether verification email was sent for payment 1"
+    },
+    "payment_1_email_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when verification email was sent for payment 1"
+    },
     "commission_paid_1": {
       "type": "number",
       "default": 0,

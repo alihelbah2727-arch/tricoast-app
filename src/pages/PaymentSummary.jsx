@@ -130,6 +130,8 @@ export default function PaymentSummary() {
         p2Date: r.payment_2_date,
         p3Date: r.payment_3_date,
         p1Verified: r.payment_1_verified || false,
+        p1EmailSent: r.payment_1_email_sent || false,
+        p1EmailSentAt: r.payment_1_email_sent_at,
         p2Verified: r.payment_2_verified || false,
         p3Verified: r.payment_3_verified || false,
         collected,
@@ -416,29 +418,37 @@ export default function PaymentSummary() {
                       </div>
                     </td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                      <div className="flex gap-1">
-                        {[
-                          { amount: row.p1, verified: row.p1Verified, field: 'payment_1_verified', label: 'P1' },
-                          { amount: row.p2, verified: row.p2Verified, field: 'payment_2_verified', label: 'P2' },
-                          { amount: row.p3, verified: row.p3Verified, field: 'payment_3_verified', label: 'P3' },
-                        ].map((m, i) => {
-                          if (!m.amount) return null;
-                          return (
-                            <button
-                              key={i}
-                              title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
-                              onClick={() => handleToggleVerified(row.reportId, m.field, m.verified)}
-                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                                m.verified
-                                  ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                              }`}
-                            >
-                              <ShieldCheck className="w-3 h-3" />
-                              {m.label}
-                            </button>
-                          );
-                        })}
+                      <div className="flex flex-col gap-1">
+                        <div className="flex gap-1">
+                          {[
+                            { amount: row.p1, verified: row.p1Verified, field: 'payment_1_verified', label: 'P1' },
+                            { amount: row.p2, verified: row.p2Verified, field: 'payment_2_verified', label: 'P2' },
+                            { amount: row.p3, verified: row.p3Verified, field: 'payment_3_verified', label: 'P3' },
+                          ].map((m, i) => {
+                            if (!m.amount) return null;
+                            return (
+                              <button
+                                key={i}
+                                title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
+                                onClick={() => handleToggleVerified(row.reportId, m.field, m.verified)}
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                  m.verified
+                                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                                }`}
+                              >
+                                <ShieldCheck className="w-3 h-3" />
+                                {m.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {row.p1EmailSent && (
+                          <div className="flex items-center gap-1 text-xs text-emerald-600">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Email sent {row.p1EmailSentAt ? new Date(row.p1EmailSentAt).toLocaleString() : ''}</span>
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
