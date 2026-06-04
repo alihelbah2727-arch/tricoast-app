@@ -22,7 +22,7 @@ import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 
-const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Ready for Scheduling', 'Sold Paid in Full', 'Merged'];
+const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
@@ -152,8 +152,8 @@ export default function Dashboard() {
     const matchActive = showInactive ? q.is_active === false : q.is_active !== false;
     // PO orderers can only see Sold quotes
     const matchPurchaser = !isPurchaser || q.status === 'Sold' || q.status === 'Sold Paid in Full';
-    // Scheduling role can only see Sold and Ready for Scheduling quotes
-    const matchScheduling = !isEstimator || q.status === 'Sold' || q.status === 'Ready for Scheduling';
+    // Scheduling role can only see Sold quotes
+    const matchScheduling = !isEstimator || q.status === 'Sold';
     return matchSearch && matchStatus && matchRegion && matchActive && matchPurchaser && matchScheduling;
   });
 

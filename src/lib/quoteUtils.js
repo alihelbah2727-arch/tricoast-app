@@ -4,7 +4,6 @@ export const STATUS_CONFIG = {
   'Sent': { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-400' },
   'Sold': { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
   'Sold Paid in Full': { bg: 'bg-purple-50', text: 'text-purple-700', dot: 'bg-purple-400' },
-  'Ready for Scheduling': { bg: 'bg-teal-50', text: 'text-teal-700', dot: 'bg-teal-500' },
   'Merged': { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400' },
 };
 
