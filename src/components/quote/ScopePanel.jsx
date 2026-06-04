@@ -686,7 +686,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                               <div key={file.id} className="relative group rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors">
                                 <button
                                   className="w-full text-left"
-                                  onClick={() => isImg ? setLightboxImages({ images: tradeAttachments, index: fileIdx }) : window.open(file.file_url, '_blank')}
+                                  onClick={() => setLightboxImages({ images: tradeAttachments, index: fileIdx })}
                                 >
                                   {isImg ? (
                                     <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
@@ -731,7 +731,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                                 <div key={file.id} className="relative group rounded-lg overflow-hidden border border-dashed border-border/50 hover:border-primary/30 transition-colors">
                                   <button
                                     className="w-full text-left"
-                                    onClick={() => isImg ? setLightboxImages({ images: otherAttachments, index: fileIdx }) : window.open(file.file_url, '_blank')}
+                                    onClick={() => setLightboxImages({ images: otherAttachments, index: fileIdx })}
                                   >
                                     {isImg ? (
                                       <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
