@@ -190,6 +190,9 @@ export default function SchedulingDashboard() {
     if (user && isScheduling && assignedDistricts.length > 0 && activeDistricts === null) {
       setActiveDistricts(new Set(assignedDistricts));
     }
+    if (user && isScheduling) {
+      setStatusTab(['Sold']);
+    }
   }, [user]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
