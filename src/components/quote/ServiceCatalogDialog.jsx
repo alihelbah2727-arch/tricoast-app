@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,11 +50,12 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
         return matchesSearch && matchesCategory && matchesRenoType && matchesRegion;
       })
       .sort((a, b) => {
-        // Sort by service_number if available, otherwise by line_item
-        const numA = a.service_number || '';
-        const numB = b.service_number || '';
-        return numA.localeCompare(numB, undefined, { numeric: true }) || 
-               a.line_item?.localeCompare(b.line_item);
+        // Sort by construction order (Plumbing, Electrical, HVAC, Labour, Custom)
+        const aType = a.plumbing > 0 ? 'Plumbing' : a.electrical > 0 ? 'Electrical' : a.hvac > 0 ? 'HVAC' : a.labour > 0 ? 'Labour' : 'Custom';
+        const bType = b.plumbing > 0 ? 'Plumbing' : b.electrical > 0 ? 'Electrical' : b.hvac > 0 ? 'HVAC' : b.labour > 0 ? 'Labour' : 'Custom';
+        const aIdx = CONSTRUCTION_ORDER.indexOf(aType);
+        const bIdx = CONSTRUCTION_ORDER.indexOf(bType);
+        return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
       });
   }, [services, searchTerm, categoryFilter, renovationType, region]);
 
