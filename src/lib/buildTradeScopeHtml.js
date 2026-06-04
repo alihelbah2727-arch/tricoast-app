@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { getScopeDesc } from '@/lib/getScopeDesc';
 
 const TRADE_COLORS = {
   Labour:     '#1B2A4A',
@@ -6,20 +7,6 @@ const TRADE_COLORS = {
   Electrical: '#D4AC0D',
   HVAC:       '#1B8A4A',
 };
-
-function getScopeDesc(s, trade) {
-  if (s.scope_description) {
-    try {
-      const parsed = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description;
-      if (parsed[trade]) return parsed[trade];
-    } catch {}
-  }
-  if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
-  if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
-  if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
-  if (trade === 'Labour' && s.labour_description) return s.labour_description;
-  return s.description || s.line_item_name || '';
-}
 
 function getTradePrice(s, trade) {
   return Number(s.scope_labour_prices?.[trade] || 0);

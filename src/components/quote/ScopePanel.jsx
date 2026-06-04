@@ -11,6 +11,7 @@ import {
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { getScopeDesc } from '@/lib/getScopeDesc';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
@@ -103,18 +104,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     return [...fromServices, ...fromScope];
   };
 
-  const getScopeDesc = (s, trade) => {
-    let parsed = {};
-    if (s.scope_description) {
-      try { parsed = typeof s.scope_description === 'string' ? JSON.parse(s.scope_description) : s.scope_description; } catch {}
-    }
-    if (parsed[trade]) return parsed[trade];
-    if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
-    if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
-    if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
-    if (trade === 'Labour' && s.labour_description) return s.labour_description;
-    return s.description || s.line_item_name || '';
-  };
+  // getScopeDesc is imported from @/lib/getScopeDesc
 
   const getTradePrice = (s, trade) => {
     return s.scope_labour_prices?.[trade] || 0;

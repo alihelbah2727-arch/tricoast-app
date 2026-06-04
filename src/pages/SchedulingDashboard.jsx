@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 import StatusPill from '@/components/StatusPill';
+import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -137,21 +138,8 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
                       ) : (
                         <>
                           {(() => {
-                            const cat = item.category || '';
-                            let desc = '';
-                            if (item.scope_description) {
-                              try {
-                                const parsed = typeof item.scope_description === 'string' ? JSON.parse(item.scope_description) : item.scope_description;
-                                desc = parsed[cat] || '';
-                              } catch {}
-                            }
-                            if (!desc) {
-                              if (cat === 'Plumbing') desc = item.plumbing_description;
-                              else if (cat === 'Electrical') desc = item.electrical_description;
-                              else if (cat === 'HVAC') desc = item.hvac_description;
-                              else if (cat === 'Labour') desc = item.labour_description;
-                            }
-                            if (!desc) desc = item.description || item.scope_description || '';
+                            const trade = getItemTrade(item);
+                            const desc = getScopeDesc(item, trade);
                             return desc ? <p className="text-muted-foreground mt-0.5 leading-relaxed">{desc}</p> : null;
                           })()}
                           {item.contractor_notes && (
