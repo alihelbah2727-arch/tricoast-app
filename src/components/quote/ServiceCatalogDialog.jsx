@@ -136,7 +136,7 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
           </div>
 
           {/* Table */}
-          <ScrollArea className="h-[50vh]">
+          <ScrollArea className="h-[60vh]">
             <Table>
               <TableHeader>
                 <TableRow>
