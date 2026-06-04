@@ -20,6 +20,20 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Invalid payment method — no card found' }, { status: 400 });
     }
 
+    // Fetch quote data first for snapshot
+    let quote_number = '';
+    let customer_name = '';
+    try {
+      const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
+      if (quotes && quotes.length > 0) {
+        const q = quotes[0];
+        quote_number = q.quote_number || '';
+        customer_name = q.customer_name || '';
+      }
+    } catch (e) {
+      console.log('Could not fetch quote for snapshot:', e.message);
+    }
+
     // Store only safe, tokenized reference — never the real card number
     const vault = await base44.asServiceRole.entities.CustomerCardVault.create({
       quote_id,
@@ -30,22 +44,9 @@ Deno.serve(async (req) => {
       card_exp_year: card.exp_year,
       cardholder_name: cardholder_name || '',
       submitted_at: new Date().toISOString(),
+      quote_number,
+      customer_name,
     });
-
-    // Also fetch quote number + customer name for snapshot
-    try {
-      const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
-      if (quotes && quotes.length > 0) {
-        const q = quotes[0];
-        await base44.asServiceRole.entities.CustomerCardVault.update(vault.id, {
-          quote_number: q.quote_number || '',
-          customer_name: q.customer_name || '',
-        });
-        console.log(`Updated vault record with quote_number: ${q.quote_number}, customer_name: ${q.customer_name}`);
-      }
-    } catch (e) {
-      console.log('Could not fetch quote for snapshot:', e.message);
-    }
 
     console.log(`Card vaulted for quote ${quote_id}: ${card.brand} ending ${card.last4}`);
 
