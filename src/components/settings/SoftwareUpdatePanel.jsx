@@ -163,7 +163,7 @@ export default function SoftwareUpdatePanel() {
 
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-2 block">Message *</label>
-            <div className="rounded-md border border-input overflow-hidden [&_.ql-container]:border-0 [&_.ql-toolbar]:border-0 [&_.ql-toolbar]:border-b [&_.ql-toolbar]:bg-muted/30 [&_.ql-editor]:min-h-[120px] [&_.ql-editor]:text-sm">
+            <div className="rounded-md border border-input overflow-hidden">
               <ReactQuill
                 theme="snow"
                 value={message}
@@ -172,6 +172,7 @@ export default function SoftwareUpdatePanel() {
                 formats={QUILL_FORMATS}
                 placeholder="Describe the update, new features, improvements, bug fixes..."
                 readOnly={sending}
+                style={{ minHeight: 160 }}
               />
             </div>
           </div>
