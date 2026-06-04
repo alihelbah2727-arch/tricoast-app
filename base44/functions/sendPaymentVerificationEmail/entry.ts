@@ -18,12 +18,26 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Quote or Report not found' }, { status: 404 });
         }
 
-        // Get finance and admin users to notify
+        // Get recipients: Customer, Scheduling role users, and Payment Notification Recipients from settings
         const allUsers = await base44.entities.User.list();
-        const recipients = allUsers.filter(u => u.role === 'admin' || u.role === 'finance').map(u => u.email).filter(Boolean);
+        const schedulingUsers = allUsers.filter(u => u.role === 'scheduling').map(u => u.email).filter(Boolean);
 
-        if (recipients.length === 0) {
-            return Response.json({ error: 'No finance/admin users found to notify' }, { status: 400 });
+        // Get payment notification recipients from settings
+        const notificationSettings = await base44.entities.AppSettings.filter({ key: 'payment_notification_emails' });
+        let notificationEmails = [];
+        if (notificationSettings.length > 0) {
+            try {
+                notificationEmails = JSON.parse(notificationSettings[0].value);
+            } catch (e) {
+                console.error('Failed to parse payment notification emails:', e);
+            }
+        }
+
+        // Combine all recipients (excluding customer email which is added separately)
+        const internalRecipients = [...new Set([...schedulingUsers, ...notificationEmails])].filter(Boolean);
+
+        if (internalRecipients.length === 0 && !quote.customer_email) {
+            return Response.json({ error: 'No recipients found to notify' }, { status: 400 });
         }
 
         // Prepare email content
@@ -48,6 +62,9 @@ Tri Coast Renovations`;
             return Response.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 });
         }
 
+        // Build recipient list: customer + internal recipients
+        const allRecipients = [quote.customer_email, ...internalRecipients].filter(Boolean);
+
         const emailRes = await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: {
@@ -56,7 +73,7 @@ Tri Coast Renovations`;
             },
             body: JSON.stringify({
                 from: 'TriCoast Renovations <noreply@renovations.tricoast.ca>',
-                to: [quote.customer_email, ...recipients].filter(Boolean),
+                to: allRecipients,
                 subject: subject,
                 html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
                     <p style="margin-bottom: 16px;">${body.replace(/\n\n/g, '</p><p style="margin-bottom: 16px;">')}</p>
