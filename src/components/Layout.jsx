@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, ChevronDown, Mail, BookOpen } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import GlobalSearch from '@/components/GlobalSearch';
@@ -19,37 +19,10 @@ const NAV_GROUPS = [
   },
   {
     type: 'link',
-    path: '/sales',
-    label: 'Sales',
-    icon: UserCheck,
-  },
-  {
-    type: 'link',
-    path: '/sales-manager',
-    label: 'Sales Manager',
-    icon: BarChart2,
-    adminOrSalesManager: true,
-  },
-  {
-    type: 'link',
-    path: '/operations',
-    label: 'Operations',
-    icon: PackageSearch,
-    schedulingOrPOOrAdmin: true,
-  },
-  {
-    type: 'link',
     path: '/approvals',
     label: 'Approvals',
     icon: ShieldCheck,
     adminOrEstimator: true,
-  },
-  {
-    type: 'link',
-    path: '/finance',
-    label: 'Finance',
-    icon: DollarSign,
-    adminOrFinance: true,
   },
   {
     type: 'dropdown',
