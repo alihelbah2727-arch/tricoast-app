@@ -20,6 +20,7 @@ import { format } from 'date-fns';
 import { useTour } from '@/components/onboarding/TourController';
 import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
+import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Ready for Scheduling', 'Sold Paid in Full', 'Merged'];
 
@@ -447,6 +448,13 @@ export default function Dashboard() {
       {(isAdmin || isEstimator || isFinance) && (
         <div className="mt-6">
           <ActivityFeed />
+        </div>
+      )}
+
+      {/* Quote Engagement — admin and sales manager only */}
+      {(isAdmin || isSalesManager) && (
+        <div className="mt-6">
+          <QuoteEngagementDashboard />
         </div>
       )}
     </div>
