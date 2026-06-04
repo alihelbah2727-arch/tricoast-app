@@ -41,6 +41,7 @@ Deno.serve(async (req) => {
           quote_number: q.quote_number || '',
           customer_name: q.customer_name || '',
         });
+        console.log(`Updated vault record with quote_number: ${q.quote_number}, customer_name: ${q.customer_name}`);
       }
     } catch (e) {
       console.log('Could not fetch quote for snapshot:', e.message);
