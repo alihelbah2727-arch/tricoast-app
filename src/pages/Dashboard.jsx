@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
@@ -250,6 +250,11 @@ export default function Dashboard() {
               </Button>
             </>
           )}
+          {(isAdmin || isSalesManager) && (
+            <Button variant="outline" onClick={() => navigate('/quote-engagement')} className="gap-2">
+              <Activity className="w-4 h-4" /> Quote Engagement
+            </Button>
+          )}
           {!isPurchaser && (
             <Button data-tour="create-quote-btn" onClick={() => navigate('/quote/new')} className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" /> New Quote
@@ -272,16 +277,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Quote Engagement — admin and sales manager only */}
-      {(isAdmin || isSalesManager) && (
-        <div className="mb-6">
-          <button onClick={() => toggleSection('engagement')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
-            {sectionsOpen.engagement ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            Quote Engagement
-          </button>
-          {sectionsOpen.engagement && <QuoteEngagementDashboard />}
-        </div>
-      )}
+
 
       {/* Filters */}
       <div className="mb-3">
