@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
@@ -22,6 +22,8 @@ const SERVICE_ICONS = {
 export default function ServiceCatalogDialog({ open, onOpenChange, onAddService, renovationType, region }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [visibleCount, setVisibleCount] = useState(100);
+  const LOAD_MORE_INCREMENT = 100;
 
   const { data: services = [], isLoading } = useQuery({
     queryKey: ['serviceCatalog'],
@@ -57,6 +59,14 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
         return numA.localeCompare(numB, undefined, { numeric: true });
       });
   }, [services, searchTerm, categoryFilter, renovationType, region]);
+
+  // Reset visible count when filters change
+  React.useEffect(() => {
+    setVisibleCount(100);
+  }, [searchTerm, categoryFilter]);
+
+  const visibleServices = filteredServices.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredServices.length;
 
   const categories = useMemo(() => {
     // Derive category from trade fields
@@ -132,12 +142,15 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
           </div>
 
           {/* Results count */}
-          <div className="text-sm text-muted-foreground">
-            Showing {filteredServices.length} of {services.length} services
+          <div className="flex justify-between items-center text-sm text-muted-foreground">
+            <span>
+              Showing {visibleServices.length} of {filteredServices.length} services
+              {hasMore && ` (loading more available)`}
+            </span>
           </div>
 
           {/* Table */}
-          <ScrollArea className="h-[70vh]">
+          <ScrollArea className="h-[60vh]">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -162,7 +175,7 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredServices.map((service) => {
+                  visibleServices.map((service) => {
                     // Derive service type from trade fields
                     let serviceType = 'Custom';
                     if (service.plumbing > 0) serviceType = 'Plumbing';
@@ -201,6 +214,19 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
               </TableBody>
             </Table>
           </ScrollArea>
+
+          {/* Load More Button */}
+          {hasMore && (
+            <div className="flex justify-center pt-4">
+              <Button
+                onClick={() => setVisibleCount(prev => prev + LOAD_MORE_INCREMENT)}
+                variant="outline"
+                className="w-full"
+              >
+                Load More ({Math.min(LOAD_MORE_INCREMENT, filteredServices.length - visibleCount)} remaining)
+              </Button>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
