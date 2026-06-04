@@ -175,7 +175,7 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
                     return (
                       <TableRow key={service.id} className="hover:bg-muted/50">
                         <TableCell className="font-medium">
-                          {service.line_item}
+                          {service.title || service.line_item}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
                           {service.service_number || '—'}
