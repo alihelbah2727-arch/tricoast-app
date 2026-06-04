@@ -53,9 +53,31 @@ export default function PaymentSummary() {
 
   const handleToggleVerified = async (reportId, field, currentValue) => {
     if (!reportId) return;
-    await base44.entities.QuoteReport.update(reportId, { [field]: !currentValue });
+    const newValue = !currentValue;
+    await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
+    
+    // Send payment verification email when P1 is verified
+    if (field === 'payment_1_verified' && newValue === true) {
+      try {
+        const quoteReport = await base44.entities.QuoteReport.get(reportId);
+        if (quoteReport?.quote_id) {
+          await base44.functions.invoke('sendPaymentVerificationEmail', {
+            quote_id: quoteReport.quote_id,
+            quote_report_id: reportId
+          });
+          toast.success('Payment verified and email sent to customer');
+        } else {
+          toast.success('Payment verified');
+        }
+      } catch (error) {
+        console.error('Failed to send verification email:', error);
+        toast.success('Payment verified');
+      }
+    } else {
+      toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
+    }
+    
     queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
-    toast.success(!currentValue ? 'Payment verified' : 'Verification removed');
   };
 
   const handleMarkPaidInFull = async (row, e) => {
