@@ -1,0 +1,177 @@
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Plus, Search, Wrench, Hammer, Wind, Zap } from 'lucide-react';
+
+const SERVICE_ICONS = {
+  Plumbing: Wrench,
+  Electrical: Zap,
+  HVAC: Wind,
+  Labour: Hammer,
+  Custom: Plus,
+};
+
+export default function ServiceCatalogDialog({ open, onOpenChange, onAddService, renovationType }) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
+  const { data: services = [], isLoading } = useQuery({
+    queryKey: ['serviceCatalog'],
+    queryFn: () => base44.entities.ServiceCatalog.list(null, 1000),
+  });
+
+  const filteredServices = useMemo(() => {
+    return services.filter(service => {
+      const matchesSearch = 
+        service.line_item?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        service.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        service.service_number?.toString().includes(searchTerm);
+      
+      const matchesCategory = categoryFilter === 'all' || service.service_type === categoryFilter;
+      const matchesRenoType = !renovationType || service.renovation_type === renovationType || !service.renovation_type;
+      
+      return matchesSearch && matchesCategory && matchesRenoType;
+    });
+  }, [services, searchTerm, categoryFilter, renovationType]);
+
+  const categories = useMemo(() => {
+    const cats = new Set(services.map(s => s.service_type).filter(Boolean));
+    return ['all', ...Array.from(cats)];
+  }, [services]);
+
+  const handleAddService = (service) => {
+    onAddService({
+      service_type: service.service_type,
+      category: service.service_type || 'Custom',
+      line_item_name: service.line_item,
+      description: service.description,
+      labour_description: service.labour_description,
+      plumbing_description: service.plumbing_description,
+      electrical_description: service.electrical_description,
+      hvac_description: service.hvac_description,
+      quantity: 1,
+      unit_price: service.unit_price || 0,
+      total_price: service.unit_price || 0,
+      is_custom: false,
+    });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-5xl max-h-[80vh]">
+        <DialogHeader>
+          <DialogTitle>Add Service from Catalog</DialogTitle>
+          <DialogDescription>
+            Search and select services to add to your quote.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Filters */}
+          <div className="flex gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, description, or number..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map(cat => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat === 'all' ? 'All Categories' : cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Results count */}
+          <div className="text-sm text-muted-foreground">
+            Showing {filteredServices.length} of {services.length} services
+          </div>
+
+          {/* Table */}
+          <ScrollArea className="h-[50vh]">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-20">Type</TableHead>
+                  <TableHead>Service #</TableHead>
+                  <TableHead>Line Item</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Price</TableHead>
+                  <TableHead className="w-20"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8">
+                      Loading services...
+                    </TableCell>
+                  </TableRow>
+                ) : filteredServices.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      No services found
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredServices.map((service) => {
+                    const Icon = SERVICE_ICONS[service.service_type] || Plus;
+                    return (
+                      <TableRow key={service.id} className="hover:bg-muted/50">
+                        <TableCell>
+                          <Badge variant="outline" className="gap-1">
+                            <Icon className="w-3 h-3" />
+                            {service.service_type || 'Custom'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-mono text-sm">
+                          {service.service_number}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {service.line_item}
+                        </TableCell>
+                        <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
+                          {service.description}
+                        </TableCell>
+                        <TableCell className="text-right font-medium">
+                          ${service.unit_price?.toFixed(2) || '0.00'}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleAddService(service)}
+                          >
+                            <Plus className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </ScrollArea>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

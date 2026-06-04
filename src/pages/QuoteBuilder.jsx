@@ -39,6 +39,7 @@ import QuoteVersionHistory from '@/components/quote/QuoteVersionHistory';
 import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
+import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -115,6 +116,7 @@ export default function QuoteBuilder() {
   const [showVersionLabelDialog, setShowVersionLabelDialog] = useState(false);
   const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
   const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
+  const [showServiceCatalog, setShowServiceCatalog] = useState(false);
 
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
@@ -680,6 +682,9 @@ export default function QuoteBuilder() {
           </div>
           {!isNew && (isAdmin || isSalesRep) && !isSold && (
             <>
+              <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
+                <ClipboardList className="w-4 h-4" /> Add from Catalog
+              </Button>
               <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
                 <FileText className="w-4 h-4" /> Save as Template
               </Button>
@@ -1131,6 +1136,15 @@ export default function QuoteBuilder() {
         onClose={() => setShowLoadTemplateDialog(false)}
         renovationType={quote.renovation_type}
         onLoad={handleLoadTemplate}
+      />
+      
+      <ServiceCatalogDialog
+        open={showServiceCatalog}
+        onOpenChange={setShowServiceCatalog}
+        renovationType={quote.renovation_type}
+        onAddService={(serviceData) => {
+          setServiceItems(prev => [...prev, { ...serviceData, _key: `catalog-${Date.now()}` }]);
+        }}
       />
 
       {/* Drawing Pad Dialog */}
