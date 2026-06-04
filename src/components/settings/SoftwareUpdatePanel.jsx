@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff, Users, User } from 'lucide-react';
 import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 import { toast } from 'sonner';
 
 export default function SoftwareUpdatePanel() {
