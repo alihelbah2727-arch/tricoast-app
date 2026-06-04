@@ -94,7 +94,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
 <meta charset='utf-8'>
 <title>Home Services Proposal and Agreement</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 16px; margin: 0; }
   .page { width: 100%; max-width: 850px; margin: 0 auto; background: #ffffff; border: 1px solid #000; padding: 8px 14px; box-sizing: border-box; }
   .page1 { min-height: 1050px; height: auto; overflow: visible; position: relative; padding-bottom: 12px; }
   .page2 { min-height: auto; height: auto; page-break-after: always; page-break-before: always; }
