@@ -469,8 +469,8 @@ export default function Dashboard() {
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
-      {/* Activity Feed — admin and scheduling only */}
-      {(isAdmin || isEstimator || isFinance) && (
+      {/* Activity Feed */}
+      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
         <div className="mt-6">
           <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
             {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
