@@ -174,6 +174,7 @@ export default function SchedulingDashboard() {
   // For scheduling users with assigned districts, track which of their districts are active
   const [activeDistricts, setActiveDistricts] = useState(null); // null = not yet initialized
   const [statusTab, setStatusTab] = useState(['Ready for Scheduling', 'Sold']);
+  const [viewMode, setViewMode] = useState('my_districts'); // 'my_districts' | 'all_sold'
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
@@ -236,9 +237,11 @@ export default function SchedulingDashboard() {
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
     const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
-    // For scheduling users with assigned districts, only show their districts
-    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || !activeDistricts || activeDistricts.has(q.district);
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned;
+    // For scheduling users in 'my_districts' mode, filter by their districts
+    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || !activeDistricts || activeDistricts.has(q.district);
+    // In 'all_sold' mode, only show Sold status
+    const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold';
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold;
   });
 
   const toggleActioned = async (q) => {
@@ -317,8 +320,36 @@ export default function SchedulingDashboard() {
         </button>
       </div>
 
-      {/* District Territory Filter — only shown to scheduling users with assigned districts */}
+      {/* View Mode Toggle — only for scheduling users with assigned districts */}
       {isScheduling && assignedDistricts.length > 0 && (
+        <div className="flex gap-2 mb-4">
+          <button
+            onClick={() => setViewMode('my_districts')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              viewMode === 'my_districts'
+                ? 'bg-teal-50 border-teal-300 text-teal-800'
+                : 'bg-card border-border text-muted-foreground hover:border-teal-300'
+            }`}
+          >
+            <MapPin className="w-4 h-4" />
+            My Districts
+          </button>
+          <button
+            onClick={() => setViewMode('all_sold')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              viewMode === 'all_sold'
+                ? 'bg-blue-50 border-blue-300 text-blue-800'
+                : 'bg-card border-border text-muted-foreground hover:border-blue-300'
+            }`}
+          >
+            <Eye className="w-4 h-4" />
+            All Sold Jobs
+          </button>
+        </div>
+      )}
+
+      {/* District Territory Filter — only shown to scheduling users with assigned districts */}
+      {isScheduling && assignedDistricts.length > 0 && viewMode === 'my_districts' && (
         <div className="mb-4">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Your Districts</p>
           <div className="flex flex-wrap gap-2">
