@@ -33,6 +33,11 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
   const filteredServices = useMemo(() => {
     return services
       .filter(service => {
+        // Filter: only show services starting from 10.10.11
+        const serviceNum = service.service_number || '';
+        const isBeforeStart = serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) < 0;
+        if (isBeforeStart) return false;
+        
         const matchesSearch = 
           service.line_item?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           service.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
