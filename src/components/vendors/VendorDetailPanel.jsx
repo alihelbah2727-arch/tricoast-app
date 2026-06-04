@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Pencil, Trash2, Mail, Phone, UserCircle, ShieldCheck, FileText, ExternalLink, AlertTriangle, Send, Loader2, ClipboardList } from 'lucide-react';
+import { Plus, Pencil, Trash2, Mail, Phone, UserCircle, ShieldCheck, FileText, ExternalLink, AlertTriangle, Send, Loader2, ClipboardList, Ban } from 'lucide-react';
 import OnboardingChecklist from './OnboardingChecklist';
 import { toast } from 'sonner';
 import InstallerFormDialog from './InstallerFormDialog';
@@ -176,6 +176,11 @@ function InstallerRow({ installer, onEdit, onDelete, vendorEmail }) {
           <p className="text-sm font-semibold">{installer.name}</p>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             {installer.trade && <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${tradeCls}`}>{installer.trade}</span>}
+            {installer.is_restricted && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300">
+                <Ban className="w-3 h-3" /> Restricted
+              </span>
+            )}
             {installer.phone && <span className="text-xs text-muted-foreground">{installer.phone}</span>}
             {installer.email && <span className="text-xs text-muted-foreground">{installer.email}</span>}
           </div>

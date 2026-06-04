@@ -34,6 +34,15 @@
     "is_active": {
       "type": "boolean",
       "default": true
+    },
+    "is_restricted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this installer is restricted from taking new jobs due to compliance issues"
+    },
+    "restriction_reason": {
+      "type": "string",
+      "description": "Reason for restriction (e.g. expired credentials, missing documents)"
     }
   },
   "required": [
