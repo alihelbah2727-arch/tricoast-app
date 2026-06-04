@@ -18,7 +18,7 @@ const SERVICE_ICONS = {
   Custom: Plus,
 };
 
-export default function ServiceCatalogDialog({ open, onOpenChange, onAddService, renovationType }) {
+export default function ServiceCatalogDialog({ open, onOpenChange, onAddService, renovationType, region }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
@@ -28,28 +28,58 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
   });
 
   const filteredServices = useMemo(() => {
-    return services.filter(service => {
-      const matchesSearch = 
-        service.line_item?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        service.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        service.service_number?.toString().includes(searchTerm);
-      
-      const matchesCategory = categoryFilter === 'all' || service.service_type === categoryFilter;
-      const matchesRenoType = !renovationType || service.renovation_type === renovationType || !service.renovation_type;
-      
-      return matchesSearch && matchesCategory && matchesRenoType;
-    });
-  }, [services, searchTerm, categoryFilter, renovationType]);
+    return services
+      .filter(service => {
+        const matchesSearch = 
+          service.line_item?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          service.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          service.service_number?.toString().includes(searchTerm);
+        
+        // Derive category from trade fields
+        let serviceType = 'Custom';
+        if (service.plumbing > 0) serviceType = 'Plumbing';
+        else if (service.electrical > 0) serviceType = 'Electrical';
+        else if (service.hvac > 0) serviceType = 'HVAC';
+        else if (service.labour > 0) serviceType = 'Labour';
+        
+        const matchesCategory = categoryFilter === 'all' || serviceType === categoryFilter;
+        const matchesRenoType = !renovationType || service.renovation_type === renovationType || !service.renovation_type;
+        const matchesRegion = !region || service.region === region;
+        
+        return matchesSearch && matchesCategory && matchesRenoType && matchesRegion;
+      })
+      .sort((a, b) => {
+        // Sort by service_number if available, otherwise by line_item
+        const numA = a.service_number || '';
+        const numB = b.service_number || '';
+        return numA.localeCompare(numB, undefined, { numeric: true }) || 
+               a.line_item?.localeCompare(b.line_item);
+      });
+  }, [services, searchTerm, categoryFilter, renovationType, region]);
 
   const categories = useMemo(() => {
-    const cats = new Set(services.map(s => s.service_type).filter(Boolean));
+    // Derive category from trade fields
+    const cats = new Set(services.map(s => {
+      if (s.plumbing > 0) return 'Plumbing';
+      if (s.electrical > 0) return 'Electrical';
+      if (s.hvac > 0) return 'HVAC';
+      if (s.labour > 0) return 'Labour';
+      return 'Custom';
+    }).filter(Boolean));
     return ['all', ...Array.from(cats)];
   }, [services]);
 
   const handleAddService = (service) => {
+    // Determine service type from the trade with non-zero value
+    let serviceType = 'Custom';
+    if (service.plumbing > 0) serviceType = 'Plumbing';
+    else if (service.electrical > 0) serviceType = 'Electrical';
+    else if (service.hvac > 0) serviceType = 'HVAC';
+    else if (service.labour > 0) serviceType = 'Labour';
+    
     onAddService({
-      service_type: service.service_type,
-      category: service.service_type || 'Custom',
+      service_type: serviceType,
+      category: serviceType,
       line_item_name: service.line_item,
       description: service.description,
       labour_description: service.labour_description,
@@ -133,17 +163,24 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
                   </TableRow>
                 ) : (
                   filteredServices.map((service) => {
-                    const Icon = SERVICE_ICONS[service.service_type] || Plus;
+                    // Derive service type from trade fields
+                    let serviceType = 'Custom';
+                    if (service.plumbing > 0) serviceType = 'Plumbing';
+                    else if (service.electrical > 0) serviceType = 'Electrical';
+                    else if (service.hvac > 0) serviceType = 'HVAC';
+                    else if (service.labour > 0) serviceType = 'Labour';
+                    
+                    const Icon = SERVICE_ICONS[serviceType] || Plus;
                     return (
                       <TableRow key={service.id} className="hover:bg-muted/50">
                         <TableCell>
                           <Badge variant="outline" className="gap-1">
                             <Icon className="w-3 h-3" />
-                            {service.service_type || 'Custom'}
+                            {serviceType}
                           </Badge>
                         </TableCell>
                         <TableCell className="font-mono text-sm">
-                          {service.service_number}
+                          {service.service_number || '—'}
                         </TableCell>
                         <TableCell className="font-medium">
                           {service.line_item}
