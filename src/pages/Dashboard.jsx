@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, Wand2, PenLine, CalendarClock, PackageSearch, UserCheck } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, Wand2, PenLine } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import StatusPill from '@/components/StatusPill';
@@ -22,10 +21,6 @@ import { useTour } from '@/components/onboarding/TourController';
 import ActivityFeed from '@/components/ActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
-import SalesDashboard from '@/pages/SalesDashboard';
-import SalesManagerDashboard from '@/pages/SalesManagerDashboard';
-import OperationsDashboard from '@/pages/OperationsDashboard';
-import FinanceDashboard from '@/pages/FinanceDashboard';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Ready for Scheduling', 'Sold Paid in Full', 'Merged'];
 
@@ -197,32 +192,8 @@ export default function Dashboard() {
     exportCSV(rows, headers, `customers-${new Date().toISOString().split('T')[0]}.csv`);
   };
 
-  // Determine which tabs to show
-  const tabs = [
-    { id: 'quotes', label: 'Quotes', show: true },
-    { id: 'sales', label: 'Sales', show: isAdmin || isSalesRep || isSalesManager },
-    { id: 'sales-manager', label: 'Sales Manager', show: isAdmin || isSalesManager },
-    { id: 'operations', label: 'Operations', show: isAdmin || isEstimator || isPurchaser || isFinance },
-    { id: 'finance', label: 'Finance', show: isAdmin || isFinance },
-  ].filter(t => t.show);
-
   return (
     <div>
-      <Tabs defaultValue="quotes">
-        <TabsList className="mb-6 flex flex-wrap gap-1 h-auto bg-muted/60 p-1 rounded-xl">
-          {tabs.map(tab => (
-            <TabsTrigger key={tab.id} value={tab.id} className="rounded-lg text-sm">
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="sales"><SalesDashboard /></TabsContent>
-        <TabsContent value="sales-manager"><SalesManagerDashboard /></TabsContent>
-        <TabsContent value="operations"><OperationsDashboard /></TabsContent>
-        <TabsContent value="finance"><FinanceDashboard /></TabsContent>
-
-        <TabsContent value="quotes">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
@@ -486,8 +457,6 @@ export default function Dashboard() {
           <QuoteEngagementDashboard />
         </div>
       )}
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }
