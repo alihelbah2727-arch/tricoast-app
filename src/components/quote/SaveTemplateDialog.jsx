@@ -3,7 +3,8 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -90,11 +91,25 @@ export default function SaveTemplateDialog({ isOpen, onClose, quote, serviceLine
 
           <div>
             <Label>Description</Label>
-            <Textarea
+            <ReactQuill
+              theme="snow"
               placeholder="What's included in this template..."
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 h-24"
+              onChange={setDescription}
+              className="mt-1 bg-background"
+              modules={{
+                toolbar: [
+                  ['bold', 'italic', 'underline'],
+                  [{ list: 'ordered' }, { list: 'bullet' }],
+                  [{ indent: '-1' }, { indent: '+1' }],
+                  ['clean']
+                ]
+              }}
+              formats={[
+                'bold', 'italic', 'underline',
+                'list', 'bullet',
+                'indent'
+              ]}
             />
           </div>
 

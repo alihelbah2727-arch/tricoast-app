@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Search, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import ReactMarkdown from 'react-markdown';
 
 export default function LoadTemplateDialog({ isOpen, onClose, renovationType, onLoad }) {
   const [search, setSearch] = useState('');
@@ -83,7 +84,9 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
                   <div className="flex-1">
                     <h3 className="font-medium">{template.name}</h3>
                     {template.description && (
-                      <p className="text-sm text-muted-foreground mt-1">{template.description}</p>
+                      <div className="text-sm text-muted-foreground mt-1 prose prose-sm max-w-none">
+                        <ReactMarkdown>{template.description}</ReactMarkdown>
+                      </div>
                     )}
                     <div className="flex gap-2 mt-3 flex-wrap">
                       <Badge variant="outline" className="text-xs">
