@@ -240,15 +240,15 @@ export default function Dashboard() {
               <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
           )}
+          {(isAdmin || isSalesManager || isFinance) && (
+            <Button variant="outline" onClick={() => navigate('/visualizer/photo')} className="gap-2">
+              <Wand2 className="w-4 h-4" /> Room Visualizer
+            </Button>
+          )}
           {(isSalesRep || isAdmin || isSalesManager) && (
-            <>
-              <Button variant="outline" onClick={() => navigate('/visualizer/photo')} className="gap-2">
-                <Wand2 className="w-4 h-4" /> Room Visualizer
-              </Button>
-              <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
-                <PenLine className="w-4 h-4" /> Design Sketch
-              </Button>
-            </>
+            <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
+              <PenLine className="w-4 h-4" /> Design Sketch
+            </Button>
           )}
           {(isAdmin || isSalesManager) && (
             <Button variant="outline" onClick={() => navigate('/quote-engagement')} className="gap-2">
