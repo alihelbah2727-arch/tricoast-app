@@ -36,27 +36,50 @@ Deno.serve(async (req) => {
         { label: '3rd Payment (20%)', amount: r.payment_3_amount, dueDate: r.payment_3_date, received: !!r.payment_3_date },
       ];
 
-      // We flag a milestone if it has an amount set but no received date and the site_visit_date (used as project start) implies it may be due
+      // Get the confirmed labour start date from trade_start_dates
+      const labourStartDate = q.trade_start_dates?.Labour;
+
+      // We flag a milestone if it has an amount set but no received date
       // Since payment dates are recorded when received, we check: amount set but date not filled = pending
       // We alert for any pending payment where the quote is "Sold" (not yet fully paid)
       for (const m of milestones) {
         if (m.amount > 0 && !m.received) {
-          // Check if site_visit_date is today or overdue
-          if (r.site_visit_date) {
-            const siteVisit = new Date(r.site_visit_date);
-            siteVisit.setHours(0, 0, 0, 0);
-            const daysSinceSiteVisit = Math.floor((today - siteVisit) / (1000 * 60 * 60 * 24));
+          // Check if labour start date exists and is confirmed
+          if (labourStartDate) {
+            const labourStart = new Date(labourStartDate);
+            labourStart.setHours(0, 0, 0, 0);
+            const daysUntilLabourStart = Math.floor((labourStart - today) / (1000 * 60 * 60 * 24));
 
-            // Alert if site visit was >= 0 days ago (project started) and payment still pending
-            if (daysSinceSiteVisit >= 0) {
-              const isOverdue = daysSinceSiteVisit > 7; // flag as overdue after 7 days from site visit
-              alerts.push({
-                quote: q,
-                milestone: m,
-                daysSinceSiteVisit,
-                isOverdue,
-                siteVisitDate: r.site_visit_date,
-              });
+            // For 2nd Payment: trigger notification exactly 1 day before labour start
+            // For other payments: use existing logic (site_visit_date based)
+            if (m.label === '2nd Payment (40%)') {
+              if (daysUntilLabourStart === 1) {
+                alerts.push({
+                  quote: q,
+                  milestone: m,
+                  daysUntilLabourStart,
+                  isOverdue: false,
+                  labourStartDate: labourStartDate,
+                });
+              }
+            } else {
+              // For 1st and 3rd payments, use site_visit_date logic
+              if (r.site_visit_date) {
+                const siteVisit = new Date(r.site_visit_date);
+                siteVisit.setHours(0, 0, 0, 0);
+                const daysSinceSiteVisit = Math.floor((today - siteVisit) / (1000 * 60 * 60 * 24));
+
+                if (daysSinceSiteVisit >= 0) {
+                  const isOverdue = daysSinceSiteVisit > 7;
+                  alerts.push({
+                    quote: q,
+                    milestone: m,
+                    daysSinceSiteVisit,
+                    isOverdue,
+                    siteVisitDate: r.site_visit_date,
+                  });
+                }
+              }
             }
           }
         }
@@ -83,10 +106,10 @@ Deno.serve(async (req) => {
         <td style="padding:10px 12px;">${a.quote.sales_rep_name || '—'}</td>
         <td style="padding:10px 12px;">${a.milestone.label}</td>
         <td style="padding:10px 12px;font-weight:600;">${formatCurrency(a.milestone.amount)}</td>
-        <td style="padding:10px 12px;">${a.siteVisitDate}</td>
+        <td style="padding:10px 12px;">${a.labourStartDate || a.siteVisitDate || '—'}</td>
         <td style="padding:10px 12px;">
           <span style="padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:${a.isOverdue ? '#fef2f2' : '#fefce8'};color:${a.isOverdue ? '#dc2626' : '#d97706'};">
-            ${a.isOverdue ? `Overdue (${a.daysSinceSiteVisit}d)` : 'Due'}
+            ${a.isOverdue ? `Overdue (${a.daysSinceSiteVisit}d)` : a.daysUntilLabourStart === 1 ? 'Due Tomorrow' : 'Due'}
           </span>
         </td>
       </tr>
