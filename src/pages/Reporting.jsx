@@ -1,43 +1,32 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatCurrency } from '@/lib/quoteUtils';
-import { formatDateISO } from '@/lib/dateUtils';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
-import { TrendingUp, DollarSign, FileText, Users, AlertTriangle, Download, FolderDown, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { formatCurrency, formatDateISO } from '@/lib/quoteUtils';
+import { DollarSign, TrendingUp, Users, FileText, CheckCircle2, AlertTriangle, Download, FolderDown } from 'lucide-react';
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import ReportingKPICard from '@/components/reporting/ReportingKPICard';
-import ReportingTable from '@/components/reporting/ReportingTable';
 import FinancePanel from '@/components/reporting/FinancePanel';
 import CommissionsPanel from '@/components/reporting/CommissionsPanel';
-import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
 import ContractorWorkloadPanel from '@/components/reporting/ContractorWorkloadPanel';
 import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
+import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
+import ReportingTable from '@/components/reporting/ReportingTable';
 
 const STATUS_COLORS = {
-  'Draft': '#94a3b8',
   'Pending': '#f59e0b',
   'Sent': '#3b82f6',
   'Sold': '#10b981',
-  'Sold Paid in Full': '#8b5cf6',
+  'Sold Paid in Full': '#059669',
 };
 
 export default function Reporting() {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
-
-  const canMarkPaidInFull = user?.role === 'admin' || user?.role === 'finance';
-
-  const handleMarkPaidInFull = async (quoteId) => {
-    await base44.entities.Quote.update(quoteId, { status: 'Sold Paid in Full' });
-    queryClient.invalidateQueries({ queryKey: ['allQuotes'] });
-  };
-
   const [activeTab, setActiveTab] = useState('sales');
   const [filterRegion, setFilterRegion] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -45,25 +34,25 @@ export default function Reporting() {
   const [filterReno, setFilterReno] = useState('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
-  const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
+  const [clickedFilter, setClickedFilter] = useState(null);
+  const [showAllRows, setShowAllRows] = useState(false);
+  const [showProjectExport, setShowProjectExport] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [exportingProject, setExportingProject] = useState(false);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
-    queryKey: ['allQuotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    queryKey: ['reporting-quotes'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 1000),
   });
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
-    queryKey: ['allReports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    queryKey: ['reporting-reports'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
   });
 
-
   const { data: allServiceLines = [], isLoading: loadingServices } = useQuery({
-    queryKey: ['allServiceLines'],
-    queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    queryKey: ['reporting-service-lines'],
+    queryFn: () => base44.entities.ServiceLineItem.list(),
   });
 
   const reportMap = useMemo(() => {
@@ -72,139 +61,86 @@ export default function Reporting() {
     return map;
   }, [reports]);
 
-  // Build a map of quote_id -> total contractor cost (sum of all scope_labour_prices across all scopes)
-  // Falls back to total_price if no scope prices are set
-  const scopeCostMap = useMemo(() => {
-    const map = {};
-    const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
-    allServiceLines.forEach(s => {
-      if (!s.quote_id) return;
-      if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
-      const prices = s.scope_labour_prices || {};
-      const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
-      // If scope prices are set per trade, use them; otherwise fall back to total_price
-      if (scopeTotal > 0) {
-        map[s.quote_id].Labour += prices.Labour || 0;
-        map[s.quote_id].Plumbing += prices.Plumbing || 0;
-        map[s.quote_id].Electrical += prices.Electrical || 0;
-        map[s.quote_id].HVAC += prices.HVAC || 0;
-        map[s.quote_id].total += scopeTotal;
-      } else {
-        // Fall back to total_price as Labour cost
-        map[s.quote_id].Labour += s.total_price || 0;
-        map[s.quote_id].total += s.total_price || 0;
-      }
-    });
-    return map;
-  }, [allServiceLines]);
-
-  const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
+  const allRegions = useMemo(() => {
+    const regions = quotes.map(q => q.region).filter(Boolean);
+    const unique = [...new Set(regions)];
+    unique.sort();
+    return unique;
+  }, [quotes]);
 
   const regionFilteredQuotes = useMemo(() => {
     if (filterRegion === 'all') return quotes;
     return quotes.filter(q => q.region === filterRegion);
   }, [quotes, filterRegion]);
 
-  const soldQuotes = useMemo(() => regionFilteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [regionFilteredQuotes]);
-
-  const kpis = useMemo(() => {
-    const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
-    const totalCommission = soldQuotes.reduce((sum, q) => sum + (q.commission_amount || 0), 0);
-    const commissionAfter3rdPayment = soldQuotes.reduce((sum, q) => {
-      const report = reportMap[q.id];
-      if (report?.payment_3_verified) return sum + (q.commission_amount || 0);
-      return sum;
-    }, 0);
-
-    const profitData = soldQuotes.map(q => {
-      const sc = scopeCostMap[q.id] || {};
-      const labour = sc.Labour || 0;
-      const plumbing = sc.Plumbing || 0;
-      const electrical = sc.Electrical || 0;
-      const hvac = sc.HVAC || 0;
-      const material = q.material_total || 0;
-      const totalCosts = labour + plumbing + electrical + hvac + material;
-      const hdFee = (q.subtotal || 0) * 0.12;
-      const additionalHdFee = (q.subtotal || 0) * 0.0125;
-      return (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
-    });
-
-    const totalProfit = profitData.reduce((sum, p) => sum + p, 0);
-    const avgProfitPct = soldQuotes.length > 0 && totalRevenue > 0
-      ? ((totalProfit / totalRevenue) * 100).toFixed(1)
-      : '0.0';
-
-    return { totalRevenue, totalCommission, commissionAfter3rdPayment, totalProfit, avgProfitPct, soldCount: soldQuotes.length, totalQuotes: regionFilteredQuotes.length };
-  }, [soldQuotes, scopeCostMap, regionFilteredQuotes]);
-
-  const statusBreakdown = useMemo(() => {
-    const counts = {};
-    regionFilteredQuotes.forEach(q => { counts[q.status] = (counts[q.status] || 0) + 1; });
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  const soldQuotes = useMemo(() => {
+    return regionFilteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
   }, [regionFilteredQuotes]);
 
-  const repPerformance = useMemo(() => {
-    const map = {};
-    soldQuotes.forEach(q => {
-      const rep = q.sales_rep_name || 'Unknown';
-      if (!map[rep]) map[rep] = { rep, revenue: 0, commission: 0, count: 0 };
-      map[rep].revenue += q.total || 0;
-      map[rep].commission += q.commission_amount || 0;
-      map[rep].count += 1;
+  const combinedRows = useMemo(() => {
+    return soldQuotes.map(q => {
+      const serviceLines = allServiceLines.filter(sl => sl.quote_id === q.id);
+      const labour = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.Labour || 0), 0);
+      const plumbing = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.Plumbing || 0), 0);
+      const electrical = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.Electrical || 0), 0);
+      const hvac = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.HVAC || 0), 0);
+      const material = serviceLines.filter(sl => sl.category !== 'Custom').reduce((sum, sl) => sum + (sl.total_price || 0), 0);
+      const hdFee = (q.total || 0) * 0.12;
+      const additionalHdFee = (q.total || 0) * 0.0125;
+      const profit = (q.subtotal || 0) - labour - plumbing - electrical - hvac - material - hdFee - additionalHdFee;
+      const profitPct = (q.subtotal || 0) > 0 ? ((profit / q.subtotal) * 100) : 0;
+      return {
+        id: q.id,
+        quote_number: q.quote_number,
+        customer_name: q.customer_name,
+        sales_rep_name: q.sales_rep_name,
+        quote_date: q.quote_date,
+        renovation_type: q.renovation_type,
+        status: q.status,
+        store_number: q.store_number,
+        district: q.district,
+        subtotal: q.subtotal || 0,
+        total: q.total || 0,
+        commission_amount: q.commission_amount || 0,
+        labour, plumbing, electrical, hvac, material,
+        hdFee, additionalHdFee, profit, profitPct,
+        parent_quote_id: q.parent_quote_id,
+      };
     });
-    return Object.values(map).sort((a, b) => b.revenue - a.revenue).slice(0, 10);
-  }, [soldQuotes]);
+  }, [soldQuotes, allServiceLines]);
 
-  const renoBreakdown = useMemo(() => {
-    const map = {};
-    soldQuotes.forEach(q => {
-      const type = q.renovation_type || 'Other';
-      if (!map[type]) map[type] = { type, revenue: 0, count: 0 };
-      map[type].revenue += q.total || 0;
-      map[type].count += 1;
+  const allCombinedRows = useMemo(() => {
+    return regionFilteredQuotes.map(q => {
+      const serviceLines = allServiceLines.filter(sl => sl.quote_id === q.id);
+      const labour = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.Labour || 0), 0);
+      const plumbing = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.Plumbing || 0), 0);
+      const electrical = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.Electrical || 0), 0);
+      const hvac = serviceLines.reduce((sum, sl) => sum + (sl.scope_labour_prices?.HVAC || 0), 0);
+      const material = serviceLines.filter(sl => sl.category !== 'Custom').reduce((sum, sl) => sum + (sl.total_price || 0), 0);
+      const hdFee = (q.total || 0) * 0.12;
+      const additionalHdFee = (q.total || 0) * 0.0125;
+      const profit = (q.subtotal || 0) - labour - plumbing - electrical - hvac - material - hdFee - additionalHdFee;
+      const profitPct = (q.subtotal || 0) > 0 ? ((profit / q.subtotal) * 100) : 0;
+      return {
+        id: q.id,
+        quote_number: q.quote_number,
+        customer_name: q.customer_name,
+        sales_rep_name: q.sales_rep_name,
+        quote_date: q.quote_date,
+        renovation_type: q.renovation_type,
+        status: q.status,
+        store_number: q.store_number,
+        district: q.district,
+        subtotal: q.subtotal || 0,
+        total: q.total || 0,
+        commission_amount: q.commission_amount || 0,
+        labour, plumbing, electrical, hvac, material,
+        hdFee, additionalHdFee, profit, profitPct,
+        parent_quote_id: q.parent_quote_id,
+      };
     });
-    return Object.values(map).sort((a, b) => b.revenue - a.revenue);
-  }, [soldQuotes]);
+  }, [regionFilteredQuotes, allServiceLines]);
 
-  // Build a map of parent_quote_id -> sum of child quote totals
-  const addOnTotalMap = useMemo(() => {
-    const map = {};
-    quotes.forEach(q => {
-      if (q.parent_quote_id) {
-        map[q.parent_quote_id] = (map[q.parent_quote_id] || 0) + (q.total || 0);
-      }
-    });
-    return map;
-  }, [quotes]);
-
-  const buildRow = useMemo(() => (q) => {
-    const sc = scopeCostMap[q.id] || {};
-    const labour = sc.Labour || 0;
-    const plumbing = sc.Plumbing || 0;
-    const electrical = sc.Electrical || 0;
-    const hvac = sc.HVAC || 0;
-    // Use aggregated scope total if available, otherwise sum individual trades
-    const scopeTotal = sc.total || (labour + plumbing + electrical + hvac);
-    const material = q.material_total || 0;
-    const totalCosts = scopeTotal + material;
-    const hdFee = (q.subtotal || 0) * 0.12;
-    const additionalHdFee = (q.subtotal || 0) * 0.0125;
-    const profit = (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
-    const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
-    const addOnTotal = addOnTotalMap[q.id] || 0;
-    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal };
-  }, [scopeCostMap]);
-
-  const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
-
-  // All rows (not just sold) for filtered table
-  const allCombinedRows = useMemo(() => regionFilteredQuotes.map(buildRow), [regionFilteredQuotes, buildRow]);
-
-  const allReps = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [regionFilteredQuotes]);
-  const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
-  const allStatuses = ['Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
-
-  // Reset expand and clicked filter when filters change
   useEffect(() => {
     setShowAllRows(false);
     setClickedFilter(null);
@@ -217,7 +153,6 @@ export default function Reporting() {
       if (filterReno !== 'all' && row.renovation_type !== filterReno) return false;
       if (filterDateFrom && row.quote_date && row.quote_date < filterDateFrom) return false;
       if (filterDateTo && row.quote_date && row.quote_date > filterDateTo) return false;
-      // Apply clicked filter from charts
       if (clickedFilter) {
         if (clickedFilter.type === 'rep' && row.sales_rep_name !== clickedFilter.value) return false;
         if (clickedFilter.type === 'reno' && row.renovation_type !== clickedFilter.value) return false;
@@ -227,13 +162,7 @@ export default function Reporting() {
     });
   }, [allCombinedRows, filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo, clickedFilter]);
 
-  // Pass region-filtered data to sub-panels
-  const regionFilteredSoldQuotes = soldQuotes; // already filtered
-
-  const [showAllRows, setShowAllRows] = useState(false);
-  const [showProjectExport, setShowProjectExport] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState('');
-  const [exportingProject, setExportingProject] = useState(false);
+  const regionFilteredSoldQuotes = soldQuotes;
 
   const exportProjectSummaryCSV = async () => {
     if (!selectedProjectId) return;
@@ -249,7 +178,6 @@ export default function Reporting() {
 
     const rows = [];
 
-    // Header block
     rows.push(['PROJECT SUMMARY REPORT'].map(escape).join(','));
     rows.push(['Quote #', escape(quote?.quote_number || '')].join(','));
     rows.push(['Customer', escape(quote?.customer_name || '')].join(','));
@@ -260,7 +188,6 @@ export default function Reporting() {
     rows.push(['Total', escape(`$${(quote?.total || 0).toFixed(2)}`)].join(','));
     rows.push([''].join(','));
 
-    // Services section
     rows.push(['--- SERVICES ---'].map(escape).join(','));
     rows.push(['Category', 'Service', 'Description', 'Qty', 'Unit Price', 'Total', 'Approval Status'].map(escape).join(','));
     services.forEach(s => {
@@ -272,7 +199,6 @@ export default function Reporting() {
     });
     rows.push([''].join(','));
 
-    // Materials section
     rows.push(['--- MATERIALS ---'].map(escape).join(','));
     rows.push(['Material', 'SKU', 'Store', 'Source', 'ETA', 'Qty', 'Unit Price', 'Allowance', 'Total Allowance'].map(escape).join(','));
     materials.forEach(m => {
@@ -284,11 +210,11 @@ export default function Reporting() {
     });
 
     const csv = rows.join('\n');
-     const blob = new Blob([csv], { type: 'text/csv' });
-     const url = URL.createObjectURL(blob);
-     const a = document.createElement('a');
-     a.href = url;
-     a.download = `project-summary-${quote?.quote_number || selectedProjectId}-${formatDateISO(new Date())}.csv`;
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `project-summary-${quote?.quote_number || selectedProjectId}-${formatDateISO(new Date())}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     setExportingProject(false);
@@ -335,6 +261,71 @@ export default function Reporting() {
     URL.revokeObjectURL(url);
   };
 
+  const handleMarkPaidInFull = async (row) => {
+    await base44.entities.Quote.update(row.id, { status: 'Sold Paid in Full' });
+  };
+
+  const canMarkPaidInFull = (row) => {
+    return row.status === 'Sold';
+  };
+
+  const statusBreakdown = useMemo(() => {
+    const counts = {};
+    regionFilteredQuotes.forEach(q => {
+      const s = q.status;
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  }, [regionFilteredQuotes]);
+
+  const repPerformance = useMemo(() => {
+    const map = {};
+    soldQuotes.forEach(q => {
+      const rep = q.sales_rep_name;
+      if (!rep) return;
+      map[rep] = (map[rep] || 0) + (q.total || 0);
+    });
+    return Object.entries(map).map(([rep, revenue]) => ({ rep, revenue })).sort((a, b) => b.revenue - a.revenue);
+  }, [soldQuotes]);
+
+  const renoBreakdown = useMemo(() => {
+    const map = {};
+    soldQuotes.forEach(q => {
+      const type = q.renovation_type;
+      if (!type) return;
+      map[type] = (map[type] || 0) + (q.total || 0);
+    });
+    return Object.entries(map).map(([type, revenue]) => ({ type, revenue })).sort((a, b) => b.revenue - a.revenue);
+  }, [soldQuotes]);
+
+  const kpis = useMemo(() => {
+    const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.subtotal || 0), 0);
+    const totalProfit = combinedRows.reduce((sum, r) => sum + r.profit, 0);
+    const totalCommission = soldQuotes.reduce((sum, q) => sum + (q.commission_amount || 0), 0);
+    const commissionAfter3rdPayment = soldQuotes
+      .filter(q => {
+        const report = reportMap[q.id] || {};
+        return report.payment_3_verified;
+      })
+      .reduce((sum, q) => sum + (q.commission_amount || 0), 0);
+    const avgProfitPct = combinedRows.length > 0 
+      ? (combinedRows.reduce((sum, r) => sum + r.profitPct, 0) / combinedRows.length).toFixed(1)
+      : 0;
+    return {
+      totalRevenue,
+      totalProfit,
+      totalCommission,
+      commissionAfter3rdPayment,
+      avgProfitPct,
+      soldCount: soldQuotes.length,
+      totalQuotes: regionFilteredQuotes.length,
+    };
+  }, [soldQuotes, combinedRows, reportMap, regionFilteredQuotes]);
+
+  const allReps = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [regionFilteredQuotes]);
+  const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
+  const allStatuses = ['Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
+
   if (user?.role !== 'admin' && user?.role !== 'finance') {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
@@ -374,38 +365,38 @@ export default function Reporting() {
               </SelectContent>
             </Select>
           </div>
-        <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
-          <button
-            onClick={() => setActiveTab('sales')}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            Sales
-          </button>
-          <button
-            onClick={() => setActiveTab('finance')}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            Finance
-          </button>
-          <button
-            onClick={() => setActiveTab('commissions')}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            Commissions
-          </button>
-          <button
-            onClick={() => setActiveTab('contractors')}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'contractors' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            Contractors
-          </button>
-          <button
-            onClick={() => setActiveTab('leads')}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            Leads
-          </button>
-        </div>
+          <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
+            <button
+              onClick={() => setActiveTab('sales')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Sales
+            </button>
+            <button
+              onClick={() => setActiveTab('finance')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Finance
+            </button>
+            <button
+              onClick={() => setActiveTab('commissions')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Commissions
+            </button>
+            <button
+              onClick={() => setActiveTab('contractors')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'contractors' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Contractors
+            </button>
+            <button
+              onClick={() => setActiveTab('leads')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Leads
+            </button>
+          </div>
         </div>
       </div>
 
@@ -424,7 +415,6 @@ export default function Reporting() {
       {activeTab === 'leads' && <LeadsReportingPanel />}
 
       {activeTab === 'sales' && <>
-      {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <ReportingKPICard title="Total Revenue (Sold)" value={formatCurrency(kpis.totalRevenue)} icon={DollarSign} color="text-emerald-600" />
         <ReportingKPICard title="Total Profit" value={formatCurrency(kpis.totalProfit)} icon={TrendingUp} color="text-blue-600" sub={`${kpis.avgProfitPct}% avg margin`} />
@@ -433,9 +423,7 @@ export default function Reporting() {
         <ReportingKPICard title="Quotes" value={`${kpis.soldCount} sold / ${kpis.totalQuotes} total`} icon={FileText} color="text-primary" />
       </div>
 
-      {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Status Breakdown Pie */}
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold">Quotes by Status</h3>
@@ -464,7 +452,6 @@ export default function Reporting() {
           </ResponsiveContainer>
         </Card>
 
-        {/* Sales Rep Performance */}
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold">Revenue by Sales Rep</h3>
@@ -489,7 +476,6 @@ export default function Reporting() {
           </ResponsiveContainer>
         </Card>
 
-        {/* Renovation Type Breakdown */}
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold">Revenue by Renovation Type</h3>
@@ -514,11 +500,9 @@ export default function Reporting() {
           </ResponsiveContainer>
         </Card>
 
-        {/* Cost Breakdown Summary */}
         <CostBreakdownCard soldQuotes={soldQuotes} allServiceLines={allServiceLines} combinedRows={combinedRows} />
       </div>
 
-      {/* Filters + Export */}
       <Card className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-5">
           <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -577,7 +561,6 @@ export default function Reporting() {
       </Card>
       </>}
 
-      {/* Project Summary Export Dialog */}
       <Dialog open={showProjectExport} onOpenChange={setShowProjectExport}>
         <DialogContent className="max-w-md">
           <DialogHeader>
