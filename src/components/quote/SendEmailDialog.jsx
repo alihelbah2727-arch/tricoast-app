@@ -76,6 +76,21 @@ Looking forward to getting your renovation underway.
 Tri Coast Renovations`,
     custom: '',
   },
+  payment_verified: {
+    generated: `Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.
+
+Your initial 40% deposit has been successfully submitted to The Home Depot. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.
+
+If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.
+
+Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator Lori who is copied on this email by email or at the phone number below.
+
+Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.
+
+{salesRepName}
+Tri Coast Renovations`,
+    custom: '',
+  },
 };
 
 export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
