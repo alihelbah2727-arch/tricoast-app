@@ -136,12 +136,24 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
                         </div>
                       ) : (
                         <>
-                          {item.scope_description && (
-                            <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.scope_description}</p>
-                          )}
-                          {!item.scope_description && item.description && (
-                            <p className="text-muted-foreground mt-0.5 leading-relaxed">{item.description}</p>
-                          )}
+                          {(() => {
+                            const cat = item.category || '';
+                            let desc = '';
+                            if (item.scope_description) {
+                              try {
+                                const parsed = typeof item.scope_description === 'string' ? JSON.parse(item.scope_description) : item.scope_description;
+                                desc = parsed[cat] || '';
+                              } catch {}
+                            }
+                            if (!desc) {
+                              if (cat === 'Plumbing') desc = item.plumbing_description;
+                              else if (cat === 'Electrical') desc = item.electrical_description;
+                              else if (cat === 'HVAC') desc = item.hvac_description;
+                              else if (cat === 'Labour') desc = item.labour_description;
+                            }
+                            if (!desc) desc = item.description || item.scope_description || '';
+                            return desc ? <p className="text-muted-foreground mt-0.5 leading-relaxed">{desc}</p> : null;
+                          })()}
                           {item.contractor_notes && (
                             <p className="mt-1 text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 leading-relaxed">📝 {item.contractor_notes}</p>
                           )}
