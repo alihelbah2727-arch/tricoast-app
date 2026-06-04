@@ -140,13 +140,20 @@ export default function SoftwareUpdatePanel() {
             )}
             {attachments.filter(a => a.url).length > 0 && (
               <div style={{ marginTop: 20, padding: 16, background: '#1e1e1e', borderRadius: 10, border: '1px solid #2a2a2a' }}>
-                <p style={{ margin: '0 0 10px', color: '#64748b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5 }}>Attachments</p>
-                {attachments.filter(a => a.url).map((a, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs" style={{ color: '#60a5fa' }}>
-                    <Paperclip className="w-3 h-3" />
-                    <a href={a.url} target="_blank" rel="noreferrer" className="underline">{a.name}</a>
-                  </div>
-                ))}
+                <p style={{ margin: '0 0 12px', color: '#64748b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5 }}>Attachments</p>
+                {attachments.filter(a => a.url).map((a, i) => {
+                  const isImage = /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(a.name);
+                  return isImage ? (
+                    <div key={i} style={{ marginBottom: 12 }}>
+                      <img src={a.url} alt={a.name} style={{ maxWidth: '100%', borderRadius: 8, border: '1px solid #2a2a2a' }} />
+                    </div>
+                  ) : (
+                    <div key={i} className="flex items-center gap-2 text-xs" style={{ color: '#60a5fa', marginBottom: 6 }}>
+                      <Paperclip className="w-3 h-3" />
+                      <a href={a.url} target="_blank" rel="noreferrer" className="underline">{a.name}</a>
+                    </div>
+                  );
+                })}
               </div>
             )}
             {downloadUrl && (
