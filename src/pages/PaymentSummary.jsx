@@ -325,7 +325,7 @@ export default function PaymentSummary() {
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
                         <StatusBadge received={row.collected} outstanding={row.outstanding} />
-                        {row.outstanding <= 0 && row.status !== 'Sold Paid in Full' && (
+                        {row.status === 'Sold' && (
                           <Button
                             size="sm"
                             variant="outline"
