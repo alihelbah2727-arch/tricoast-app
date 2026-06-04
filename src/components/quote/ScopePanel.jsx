@@ -85,8 +85,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     const fromServices = validServices.filter(s => {
       if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
       if (s.scope_labour_prices?.[trade] > 0) return true;
-      if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(s.service_type || s.category);
-      return (s.service_type || s.category) === trade;
+      const cat = s.service_type || s.category || '';
+      if (['Plumbing', 'Electrical', 'HVAC'].includes(trade)) return cat === trade;
+      // Labour: catch items whose category isn't one of the other 3 trades AND have no scope_labour_prices at all
+      if (trade === 'Labour') {
+        const hasAnyPrice = ['Plumbing', 'Electrical', 'HVAC', 'Labour'].some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+        return !hasAnyPrice && !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+      }
+      return false;
     });
     const fromScope = scopeLineItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
     return [...fromServices, ...fromScope];
