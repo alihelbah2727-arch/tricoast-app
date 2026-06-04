@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, Wand2, PenLine } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
@@ -31,6 +31,8 @@ export default function Dashboard() {
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   const [sketchPadOpen, setSketchPadOpen] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState({ pipeline: true, quotes: true, activity: true, engagement: true });
+  const toggleSection = (key) => setSectionsOpen(prev => ({ ...prev, [key]: !prev[key] }));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -260,9 +262,24 @@ export default function Dashboard() {
       {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
 
       {/* Unified Pipeline Summary */}
-      {!isLoading && quotes.length > 0 && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
+      {!isLoading && quotes.length > 0 && (
+        <div className="mb-6">
+          <button onClick={() => toggleSection('pipeline')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
+            {sectionsOpen.pipeline ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            Pipeline Summary
+          </button>
+          {sectionsOpen.pipeline && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
+        </div>
+      )}
 
       {/* Filters */}
+      <div className="mb-3">
+        <button onClick={() => toggleSection('quotes')} className="flex items-center gap-2 text-sm font-semibold text-foreground hover:text-primary transition-colors">
+          {sectionsOpen.quotes ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          Quotes ({filtered.length})
+        </button>
+      </div>
+      {sectionsOpen.quotes && <>
       <Card className="p-4 mb-6">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row gap-3">
@@ -441,20 +458,29 @@ export default function Dashboard() {
           </div>
         </Card>
       )}
+      </>}
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
       {/* Activity Feed — admin and scheduling only */}
       {(isAdmin || isEstimator || isFinance) && (
         <div className="mt-6">
-          <ActivityFeed />
+          <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
+            {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            Activity Feed
+          </button>
+          {sectionsOpen.activity && <ActivityFeed />}
         </div>
       )}
 
       {/* Quote Engagement — admin and sales manager only */}
       {(isAdmin || isSalesManager) && (
         <div className="mt-6">
-          <QuoteEngagementDashboard />
+          <button onClick={() => toggleSection('engagement')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
+            {sectionsOpen.engagement ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            Quote Engagement
+          </button>
+          {sectionsOpen.engagement && <QuoteEngagementDashboard />}
         </div>
       )}
     </div>
