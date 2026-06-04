@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff, Users, User } from 'lucide-react';
+import ReactQuill from 'react-quill';
 import { toast } from 'sonner';
 
 export default function SoftwareUpdatePanel() {
@@ -94,7 +95,7 @@ export default function SoftwareUpdatePanel() {
     }
   };
 
-  const isEmpty = !message.trim();
+  const isEmpty = !message.replace(/<(.|\n)*?>/g, '').trim();
 
   return (
     <Card className="p-6 mt-6">
@@ -124,7 +125,7 @@ export default function SoftwareUpdatePanel() {
             {isEmpty ? (
               <p className="text-sm text-muted-foreground italic">No message content yet.</p>
             ) : (
-              <p className="text-sm text-foreground whitespace-pre-wrap">{message}</p>
+              <div className="text-sm text-foreground prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: message }} />
             )}
             {downloadUrl && (
               <div className="mt-4 pt-4 border-t">
@@ -198,13 +199,24 @@ export default function SoftwareUpdatePanel() {
 
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-2 block">Message *</label>
-            <textarea
-              className="w-full min-h-[160px] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
-              placeholder="Describe the update, new features, improvements, bug fixes..."
-              value={message}
-              onChange={e => setMessage(e.target.value)}
-              disabled={sending}
-            />
+            <div className="rounded-md border border-input overflow-hidden">
+              <ReactQuill
+                theme="snow"
+                value={message}
+                onChange={setMessage}
+                readOnly={sending}
+                placeholder="Describe the update, new features, improvements, bug fixes..."
+                modules={{
+                  toolbar: [
+                    ['bold', 'italic', 'underline', 'strike'],
+                    [{ list: 'ordered' }, { list: 'bullet' }],
+                    ['link'],
+                    ['clean'],
+                  ],
+                }}
+                style={{ minHeight: '160px' }}
+              />
+            </div>
           </div>
 
           <div>
