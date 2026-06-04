@@ -167,12 +167,98 @@ export default function PaymentSummary() {
 
   const isLoading = loadingQuotes || loadingReports;
 
+  const filteredVault = vaultEntries.filter(v => {
+    if (!cardSearch) return true;
+    const s = cardSearch.toLowerCase();
+    return v.customer_name?.toLowerCase().includes(s) || v.quote_number?.toLowerCase().includes(s) || v.cardholder_name?.toLowerCase().includes(s);
+  });
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Payment Summary</h1>
-        <p className="text-sm text-muted-foreground mt-1">Collected vs. outstanding payments across all active renovation projects</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Payment Summary</h1>
+          <p className="text-sm text-muted-foreground mt-1">Collected vs. outstanding payments across all active renovation projects</p>
+        </div>
+        <div className="flex gap-1 bg-muted p-1 rounded-lg">
+          <button
+            onClick={() => setActiveTab('payments')}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${activeTab === 'payments' ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            Payments
+          </button>
+          <button
+            onClick={() => setActiveTab('cards')}
+            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 ${activeTab === 'cards' ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            <Lock className="w-3.5 h-3.5" />
+            Card Vault
+          </button>
+        </div>
       </div>
+
+      {/* Card Vault Tab */}
+      {activeTab === 'cards' && (
+        <div className="space-y-4">
+          <Card className="p-4 border-blue-200 bg-blue-50">
+            <div className="flex items-center gap-2 text-blue-800 text-sm font-medium">
+              <ShieldCheck className="w-4 h-4" />
+              Finance & Admin Access Only — Encrypted card references stored via Stripe. No raw card numbers are stored.
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input placeholder="Search by customer, quote #, or cardholder..." value={cardSearch} onChange={e => setCardSearch(e.target.value)} className="pl-9" />
+            </div>
+          </Card>
+          {loadingVault ? (
+            <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+          ) : filteredVault.length === 0 ? (
+            <Card className="p-16 text-center">
+              <CreditCard className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
+              <p className="text-muted-foreground">No card details on file yet.</p>
+            </Card>
+          ) : (
+            <Card className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/50">
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Cardholder</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Card</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Expiry</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredVault.map(v => (
+                      <tr key={v.id} className="border-b last:border-0 hover:bg-muted/20">
+                        <td className="px-4 py-3 font-mono font-medium text-primary">{v.quote_number || '—'}</td>
+                        <td className="px-4 py-3 font-medium">{v.customer_name || '—'}</td>
+                        <td className="px-4 py-3">{v.cardholder_name || '—'}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <CreditCard className="w-4 h-4 text-muted-foreground" />
+                            <span className="capitalize font-medium">{v.card_brand || 'Card'}</span>
+                            <span className="font-mono text-muted-foreground">•••• {v.card_last4}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{v.card_exp_month}/{v.card_exp_year}</td>
+                        <td className="px-4 py-3 text-muted-foreground text-xs">{v.submitted_at ? new Date(v.submitted_at).toLocaleString() : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {activeTab !== 'cards' && <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -366,6 +452,8 @@ export default function PaymentSummary() {
           </div>
         </Card>
       )}
+
+      </>}
     </div>
   );
 }
