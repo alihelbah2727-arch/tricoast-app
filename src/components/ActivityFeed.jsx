@@ -20,7 +20,7 @@ const ACTION_CONFIG = {
 export default function ActivityFeed() {
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ['activityFeed'],
-    queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 50),
+    queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 15),
     refetchInterval: 60000,
   });
 
