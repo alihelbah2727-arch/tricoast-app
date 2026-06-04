@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Calendar, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
+import { CreditCard, Calendar, AlertTriangle, CheckCircle2, Clock, FileSignature } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { format, differenceInDays, parseISO } from 'date-fns';
@@ -38,37 +38,65 @@ export default function SecondPaymentReminders() {
 
   const soldStatuses = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
 
-  // Find quotes with trade dates set and 2nd payment not yet verified
+  // Build reminders for both 1st and 2nd payments
   const reminders = quotes
-    .filter(q => soldStatuses.includes(q.status) && q.trade_start_dates && Object.keys(q.trade_start_dates).length > 0)
-    .map(q => {
+    .filter(q => soldStatuses.includes(q.status))
+    .flatMap(q => {
       const report = reportMap[q.id];
+      const results = [];
+
+      // 1st Payment reminder - triggered when contract is signed
+      const payment1Verified = report?.payment_1_verified || false;
+      const payment1Amount = report?.payment_1_amount || (q.total || 0) * 0.40;
+      const signatureDate = q.customer_signature_date;
+
+      if (!payment1Verified && signatureDate) {
+        const daysSinceSignature = differenceInDays(today, parseISO(signatureDate));
+        // Show if signed within last 7 days and not verified
+        if (daysSinceSignature >= 0 && daysSinceSignature <= 7) {
+          results.push({
+            quote: q,
+            paymentType: '1st',
+            dueDate: signatureDate,
+            daysUntil: -daysSinceSignature, // negative = already started
+            amount: payment1Amount,
+            verified: false,
+            triggerLabel: 'Signed',
+          });
+        }
+      }
+
+      // 2nd Payment reminder - triggered by labour start date
       const payment2Verified = report?.payment_2_verified || false;
       const payment2Amount = report?.payment_2_amount || (q.total || 0) * 0.40;
 
-      // Find earliest trade start date
-      const tradeDates = Object.entries(q.trade_start_dates)
-        .map(([trade, val]) => ({ trade, date: typeof val === 'object' ? val.date : val }))
-        .filter(t => t.date)
-        .sort((a, b) => a.date.localeCompare(b.date));
+      if (!payment2Verified && q.trade_start_dates && Object.keys(q.trade_start_dates).length > 0) {
+        const tradeDates = Object.entries(q.trade_start_dates)
+          .map(([trade, val]) => ({ trade, date: typeof val === 'object' ? val.date : val }))
+          .filter(t => t.date)
+          .sort((a, b) => a.date.localeCompare(b.date));
 
-      if (tradeDates.length === 0) return null;
+        if (tradeDates.length > 0) {
+          const earliestDate = tradeDates[0].date;
+          const daysUntil = differenceInDays(parseISO(earliestDate), today);
 
-      const earliestDate = tradeDates[0].date;
-      const daysUntil = differenceInDays(parseISO(earliestDate), today);
+          results.push({
+            quote: q,
+            paymentType: '2nd',
+            dueDate: earliestDate,
+            daysUntil,
+            amount: payment2Amount,
+            verified: false,
+            triggerLabel: 'Labour Start',
+            tradeDates: tradeDates.map(t => t.trade).join(', '),
+          });
+        }
+      }
 
-      return {
-        quote: q,
-        tradeDates,
-        earliestDate,
-        daysUntil,
-        payment2Verified,
-        payment2Amount,
-      };
+      return results;
     })
-    .filter(Boolean)
-    .filter(r => !r.payment2Verified) // exclude already verified
-    .sort((a, b) => a.daysUntil - b.daysUntil); // soonest first
+    .filter(r => !r.verified)
+    .sort((a, b) => a.daysUntil - b.daysUntil);
 
   const overdue = reminders.filter(r => r.daysUntil < 0);
   const upcoming = reminders.filter(r => r.daysUntil >= 0);
@@ -77,7 +105,7 @@ export default function SecondPaymentReminders() {
     <div className="mt-8">
       <div className="flex items-center gap-2 mb-4">
         <CreditCard className="w-5 h-5 text-emerald-600" />
-        <h2 className="text-lg font-semibold text-foreground">2nd Payment Reminders</h2>
+        <h2 className="text-lg font-semibold text-foreground">Payment Reminders</h2>
         {reminders.length > 0 && (
           <span className="ml-1 bg-amber-100 text-amber-700 text-xs font-semibold px-2 py-0.5 rounded-full">
             {reminders.length} pending
@@ -95,7 +123,7 @@ export default function SecondPaymentReminders() {
       {!isLoading && reminders.length === 0 && (
         <Card className="p-6 flex items-center gap-3 text-emerald-700 bg-emerald-50 border-emerald-200">
           <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-          <span className="text-sm font-medium">All 2nd payments are verified — no pending reminders.</span>
+          <span className="text-sm font-medium">All payments are verified — no pending reminders.</span>
         </Card>
       )}
 
@@ -107,11 +135,11 @@ export default function SecondPaymentReminders() {
             </div>
           )}
 
-          {reminders.map(({ quote, tradeDates, earliestDate, daysUntil, payment2Amount }) => {
+          {reminders.map(({ quote, paymentType, dueDate, daysUntil, amount, triggerLabel, tradeDates }) => {
             const badge = getUrgencyBadge(daysUntil);
             return (
               <Card
-                key={quote.id}
+                key={`${quote.id}-${paymentType}`}
                 className="p-4 cursor-pointer hover:shadow-md transition-shadow border-l-4 border-l-amber-400"
                 onClick={() => navigate(`/quote/${quote.id}`)}
               >
@@ -120,6 +148,10 @@ export default function SecondPaymentReminders() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-sm font-semibold text-primary">{quote.quote_number}</span>
                       <span className="text-sm font-medium text-foreground truncate">{quote.customer_name}</span>
+                      <Badge variant="outline" className="text-xs font-semibold">
+                        {paymentType === '1st' ? <FileSignature className="w-3 h-3 mr-1" /> : <Calendar className="w-3 h-3 mr-1" />}
+                        {paymentType} Payment
+                      </Badge>
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badge.className}`}>
                         {badge.label}
                       </span>
@@ -127,19 +159,21 @@ export default function SecondPaymentReminders() {
                     <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3 h-3" />
-                        Trade start: {format(parseISO(earliestDate), 'MMM d, yyyy')}
+                        {triggerLabel}: {format(parseISO(dueDate), 'MMM d, yyyy')}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        Trades: {tradeDates.map(t => t.trade).join(', ')}
-                      </span>
+                      {tradeDates && (
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          Trades: {tradeDates}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="text-base font-bold text-foreground">
-                      ${payment2Amount.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ${amount.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
-                    <div className="text-xs text-muted-foreground">2nd payment (40%)</div>
+                    <div className="text-xs text-muted-foreground">{paymentType === '1st' ? '1st payment (40%)' : '2nd payment (40%)'}</div>
                     <div className="text-xs text-amber-600 font-medium mt-1">Unverified</div>
                   </div>
                 </div>
