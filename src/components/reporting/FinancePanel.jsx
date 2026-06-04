@@ -1,8 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, X } from 'lucide-react';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -15,6 +17,13 @@ function PaymentStatusBadge({ received, outstanding }) {
 }
 
 export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
+  const [selectedRenoType, setSelectedRenoType] = useState(null);
+
+  const filteredQuotes = useMemo(() => {
+    if (!selectedRenoType) return [];
+    return soldQuotes.filter(q => q.renovation_type === selectedRenoType);
+  }, [selectedRenoType, soldQuotes]);
+
   // Payment tracking: for each sold quote, sum up payments vs total
   const paymentRows = useMemo(() => {
     return soldQuotes.map(q => {
@@ -81,7 +90,14 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
 
       {/* Revenue vs Cost chart */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold mb-4">Revenue vs. Costs by Renovation Type (Sold)</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold">Revenue vs. Costs by Renovation Type (Sold)</h3>
+          {selectedRenoType && (
+            <Button variant="outline" size="sm" onClick={() => setSelectedRenoType(null)} className="gap-1 h-7 text-xs">
+              <X className="w-3 h-3" /> Clear filter
+            </Button>
+          )}
+        </div>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={renoComparison} margin={{ left: 8, right: 16, bottom: 40 }}>
             <CartesianGrid strokeDasharray="3 3" />
@@ -89,12 +105,63 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
             <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
             <Tooltip formatter={v => formatCurrency(v)} />
             <Legend />
-            <Bar dataKey="revenue" name="Revenue (Pre-Tax)" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="costs" name="Total Costs" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="profit" name="Profit" fill="#10b981" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="revenue" name="Revenue (Pre-Tax)" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} onClick={(data) => setSelectedRenoType(data.type)} style={{ cursor: 'pointer' }} />
+            <Bar dataKey="costs" name="Total Costs" fill="#f59e0b" radius={[4, 4, 0, 0]} onClick={(data) => setSelectedRenoType(data.type)} style={{ cursor: 'pointer' }} />
+            <Bar dataKey="profit" name="Profit" fill="#10b981" radius={[4, 4, 0, 0]} onClick={(data) => setSelectedRenoType(data.type)} style={{ cursor: 'pointer' }} />
           </BarChart>
         </ResponsiveContainer>
       </Card>
+
+      {/* Filtered Quotes Dialog */}
+      <Dialog open={!!selectedRenoType} onOpenChange={() => setSelectedRenoType(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>Quotes — {selectedRenoType}</span>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedRenoType(null)} className="h-6 w-6 p-0"><X className="w-4 h-4" /></Button>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto flex-1 mt-4">
+            {filteredQuotes.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No quotes found for this renovation type.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-background">
+                  <tr className="border-b">
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Quote #</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Customer</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Sales Rep</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Total</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Revenue</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Costs</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Profit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredQuotes.map((q, idx) => {
+                    const row = combinedRows.find(r => r.id === q.id);
+                    return (
+                      <tr key={q.id} className={`border-b last:border-0 ${idx % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                        <td className="py-2 px-3 font-mono">{q.quote_number}</td>
+                        <td className="py-2 px-3 font-medium">{q.customer_name}</td>
+                        <td className="py-2 px-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                        <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
+                        <td className="py-2 px-3 text-right">{formatCurrency(row?.subtotal || 0)}</td>
+                        <td className="py-2 px-3 text-right text-amber-600">{formatCurrency((row?.totalCosts || 0) + (row?.hdFee || 0))}</td>
+                        <td className={`py-2 px-3 text-right font-semibold ${row?.profit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{formatCurrency(row?.profit || 0)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div className="mt-4 pt-4 border-t flex justify-between items-center">
+            <p className="text-sm text-muted-foreground">{filteredQuotes.length} quote{filteredQuotes.length !== 1 ? 's' : ''}</p>
+            <Button onClick={() => setSelectedRenoType(null)}>Close</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Payment Tracking Table */}
       <Card className="p-6">

@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { X } from 'lucide-react';
 import CommissionDetailPanel from './CommissionDetailPanel';
 
 const COLORS = [
@@ -13,6 +16,20 @@ const COLORS = [
 export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
   const [activeView, setActiveView] = useState('summary');
   const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
+  const [selectedRep, setSelectedRep] = useState(null);
+  const [selectedMonth, setSelectedMonth] = useState(null);
+
+  const filteredCommissions = useMemo(() => {
+    const filtered = soldQuotes.filter(q => q.commission_amount > 0);
+    if (selectedRep) {
+      return filtered.filter(q => q.sales_rep_name === selectedRep);
+    }
+    if (selectedMonth) {
+      const monthKey = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
+      return filtered.filter(q => q.quote_date?.startsWith(monthKey));
+    }
+    return filtered;
+  }, [soldQuotes, selectedRep, selectedMonth, selectedYear]);
 
   const availableYears = useMemo(() => {
     const years = new Set(soldQuotes.map(q => q.quote_date?.slice(0, 4)).filter(Boolean));
@@ -99,7 +116,14 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
       {activeView === 'summary' && <>
       {/* Monthly stacked bar chart */}
       <Card className="p-6">
-        <h3 className="text-sm font-semibold mb-4">Monthly Commissions by Sales Rep — {selectedYear}</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold">Monthly Commissions by Sales Rep — {selectedYear}</h3>
+          {(selectedRep || selectedMonth) && (
+            <Button variant="outline" size="sm" onClick={() => { setSelectedRep(null); setSelectedMonth(null); }} className="gap-1 h-7 text-xs">
+              <X className="w-3 h-3" /> Clear filter
+            </Button>
+          )}
+        </div>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={monthlyData} margin={{ left: 8, right: 8, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" />
@@ -108,11 +132,68 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
             <Tooltip formatter={(v, name) => [formatCurrency(v), name]} />
             <Legend />
             {reps.map((rep, i) => (
-              <Bar key={rep} dataKey={rep} stackId="a" fill={COLORS[i % COLORS.length]} radius={i === reps.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
+              <Bar 
+                key={rep} 
+                dataKey={rep} 
+                stackId="a" 
+                fill={COLORS[i % COLORS.length]} 
+                radius={i === reps.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                onClick={(data) => { setSelectedRep(rep); setSelectedMonth(null); }}
+                style={{ cursor: 'pointer' }}
+              />
             ))}
           </BarChart>
         </ResponsiveContainer>
       </Card>
+
+      {/* Filtered Commissions Dialog */}
+      <Dialog open={!!selectedRep || !!selectedMonth} onOpenChange={() => { setSelectedRep(null); setSelectedMonth(null); }}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>
+                {selectedRep ? `Commissions — ${selectedRep}` : `Commissions — ${new Date(selectedYear, selectedMonth - 1).toLocaleString('default', { month: 'long' })} ${selectedYear}`}
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => { setSelectedRep(null); setSelectedMonth(null); }} className="h-6 w-6 p-0"><X className="w-4 h-4" /></Button>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto flex-1 mt-4">
+            {filteredCommissions.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No commissions found.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-background">
+                  <tr className="border-b">
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Quote #</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Customer</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Date</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Renovation Type</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Total</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Commission</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCommissions.map((q, idx) => (
+                    <tr key={q.id} className={`border-b last:border-0 ${idx % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                      <td className="py-2 px-3 font-mono">{q.quote_number}</td>
+                      <td className="py-2 px-3 font-medium">{q.customer_name}</td>
+                      <td className="py-2 px-3 text-muted-foreground">{q.quote_date || '—'}</td>
+                      <td className="py-2 px-3 text-muted-foreground">{q.renovation_type || '—'}</td>
+                      <td className="py-2 px-3 text-right font-semibold">{formatCurrency(q.total)}</td>
+                      <td className="py-2 px-3 text-right font-semibold text-primary">{formatCurrency(q.commission_amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div className="mt-4 pt-4 border-t flex justify-between items-center">
+            <p className="text-sm text-muted-foreground">{filteredCommissions.length} commission{filteredCommissions.length !== 1 ? 's' : ''}</p>
+            <p className="text-sm font-semibold">Total: {formatCurrency(filteredCommissions.reduce((sum, q) => sum + (q.commission_amount || 0), 0))}</p>
+            <Button onClick={() => { setSelectedRep(null); setSelectedMonth(null); }}>Close</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Per-rep summary table */}
       <Card className="p-6">
@@ -131,7 +212,11 @@ export default function CommissionsPanel({ soldQuotes, reportMap = {} }) {
               </thead>
               <tbody>
                 {repTotals.map((r, i) => (
-                  <tr key={r.rep} className={`border-b last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/30'}`}>
+                  <tr 
+                    key={r.rep} 
+                    className={`border-b last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/30'} hover:bg-muted/50 cursor-pointer`}
+                    onClick={() => setSelectedRep(r.rep)}
+                  >
                     <td className="py-2 pr-4 font-medium">{r.rep}</td>
                     <td className="py-2 pr-4 text-right text-muted-foreground">{r.count}</td>
                     <td className="py-2 text-right font-semibold text-primary">{formatCurrency(r.total)}</td>
