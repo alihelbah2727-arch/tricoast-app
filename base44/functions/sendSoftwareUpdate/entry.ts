@@ -34,34 +34,69 @@ Deno.serve(async (req) => {
     for (const email of userEmails) {
       try {
         const htmlBody = `
-          <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
-            <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-              <h2 style="color: #1B2A4A; margin: 0 0 10px 0;">Software Update Available</h2>
-              ${version ? `<p style="margin: 0; color: #666; font-size: 14px;">Version ${version}</p>` : ''}
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#0f0f0f;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f0f;padding:40px 16px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#141414;border-radius:16px;overflow:hidden;border:1px solid #2a2a2a;">
+
+        <!-- Header -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#0d1b2e 0%,#1a2d45 100%);padding:36px 40px;text-align:center;border-bottom:1px solid #1e3a5f;">
+            <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/6f9ba55e6_Tricoast-OSLogo.png" alt="Tricoast OS" style="height:80px;width:auto;margin-bottom:20px;display:block;margin-left:auto;margin-right:auto;" />
+            <div style="display:inline-block;background:linear-gradient(90deg,#1e3a5f,#0e2a45);border:1px solid #2563eb;border-radius:20px;padding:6px 16px;margin-bottom:16px;">
+              <span style="color:#60a5fa;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">System Update</span>
+              ${version ? `<span style="color:#94a3b8;font-size:11px;margin-left:8px;">v${version}</span>` : ''}
             </div>
-            <div style="line-height: 1.6; color: #555;">
-              ${message.replace(/\n/g, '<br/>')}
+            <h1 style="margin:0;color:#f1f5f9;font-size:24px;font-weight:700;letter-spacing:-0.5px;">${subject}</h1>
+          </td>
+        </tr>
+
+        <!-- Body -->
+        <tr>
+          <td style="padding:36px 40px;">
+            <div style="color:#cbd5e1;font-size:15px;line-height:1.8;">
+              ${message}
             </div>
+
             ${attachments && attachments.length > 0 ? `
-              <div style="margin-top: 24px;">
+              <div style="margin-top:28px;padding:20px;background:#1e1e1e;border-radius:10px;border:1px solid #2a2a2a;">
+                <p style="margin:0 0 12px 0;color:#64748b;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;">Attachments</p>
                 ${attachments.map(a => {
                   const isImage = /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(a.name);
                   if (isImage) {
-                    return `<div style="margin-bottom: 12px;"><img src="${a.url}" alt="${a.name}" style="max-width: 100%; border-radius: 6px; border: 1px solid #eee;" /></div>`;
+                    return `<div style="margin-bottom:12px;"><img src="${a.url}" alt="${a.name}" style="max-width:100%;border-radius:8px;border:1px solid #2a2a2a;" /></div>`;
                   }
-                  return `<div style="margin-bottom: 8px;"><a href="${a.url}" style="color: #F47920; text-decoration: none; font-size: 13px;">📎 ${a.name}</a></div>`;
+                  return `<div style="margin-bottom:8px;"><a href="${a.url}" style="color:#60a5fa;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:6px;">📎 ${a.name}</a></div>`;
                 }).join('')}
               </div>
             ` : ''}
+
             ${downloadUrl ? `
-              <div style="margin-top: 24px; text-align: center;">
-                <a href="${downloadUrl}" style="display: inline-block; background: #F47920; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Download Update</a>
+              <div style="margin-top:32px;text-align:center;">
+                <a href="${downloadUrl}" style="display:inline-block;background:linear-gradient(135deg,#f97316,#ea580c);color:white;padding:14px 36px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:0.3px;box-shadow:0 4px 20px rgba(249,115,22,0.35);">
+                  ⬇ Download Update
+                </a>
               </div>
             ` : ''}
-            <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #999;">
-              <p>TriCoast Renovations • Home Depot Authorized Contractor</p>
-            </div>
-          </div>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="background:#0d0d0d;padding:24px 40px;text-align:center;border-top:1px solid #1e1e1e;">
+            <p style="margin:0 0 4px 0;color:#475569;font-size:12px;">Tricoast-OS Platform</p>
+            <p style="margin:0;color:#334155;font-size:11px;">This is an automated system notification. Please do not reply to this email.</p>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
         `;
 
         await base44.integrations.Core.SendEmail({
