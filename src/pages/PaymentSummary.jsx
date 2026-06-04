@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
@@ -22,10 +22,18 @@ export default function PaymentSummary() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('payments');
+  const [cardSearch, setCardSearch] = useState('');
   const [markingPaidId, setMarkingPaidId] = useState(null);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
+
+  const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
+    queryKey: ['card-vault'],
+    queryFn: () => base44.entities.CustomerCardVault.list('-created_date', 500),
+    enabled: activeTab === 'cards',
+  });
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['payment-summary-quotes'],
