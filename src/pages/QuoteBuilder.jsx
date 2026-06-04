@@ -931,7 +931,22 @@ export default function QuoteBuilder() {
                 <p className="text-xs text-muted-foreground">{serviceItems.length} line items</p>
               </div>
             </div>
-            {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowServiceCatalog(true);
+                }}
+                className="gap-2"
+              >
+                <ClipboardList className="w-4 h-4" />
+                Add from Catalog
+              </Button>
+              {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </div>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
