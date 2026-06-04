@@ -44,8 +44,9 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
         else if (service.labour > 0) serviceType = 'Labour';
         
         const matchesCategory = categoryFilter === 'all' || serviceType === categoryFilter;
-        const matchesRenoType = !renovationType || service.renovation_type === renovationType || !service.renovation_type;
-        const matchesRegion = !region || service.region === region;
+        // Don't filter by renovationType or region - show all catalog services
+        const matchesRenoType = true;
+        const matchesRegion = true;
         
         return matchesSearch && matchesCategory && matchesRenoType && matchesRegion;
       })
@@ -136,7 +137,7 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
           </div>
 
           {/* Table */}
-          <ScrollArea className="h-[60vh]">
+          <ScrollArea className="h-[70vh]">
             <Table>
               <TableHeader>
                 <TableRow>
