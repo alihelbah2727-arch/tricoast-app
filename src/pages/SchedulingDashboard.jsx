@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
+import ScopeGapReport from '@/components/scheduling/ScopeGapReport';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -281,6 +282,11 @@ export default function SchedulingDashboard() {
         </button>
         {calendarExpanded && <TradeCalendarView quotes={quotes} />}
       </div>
+
+      {/* Scope Gap Report */}
+      {!isLoading && (
+        <ScopeGapReport quotes={statusQuotes} servicesByQuote={servicesByQuote} />
+      )}
 
       {/* Action Tabs */}
       <div className="flex gap-2 mb-4">
