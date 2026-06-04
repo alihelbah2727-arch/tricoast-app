@@ -117,35 +117,49 @@ export default function SoftwareUpdatePanel() {
 
       {previewing ? (
         /* ── Email Preview ── */
-        <div className="border rounded-xl overflow-hidden">
-          <div className="bg-muted/50 px-5 py-3 border-b space-y-1">
-            <div className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Subject:</span> {subject || '(no subject)'}</div>
-            {version && <div className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Version:</span> {version}</div>}
+        <div className="rounded-xl overflow-hidden border border-zinc-800" style={{ background: '#0f0f0f' }}>
+          {/* Header */}
+          <div style={{ background: 'linear-gradient(135deg,#0d1b2e 0%,#1a2d45 100%)', borderBottom: '1px solid #1e3a5f', padding: '28px 32px', textAlign: 'center' }}>
+            <img
+              src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/6f9ba55e6_Tricoast-OSLogo.png"
+              alt="Tricoast OS"
+              style={{ height: 64, width: 'auto', display: 'block', margin: '0 auto 16px' }}
+            />
+            <div style={{ display: 'inline-block', background: 'linear-gradient(90deg,#1e3a5f,#0e2a45)', border: '1px solid #2563eb', borderRadius: 20, padding: '4px 14px', marginBottom: 12 }}>
+              <span style={{ color: '#60a5fa', fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase' }}>System Update</span>
+              {version && <span style={{ color: '#94a3b8', fontSize: 11, marginLeft: 8 }}>v{version}</span>}
+            </div>
+            <div style={{ color: '#f1f5f9', fontSize: 18, fontWeight: 700 }}>{subject || '(no subject)'}</div>
           </div>
-          <div className="p-5 bg-white">
+          {/* Body */}
+          <div style={{ padding: '28px 32px', background: '#141414' }}>
             {isEmpty ? (
               <p className="text-sm text-muted-foreground italic">No message content yet.</p>
             ) : (
-              <div className="text-sm text-foreground prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: message }} />
-            )}
-            {downloadUrl && (
-              <div className="mt-4 pt-4 border-t">
-                <a href={downloadUrl} target="_blank" rel="noreferrer" className="text-sm text-primary underline">
-                  Download Update
-                </a>
-              </div>
+              <div className="prose prose-sm prose-invert max-w-none text-sm" style={{ color: '#cbd5e1' }} dangerouslySetInnerHTML={{ __html: message }} />
             )}
             {attachments.filter(a => a.url).length > 0 && (
-              <div className="mt-4 pt-4 border-t">
-                <p className="text-xs font-medium text-muted-foreground mb-2">Attachments:</p>
+              <div style={{ marginTop: 20, padding: 16, background: '#1e1e1e', borderRadius: 10, border: '1px solid #2a2a2a' }}>
+                <p style={{ margin: '0 0 10px', color: '#64748b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5 }}>Attachments</p>
                 {attachments.filter(a => a.url).map((a, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs text-primary">
+                  <div key={i} className="flex items-center gap-2 text-xs" style={{ color: '#60a5fa' }}>
                     <Paperclip className="w-3 h-3" />
                     <a href={a.url} target="_blank" rel="noreferrer" className="underline">{a.name}</a>
                   </div>
                 ))}
               </div>
             )}
+            {downloadUrl && (
+              <div style={{ marginTop: 24, textAlign: 'center' }}>
+                <a href={downloadUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', background: 'linear-gradient(135deg,#f97316,#ea580c)', color: 'white', padding: '12px 32px', borderRadius: 8, textDecoration: 'none', fontWeight: 700, fontSize: 14 }}>
+                  ⬇ Download Update
+                </a>
+              </div>
+            )}
+          </div>
+          {/* Footer */}
+          <div style={{ background: '#0d0d0d', padding: '16px 32px', textAlign: 'center', borderTop: '1px solid #1e1e1e' }}>
+            <p style={{ margin: 0, color: '#475569', fontSize: 11 }}>Tricoast-OS Platform • Automated System Notification</p>
           </div>
         </div>
       ) : (
