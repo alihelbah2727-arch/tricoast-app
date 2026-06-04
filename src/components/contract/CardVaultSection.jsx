@@ -115,13 +115,20 @@ export default function CardVaultSection({ quoteId, disabled }) {
   const [skipped, setSkipped] = useState(false);
 
   useEffect(() => {
-    base44.functions.invoke('getStripePublishableKey', {}).then(res => {
-      const key = res.data?.publishable_key;
-      if (key) {
-        loadStripe(key).then(setStripeInstance);
-        setPublishableKey(key);
-      }
-    });
+    base44.functions.invoke('getStripePublishableKey', {})
+      .then(res => {
+        const key = res.data?.publishable_key;
+        console.log('Stripe key fetched:', key ? '***' + key.slice(-4) : 'none');
+        if (key) {
+          loadStripe(key).then(setStripeInstance);
+          setPublishableKey(key);
+        } else {
+          console.error('No publishable key returned from backend');
+        }
+      })
+      .catch(err => {
+        console.error('Failed to fetch Stripe publishable key:', err);
+      });
   }, []);
 
   if (skipped || cardSaved) return null;
