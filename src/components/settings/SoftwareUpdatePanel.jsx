@@ -5,19 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
-import ReactQuill from 'react-quill';
-
-const QUILL_MODULES = {
-  toolbar: [
-    [{ header: [2, 3, false] }],
-    ['bold', 'italic', 'underline'],
-    [{ list: 'ordered' }, { list: 'bullet' }],
-    ['link'],
-    ['clean'],
-  ],
-};
-
-const QUILL_FORMATS = ['header', 'bold', 'italic', 'underline', 'list', 'bullet', 'link'];
 
 export default function SoftwareUpdatePanel() {
   const [version, setVersion] = useState('');
@@ -87,13 +74,7 @@ export default function SoftwareUpdatePanel() {
     }
   };
 
-  const plainTextFromHtml = (html) => {
-    const div = document.createElement('div');
-    div.innerHTML = html;
-    return div.textContent || div.innerText || '';
-  };
-
-  const isEmpty = !plainTextFromHtml(message).trim();
+  const isEmpty = !message.trim();
 
   return (
     <Card className="p-6 mt-6">
@@ -123,10 +104,7 @@ export default function SoftwareUpdatePanel() {
             {isEmpty ? (
               <p className="text-sm text-muted-foreground italic">No message content yet.</p>
             ) : (
-              <div
-                className="prose prose-sm max-w-none text-foreground"
-                dangerouslySetInnerHTML={{ __html: message }}
-              />
+              <p className="text-sm text-foreground whitespace-pre-wrap">{message}</p>
             )}
             {downloadUrl && (
               <div className="mt-4 pt-4 border-t">
@@ -163,18 +141,13 @@ export default function SoftwareUpdatePanel() {
 
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-2 block">Message *</label>
-            <div className="rounded-md border border-input overflow-hidden">
-              <ReactQuill
-                theme="snow"
-                value={message}
-                onChange={setMessage}
-                modules={QUILL_MODULES}
-                formats={QUILL_FORMATS}
-                placeholder="Describe the update, new features, improvements, bug fixes..."
-                readOnly={sending}
-                style={{ minHeight: 160 }}
-              />
-            </div>
+            <textarea
+              className="w-full min-h-[160px] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+              placeholder="Describe the update, new features, improvements, bug fixes..."
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              disabled={sending}
+            />
           </div>
 
           <div>
