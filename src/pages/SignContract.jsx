@@ -171,7 +171,7 @@ export default function SignContract() {
 
     return `<!DOCTYPE html><html><head><meta charset="utf-8">
 <style>
-  body { font-family: Arial, sans-serif; font-size: 12px; padding: 24px 32px; color: #111; line-height: 1.5; }
+  body { font-family: Arial, sans-serif; font-size: 16px; padding: 24px 32px; color: #111; line-height: 1.5; }
   h2 { text-align: center; font-size: 15px; margin: 0 0 4px 0; }
   h2 small { display: block; font-weight: normal; font-size: 10px; color: #555; }
   .logo { height: 48px; }
