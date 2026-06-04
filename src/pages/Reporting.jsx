@@ -203,8 +203,11 @@ export default function Reporting() {
   const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
   const allStatuses = ['Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 
-  // Reset expand when filters change
-  useEffect(() => { setShowAllRows(false); }, [filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo]);
+  // Reset expand and clicked filter when filters change
+  useEffect(() => {
+    setShowAllRows(false);
+    setClickedFilter(null);
+  }, [filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo, activeTab]);
 
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
@@ -213,9 +216,15 @@ export default function Reporting() {
       if (filterReno !== 'all' && row.renovation_type !== filterReno) return false;
       if (filterDateFrom && row.quote_date && row.quote_date < filterDateFrom) return false;
       if (filterDateTo && row.quote_date && row.quote_date > filterDateTo) return false;
+      // Apply clicked filter from charts
+      if (clickedFilter) {
+        if (clickedFilter.type === 'rep' && row.sales_rep_name !== clickedFilter.value) return false;
+        if (clickedFilter.type === 'reno' && row.renovation_type !== clickedFilter.value) return false;
+        if (clickedFilter.type === 'status' && row.status !== clickedFilter.value) return false;
+      }
       return true;
     });
-  }, [allCombinedRows, filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo]);
+  }, [allCombinedRows, filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo, clickedFilter]);
 
   // Pass region-filtered data to sub-panels
   const regionFilteredSoldQuotes = soldQuotes; // already filtered
@@ -224,6 +233,7 @@ export default function Reporting() {
   const [showProjectExport, setShowProjectExport] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [exportingProject, setExportingProject] = useState(false);
+  const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
 
   const exportProjectSummaryCSV = async () => {
     if (!selectedProjectId) return;
@@ -427,12 +437,26 @@ export default function Reporting() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Status Breakdown Pie */}
         <Card className="p-6">
-          <h3 className="text-sm font-semibold mb-4">Quotes by Status</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold">Quotes by Status</h3>
+            {clickedFilter?.type === 'status' && (
+              <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>
+            )}
+          </div>
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
-              <Pie data={statusBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={({ name, value }) => `${name}: ${value}`}>
+              <Pie
+                data={statusBreakdown}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                outerRadius={80}
+                label={({ name, value }) => `${name}: ${value}`}
+                onClick={(data) => setClickedFilter({ type: 'status', value: data.name })}
+              >
                 {statusBreakdown.map((entry, idx) => (
-                  <Cell key={idx} fill={STATUS_COLORS[entry.name] || '#94a3b8'} />
+                  <Cell key={idx} fill={STATUS_COLORS[entry.name] || '#94a3b8'} style={{ cursor: 'pointer' }} />
                 ))}
               </Pie>
               <Tooltip />
@@ -442,28 +466,50 @@ export default function Reporting() {
 
         {/* Sales Rep Performance */}
         <Card className="p-6">
-          <h3 className="text-sm font-semibold mb-4">Revenue by Sales Rep</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold">Revenue by Sales Rep</h3>
+            {clickedFilter?.type === 'rep' && (
+              <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>
+            )}
+          </div>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={repPerformance} layout="vertical" margin={{ left: 8, right: 16 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
               <YAxis type="category" dataKey="rep" tick={{ fontSize: 11 }} width={90} />
               <Tooltip formatter={v => formatCurrency(v)} />
-              <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+              <Bar
+                dataKey="revenue"
+                fill="hsl(var(--primary))"
+                radius={[0, 4, 4, 0]}
+                onClick={(data) => setClickedFilter({ type: 'rep', value: data.rep })}
+                style={{ cursor: 'pointer' }}
+              />
             </BarChart>
           </ResponsiveContainer>
         </Card>
 
         {/* Renovation Type Breakdown */}
         <Card className="p-6">
-          <h3 className="text-sm font-semibold mb-4">Revenue by Renovation Type</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold">Revenue by Renovation Type</h3>
+            {clickedFilter?.type === 'reno' && (
+              <button onClick={() => setClickedFilter(null)} className="text-xs text-primary hover:underline">Clear filter</button>
+            )}
+          </div>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={renoBreakdown} margin={{ left: 8, right: 16, bottom: 40 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="type" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" />
               <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={v => formatCurrency(v)} />
-              <Bar dataKey="revenue" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="revenue"
+                fill="hsl(var(--secondary))"
+                radius={[4, 4, 0, 0]}
+                onClick={(data) => setClickedFilter({ type: 'reno', value: data.type })}
+                style={{ cursor: 'pointer' }}
+              />
             </BarChart>
           </ResponsiveContainer>
         </Card>
