@@ -152,7 +152,9 @@ export default function Dashboard() {
     const matchActive = showInactive ? q.is_active === false : q.is_active !== false;
     // PO orderers can only see Sold quotes
     const matchPurchaser = !isPurchaser || q.status === 'Sold' || q.status === 'Sold Paid in Full';
-    return matchSearch && matchStatus && matchRegion && matchActive && matchPurchaser;
+    // Scheduling role can only see Sold and Ready for Scheduling quotes
+    const matchScheduling = !isEstimator || q.status === 'Sold' || q.status === 'Ready for Scheduling';
+    return matchSearch && matchStatus && matchRegion && matchActive && matchPurchaser && matchScheduling;
   });
 
   const exportCSV = (rows, headers, filename) => {
