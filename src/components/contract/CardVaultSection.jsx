@@ -16,43 +16,63 @@ function CardForm({ quoteId, onSaved }) {
   const [cardInfo, setCardInfo] = useState(null);
 
   const handleSave = async () => {
-    if (!stripe || !elements) return;
+    if (!stripe || !elements) {
+      console.error('Stripe or elements not initialized');
+      return;
+    }
     if (!cardholderName.trim()) { setError('Please enter the cardholder name.'); return; }
     setError('');
     setSaving(true);
 
-    // Create a SetupIntent client_secret from backend
-    const siRes = await base44.functions.invoke('createSetupIntent', {});
-    const clientSecret = siRes.data?.client_secret;
-    if (!clientSecret) { setError('Unable to initialize secure card entry. Please try again.'); setSaving(false); return; }
+    try {
+      // Create a SetupIntent client_secret from backend
+      console.log('Creating SetupIntent...');
+      const siRes = await base44.functions.invoke('createSetupIntent', {});
+      const clientSecret = siRes.data?.client_secret;
+      console.log('SetupIntent response:', siRes.data);
+      if (!clientSecret) { setError('Unable to initialize secure card entry. Please try again.'); setSaving(false); return; }
 
-    // Confirm the SetupIntent with the card element
-    const result = await stripe.confirmCardSetup(clientSecret, {
-      payment_method: {
-        card: elements.getElement(CardElement),
-        billing_details: { name: cardholderName.trim() },
-      },
-    });
+      // Confirm the SetupIntent with the card element
+      console.log('Confirming card setup...');
+      const result = await stripe.confirmCardSetup(clientSecret, {
+        payment_method: {
+          card: elements.getElement(CardElement),
+          billing_details: { name: cardholderName.trim() },
+        },
+      });
 
-    if (result.error) {
-      setError(result.error.message);
-      setSaving(false);
-      return;
-    }
+      console.log('Card setup result:', result);
 
-    // Send only the PaymentMethod ID to our backend — never the raw card number
-    const saveRes = await base44.functions.invoke('saveCardToVault', {
-      quote_id: quoteId,
-      payment_method_id: result.setupIntent.payment_method,
-      cardholder_name: cardholderName.trim(),
-    });
+      if (result.error) {
+        setError(result.error.message);
+        setSaving(false);
+        return;
+      }
 
-    if (saveRes.data?.success) {
-      setCardInfo({ last4: saveRes.data.card_last4, brand: saveRes.data.card_brand });
-      setSaved(true);
-      onSaved && onSaved();
-    } else {
-      setError(saveRes.data?.error || 'Failed to save card. Please try again.');
+      // Send only the PaymentMethod ID to our backend — never the raw card number
+      console.log('Saving card to vault...', {
+        quote_id: quoteId,
+        payment_method_id: result.setupIntent?.payment_method,
+        cardholder_name: cardholderName.trim(),
+      });
+      const saveRes = await base44.functions.invoke('saveCardToVault', {
+        quote_id: quoteId,
+        payment_method_id: result.setupIntent?.payment_method,
+        cardholder_name: cardholderName.trim(),
+      });
+
+      console.log('Vault save response:', saveRes.data);
+
+      if (saveRes.data?.success) {
+        setCardInfo({ last4: saveRes.data.card_last4, brand: saveRes.data.card_brand });
+        setSaved(true);
+        onSaved && onSaved();
+      } else {
+        setError(saveRes.data?.error || 'Failed to save card. Please try again.');
+      }
+    } catch (err) {
+      console.error('Card save error:', err);
+      setError(err.message || 'An unexpected error occurred');
     }
     setSaving(false);
   };
