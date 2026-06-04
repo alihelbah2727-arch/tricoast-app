@@ -10,15 +10,18 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
     }
 
-    const { subject, message, version, downloadUrl, attachments } = await req.json();
+    const { subject, message, version, downloadUrl, attachments, targetEmails } = await req.json();
 
     if (!subject || !message) {
       return Response.json({ error: 'Subject and message are required' }, { status: 400 });
     }
 
-    // Fetch all users
+    // Fetch all users or use specified targets
     const users = await base44.asServiceRole.entities.User.list();
-    const userEmails = users.map(u => u.email).filter(Boolean);
+    const allEmails = users.map(u => u.email).filter(Boolean);
+    const userEmails = (targetEmails && targetEmails.length > 0)
+      ? allEmails.filter(e => targetEmails.includes(e))
+      : allEmails;
 
     if (userEmails.length === 0) {
       return Response.json({ success: true, count: 0, message: 'No users to notify' });
