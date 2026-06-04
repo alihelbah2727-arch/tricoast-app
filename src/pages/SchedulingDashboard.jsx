@@ -191,7 +191,7 @@ export default function SchedulingDashboard() {
       setActiveDistricts(new Set(assignedDistricts));
     }
     if (user && isScheduling) {
-      setStatusTab(['Sold']);
+      setStatusTab(['Sold', 'Ready for Scheduling']);
     }
   }, [user]);
 
