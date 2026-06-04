@@ -82,15 +82,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     });
 
   const getTradeItems = (trade) => {
+    const KNOWN_TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
     const fromServices = validServices.filter(s => {
+      // 1. Explicit scope assignment wins
       if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+      // 2. Non-zero scope_labour_prices routes the item to that trade
       if (s.scope_labour_prices?.[trade] > 0) return true;
+      // 3. Exact category/service_type match
       const cat = s.service_type || s.category || '';
-      if (['Plumbing', 'Electrical', 'HVAC'].includes(trade)) return cat === trade;
-      // Labour: catch items whose category isn't one of the other 3 trades AND have no scope_labour_prices at all
+      if (cat === trade) return true;
+      // 4. Labour is the catch-all: items with no price data and no recognized trade category
       if (trade === 'Labour') {
-        const hasAnyPrice = ['Plumbing', 'Electrical', 'HVAC', 'Labour'].some(t => (s.scope_labour_prices?.[t] || 0) > 0);
-        return !hasAnyPrice && !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+        const hasAnyPrice = KNOWN_TRADES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+        const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+        return !hasAnyPrice && !isOtherTrade;
       }
       return false;
     });
