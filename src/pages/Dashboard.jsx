@@ -272,6 +272,17 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* Quote Engagement — admin and sales manager only */}
+      {(isAdmin || isSalesManager) && (
+        <div className="mb-6">
+          <button onClick={() => toggleSection('engagement')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
+            {sectionsOpen.engagement ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            Quote Engagement
+          </button>
+          {sectionsOpen.engagement && <QuoteEngagementDashboard />}
+        </div>
+      )}
+
       {/* Filters */}
       <div className="mb-3">
         <button onClick={() => toggleSection('quotes')} className="flex items-center gap-2 text-sm font-semibold text-foreground hover:text-primary transition-colors">
@@ -473,16 +484,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Quote Engagement — admin and sales manager only */}
-      {(isAdmin || isSalesManager) && (
-        <div className="mt-6">
-          <button onClick={() => toggleSection('engagement')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
-            {sectionsOpen.engagement ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            Quote Engagement
-          </button>
-          {sectionsOpen.engagement && <QuoteEngagementDashboard />}
-        </div>
-      )}
+
     </div>
   );
 }
