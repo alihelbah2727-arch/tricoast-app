@@ -14,10 +14,6 @@ import { toast } from 'sonner';
 const ALL_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const ALL_CATEGORIES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'];
 
-// Electrical permit service numbers per renovation type
-const ELECTRICAL_PERMIT_SERVICE_NUMBERS = ['10.10.101', '10.10.301', '10.10.415', '10.10.545', '10.10.730'];
-const ELECTRICAL_MIN_THRESHOLD = 795;
-
 
 export default function ServiceLines({ serviceItems, setServiceItems, renovationType, region, isSalesRep, isPOOrderer, hidePrices, salesRepPriceAdjustment = 0, readOnly = false, canBypassApproval = false }) {
   const [selectedIdxs, setSelectedIdxs] = useState(new Set());
@@ -206,53 +202,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             Electrical: catalogItem.electrical || 0,
             HVAC: catalogItem.hvac || 0,
           };
-
-          // Auto-add Electrical Permit if a non-permit electrical item is selected
-          const isElectrical = (autoServiceType || '').toLowerCase().includes('electrical') ||
-            (autoCategory || '').toLowerCase().includes('electrical');
-          const isPermitItem = ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(String(catalogItem.service_number));
-          if (isElectrical && !isPermitItem) {
-            const alreadyHasPermit = updated.some(item =>
-              ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(String(item.service_number))
-            );
-            if (!alreadyHasPermit) {
-              // Find the permit catalog item for this renovation type
-              const permitItem = catalog.find(c =>
-                ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(String(c.service_number)) &&
-                (!c.renovation_type || !renovationType || c.renovation_type === renovationType)
-              );
-              if (permitItem) {
-                const permitPrice = (permitItem.unit_price || 0) * (1 + salesRepPriceAdjustment / 100);
-                updated.push({
-                  _key: Date.now() + 1,
-                  category: permitItem.service_type || 'Electrical',
-                  service_type: permitItem.service_type || 'Electrical',
-                  line_item_name: permitItem.line_item || '',
-                  description: permitItem.description || '',
-                  labour_description: permitItem.labour_description || '',
-                  plumbing_description: permitItem.plumbing_description || '',
-                  electrical_description: permitItem.electrical_description || '',
-                  hvac_description: permitItem.hvac_description || '',
-                  quantity: 1,
-                  unit_price: permitPrice,
-                  total_price: permitPrice,
-                  is_custom: false,
-                  is_optional: false,
-                  approval_status: 'N/A',
-                  sort_order: CONSTRUCTION_ORDER.indexOf('Electrical') + 1,
-                  service_number: String(permitItem.service_number),
-                  quote_id: '',
-                  scope_labour_prices: {
-                    Labour: permitItem.labour || 0,
-                    Plumbing: permitItem.plumbing || 0,
-                    Electrical: permitItem.electrical || 0,
-                    HVAC: permitItem.hvac || 0,
-                  },
-                });
-                toast.info('Electrical Permit automatically added');
-              }
-            }
-          }
         }
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
       }
@@ -430,16 +379,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   const isDisabled = !depSatisfied;
                   const isFocused = index === focusedIndex;
 
-                  const isPermitTrigger = !ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(String(c.service_number)) &&
-                    (item.service_type || '').toLowerCase().includes('electrical');
-
                   return (
                     <div
                       key={c.id}
                       className={`px-3 py-2 text-sm transition-colors ${
                         isDisabled
                           ? 'text-muted-foreground cursor-not-allowed bg-muted/30'
-                          : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''} ${isPermitTrigger ? 'text-red-600' : ''}`
+                          : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`
                       }`}
                       onMouseDown={e => {
                         if (isDisabled) {
@@ -456,7 +402,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       }}
                       onMouseEnter={() => setFocusedIndex(index)}
                     >
-                      {isPermitTrigger && <span className="mr-1">⚡</span>}
                       {c.line_item || c.name}
                       {isDisabled && <span className="text-red-500 ml-2 text-xs">(Requires {getLineItemName(itemDep?.depends_on_service_number)})</span>}
                     </div>
@@ -471,17 +416,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   }
 
 
-
-  // Electrical $795 minimum check (exclude permit item itself)
-  const electricalNonPermitTotal = serviceItems
-    .filter(s => !s.is_optional &&
-      ((s.service_type || '').toLowerCase().includes('electrical') || (s.category || '').toLowerCase().includes('electrical')) &&
-      !ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(String(s.service_number))
-    )
-    .reduce((sum, s) => sum + (s.unit_price || 0), 0);
-  const electricalMinShortfall = electricalNonPermitTotal > 0 && electricalNonPermitTotal < ELECTRICAL_MIN_THRESHOLD
-    ? ELECTRICAL_MIN_THRESHOLD - electricalNonPermitTotal
-    : 0;
 
   const regularItems = serviceItems.filter(s => !s.is_optional);
   const optionalItems = serviceItems.filter(s => s.is_optional);
@@ -534,17 +468,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   return (
     <div>
-      {/* Electrical minimum warning */}
-      {electricalMinShortfall > 0 && (
-        <div className="mb-3 flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-          <span className="text-red-600 font-bold text-sm shrink-0">⚡ Electrical Minimum</span>
-          <span className="text-red-700 text-sm">
-            Electrical services (excluding permit) total ${electricalNonPermitTotal.toFixed(2)}, which is below the $795 minimum.
-            A minimum charge of <strong>${electricalMinShortfall.toFixed(2)}</strong> will apply.
-          </span>
-        </div>
-      )}
-
       {/* Bulk edit toolbar */}
       {!isSalesRep && !isPOOrderer && !readOnly && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
@@ -610,17 +533,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       <div className="space-y-2">
         {regularItems.map((item) => {
           const idx = serviceItems.indexOf(item);
-          const isElectricalTrigger = !ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(String(item.service_number)) &&
-            ((item.service_type || '').toLowerCase().includes('electrical') || (item.category || '').toLowerCase().includes('electrical')) &&
-            item.line_item_name;
           return (
-          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${
-            isElectricalTrigger
-              ? 'bg-red-50/60 border-red-200'
-              : bulkMode && selectedIdxs.has(idx)
-                ? 'border-primary bg-primary/5'
-                : 'bg-muted/30 border-border/50'
-          }`}>
+          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : 'border-border/50'}`}>
             {bulkMode && (
               <div className="flex items-center gap-2 mb-2">
                 <Checkbox
@@ -650,12 +564,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               </div>
 
               <div className="lg:col-span-3">
-                <label className="text-xs text-muted-foreground mb-0.5 block flex items-center gap-1">
-                  Line Item
-                  {isElectricalTrigger && (
-                    <span className="text-xs font-semibold text-red-600 bg-red-100 rounded px-1 py-0.5">⚡ Permit Required</span>
-                  )}
-                </label>
+                <label className="text-xs text-muted-foreground mb-0.5 block">Line Item</label>
                 {readOnly ? (
                   <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground truncate">{item.line_item_name || '—'}</div>
                 ) : item.is_custom ? (
