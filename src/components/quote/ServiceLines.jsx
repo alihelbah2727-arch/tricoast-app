@@ -92,6 +92,51 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
   });
 
+  const ELECTRICAL_MIN_CHARGE_NAME = 'Electrical Minimum Charge';
+  const ELECTRICAL_MIN_AMOUNT = 795;
+
+  // Auto-add/remove Electrical Minimum Charge line item
+  useEffect(() => {
+    const electricalItems = serviceItems.filter(
+      s => s.category === 'Electrical' && !s.is_optional && s.line_item_name !== ELECTRICAL_MIN_CHARGE_NAME
+    );
+    const electricalTotal = electricalItems.reduce((sum, s) => sum + (s.total_price || 0), 0);
+    const hasMinCharge = serviceItems.some(s => s.line_item_name === ELECTRICAL_MIN_CHARGE_NAME);
+
+    if (electricalItems.length > 0 && electricalTotal < ELECTRICAL_MIN_AMOUNT && !hasMinCharge) {
+      const diff = parseFloat((ELECTRICAL_MIN_AMOUNT - electricalTotal).toFixed(2));
+      setServiceItems(prev => [...prev, {
+        _key: 'elec-min-charge',
+        category: 'Electrical',
+        service_type: 'Electrical',
+        line_item_name: ELECTRICAL_MIN_CHARGE_NAME,
+        description: 'Electrical minimum charge adjustment to meet the $795 minimum.',
+        quantity: 1,
+        unit_price: diff,
+        total_price: diff,
+        is_custom: true,
+        is_optional: false,
+        approval_status: 'N/A',
+        sort_order: CONSTRUCTION_ORDER.indexOf('Electrical') + 1,
+        scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: diff, HVAC: 0 },
+        quote_id: '',
+      }]);
+    } else if (hasMinCharge) {
+      if (electricalItems.length === 0 || electricalTotal >= ELECTRICAL_MIN_AMOUNT) {
+        // Remove it
+        setServiceItems(prev => prev.filter(s => s.line_item_name !== ELECTRICAL_MIN_CHARGE_NAME));
+      } else {
+        // Update the amount
+        const diff = parseFloat((ELECTRICAL_MIN_AMOUNT - electricalTotal).toFixed(2));
+        setServiceItems(prev => prev.map(s =>
+          s.line_item_name === ELECTRICAL_MIN_CHARGE_NAME
+            ? { ...s, unit_price: diff, total_price: diff, scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: diff, HVAC: 0 } }
+            : s
+        ));
+      }
+    }
+  }, [JSON.stringify(serviceItems.filter(s => s.line_item_name !== ELECTRICAL_MIN_CHARGE_NAME).map(s => ({ id: s._key || s.id, cat: s.category, total: s.total_price, opt: s.is_optional })))]);
+
   const addRow = () => {
     setServiceItems(prev => [...prev, {
       _key: Date.now(),
