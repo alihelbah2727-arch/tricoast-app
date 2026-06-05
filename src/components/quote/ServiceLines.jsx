@@ -355,53 +355,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     if (selected) {
                       const itemDep = dependencies.find(d => String(d.service_number) === String(selected.service_number));
                       const depSatisfied = !itemDep || serviceItems.some(s => String(s.service_number) === String(itemDep.depends_on_service_number));
-                      if (!depSatisfied) {
-                        const missingDeps = [];
-                        let checkServiceNum = String(selected.service_number);
-                        const visited = new Set();
-                        while (checkServiceNum && !visited.has(checkServiceNum)) {
-                          visited.add(checkServiceNum);
-                          const dep = dependencies.find(d => String(d.service_number) === checkServiceNum);
-                          if (!dep) break;
-                          const alreadyPresent = serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
-                          if (!alreadyPresent) {
-                            const depCatalogItem = catalog.find(cat => String(cat.service_number) === String(dep.depends_on_service_number));
-                            if (depCatalogItem) missingDeps.unshift(depCatalogItem);
-                          }
-                          checkServiceNum = String(dep.depends_on_service_number);
-                        }
-                        if (missingDeps.length > 0) {
-                          const newRows = missingDeps.map(dep => ({
-                            _key: Date.now() + Math.random(),
-                            category: dep.service_type || '',
-                            service_type: dep.service_type || '',
-                            line_item_name: dep.line_item || dep.name || '',
-                            description: dep.description || '',
-                            labour_description: dep.labour_description || '',
-                            plumbing_description: dep.plumbing_description || '',
-                            electrical_description: dep.electrical_description || '',
-                            hvac_description: dep.hvac_description || '',
-                            quantity: 1,
-                            unit_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
-                            total_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
-                            is_custom: false,
-                            is_optional: false,
-                            approval_status: 'N/A',
-                            sort_order: CONSTRUCTION_ORDER.indexOf(dep.service_type) + 1,
-                            service_number: String(dep.service_number),
-                            scope_labour_prices: {
-                              Labour: dep.labour || 0,
-                              Plumbing: dep.plumbing || 0,
-                              Electrical: dep.electrical || 0,
-                              HVAC: dep.hvac || 0,
-                            },
-                            quote_id: '',
-                          }));
-                          setServiceItems(prev => [...prev, ...newRows]);
-                          const names = missingDeps.map(d => d.line_item || d.name).join(', ');
-                          toast.success(`Auto-added required item${missingDeps.length > 1 ? 's' : ''}: ${names}`);
-                        }
-                      }
+                      
                       updateRow(idx, 'line_item_name', selected.line_item || selected.name);
                       setOpen(false);
                       setSearch('');
@@ -439,34 +393,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                         const selectedServiceNum = String(c.service_number);
 
-                        // Helper to build a catalog row from a catalog item
-                        const buildRow = (dep) => ({
-                          _key: Date.now() + Math.random(),
-                          category: dep.service_type || '',
-                          service_type: dep.service_type || '',
-                          line_item_name: dep.line_item || dep.name || '',
-                          description: dep.description || '',
-                          labour_description: dep.labour_description || '',
-                          plumbing_description: dep.plumbing_description || '',
-                          electrical_description: dep.electrical_description || '',
-                          hvac_description: dep.hvac_description || '',
-                          quantity: 1,
-                          unit_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
-                          total_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
-                          is_custom: false,
-                          is_optional: false,
-                          approval_status: 'N/A',
-                          sort_order: CONSTRUCTION_ORDER.indexOf(dep.service_type) + 1,
-                          service_number: String(dep.service_number),
-                          scope_labour_prices: {
-                            Labour: dep.labour || 0,
-                            Plumbing: dep.plumbing || 0,
-                            Electrical: dep.electrical || 0,
-                            HVAC: dep.hvac || 0,
-                          },
-                          quote_id: '',
-                        });
-
                         setServiceItems(prev => {
                           const updated = [...prev];
 
@@ -498,35 +424,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                               HVAC: selectedCatalogItem?.hvac || 0,
                             },
                           };
-
-                          // Find all items that DEPEND ON the selected item and auto-add them if missing
-                          const currentServiceNums = new Set(updated.map(s => String(s.service_number)).filter(Boolean));
-                          const toAdd = [];
-                          const visited = new Set([selectedServiceNum]);
-                          const queue = [selectedServiceNum];
-
-                          while (queue.length > 0) {
-                            const num = queue.shift();
-                            const triggers = dependencies.filter(d => String(d.depends_on_service_number) === num);
-                            for (const trigger of triggers) {
-                              const triggerNum = String(trigger.service_number);
-                              if (!currentServiceNums.has(triggerNum) && !visited.has(triggerNum)) {
-                                visited.add(triggerNum);
-                                const depCatalogItem = catalog.find(cat => String(cat.service_number) === triggerNum);
-                                if (depCatalogItem) {
-                                  toAdd.push(depCatalogItem);
-                                  currentServiceNums.add(triggerNum);
-                                  queue.push(triggerNum); // check if this item also triggers others
-                                }
-                              }
-                            }
-                          }
-
-                          if (toAdd.length > 0) {
-                            const names = toAdd.map(d => d.line_item || d.name).join(', ');
-                            toast.success(`Auto-added: ${names}`);
-                            return [...updated, ...toAdd.map(buildRow)];
-                          }
 
                           return updated;
                         });
