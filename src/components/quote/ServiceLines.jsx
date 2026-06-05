@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight, Zap, AlertTriangle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
@@ -92,6 +92,71 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     queryFn: () => base44.entities.ServiceDependency.filter({ is_active: true }),
   });
 
+  // Electrical permit service numbers per renovation type
+  const ELECTRICAL_PERMIT_SERVICE_NUMBERS = ['10.10.101', '10.10.301', '10.10.415', '10.10.545', '10.10.730'];
+  const ELECTRICAL_PERMIT_LINE_ITEM_KEYWORDS = ['electrical permit', 'electrical permit(s)'];
+
+  const isElectricalPermit = (item) => {
+    const sn = String(item.service_number || '');
+    const name = (item.line_item_name || '').toLowerCase().trim();
+    return ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(sn) || ELECTRICAL_PERMIT_LINE_ITEM_KEYWORDS.some(k => name === k || name.startsWith(k));
+  };
+
+  const isElectricalItem = (item) => {
+    const st = (item.service_type || item.category || '').toLowerCase();
+    return st.includes('electrical') || st === 'electrical';
+  };
+
+  const ELECTRICAL_MINIMUM = 795;
+
+  // Sum of non-permit electrical items
+  const electricalNonPermitTotal = serviceItems
+    .filter(s => !s.is_optional && isElectricalItem(s) && !isElectricalPermit(s))
+    .reduce((sum, s) => sum + (s.total_price || 0), 0);
+
+  const electricalMinimumShortfall = electricalNonPermitTotal > 0 && electricalNonPermitTotal < ELECTRICAL_MINIMUM
+    ? ELECTRICAL_MINIMUM - electricalNonPermitTotal
+    : 0;
+
+  // Auto-add electrical permit when a non-permit electrical item is added
+  const autoAddElectricalPermit = (updatedItems) => {
+    const hasNonPermitElectrical = updatedItems.some(s => !s.is_optional && isElectricalItem(s) && !isElectricalPermit(s));
+    const hasPermit = updatedItems.some(s => isElectricalPermit(s));
+    if (hasNonPermitElectrical && !hasPermit) {
+      // Find permit in catalog matching renovation type
+      const permitItem = catalog.find(c => {
+        const sn = String(c.service_number || '');
+        const name = (c.line_item || '').toLowerCase().trim();
+        return ELECTRICAL_PERMIT_SERVICE_NUMBERS.includes(sn) || ELECTRICAL_PERMIT_LINE_ITEM_KEYWORDS.some(k => name === k || name.startsWith(k));
+      });
+      if (permitItem) {
+        const basePrice = permitItem.unit_price ?? 0;
+        return [...updatedItems, {
+          _key: Date.now() + Math.random(),
+          category: permitItem.service_type || 'Electrical',
+          service_type: permitItem.service_type || 'Electrical',
+          line_item_name: permitItem.line_item || '',
+          description: permitItem.description || '',
+          labour_description: permitItem.labour_description || '',
+          plumbing_description: permitItem.plumbing_description || '',
+          electrical_description: permitItem.electrical_description || '',
+          hvac_description: permitItem.hvac_description || '',
+          quantity: 1,
+          unit_price: basePrice * (1 + salesRepPriceAdjustment / 100),
+          total_price: basePrice * (1 + salesRepPriceAdjustment / 100),
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+          sort_order: CONSTRUCTION_ORDER.indexOf('Electrical') + 1,
+          service_number: String(permitItem.service_number || ''),
+          scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: permitItem.electrical || 0, HVAC: 0 },
+          quote_id: '',
+        }];
+      }
+    }
+    return updatedItems;
+  };
+
   const addRow = () => {
     setServiceItems(prev => [...prev, {
       _key: Date.now(),
@@ -138,7 +203,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
   const updateRow = (idx, field, value) => {
     setServiceItems(prev => {
-      const updated = [...prev];
+      let updated = [...prev];
       updated[idx] = { ...updated[idx], [field]: value };
 
       // When service_type changes — reset line item
@@ -209,6 +274,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       // Recalculate total for qty/price changes
       if (['quantity', 'unit_price'].includes(field)) {
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
+      }
+
+      // Auto-add electrical permit if a non-permit electrical item was just selected or service type set to Electrical
+      if ((field === 'line_item_name' || field === 'service_type') && isElectricalItem(updated[idx]) && !isElectricalPermit(updated[idx])) {
+        updated = autoAddElectricalPermit(updated);
       }
 
       return updated;
@@ -530,11 +600,28 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         </div>
       )}
 
+      {/* Electrical minimum charge warning */}
+      {electricalMinimumShortfall > 0 && !hidePrices && (
+        <div className="flex items-center gap-2 mb-3 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-red-500" />
+          <span>
+            <strong>Electrical minimum not met.</strong> Non-permit electrical items total ${electricalNonPermitTotal.toFixed(2)} — minimum is ${ELECTRICAL_MINIMUM.toFixed(2)}.
+            A <strong>${electricalMinimumShortfall.toFixed(2)} minimum charge</strong> will apply.
+          </span>
+        </div>
+      )}
+
       <div className="space-y-2">
         {regularItems.map((item) => {
           const idx = serviceItems.indexOf(item);
+          const isElec = isElectricalItem(item);
+          const isPermit = isElectricalPermit(item); // eslint-disable-line no-unused-vars
           return (
-          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : 'border-border/50'}`}>
+          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${
+            isElec && !isPermit ? 'bg-red-50/60 border-red-200' :
+            isPermit ? 'bg-red-50/30 border-red-100' :
+            'bg-muted/30 border-border/50'
+          } ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : ''}`}>
             {bulkMode && (
               <div className="flex items-center gap-2 mb-2">
                 <Checkbox
@@ -546,9 +633,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-2 overflow-visible">
               <div>
-                <label className="text-xs text-muted-foreground mb-0.5 block">Service</label>
+                <label className="text-xs text-muted-foreground mb-0.5 flex items-center gap-1">
+                  Service
+                  {isElec && <Zap className="w-3 h-3 text-red-500" />}
+                </label>
                 {(item.is_custom || readOnly) ? (
-                  <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-muted-foreground">{item.service_type || 'Custom'}</div>
+                  <div className={`h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm ${isElec ? 'text-red-700 font-medium' : 'text-muted-foreground'}`}>{item.service_type || 'Custom'}</div>
                 ) : (
                   <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
                     <SelectTrigger className="h-8 text-sm">
