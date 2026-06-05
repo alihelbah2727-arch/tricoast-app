@@ -430,22 +430,60 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       }`}
                       onMouseDown={e => {
                         e.preventDefault();
-                        if (isDisabled) {
-                          // Auto-add all missing dependency chain items first
-                          const missingDeps = [];
-                          let checkServiceNum = String(c.service_number);
-                          const visited = new Set();
-                          while (checkServiceNum && !visited.has(checkServiceNum)) {
-                            visited.add(checkServiceNum);
-                            const dep = dependencies.find(d => String(d.service_number) === checkServiceNum);
-                            if (!dep) break;
-                            const alreadyPresent = serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
-                            if (!alreadyPresent) {
-                              const depCatalogItem = catalog.find(cat => String(cat.service_number) === String(dep.depends_on_service_number));
-                              if (depCatalogItem) missingDeps.unshift(depCatalogItem);
-                            }
-                            checkServiceNum = String(dep.depends_on_service_number);
+
+                        // Build list of missing dependency chain items
+                        const missingDeps = [];
+                        let checkServiceNum = String(c.service_number);
+                        const visited = new Set();
+                        while (checkServiceNum && !visited.has(checkServiceNum)) {
+                          visited.add(checkServiceNum);
+                          const dep = dependencies.find(d => String(d.service_number) === checkServiceNum);
+                          if (!dep) break;
+                          const alreadyPresent = serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
+                          if (!alreadyPresent) {
+                            const depCatalogItem = catalog.find(cat => String(cat.service_number) === String(dep.depends_on_service_number));
+                            if (depCatalogItem) missingDeps.unshift(depCatalogItem);
                           }
+                          checkServiceNum = String(dep.depends_on_service_number);
+                        }
+
+                        // Resolve the selected catalog item for the current row
+                        const selectedCatalogItem = catalog.find(cat => (cat.line_item || cat.name) === (c.line_item || c.name));
+
+                        // Do everything in one atomic setServiceItems call
+                        setServiceItems(prev => {
+                          const updated = [...prev];
+
+                          // Update the current row with the selected line item
+                          const autoServiceType = selectedCatalogItem?.service_type || updated[idx]?.service_type;
+                          const autoCategory = selectedCatalogItem?.service_type || updated[idx]?.category;
+                          const basePrice = selectedCatalogItem?.unit_price ?? 0;
+                          const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+                          updated[idx] = {
+                            ...updated[idx],
+                            line_item_name: c.line_item || c.name,
+                            service_type: autoServiceType,
+                            category: autoCategory,
+                            is_custom: false,
+                            approval_status: 'N/A',
+                            sort_order: CONSTRUCTION_ORDER.indexOf(autoCategory) + 1,
+                            service_number: selectedCatalogItem?.service_number ? String(selectedCatalogItem.service_number) : updated[idx]?.service_number,
+                            description: selectedCatalogItem?.description || updated[idx]?.description || '',
+                            labour_description: selectedCatalogItem?.labour_description || '',
+                            plumbing_description: selectedCatalogItem?.plumbing_description || '',
+                            electrical_description: selectedCatalogItem?.electrical_description || '',
+                            hvac_description: selectedCatalogItem?.hvac_description || '',
+                            unit_price: computedPrice,
+                            total_price: computedPrice * (updated[idx]?.quantity || 1),
+                            scope_labour_prices: {
+                              Labour: selectedCatalogItem?.labour || 0,
+                              Plumbing: selectedCatalogItem?.plumbing || 0,
+                              Electrical: selectedCatalogItem?.electrical || 0,
+                              HVAC: selectedCatalogItem?.hvac || 0,
+                            },
+                          };
+
+                          // Append auto-added dependency rows
                           if (missingDeps.length > 0) {
                             const newRows = missingDeps.map(dep => ({
                               _key: Date.now() + Math.random(),
@@ -473,12 +511,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                               },
                               quote_id: '',
                             }));
-                            setServiceItems(prev => [...prev, ...newRows]);
                             const names = missingDeps.map(d => d.line_item || d.name).join(', ');
                             toast.success(`Auto-added required item${missingDeps.length > 1 ? 's' : ''}: ${names}`);
+                            return [...updated, ...newRows];
                           }
-                        }
-                        updateRow(idx, 'line_item_name', c.line_item || c.name);
+
+                          return updated;
+                        });
+
                         setOpen(false);
                         setSearch('');
                       }}
