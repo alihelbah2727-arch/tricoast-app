@@ -350,10 +350,51 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       const itemDep = dependencies.find(d => String(d.service_number) === String(selected.service_number));
                       const depSatisfied = !itemDep || serviceItems.some(s => String(s.service_number) === String(itemDep.depends_on_service_number));
                       if (!depSatisfied) {
-                        const depName = getLineItemName(itemDep?.depends_on_service_number);
-                        const msg = itemDep?.error_message || `Service ${selected.service_number} requires "${depName}" to be selected first.`;
-                        toast.error(msg);
-                        return;
+                        const missingDeps = [];
+                        let checkServiceNum = String(selected.service_number);
+                        const visited = new Set();
+                        while (checkServiceNum && !visited.has(checkServiceNum)) {
+                          visited.add(checkServiceNum);
+                          const dep = dependencies.find(d => String(d.service_number) === checkServiceNum);
+                          if (!dep) break;
+                          const alreadyPresent = serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
+                          if (!alreadyPresent) {
+                            const depCatalogItem = catalog.find(cat => String(cat.service_number) === String(dep.depends_on_service_number));
+                            if (depCatalogItem) missingDeps.unshift(depCatalogItem);
+                          }
+                          checkServiceNum = String(dep.depends_on_service_number);
+                        }
+                        if (missingDeps.length > 0) {
+                          const newRows = missingDeps.map(dep => ({
+                            _key: Date.now() + Math.random(),
+                            category: dep.service_type || '',
+                            service_type: dep.service_type || '',
+                            line_item_name: dep.line_item || dep.name || '',
+                            description: dep.description || '',
+                            labour_description: dep.labour_description || '',
+                            plumbing_description: dep.plumbing_description || '',
+                            electrical_description: dep.electrical_description || '',
+                            hvac_description: dep.hvac_description || '',
+                            quantity: 1,
+                            unit_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
+                            total_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
+                            is_custom: false,
+                            is_optional: false,
+                            approval_status: 'N/A',
+                            sort_order: CONSTRUCTION_ORDER.indexOf(dep.service_type) + 1,
+                            service_number: String(dep.service_number),
+                            scope_labour_prices: {
+                              Labour: dep.labour || 0,
+                              Plumbing: dep.plumbing || 0,
+                              Electrical: dep.electrical || 0,
+                              HVAC: dep.hvac || 0,
+                            },
+                            quote_id: '',
+                          }));
+                          setServiceItems(prev => [...prev, ...newRows]);
+                          const names = missingDeps.map(d => d.line_item || d.name).join(', ');
+                          toast.success(`Auto-added required item${missingDeps.length > 1 ? 's' : ''}: ${names}`);
+                        }
                       }
                       updateRow(idx, 'line_item_name', selected.line_item || selected.name);
                       setOpen(false);
@@ -388,14 +429,55 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`
                       }`}
                       onMouseDown={e => {
-                        if (isDisabled) {
-                          e.preventDefault();
-                          const depName = getLineItemName(itemDep?.depends_on_service_number);
-                          const msg = itemDep?.error_message || `Service ${c.service_number} requires "${depName}" to be selected first.`;
-                          toast.error(msg);
-                          return;
-                        }
                         e.preventDefault();
+                        if (isDisabled) {
+                          // Auto-add all missing dependency chain items first
+                          const missingDeps = [];
+                          let checkServiceNum = String(c.service_number);
+                          const visited = new Set();
+                          while (checkServiceNum && !visited.has(checkServiceNum)) {
+                            visited.add(checkServiceNum);
+                            const dep = dependencies.find(d => String(d.service_number) === checkServiceNum);
+                            if (!dep) break;
+                            const alreadyPresent = serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
+                            if (!alreadyPresent) {
+                              const depCatalogItem = catalog.find(cat => String(cat.service_number) === String(dep.depends_on_service_number));
+                              if (depCatalogItem) missingDeps.unshift(depCatalogItem);
+                            }
+                            checkServiceNum = String(dep.depends_on_service_number);
+                          }
+                          if (missingDeps.length > 0) {
+                            const newRows = missingDeps.map(dep => ({
+                              _key: Date.now() + Math.random(),
+                              category: dep.service_type || '',
+                              service_type: dep.service_type || '',
+                              line_item_name: dep.line_item || dep.name || '',
+                              description: dep.description || '',
+                              labour_description: dep.labour_description || '',
+                              plumbing_description: dep.plumbing_description || '',
+                              electrical_description: dep.electrical_description || '',
+                              hvac_description: dep.hvac_description || '',
+                              quantity: 1,
+                              unit_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
+                              total_price: (dep.unit_price || 0) * (1 + salesRepPriceAdjustment / 100),
+                              is_custom: false,
+                              is_optional: false,
+                              approval_status: 'N/A',
+                              sort_order: CONSTRUCTION_ORDER.indexOf(dep.service_type) + 1,
+                              service_number: String(dep.service_number),
+                              scope_labour_prices: {
+                                Labour: dep.labour || 0,
+                                Plumbing: dep.plumbing || 0,
+                                Electrical: dep.electrical || 0,
+                                HVAC: dep.hvac || 0,
+                              },
+                              quote_id: '',
+                            }));
+                            setServiceItems(prev => [...prev, ...newRows]);
+                            const names = missingDeps.map(d => d.line_item || d.name).join(', ');
+                            toast.success(`Auto-added required item${missingDeps.length > 1 ? 's' : ''}: ${names}`);
+                          }
+                        }
                         updateRow(idx, 'line_item_name', c.line_item || c.name);
                         setOpen(false);
                         setSearch('');
