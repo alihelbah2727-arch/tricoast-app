@@ -559,11 +559,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       }}
                       onMouseEnter={() => setFocusedIndex(index)}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={!isDepSatisfied ? 'opacity-40' : ''}>{c.line_item || c.name}</span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className={`truncate ${!isDepSatisfied ? 'opacity-40' : ''}`}>{c.line_item || c.name}</span>
                         {!isDepSatisfied && (
-                          <span className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 shrink-0 whitespace-nowrap">
-                            Requires: {requiredItemName}
+                          <span className="text-xs text-amber-600 flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                            Requires: <span className="truncate">{requiredItemName}</span>
                           </span>
                         )}
                       </div>
