@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
@@ -704,9 +704,21 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         {regularItems.map((item) => {
           const idx = serviceItems.indexOf(item);
           const isAutoAdded = item.service_type === 'Electrical' && dependencies.some(d => String(d.depends_on_service_number) === String(item.service_number));
+          // Check if this item's own dependency (as a "child") is unmet
+          const itemOwnDep = item.service_number ? dependencies.find(d => String(d.service_number) === String(item.service_number)) : null;
+          const isOwnDepUnmet = itemOwnDep && !serviceItems.some(s => String(s.service_number) === String(itemOwnDep.depends_on_service_number));
+          const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
           return (
-          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
-            {isAutoAdded && (
+          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isOwnDepUnmet ? 'border-red-300 bg-red-50/40' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
+            {isOwnDepUnmet && (
+              <div className="flex items-center gap-1.5 mb-2 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <span className="text-xs font-medium text-red-700">
+                  Requires <strong>"{requiredParentName}"</strong> to be added first
+                </span>
+              </div>
+            )}
+            {isAutoAdded && !isOwnDepUnmet && (
               <div className="flex items-center gap-1.5 mb-2">
                 <span className="text-xs font-medium text-blue-600 bg-blue-100 rounded-full px-2 py-0.5">⚡ Auto-added permit</span>
               </div>
