@@ -395,7 +395,6 @@ export default function QuotePreview() {
   <!-- Totals -->
   <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
     <table style="width:100%; border-collapse:collapse; font-size:12px;">
-      ${condoCharge > 0 ? `<tr><td style="color:#666; padding:3px 0;">Condo Surcharge (10%):</td><td style="text-align:right; font-weight:600;">${condoCharge.toFixed(2)}</td></tr>` : ''}
       <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+${taxLabel})</span></td></tr>
     </table>
   </div>
@@ -844,12 +843,7 @@ export default function QuotePreview() {
                   <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.managementFee)}</span>
                 </div>
               )}
-              {freshTotals.condoCharge > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                  <span>Condo Surcharge (10%)</span>
-                  <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.condoCharge)}</span>
-                </div>
-              )}
+
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
                 <span>Subtotal</span>
                 <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)} <span style={{ fontWeight: '400', color: '#888' }}>(+{taxLabel})</span></span>
