@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import MaterialSuggestionPanel from './MaterialSuggestionPanel';
-import RoomTemplates, { TEMPLATES } from './RoomTemplates';
+import RoomTemplates from './RoomTemplates';
 
 const COLORS = ['#1e293b', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
 const THICKNESSES = [2, 4, 8, 14];
@@ -17,70 +17,111 @@ const SCALE_OPTIONS = [
   { label: '1ft = 40px', value: 40 },
   { label: '1ft = 80px', value: 80 },
 ];
-const SNAP_THRESHOLD = 24; // pixels
-
+const SNAP_THRESHOLD = 24;
 const ROOM_COLORS = ['#3b82f6', '#ef4444', '#22c55e', '#f97316', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
+
+let nextSegId = 1;
+
+// Parse measurement strings like "12'6"", "12.5", "12 6", "150" (inches if no ft marker)
+function parseMeasurementToFt(str) {
+  const s = str.trim();
+  // Feet and inches: 12'6" or 12' 6" or 12'6 or 12 6
+  const ftIn = s.match(/^(\d+(?:\.\d+)?)['\s]+(\d+(?:\.\d+)?)[""]?$/);
+  if (ftIn) return parseFloat(ftIn[1]) + parseFloat(ftIn[2]) / 12;
+  // Feet only: 12' or 12ft
+  const ftOnly = s.match(/^(\d+(?:\.\d+)?)['ft]/);
+  if (ftOnly) return parseFloat(ftOnly[1]);
+  // Inches only: 6" or 6in
+  const inOnly = s.match(/^(\d+(?:\.\d+)?)["in]/);
+  if (inOnly) return parseFloat(inOnly[1]) / 12;
+  // Plain number => feet
+  const plain = s.match(/^(\d+(?:\.\d+)?)$/);
+  if (plain) return parseFloat(plain[1]);
+  return null;
+}
+
+function formatFt(totalFt) {
+  const totalInches = Math.round(totalFt * 12);
+  const feet = Math.floor(totalInches / 12);
+  const inches = totalInches % 12;
+  if (feet > 0 && inches > 0) return `${feet}' ${inches}"`;
+  if (feet > 0) return `${feet}'`;
+  return `${inches}"`;
+}
 
 export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = null, customerEmail = '', customerName = '' }) {
   const canvasRef = useRef(null);
-  const overlayRef = useRef(null); // snap indicator layer
-  const undoStack = useRef([]); // stack of ImageData snapshots
-  const [isDrawing, setIsDrawing] = useState(false);
+  const overlayRef = useRef(null);
+
+  // ── Tool state ─────────────────────────────────────────────────────────────
   const [color, setColor] = useState('#1e293b');
   const [thickness, setThickness] = useState(4);
   const [isEraser, setIsEraser] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [notes, setNotes] = useState('');
-  const lastPos = useRef(null);
-  const strokePoints = useRef([]);
-  const snapshotBeforeStroke = useRef(null);
   const [straightenMode, setStraightenMode] = useState(true);
   const [pixelsPerFoot, setPixelsPerFoot] = useState(40);
-  const snappedSegments = useRef([]);
-  const [detectedAreaSqFt, setDetectedAreaSqFt] = useState(null);
-  const [perimeterFt, setPerimeterFt] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [notes, setNotes] = useState('');
 
-  // ── Multi-room state ───────────────────────────────────────────────────────
-  const [rooms, setRooms] = useState([{ id: 1, name: 'Room 1', areaSqFt: null, perimeterFt: null, color: ROOM_COLORS[0] }]);
+  // ── Vector segment state ───────────────────────────────────────────────────
+  // Each segment: { id, roomId, start:{x,y}, end:{x,y}, color, thickness }
+  const [segments, setSegments] = useState([]);
+  const segmentsRef = useRef([]);
+  useEffect(() => { segmentsRef.current = segments; }, [segments]);
+
+  // ── Drawing in progress ────────────────────────────────────────────────────
+  const isDrawing = useRef(false);
+  const drawStart = useRef(null);
+  const strokePoints = useRef([]);
+  const [isDrawingState, setIsDrawingState] = useState(false); // for cursor
+
+  // ── Measurement label editing ──────────────────────────────────────────────
+  const [editingSegId, setEditingSegId] = useState(null);
+  const [editValue, setEditValue] = useState('');
+  // Position of the floating input in canvas CSS space
+  const [editPos, setEditPos] = useState({ x: 0, y: 0 });
+  const editInputRef = useRef(null);
+
+  // ── Rooms ──────────────────────────────────────────────────────────────────
+  const [rooms, setRooms] = useState([{ id: 1, name: 'Room 1', color: ROOM_COLORS[0] }]);
   const [activeRoomId, setActiveRoomId] = useState(1);
-  const roomSegments = useRef({ 1: [] }); // roomId -> segments[]
   const nextRoomId = useRef(2);
-  // Refs for values used in callbacks to avoid stale closures
-  const straightenModeRef = useRef(true);
-  const isEraserRef = useRef(false);
-  const colorRef = useRef('#1e293b');
-  const thicknessRef = useRef(4);
-  const pixelsPerFootRef = useRef(40);
+  const [renamingRoomId, setRenamingRoomId] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
 
-  useEffect(() => { straightenModeRef.current = straightenMode; }, [straightenMode]);
-  useEffect(() => { isEraserRef.current = isEraser; }, [isEraser]);
+  // ── Undo stack (array of segment arrays) ──────────────────────────────────
+  const undoStack = useRef([]);
+
+  // ── Refs for callbacks ─────────────────────────────────────────────────────
+  const colorRef = useRef(color);
+  const thicknessRef = useRef(thickness);
+  const isEraserRef = useRef(isEraser);
+  const straightenModeRef = useRef(straightenMode);
+  const pixelsPerFootRef = useRef(pixelsPerFoot);
+  const activeRoomIdRef = useRef(activeRoomId);
+  const activeRoomColorRef = useRef(ROOM_COLORS[0]);
+
   useEffect(() => { colorRef.current = color; }, [color]);
   useEffect(() => { thicknessRef.current = thickness; }, [thickness]);
+  useEffect(() => { isEraserRef.current = isEraser; }, [isEraser]);
+  useEffect(() => { straightenModeRef.current = straightenMode; }, [straightenMode]);
   useEffect(() => { pixelsPerFootRef.current = pixelsPerFoot; }, [pixelsPerFoot]);
-
-  const activeRoomIdRef = useRef(activeRoomId);
   useEffect(() => { activeRoomIdRef.current = activeRoomId; }, [activeRoomId]);
-  const activeRoomColorRef = useRef(ROOM_COLORS[0]);
   useEffect(() => {
     const room = rooms.find(r => r.id === activeRoomId);
     if (room) activeRoomColorRef.current = room.color;
   }, [activeRoomId, rooms]);
 
-  // Helper: get/set segments for active room
-  const getActiveSegs = () => roomSegments.current[activeRoomIdRef.current] || [];
-  const setActiveSegs = (segs) => { roomSegments.current[activeRoomIdRef.current] = segs; snappedSegments.current = segs; };
-
-  // Sync snappedSegments ref when active room changes
-  useEffect(() => {
-    snappedSegments.current = roomSegments.current[activeRoomId] || [];
-    // Update perimeter/area display for the newly active room
-    const room = rooms.find(r => r.id === activeRoomId);
-    setDetectedAreaSqFt(room?.areaSqFt || null);
-    setPerimeterFt(room?.perimeterFt || null);
-  }, [activeRoomId]);
+  // ── Send dialog state ──────────────────────────────────────────────────────
+  const [sendDialogOpen, setSendDialogOpen] = useState(false);
+  const [sendEmail, setSendEmail] = useState('');
+  const [sendMessage, setSendMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [customers, setCustomers] = useState([]);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
 
   // ── Grid ──────────────────────────────────────────────────────────────────
-  const drawGrid = (ctx, canvas) => {
+  const drawGrid = useCallback((ctx, canvas) => {
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = '#cbd5e1';
@@ -92,37 +133,107 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     for (let y = 0; y <= canvas.height; y += spacing) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
     }
-  };
+  }, []);
 
-  const [sendDialogOpen, setSendDialogOpen] = useState(false);
-  const [sendEmail, setSendEmail] = useState('');
-  const [sendMessage, setSendMessage] = useState('');
-  const [sending, setSending] = useState(false);
-  const [customers, setCustomers] = useState([]);
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
-  const customerSearchRef = useRef(null);
+  // ── Derived room metrics ───────────────────────────────────────────────────
+  const getRoomMetrics = useCallback((roomId, segs) => {
+    const roomSegs = segs.filter(s => s.roomId === roomId);
+    if (roomSegs.length === 0) return { areaSqFt: null, perimeterFt: null };
+    const pixPerFt = pixelsPerFootRef.current;
+    const totalPerimPx = roomSegs.reduce((sum, seg) =>
+      sum + Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y), 0);
+    const perimeterFt = totalPerimPx / pixPerFt;
 
+    const polygon = findClosedPolygon(roomSegs);
+    const areaSqFt = polygon ? polygonArea(polygon) / (pixPerFt * pixPerFt) : null;
+    return { areaSqFt, perimeterFt };
+  }, []);
+
+  // ── Full canvas redraw from vector data ────────────────────────────────────
+  const redrawCanvas = useCallback((segs, currentRooms) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    drawGrid(ctx, canvas);
+
+    const pixPerFt = pixelsPerFootRef.current;
+
+    // Draw segments grouped by room
+    const roomMap = {};
+    (currentRooms || rooms).forEach(r => { roomMap[r.id] = r; });
+
+    segs.forEach(seg => {
+      ctx.beginPath();
+      ctx.moveTo(seg.start.x, seg.start.y);
+      ctx.lineTo(seg.end.x, seg.end.y);
+      ctx.strokeStyle = seg.color;
+      ctx.lineWidth = seg.thickness;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Measurement label
+      const len = Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y);
+      const totalFt = len / pixPerFt;
+      const label = formatFt(totalFt);
+      const midX = (seg.start.x + seg.end.x) / 2;
+      const midY = (seg.start.y + seg.end.y) / 2;
+      const angle = Math.atan2(seg.end.y - seg.start.y, seg.end.x - seg.start.x);
+      const perpX = -Math.sin(angle) * 14;
+      const perpY = Math.cos(angle) * 14;
+
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = editingSegId === seg.id ? 'rgba(59,130,246,0.15)' : 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.roundRect(midX + perpX - tw / 2 - 4, midY + perpY - 9, tw + 8, 18, 4);
+      ctx.fill();
+      ctx.strokeStyle = editingSegId === seg.id ? '#3b82f6' : 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = editingSegId === seg.id ? '#1d4ed8' : '#1e293b';
+      ctx.fillText(label, midX + perpX, midY + perpY);
+    });
+
+    // Draw area fill + label for closed polygons per room
+    const roomGroups = {};
+    segs.forEach(s => { if (!roomGroups[s.roomId]) roomGroups[s.roomId] = []; roomGroups[s.roomId].push(s); });
+    Object.entries(roomGroups).forEach(([rid, rSegs]) => {
+      const polygon = findClosedPolygon(rSegs);
+      if (polygon) drawAreaLabel(ctx, polygon, pixPerFt, roomMap[rid]?.color);
+    });
+  }, [rooms, editingSegId, drawGrid]);
+
+  // Redraw whenever segments or rooms change
+  useEffect(() => {
+    redrawCanvas(segments, rooms);
+  }, [segments, rooms, editingSegId]);
+
+  // ── Init on open ───────────────────────────────────────────────────────────
   useEffect(() => {
     if (!open) return;
     setStraightenMode(true);
     straightenModeRef.current = true;
+    setSegments([]);
+    setRooms([{ id: 1, name: 'Room 1', color: ROOM_COLORS[0] }]);
+    setActiveRoomId(1);
+    undoStack.current = [];
+    setEditingSegId(null);
     setTimeout(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       drawGrid(ctx, canvas);
-      // Load existing sketch image if provided
       if (initialSketchUrl) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        };
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         img.src = initialSketchUrl;
       }
     }, 50);
-  }, [open, initialSketchUrl]);
+  }, [open]);
 
   // ── Coordinate helper ─────────────────────────────────────────────────────
   const getPos = (e, canvas) => {
@@ -134,12 +245,21 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
   };
 
-  // ── Snap helpers ──────────────────────────────────────────────────────────
+  // Convert canvas pixel coords to CSS pixel coords (for floating input)
+  const canvasToCss = (canvasPt) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return canvasPt;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: canvasPt.x * (rect.width / canvas.width) + rect.left,
+      y: canvasPt.y * (rect.height / canvas.height) + rect.top,
+    };
+  };
+
+  // ── Snap helpers ───────────────────────────────────────────────────────────
   const getNearestEndpoint = (pt, threshold = SNAP_THRESHOLD) => {
-    let nearest = null;
-    let bestDist = Infinity;
-    const segs = getActiveSegs();
-    for (const seg of segs) {
+    let nearest = null, bestDist = Infinity;
+    for (const seg of segmentsRef.current) {
       for (const ep of [seg.start, seg.end]) {
         const d = Math.hypot(pt.x - ep.x, pt.y - ep.y);
         if (d < threshold && d < bestDist) { bestDist = d; nearest = ep; }
@@ -148,7 +268,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     return nearest;
   };
 
-  // ── Overlay: snap indicator ───────────────────────────────────────────────
+  // ── Snap indicator overlay ─────────────────────────────────────────────────
   const clearOverlay = () => {
     const ov = overlayRef.current;
     if (!ov) return;
@@ -160,7 +280,6 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     if (!ov) return;
     const ctx = ov.getContext('2d');
     ctx.clearRect(0, 0, ov.width, ov.height);
-    // Green glowing ring
     ctx.beginPath();
     ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
     ctx.strokeStyle = '#22c55e';
@@ -172,187 +291,246 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     ctx.fill();
   };
 
-  // ── Mouse/touch handlers ──────────────────────────────────────────────────
+  // Draw a live preview line on overlay
+  const drawPreviewLine = (start, end) => {
+    const ov = overlayRef.current;
+    if (!ov) return;
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, ov.width, ov.height);
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.strokeStyle = activeRoomColorRef.current;
+    ctx.lineWidth = thicknessRef.current;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  // ── Hit-test: is a point near a segment's midpoint label? ─────────────────
+  const hitTestLabel = (pt, canvas) => {
+    const pixPerFt = pixelsPerFootRef.current;
+    const ctx = canvas.getContext('2d');
+    ctx.font = 'bold 13px sans-serif';
+    for (const seg of segmentsRef.current) {
+      const midX = (seg.start.x + seg.end.x) / 2;
+      const midY = (seg.start.y + seg.end.y) / 2;
+      const angle = Math.atan2(seg.end.y - seg.start.y, seg.end.x - seg.start.x);
+      const perpX = -Math.sin(angle) * 14;
+      const perpY = Math.cos(angle) * 14;
+      const len = Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y);
+      const label = formatFt(len / pixPerFt);
+      const tw = ctx.measureText(label).width;
+      const lx = midX + perpX;
+      const ly = midY + perpY;
+      if (pt.x >= lx - tw / 2 - 6 && pt.x <= lx + tw / 2 + 6 &&
+          pt.y >= ly - 10 && pt.y <= ly + 10) {
+        return seg;
+      }
+    }
+    return null;
+  };
+
+  // ── Mouse handlers ─────────────────────────────────────────────────────────
+  const handleMouseDown = useCallback((e) => {
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    const pos = getPos(e, canvas);
+
+    // Check if clicking a label to edit
+    if (straightenModeRef.current && !isEraserRef.current) {
+      const hitSeg = hitTestLabel(pos, canvas);
+      if (hitSeg) {
+        const pixPerFt = pixelsPerFootRef.current;
+        const len = Math.hypot(hitSeg.end.x - hitSeg.start.x, hitSeg.end.y - hitSeg.start.y);
+        setEditValue(formatFt(len / pixPerFt));
+        setEditingSegId(hitSeg.id);
+
+        const midX = (hitSeg.start.x + hitSeg.end.x) / 2;
+        const midY = (hitSeg.start.y + hitSeg.end.y) / 2;
+        const angle = Math.atan2(hitSeg.end.y - hitSeg.start.y, hitSeg.end.x - hitSeg.start.x);
+        const perpX = -Math.sin(angle) * 14;
+        const perpY = Math.cos(angle) * 14;
+        const cssPos = canvasToCss({ x: midX + perpX, y: midY + perpY });
+        setEditPos(cssPos);
+        setTimeout(() => editInputRef.current?.focus(), 50);
+        return;
+      }
+    }
+
+    // Close any open editor
+    setEditingSegId(null);
+
+    if (isEraserRef.current) {
+      // Erase the nearest segment
+      const ERASE_RADIUS = 16;
+      const remaining = segmentsRef.current.filter(seg => {
+        // Check distance from point to segment
+        const dx = seg.end.x - seg.start.x;
+        const dy = seg.end.y - seg.start.y;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 > 0 ? ((pos.x - seg.start.x) * dx + (pos.y - seg.start.y) * dy) / len2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        const nearX = seg.start.x + t * dx;
+        const nearY = seg.start.y + t * dy;
+        return Math.hypot(pos.x - nearX, pos.y - nearY) > ERASE_RADIUS;
+      });
+      if (remaining.length !== segmentsRef.current.length) {
+        undoStack.current.push([...segmentsRef.current]);
+        setSegments(remaining);
+      }
+      return;
+    }
+
+    // Start drawing
+    let start = pos;
+    if (straightenModeRef.current) {
+      const snap = getNearestEndpoint(pos);
+      if (snap) start = snap;
+    }
+    isDrawing.current = true;
+    drawStart.current = start;
+    strokePoints.current = [start];
+    setIsDrawingState(true);
+  }, []);
+
   const handleMouseMove = useCallback((e) => {
     const canvas = canvasRef.current;
     const pos = getPos(e, canvas);
 
-    // Show snap indicator when in straighten mode and near an endpoint
     if (straightenModeRef.current && !isEraserRef.current) {
       const snap = getNearestEndpoint(pos);
-      if (snap) {
+      if (snap && !isDrawing.current) {
         drawSnapIndicator(snap);
-      } else {
+      } else if (!isDrawing.current) {
         clearOverlay();
       }
     } else {
       clearOverlay();
     }
 
-    // Normal drawing
-    if (!isDrawing) return;
+    if (!isDrawing.current) return;
     e.preventDefault();
-    const ctx = canvas.getContext('2d');
-    ctx.beginPath();
-    ctx.moveTo(lastPos.current.x, lastPos.current.y);
-    ctx.lineTo(pos.x, pos.y);
-    ctx.strokeStyle = isEraserRef.current ? '#f8fafc' : colorRef.current;
-    ctx.lineWidth = isEraserRef.current ? thicknessRef.current * 3 : thicknessRef.current;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-    lastPos.current = pos;
+
     strokePoints.current.push(pos);
-  }, [isDrawing]);
 
-  const startDraw = useCallback((e) => {
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    let pos = getPos(e, canvas);
-
-    // Snap start point to nearest endpoint if in straighten mode
-    if (straightenModeRef.current && !isEraserRef.current) {
+    if (straightenModeRef.current) {
+      // Show dashed preview line
+      let end = pos;
       const snap = getNearestEndpoint(pos);
-      if (snap) pos = snap;
-    }
-
-    setIsDrawing(true);
-    lastPos.current = pos;
-    strokePoints.current = [pos];
-
-    // Always save undo snapshot before drawing
-    const ctx = canvas.getContext('2d');
-    undoStack.current.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
-    if (undoStack.current.length > 40) undoStack.current.shift(); // cap at 40 steps
-
-    if (straightenModeRef.current && !isEraserRef.current) {
-      snapshotBeforeStroke.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    } else {
-      snapshotBeforeStroke.current = null;
+      if (snap && Math.hypot(snap.x - drawStart.current.x, snap.y - drawStart.current.y) > 5) end = snap;
+      drawPreviewLine(drawStart.current, end);
     }
   }, []);
 
-  const stopDraw = useCallback(() => {
-    if (!isDrawing) return;
-    setIsDrawing(false);
+  const handleMouseUp = useCallback((e) => {
+    if (!isDrawing.current) return;
+    isDrawing.current = false;
+    setIsDrawingState(false);
     clearOverlay();
-
-    if (!straightenModeRef.current || isEraserRef.current) {
-      strokePoints.current = [];
-      return;
-    }
 
     const points = strokePoints.current;
     strokePoints.current = [];
     if (points.length < 2) return;
 
-    const rawStart = points[0];
+    const rawStart = drawStart.current;
     const rawEnd = points[points.length - 1];
+
+    if (!straightenModeRef.current) {
+      // Freehand — not tracked as vector, skip for now (we only support vector segments)
+      return;
+    }
+
     const dx = rawEnd.x - rawStart.x;
     const dy = rawEnd.y - rawStart.y;
-    const len = Math.sqrt(dx * dx + dy * dy);
+    const len = Math.hypot(dx, dy);
     if (len < 10) return;
 
-    // Perpendicular deviation check
+    // Check if mostly straight
     const maxDeviation = points.reduce((max, p) => {
       const t = ((p.x - rawStart.x) * dx + (p.y - rawStart.y) * dy) / (len * len);
       const projX = rawStart.x + t * dx;
       const projY = rawStart.y + t * dy;
       return Math.max(max, Math.hypot(p.x - projX, p.y - projY));
     }, 0);
+    if (maxDeviation / len >= 0.25) return;
 
-    if (maxDeviation / len < 0.25) {
-      const canvas = canvasRef.current;
-      const ctx = canvas.getContext('2d');
+    const snappedStart = getNearestEndpoint(rawStart) || rawStart;
+    const snappedEnd = getNearestEndpoint(rawEnd) || rawEnd;
 
-      // Snap both endpoints (start was already snapped on mousedown, snap end here too)
-      const snappedStart = getNearestEndpoint(rawStart) || rawStart;
-      const snappedEnd = getNearestEndpoint(rawEnd) || rawEnd;
+    const newSeg = {
+      id: nextSegId++,
+      roomId: activeRoomIdRef.current,
+      start: snappedStart,
+      end: snappedEnd,
+      color: activeRoomColorRef.current,
+      thickness: thicknessRef.current,
+    };
 
-      if (snapshotBeforeStroke.current) {
-        ctx.putImageData(snapshotBeforeStroke.current, 0, 0);
-      }
+    undoStack.current.push([...segmentsRef.current]);
+    setSegments(prev => [...prev, newSeg]);
+  }, []);
 
-      // Draw clean line using active room color in straighten mode
-      ctx.beginPath();
-      ctx.moveTo(snappedStart.x, snappedStart.y);
-      ctx.lineTo(snappedEnd.x, snappedEnd.y);
-      ctx.strokeStyle = activeRoomColorRef.current;
-      ctx.lineWidth = thicknessRef.current;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-
-      // Measurement label
-      const snappedLen = Math.hypot(snappedEnd.x - snappedStart.x, snappedEnd.y - snappedStart.y);
-      const pixPerFt = pixelsPerFootRef.current;
-      const totalInches = Math.round((snappedLen / pixPerFt) * 12);
-      const feet = Math.floor(totalInches / 12);
-      const inches = totalInches % 12;
-      const label = feet > 0 ? (inches > 0 ? `${feet}' ${inches}"` : `${feet}'`) : `${inches}"`;
-
-      const midX = (snappedStart.x + snappedEnd.x) / 2;
-      const midY = (snappedStart.y + snappedEnd.y) / 2;
-      const angle = Math.atan2(snappedEnd.y - snappedStart.y, snappedEnd.x - snappedStart.x);
-      const perpX = -Math.sin(angle) * 14;
-      const perpY = Math.cos(angle) * 14;
-
-      ctx.font = 'bold 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const textWidth = ctx.measureText(label).width;
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath();
-      ctx.roundRect(midX + perpX - textWidth / 2 - 4, midY + perpY - 9, textWidth + 8, 18, 4);
-      ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.fillText(label, midX + perpX, midY + perpY);
-
-      // Register segment & check for closed polygon
-      const newSegments = [...getActiveSegs(), { start: snappedStart, end: snappedEnd }];
-      setActiveSegs(newSegments);
-
-      // Always update running perimeter
-      const totalPerimPx = newSegments.reduce((sum, seg) =>
-        sum + Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y), 0);
-      const newPerimFt = totalPerimPx / pixPerFt;
-      setPerimeterFt(newPerimFt);
-
-      const polygon = findClosedPolygon(newSegments);
-      let newAreaSqFt = null;
-      if (polygon) {
-        drawAreaLabel(ctx, polygon, pixPerFt);
-        newAreaSqFt = polygonArea(polygon) / (pixPerFt * pixPerFt);
-        setDetectedAreaSqFt(newAreaSqFt);
-      }
-
-      // Update rooms state
-      const rid = activeRoomIdRef.current;
-      setRooms(prev => prev.map(r => r.id === rid
-        ? { ...r, perimeterFt: newPerimFt, areaSqFt: newAreaSqFt !== null ? newAreaSqFt : r.areaSqFt }
-        : r
-      ));
+  // ── Commit measurement edit ────────────────────────────────────────────────
+  const commitEdit = useCallback(() => {
+    if (!editingSegId) return;
+    const newFt = parseMeasurementToFt(editValue);
+    if (newFt !== null && newFt > 0) {
+      setSegments(prev => prev.map(seg => {
+        if (seg.id !== editingSegId) return seg;
+        const dx = seg.end.x - seg.start.x;
+        const dy = seg.end.y - seg.start.y;
+        const currentLen = Math.hypot(dx, dy);
+        if (currentLen === 0) return seg;
+        const newLen = newFt * pixelsPerFootRef.current;
+        const scale = newLen / currentLen;
+        return {
+          ...seg,
+          end: {
+            x: seg.start.x + dx * scale,
+            y: seg.start.y + dy * scale,
+          }
+        };
+      }));
     }
-    snapshotBeforeStroke.current = null;
-  }, [isDrawing]);
+    setEditingSegId(null);
+    setEditValue('');
+  }, [editingSegId, editValue]);
+
+  const cancelEdit = useCallback(() => {
+    setEditingSegId(null);
+    setEditValue('');
+  }, []);
+
+  // ── Undo ──────────────────────────────────────────────────────────────────
+  const handleUndo = useCallback(() => {
+    if (undoStack.current.length === 0) return;
+    setSegments(undoStack.current.pop());
+  }, []);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); handleUndo(); }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [handleUndo]);
 
   // ── Polygon helpers ───────────────────────────────────────────────────────
-  const findClosedPolygon = (segments) => {
-    if (segments.length < 3) return null;
+  const findClosedPolygon = (segs) => {
+    if (segs.length < 3) return null;
     const SNAP = SNAP_THRESHOLD;
     const keyOf = (p) => `${Math.round(p.x / SNAP) * SNAP},${Math.round(p.y / SNAP) * SNAP}`;
-
     const adj = {};
-    for (const seg of segments) {
+    for (const seg of segs) {
       const a = keyOf(seg.start), b = keyOf(seg.end);
       if (!adj[a]) adj[a] = [];
       if (!adj[b]) adj[b] = [];
       adj[a].push(b);
       adj[b].push(a);
     }
-
-    const nodes = Object.keys(adj);
-    for (const startKey of nodes) {
+    for (const startKey of Object.keys(adj)) {
       const visited = new Set();
       const path = [];
       const dfs = (key, prevKey) => {
@@ -360,21 +538,17 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           if (key === startKey && path.length >= 3) return [...path];
           return null;
         }
-        visited.add(key);
-        path.push(key);
-        for (const neighbor of (adj[key] || [])) {
-          if (neighbor === prevKey) continue;
-          const result = dfs(neighbor, key);
-          if (result) return result;
+        visited.add(key); path.push(key);
+        for (const n of (adj[key] || [])) {
+          if (n === prevKey) continue;
+          const res = dfs(n, key);
+          if (res) return res;
         }
-        path.pop();
-        visited.delete(key);
+        path.pop(); visited.delete(key);
         return null;
       };
       const cycle = dfs(startKey, null);
-      if (cycle) {
-        return cycle.map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; });
-      }
+      if (cycle) return cycle.map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; });
     }
     return null;
   };
@@ -394,7 +568,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     return { x: cx / pts.length, y: cy / pts.length };
   };
 
-  const drawAreaLabel = (ctx, pts, pixPerFt) => {
+  const drawAreaLabel = (ctx, pts, pixPerFt, roomColor = '#3b82f6') => {
     const areaSqFt = polygonArea(pts) / (pixPerFt * pixPerFt);
     const label = areaSqFt < 1
       ? `${Math.round(areaSqFt * 144)} sq in`
@@ -406,9 +580,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(59,130,246,0.10)';
+    ctx.fillStyle = roomColor + '18';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(59,130,246,0.4)';
+    ctx.strokeStyle = roomColor + '60';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.stroke();
@@ -418,7 +592,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(59,130,246,0.92)';
+    ctx.fillStyle = roomColor + 'ee';
     ctx.beginPath();
     ctx.roundRect(c.x - tw / 2 - 8, c.y - 11, tw + 16, 22, 5);
     ctx.fill();
@@ -426,183 +600,64 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     ctx.fillText(label, c.x, c.y);
   };
 
+  // ── Room metrics for MaterialSuggestionPanel ───────────────────────────────
+  const roomsWithMetrics = rooms.map(r => {
+    const m = getRoomMetrics(r.id, segments);
+    return { ...r, areaSqFt: m.areaSqFt, perimeterFt: m.perimeterFt };
+  });
+
   // ── Apply Template ────────────────────────────────────────────────────────
   const applyTemplate = (template) => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    const pixPerFt = pixelsPerFootRef.current;
-
-    // Build segments using canvas dimensions
     const segs = template.segments(canvas.width, canvas.height);
-
-    // Draw all segments and labels
-    segs.forEach(seg => {
-      ctx.beginPath();
-      ctx.moveTo(seg.start.x, seg.start.y);
-      ctx.lineTo(seg.end.x, seg.end.y);
-      ctx.strokeStyle = activeRoomColorRef.current;
-      ctx.lineWidth = thicknessRef.current;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-
-      // Measurement label per segment
-      const segLen = Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y);
-      const totalInches = Math.round((segLen / pixPerFt) * 12);
-      const feet = Math.floor(totalInches / 12);
-      const inches = totalInches % 12;
-      const label = feet > 0 ? (inches > 0 ? `${feet}' ${inches}"` : `${feet}'`) : `${inches}"`;
-      const midX = (seg.start.x + seg.end.x) / 2;
-      const midY = (seg.start.y + seg.end.y) / 2;
-      const angle = Math.atan2(seg.end.y - seg.start.y, seg.end.x - seg.start.x);
-      const perpX = -Math.sin(angle) * 14;
-      const perpY = Math.cos(angle) * 14;
-
-      ctx.font = 'bold 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const tw = ctx.measureText(label).width;
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath();
-      ctx.roundRect(midX + perpX - tw / 2 - 4, midY + perpY - 9, tw + 8, 18, 4);
-      ctx.fill();
-      ctx.fillStyle = '#1e293b';
-      ctx.fillText(label, midX + perpX, midY + perpY);
-    });
-
-    // Register segments
-    const newSegs = [...getActiveSegs(), ...segs];
-    setActiveSegs(newSegs);
-
-    // Update perimeter
-    const totalPerimPx = newSegs.reduce((sum, seg) =>
-      sum + Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y), 0);
-    const newPerimFt = totalPerimPx / pixPerFt;
-    setPerimeterFt(newPerimFt);
-
-    // Check for closed polygon and show area
-    const polygon = findClosedPolygon(newSegs);
-    let newAreaSqFt = null;
-    if (polygon) {
-      drawAreaLabel(ctx, polygon, pixPerFt);
-      newAreaSqFt = polygonArea(newSegs) / (pixPerFt * pixPerFt);
-      setDetectedAreaSqFt(newAreaSqFt);
-    }
-
-    // Update rooms state
     const rid = activeRoomIdRef.current;
-    setRooms(prev => prev.map(r => r.id === rid
-      ? { ...r, perimeterFt: newPerimFt, areaSqFt: newAreaSqFt }
-      : r
-    ));
-
-    // Auto-enable straighten mode for clean editing
+    const col = activeRoomColorRef.current;
+    const newSegs = segs.map(seg => ({
+      id: nextSegId++,
+      roomId: rid,
+      start: seg.start,
+      end: seg.end,
+      color: col,
+      thickness: thicknessRef.current,
+    }));
+    undoStack.current.push([...segmentsRef.current]);
+    setSegments(prev => [...prev, ...newSegs]);
     setStraightenMode(true);
   };
 
-  // ── Add Room ──────────────────────────────────────────────────────────────
+  // ── Rooms management ──────────────────────────────────────────────────────
   const addRoom = () => {
     const id = nextRoomId.current++;
-    const colorIdx = (id - 1) % ROOM_COLORS.length;
-    const newRoom = { id, name: `Room ${id}`, areaSqFt: null, perimeterFt: null, color: ROOM_COLORS[colorIdx] };
-    roomSegments.current[id] = [];
-    setRooms(prev => [...prev, newRoom]);
+    const col = ROOM_COLORS[(id - 1) % ROOM_COLORS.length];
+    setRooms(prev => [...prev, { id, name: `Room ${id}`, color: col }]);
     setActiveRoomId(id);
   };
 
   const removeRoom = (id) => {
-    if (rooms.length === 1) return; // keep at least one
-    delete roomSegments.current[id];
+    if (rooms.length === 1) return;
+    setSegments(prev => prev.filter(s => s.roomId !== id));
     setRooms(prev => {
       const next = prev.filter(r => r.id !== id);
       if (activeRoomId === id) setActiveRoomId(next[0].id);
       return next;
     });
-    // Redraw canvas from scratch
-    setTimeout(() => redrawAll(), 0);
   };
 
-  const redrawAll = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    drawGrid(ctx, canvas);
-    // Re-draw all rooms' segments and labels
-    Object.entries(roomSegments.current).forEach(([rid, segs]) => {
-      const room = rooms.find(r => r.id === Number(rid));
-      const col = room?.color || '#1e293b';
-      segs.forEach(seg => {
-        ctx.beginPath();
-        ctx.moveTo(seg.start.x, seg.start.y);
-        ctx.lineTo(seg.end.x, seg.end.y);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = thicknessRef.current;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-      });
-    });
-  };
-
-  // ── Undo ──────────────────────────────────────────────────────────────────
-  const handleUndo = useCallback(() => {
-    if (undoStack.current.length === 0) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    const snapshot = undoStack.current.pop();
-    ctx.putImageData(snapshot, 0, 0);
-    // Also pop the last segment from the active room
-    const segs = getActiveSegs();
-    if (segs.length > 0) {
-      setActiveSegs(segs.slice(0, -1));
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-        e.preventDefault();
-        handleUndo();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo]);
-
-  // ── Room renaming ─────────────────────────────────────────────────────────
-  const [renamingRoomId, setRenamingRoomId] = useState(null);
-  const [renameValue, setRenameValue] = useState('');
-
-  const startRename = (room, e) => {
-    e.stopPropagation();
-    setRenamingRoomId(room.id);
-    setRenameValue(room.name);
-  };
-
+  const startRename = (room, e) => { e.stopPropagation(); setRenamingRoomId(room.id); setRenameValue(room.name); };
   const commitRename = () => {
-    if (renameValue.trim()) {
-      setRooms(prev => prev.map(r => r.id === renamingRoomId ? { ...r, name: renameValue.trim() } : r));
-    }
+    if (renameValue.trim()) setRooms(prev => prev.map(r => r.id === renamingRoomId ? { ...r, name: renameValue.trim() } : r));
     setRenamingRoomId(null);
   };
 
   // ── Clear ─────────────────────────────────────────────────────────────────
   const clearCanvas = () => {
-    // Reset all rooms to just one
-    roomSegments.current = { 1: [] };
-    nextRoomId.current = 2;
-    const freshRoom = { id: 1, name: 'Room 1', areaSqFt: null, perimeterFt: null, color: ROOM_COLORS[0] };
-    setRooms([freshRoom]);
+    setSegments([]);
+    setRooms([{ id: 1, name: 'Room 1', color: ROOM_COLORS[0] }]);
     setActiveRoomId(1);
-    snappedSegments.current = [];
-    setDetectedAreaSqFt(null);
-    setPerimeterFt(null);
-    clearOverlay();
-    const canvas = canvasRef.current;
-    drawGrid(canvas.getContext('2d'), canvas);
+    nextRoomId.current = 2;
+    undoStack.current = [];
+    setEditingSegId(null);
   };
-
-  // ── Auto-use active room color for drawing ─────────────────────────────────
-  const activeRoomColor = rooms.find(r => r.id === activeRoomId)?.color || '#1e293b';
 
   // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
@@ -618,13 +673,12 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     }, 'image/png');
   };
 
-  // ── Send to Customer ───────────────────────────────────────────────────────
+  // ── Send to Customer ──────────────────────────────────────────────────────
   const openSendDialog = async () => {
     setSendEmail(customerEmail || '');
     setCustomerSearch('');
     setSendMessage(`Hi ${customerName || 'there'},\n\nPlease find attached the room sketch and material estimate for your upcoming renovation project.\n\nFeel free to reach out if you have any questions.\n\nBest regards`);
     setSendDialogOpen(true);
-    // Load customers for picker
     const list = await base44.entities.Customer.list('-created_date', 200);
     setCustomers(list || []);
   };
@@ -639,13 +693,15 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
       await base44.integrations.Core.SendEmail({
         to: sendEmail,
         subject: `Room Sketch & Material Estimate${customerName ? ' for ' + customerName : ''}`,
-        body: `${sendMessage}\n\n<img src="${file_url}" alt="Room Sketch" style="max-width:100%;border-radius:8px;border:1px solid #e2e8f0;" />\n\n<p style="font-size:12px;color:#64748b;">This sketch was created using the design tool. The material estimates shown are approximate and subject to change.</p>`,
+        body: `${sendMessage}\n\n<img src="${file_url}" alt="Room Sketch" style="max-width:100%;border-radius:8px;border:1px solid #e2e8f0;" />`,
       });
       setSending(false);
       setSendDialogOpen(false);
       toast.success(`Sketch sent to ${sendEmail}`);
     }, 'image/png');
   };
+
+  const cursorStyle = isEraserRef.current ? 'cell' : editingSegId ? 'text' : 'crosshair';
 
   return (
     <>
@@ -661,12 +717,8 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-muted/30 border-b">
           <div className="flex items-center gap-1.5">
             {COLORS.map(c => (
-              <button
-                key={c}
-                onClick={() => { setColor(c); setIsEraser(false); }}
-                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${
-                  color === c && !isEraser ? 'border-primary scale-110 shadow' : 'border-transparent'
-                }`}
+              <button key={c} onClick={() => { setColor(c); setIsEraser(false); }}
+                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${color === c && !isEraser ? 'border-primary scale-110 shadow' : 'border-transparent'}`}
                 style={{ backgroundColor: c, boxShadow: c === '#ffffff' ? 'inset 0 0 0 1px #cbd5e1' : undefined }}
               />
             ))}
@@ -676,12 +728,8 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
           <div className="flex items-center gap-1.5">
             {THICKNESSES.map(t => (
-              <button
-                key={t}
-                onClick={() => setThickness(t)}
-                className={`rounded-full bg-slate-400 transition-all hover:bg-slate-600 ${
-                  thickness === t ? 'bg-slate-700 ring-2 ring-primary ring-offset-1' : ''
-                }`}
+              <button key={t} onClick={() => setThickness(t)}
+                className={`rounded-full bg-slate-400 transition-all hover:bg-slate-600 ${thickness === t ? 'bg-slate-700 ring-2 ring-primary ring-offset-1' : ''}`}
                 style={{ width: t + 8, height: t + 8 }}
               />
             ))}
@@ -689,22 +737,14 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
           <div className="w-px h-6 bg-border" />
 
-          <button
-            onClick={() => setIsEraser(e => !e)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-              isEraser ? 'bg-secondary text-secondary-foreground border-secondary' : 'border-border text-muted-foreground hover:border-foreground'
-            }`}
-          >
+          <button onClick={() => setIsEraser(e => !e)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${isEraser ? 'bg-secondary text-secondary-foreground border-secondary' : 'border-border text-muted-foreground hover:border-foreground'}`}>
             <Eraser className="w-3.5 h-3.5" /> Eraser
           </button>
 
-          <button
-            onClick={() => setStraightenMode(s => !s)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-              straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'
-            }`}
-            title="Auto-straighten lines + endpoint snapping"
-          >
+          <button onClick={() => setStraightenMode(s => !s)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'}`}
+            title="Auto-straighten lines + endpoint snapping">
             <Ruler className="w-3.5 h-3.5" /> Auto-Straighten
           </button>
 
@@ -723,7 +763,13 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
           <div className="w-px h-6 bg-border" />
 
-          <RoomTemplates onApply={(t) => { applyTemplate(t); }} />
+          <RoomTemplates onApply={applyTemplate} />
+
+          {straightenMode && (
+            <div className="text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
+              💡 Click a measurement label to edit it
+            </div>
+          )}
 
           <div className="ml-auto flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1.5 text-xs" title="Undo (Ctrl+Z)">
@@ -732,11 +778,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
             <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1.5 text-xs">
               <Trash2 className="w-3.5 h-3.5" /> Clear
             </Button>
-            {(customerEmail || true) && (
-              <Button variant="outline" size="sm" onClick={openSendDialog} className="gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50">
-                <Send className="w-3.5 h-3.5" /> Send to Customer
-              </Button>
-            )}
+            <Button variant="outline" size="sm" onClick={openSendDialog} className="gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50">
+              <Send className="w-3.5 h-3.5" /> Send to Customer
+            </Button>
             <Button size="sm" onClick={handleSave} disabled={saving} className="gap-1.5 text-xs">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               {saving ? 'Saving...' : 'Save Sketch'}
@@ -749,9 +793,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           {rooms.map(room => (
             <div key={room.id} className="flex items-center gap-1">
               {renamingRoomId === room.id ? (
-                <input
-                  autoFocus
-                  value={renameValue}
+                <input autoFocus value={renameValue}
                   onChange={e => setRenameValue(e.target.value)}
                   onBlur={commitRename}
                   onKeyDown={e => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setRenamingRoomId(null); }}
@@ -759,84 +801,83 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
                   style={{ borderColor: room.color }}
                 />
               ) : (
-              <button
-                onClick={() => setActiveRoomId(room.id)}
-                onDoubleClick={(e) => startRename(room, e)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all whitespace-nowrap ${
-                  activeRoomId === room.id
-                    ? 'text-white border-transparent shadow'
-                    : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'
-                }`}
-                style={activeRoomId === room.id ? { backgroundColor: room.color, borderColor: room.color } : {}}
-                title="Double-click to rename"
-              >
-                <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: room.color }} />
-                {room.name}
-                {room.areaSqFt ? ` (${room.areaSqFt.toFixed(0)} sq ft)` : ''}
-              </button>
+                <button onClick={() => setActiveRoomId(room.id)} onDoubleClick={(e) => startRename(room, e)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all whitespace-nowrap ${activeRoomId === room.id ? 'text-white border-transparent shadow' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'}`}
+                  style={activeRoomId === room.id ? { backgroundColor: room.color, borderColor: room.color } : {}}
+                  title="Double-click to rename">
+                  <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: room.color }} />
+                  {room.name}
+                  {(() => { const m = getRoomMetrics(room.id, segments); return m.areaSqFt ? ` (${m.areaSqFt.toFixed(0)} sq ft)` : ''; })()}
+                </button>
               )}
               {rooms.length > 1 && renamingRoomId !== room.id && (
-                <button
-                  onClick={() => removeRoom(room.id)}
-                  className="text-slate-300 hover:text-red-400 transition-colors text-xs leading-none"
-                  title="Remove room"
-                >×</button>
+                <button onClick={() => removeRoom(room.id)} className="text-slate-300 hover:text-red-400 transition-colors text-xs leading-none" title="Remove room">×</button>
               )}
             </div>
           ))}
-          <button
-            onClick={addRoom}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-dashed border-slate-300 text-slate-500 hover:border-primary hover:text-primary transition-all whitespace-nowrap"
-          >
+          <button onClick={addRoom}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-dashed border-slate-300 text-slate-500 hover:border-primary hover:text-primary transition-all whitespace-nowrap">
             + Add Room
           </button>
         </div>
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto">
+          <MaterialSuggestionPanel rooms={roomsWithMetrics} />
 
-        {/* Material suggestion panel — shows totals across all rooms */}
-        <MaterialSuggestionPanel rooms={rooms} />
+          <div className="px-4 pt-3 pb-1 border-t bg-background">
+            <Textarea value={notes} onChange={e => setNotes(e.target.value)}
+              placeholder="Add notes about this sketch (optional)..."
+              rows={2} className="text-sm resize-none" />
+          </div>
 
-        {/* Notes */}
-        <div className="px-4 pt-3 pb-1 border-t bg-background">
-          <Textarea
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder="Add notes about this sketch (optional)..."
-            rows={2}
-            className="text-sm resize-none"
-          />
-        </div>
+          {/* Canvas stack */}
+          <div className="p-4 bg-slate-100">
+            <div className="relative w-full">
+              <canvas ref={canvasRef} width={800} height={480}
+                className="w-full rounded-lg shadow-inner border border-slate-200 touch-none block"
+                style={{ background: '#f8fafc' }}
+              />
+              {/* Overlay for snap + preview */}
+              <canvas ref={overlayRef} width={800} height={480}
+                className="absolute inset-0 w-full h-full rounded-lg touch-none"
+                style={{ cursor: cursorStyle, pointerEvents: 'auto' }}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={() => { if (isDrawing.current) handleMouseUp(); clearOverlay(); }}
+                onTouchStart={handleMouseDown}
+                onTouchMove={handleMouseMove}
+                onTouchEnd={handleMouseUp}
+              />
 
-        {/* Canvas stack */}
-        <div className="p-4 bg-slate-100">
-          <div className="relative w-full">
-            <canvas
-              ref={canvasRef}
-              width={800}
-              height={480}
-              className="w-full rounded-lg shadow-inner border border-slate-200 touch-none block"
-              style={{ background: '#f8fafc' }}
-            />
-            {/* Overlay for snap indicators — pointer-events passthrough */}
-            <canvas
-              ref={overlayRef}
-              width={800}
-              height={480}
-              className="absolute inset-0 w-full h-full rounded-lg touch-none"
-              style={{ cursor: isEraser ? 'cell' : 'crosshair', pointerEvents: 'auto' }}
-              onMouseDown={startDraw}
-              onMouseMove={handleMouseMove}
-              onMouseUp={stopDraw}
-              onMouseLeave={stopDraw}
-              onTouchStart={startDraw}
-              onTouchMove={handleMouseMove}
-              onTouchEnd={stopDraw}
-            />
+              {/* Floating measurement editor */}
+              {editingSegId && (
+                <div
+                  className="fixed z-[9999] transform -translate-x-1/2 -translate-y-full -mt-2"
+                  style={{ left: editPos.x, top: editPos.y - 4 }}
+                >
+                  <div className="bg-white border-2 border-blue-400 rounded-lg shadow-xl p-2 flex items-center gap-2 min-w-[160px]">
+                    <input
+                      ref={editInputRef}
+                      value={editValue}
+                      onChange={e => setEditValue(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') commitEdit();
+                        if (e.key === 'Escape') cancelEdit();
+                      }}
+                      className="flex-1 text-sm font-mono border border-slate-200 rounded px-2 py-1 outline-none focus:border-blue-400 w-20"
+                      placeholder="e.g. 12'6&quot;"
+                    />
+                    <button onClick={commitEdit} className="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600 font-medium">✓</button>
+                    <button onClick={cancelEdit} className="text-xs text-slate-400 hover:text-slate-600">✕</button>
+                  </div>
+                  <div className="text-[10px] text-slate-500 text-center mt-1">Enter ft, ft+in, or inches</div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-        </div>{/* end scrollable body */}
       </DialogContent>
     </Dialog>
 
@@ -847,27 +888,19 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           <DialogTitle className="flex items-center gap-2">
             <Send className="w-4 h-4 text-blue-600" /> Send Sketch to Customer
           </DialogTitle>
-          <DialogDescription>
-            The current sketch will be captured and emailed as an image.
-          </DialogDescription>
+          <DialogDescription>The current sketch will be captured and emailed as an image.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
-          {/* Customer picker */}
-          <div className="space-y-1.5" ref={customerSearchRef}>
+          <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Search Existing Customer</label>
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-              <Input
-                value={customerSearch}
-                onChange={e => {
-                  setCustomerSearch(e.target.value);
-                  setShowCustomerDropdown(true);
-                }}
+              <Input value={customerSearch}
+                onChange={e => { setCustomerSearch(e.target.value); setShowCustomerDropdown(true); }}
                 onFocus={() => setShowCustomerDropdown(true)}
                 onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 150)}
                 placeholder="Type name to search..."
-                className="pl-8 text-sm"
-                autoComplete="off"
+                className="pl-8 text-sm" autoComplete="off"
               />
               {showCustomerDropdown && customerSearch.length > 0 && (() => {
                 const filtered = customers.filter(c =>
@@ -879,18 +912,15 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
                     {filtered.length === 0 ? (
                       <div className="px-3 py-2 text-sm text-muted-foreground">No customers found</div>
                     ) : filtered.map(c => (
-                      <button
-                        key={c.id}
-                        type="button"
+                      <button key={c.id} type="button"
                         className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 text-left border-b border-slate-50 last:border-0"
                         onMouseDown={e => {
-                          e.preventDefault(); // prevent blur firing first
+                          e.preventDefault();
                           setSendEmail(c.email || '');
                           setCustomerSearch(c.name || '');
                           setShowCustomerDropdown(false);
                           setSendMessage(`Hi ${c.name || 'there'},\n\nPlease find attached the room sketch and material estimate for your upcoming renovation project.\n\nFeel free to reach out if you have any questions.\n\nBest regards`);
-                        }}
-                      >
+                        }}>
                         <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                         <div className="min-w-0">
                           <div className="font-medium truncate">{c.name}</div>
@@ -903,24 +933,13 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
               })()}
             </div>
           </div>
-
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Recipient Email</label>
-            <Input
-              value={sendEmail}
-              onChange={e => setSendEmail(e.target.value)}
-              placeholder="customer@email.com"
-              type="email"
-            />
+            <Input value={sendEmail} onChange={e => setSendEmail(e.target.value)} placeholder="customer@email.com" type="email" />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Message</label>
-            <Textarea
-              value={sendMessage}
-              onChange={e => setSendMessage(e.target.value)}
-              rows={5}
-              className="text-sm resize-none"
-            />
+            <Textarea value={sendMessage} onChange={e => setSendMessage(e.target.value)} rows={5} className="text-sm resize-none" />
           </div>
           <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg text-xs text-blue-700">
             <ImageIcon className="w-4 h-4 shrink-0" />
