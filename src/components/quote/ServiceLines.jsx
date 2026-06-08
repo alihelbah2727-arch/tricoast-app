@@ -465,8 +465,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       key={c.id}
                       role="option"
                       aria-selected={isFocused}
-                      title={!isDepSatisfied ? `Requires "${requiredItemName}" to be added first` : undefined}
-                      className={`px-3 py-2 text-sm transition-colors ${!isDepSatisfied ? 'opacity-50 cursor-not-allowed bg-muted/30' : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
+                      className={`px-3 py-2 text-sm transition-colors ${!isDepSatisfied ? 'cursor-not-allowed bg-muted/20' : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
                       onMouseDown={e => {
                         e.preventDefault();
                         if (!isDepSatisfied) {
@@ -560,7 +559,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       }}
                       onMouseEnter={() => setFocusedIndex(index)}
                     >
-                      {c.line_item || c.name}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={!isDepSatisfied ? 'opacity-40' : ''}>{c.line_item || c.name}</span>
+                        {!isDepSatisfied && (
+                          <span className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 shrink-0 whitespace-nowrap">
+                            Requires: {requiredItemName}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   );
                 })
