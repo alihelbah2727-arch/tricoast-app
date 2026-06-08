@@ -697,7 +697,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       <div className="space-y-2">
         {regularItems.map((item) => {
           const idx = serviceItems.indexOf(item);
-          const isAutoAdded = dependencies.some(d => String(d.depends_on_service_number) === String(item.service_number));
+          const isAutoAdded = item.service_type === 'Electrical' && dependencies.some(d => String(d.depends_on_service_number) === String(item.service_number));
           return (
           <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
             {isAutoAdded && (
