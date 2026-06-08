@@ -345,18 +345,64 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 onKeyDown={e => {
                   if (e.key === 'ArrowDown') {
                     e.preventDefault();
-                    setFocusedIndex(prev => (prev < filtered.length - 1 ? prev + 1 : 0));
+                    setFocusedIndex(prev => {
+                      let next = prev + 1;
+                      while (next < filtered.length) {
+                        const dep = dependencies.find(d => String(d.service_number) === String(filtered[next]?.service_number));
+                        const disabled = dep && !serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
+                        if (!disabled) return next;
+                        next++;
+                      }
+                      return prev;
+                    });
                   } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
-                    setFocusedIndex(prev => (prev > 0 ? prev - 1 : filtered.length - 1));
+                    setFocusedIndex(prev => {
+                      let next = prev - 1;
+                      while (next >= 0) {
+                        const dep = dependencies.find(d => String(d.service_number) === String(filtered[next]?.service_number));
+                        const disabled = dep && !serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
+                        if (!disabled) return next;
+                        next--;
+                      }
+                      return prev;
+                    });
                   } else if (e.key === 'Enter' && focusedIndex >= 0) {
                     e.preventDefault();
                     const selected = filtered[focusedIndex];
                     if (selected) {
-                      const itemDep = dependencies.find(d => String(d.service_number) === String(selected.service_number));
-                      const depSatisfied = !itemDep || serviceItems.some(s => String(s.service_number) === String(itemDep.depends_on_service_number));
-                      
-                      updateRow(idx, 'line_item_name', selected.line_item || selected.name);
+                      const selectedServiceNum = String(selected.service_number);
+                      const selectedCatalogItem = catalog.find(cat => String(cat.service_number) === selectedServiceNum) || catalog.find(cat => (cat.line_item || cat.name) === (selected.line_item || selected.name));
+                      const autoServiceType = selectedCatalogItem?.service_type || selected.service_type;
+                      const basePrice = selectedCatalogItem?.unit_price ?? 0;
+                      const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
+                      setServiceItems(prev => {
+                        const updated = [...prev];
+                        updated[idx] = {
+                          ...updated[idx],
+                          line_item_name: selected.line_item || selected.name,
+                          service_type: autoServiceType,
+                          category: autoServiceType,
+                          is_custom: false,
+                          approval_status: 'N/A',
+                          sort_order: CONSTRUCTION_ORDER.indexOf(autoServiceType) + 1,
+                          service_number: selectedServiceNum,
+                          description: selectedCatalogItem?.description || '',
+                          labour_description: selectedCatalogItem?.labour_description || '',
+                          plumbing_description: selectedCatalogItem?.plumbing_description || '',
+                          electrical_description: selectedCatalogItem?.electrical_description || '',
+                          hvac_description: selectedCatalogItem?.hvac_description || '',
+                          unit_price: computedPrice,
+                          total_price: computedPrice * (updated[idx]?.quantity || 1),
+                          scope_labour_prices: {
+                            Labour: selectedCatalogItem?.labour || 0,
+                            Plumbing: selectedCatalogItem?.plumbing || 0,
+                            Electrical: selectedCatalogItem?.electrical || 0,
+                            HVAC: selectedCatalogItem?.hvac || 0,
+                          },
+                        };
+                        return updated;
+                      });
                       setOpen(false);
                       setSearch('');
                     }
@@ -369,7 +415,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 onClick={e => e.stopPropagation()}
               />
             </div>
-            <div ref={listRef} className="max-h-48 overflow-y-auto">
+            <div ref={listRef} className="max-h-48 overflow-y-auto" role="listbox">
               {filtered.length === 0 ? (
                 <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
               ) : (
@@ -383,6 +429,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   return (
                     <div
                       key={c.id}
+                      role="option"
+                      aria-selected={isFocused}
                       className={`px-3 py-2 text-sm transition-colors ${
                         isDisabled
                           ? 'text-muted-foreground cursor-not-allowed bg-muted/30'
