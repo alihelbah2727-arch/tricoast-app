@@ -705,8 +705,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           const idx = serviceItems.indexOf(item);
           const isAutoAdded = item.service_type === 'Electrical' && dependencies.some(d => String(d.depends_on_service_number) === String(item.service_number));
           // Check if this item's own dependency (as a "child") is unmet
-          const itemOwnDep = item.service_number ? dependencies.find(d => String(d.service_number) === String(item.service_number)) : null;
-          const isOwnDepUnmet = itemOwnDep && !serviceItems.some(s => String(s.service_number) === String(itemOwnDep.depends_on_service_number));
+          // Resolve service_number from the catalog if not directly on the item
+          const itemServiceNum = item.service_number || catalog.find(c => c.line_item === item.line_item_name)?.service_number;
+          const itemOwnDep = itemServiceNum ? dependencies.find(d => String(d.service_number) === String(itemServiceNum)) : null;
+          const isOwnDepUnmet = itemOwnDep && !serviceItems.some(s => {
+            const sNum = s.service_number || catalog.find(c => c.line_item === s.line_item_name)?.service_number;
+            return String(sNum) === String(itemOwnDep.depends_on_service_number);
+          });
           const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
           return (
           <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isOwnDepUnmet ? 'border-red-300 bg-red-50/40' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
