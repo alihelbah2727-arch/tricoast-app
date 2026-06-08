@@ -386,42 +386,46 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           },
                         };
 
-                        // Auto-add permit if this service depends on a permit service (only once)
+                        // Handle dependencies: auto-add Electrical permits only; warn for others
                         const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
                         if (dep) {
                           const permitServiceNum = String(dep.depends_on_service_number);
-                          const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === catalog.find(cat => String(cat.service_number) === permitServiceNum)?.line_item);
-                          if (!permitAlreadyExists) {
-                            const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
-                            if (permitCatalogItem) {
-                              const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                              updated.push({
-                                _key: Date.now() + 1,
-                                category: permitCatalogItem.service_type || 'Electrical',
-                                service_type: permitCatalogItem.service_type || 'Electrical',
-                                line_item_name: permitCatalogItem.line_item,
-                                description: permitCatalogItem.description || '',
-                                labour_description: permitCatalogItem.labour_description || '',
-                                plumbing_description: permitCatalogItem.plumbing_description || '',
-                                electrical_description: permitCatalogItem.electrical_description || '',
-                                hvac_description: permitCatalogItem.hvac_description || '',
-                                quantity: 1,
-                                unit_price: permitPrice,
-                                total_price: permitPrice,
-                                is_custom: false,
-                                is_optional: false,
-                                approval_status: 'N/A',
-                                sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type || 'Electrical') + 1,
-                                service_number: permitServiceNum,
-                                quote_id: '',
-                                scope_labour_prices: {
-                                  Labour: permitCatalogItem.labour || 0,
-                                  Plumbing: permitCatalogItem.plumbing || 0,
-                                  Electrical: permitCatalogItem.electrical || 0,
-                                  HVAC: permitCatalogItem.hvac || 0,
-                                },
-                              });
-                              toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                          const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
+                          if (permitCatalogItem) {
+                            const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item);
+                            if (!permitAlreadyExists) {
+                              if (permitCatalogItem.service_type === 'Electrical') {
+                                const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                                updated.push({
+                                  _key: Date.now() + 1,
+                                  category: permitCatalogItem.service_type,
+                                  service_type: permitCatalogItem.service_type,
+                                  line_item_name: permitCatalogItem.line_item,
+                                  description: permitCatalogItem.description || '',
+                                  labour_description: permitCatalogItem.labour_description || '',
+                                  plumbing_description: permitCatalogItem.plumbing_description || '',
+                                  electrical_description: permitCatalogItem.electrical_description || '',
+                                  hvac_description: permitCatalogItem.hvac_description || '',
+                                  quantity: 1,
+                                  unit_price: permitPrice,
+                                  total_price: permitPrice,
+                                  is_custom: false,
+                                  is_optional: false,
+                                  approval_status: 'N/A',
+                                  sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                                  service_number: permitServiceNum,
+                                  quote_id: '',
+                                  scope_labour_prices: {
+                                    Labour: permitCatalogItem.labour || 0,
+                                    Plumbing: permitCatalogItem.plumbing || 0,
+                                    Electrical: permitCatalogItem.electrical || 0,
+                                    HVAC: permitCatalogItem.hvac || 0,
+                                  },
+                                });
+                                toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                              } else {
+                                toast.warning(dep.error_message || `"${permitCatalogItem.line_item}" is required for this service. Please add it manually.`);
+                              }
                             }
                           }
                         }
@@ -490,42 +494,46 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             },
                           };
 
-                          // Auto-add permit if this service depends on a permit service (only once)
+                          // Handle dependencies: auto-add Electrical permits only; warn for others
                           const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
                           if (dep) {
                             const permitServiceNum = String(dep.depends_on_service_number);
-                            const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === catalog.find(cat => String(cat.service_number) === permitServiceNum)?.line_item);
-                            if (!permitAlreadyExists) {
-                              const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
-                              if (permitCatalogItem) {
-                                const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                                updated.push({
-                                  _key: Date.now() + 1,
-                                  category: permitCatalogItem.service_type || 'Electrical',
-                                  service_type: permitCatalogItem.service_type || 'Electrical',
-                                  line_item_name: permitCatalogItem.line_item,
-                                  description: permitCatalogItem.description || '',
-                                  labour_description: permitCatalogItem.labour_description || '',
-                                  plumbing_description: permitCatalogItem.plumbing_description || '',
-                                  electrical_description: permitCatalogItem.electrical_description || '',
-                                  hvac_description: permitCatalogItem.hvac_description || '',
-                                  quantity: 1,
-                                  unit_price: permitPrice,
-                                  total_price: permitPrice,
-                                  is_custom: false,
-                                  is_optional: false,
-                                  approval_status: 'N/A',
-                                  sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type || 'Electrical') + 1,
-                                  service_number: permitServiceNum,
-                                  quote_id: '',
-                                  scope_labour_prices: {
-                                    Labour: permitCatalogItem.labour || 0,
-                                    Plumbing: permitCatalogItem.plumbing || 0,
-                                    Electrical: permitCatalogItem.electrical || 0,
-                                    HVAC: permitCatalogItem.hvac || 0,
-                                  },
-                                });
-                                toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                            const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
+                            if (permitCatalogItem) {
+                              const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item);
+                              if (!permitAlreadyExists) {
+                                if (permitCatalogItem.service_type === 'Electrical') {
+                                  const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                                  updated.push({
+                                    _key: Date.now() + 1,
+                                    category: permitCatalogItem.service_type,
+                                    service_type: permitCatalogItem.service_type,
+                                    line_item_name: permitCatalogItem.line_item,
+                                    description: permitCatalogItem.description || '',
+                                    labour_description: permitCatalogItem.labour_description || '',
+                                    plumbing_description: permitCatalogItem.plumbing_description || '',
+                                    electrical_description: permitCatalogItem.electrical_description || '',
+                                    hvac_description: permitCatalogItem.hvac_description || '',
+                                    quantity: 1,
+                                    unit_price: permitPrice,
+                                    total_price: permitPrice,
+                                    is_custom: false,
+                                    is_optional: false,
+                                    approval_status: 'N/A',
+                                    sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                                    service_number: permitServiceNum,
+                                    quote_id: '',
+                                    scope_labour_prices: {
+                                      Labour: permitCatalogItem.labour || 0,
+                                      Plumbing: permitCatalogItem.plumbing || 0,
+                                      Electrical: permitCatalogItem.electrical || 0,
+                                      HVAC: permitCatalogItem.hvac || 0,
+                                    },
+                                  });
+                                  toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                                } else {
+                                  toast.warning(dep.error_message || `"${permitCatalogItem.line_item}" is required for this service. Please add it manually.`);
+                                }
                               }
                             }
                           }
