@@ -765,44 +765,37 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           </DialogTitle>
         </DialogHeader>
 
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-muted/30 border-b">
+        {/* Toolbar — Row 1: drawing tools */}
+        <div className="flex items-center gap-2 px-4 py-2 bg-muted/30 border-b flex-wrap">
           <div className="flex items-center gap-1.5">
             {COLORS.map(c => (
               <button key={c} onClick={() => { setColor(c); setIsEraser(false); }}
-                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${color === c && !isEraser ? 'border-primary scale-110 shadow' : 'border-transparent'}`}
+                className={`w-5 h-5 rounded-full border-2 transition-transform hover:scale-110 ${color === c && !isEraser ? 'border-primary scale-110 shadow' : 'border-transparent'}`}
                 style={{ backgroundColor: c, boxShadow: c === '#ffffff' ? 'inset 0 0 0 1px #cbd5e1' : undefined }}
               />
             ))}
           </div>
-
-          <div className="w-px h-6 bg-border" />
-
+          <div className="w-px h-5 bg-border" />
           <div className="flex items-center gap-1.5">
             {THICKNESSES.map(t => (
               <button key={t} onClick={() => setThickness(t)}
                 className={`rounded-full bg-slate-400 transition-all hover:bg-slate-600 ${thickness === t ? 'bg-slate-700 ring-2 ring-primary ring-offset-1' : ''}`}
-                style={{ width: t + 8, height: t + 8 }}
+                style={{ width: t + 6, height: t + 6 }}
               />
             ))}
           </div>
-
-          <div className="w-px h-6 bg-border" />
-
+          <div className="w-px h-5 bg-border" />
           <button onClick={() => setIsEraser(e => !e)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${isEraser ? 'bg-secondary text-secondary-foreground border-secondary' : 'border-border text-muted-foreground hover:border-foreground'}`}>
-            <Eraser className="w-3.5 h-3.5" /> Eraser
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${isEraser ? 'bg-secondary text-secondary-foreground border-secondary' : 'border-border text-muted-foreground hover:border-foreground'}`}>
+            <Eraser className="w-3 h-3" /> Eraser
           </button>
-
           <button onClick={() => setStraightenMode(s => !s)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'}`}
-            title="Auto-straighten lines + endpoint snapping">
-            <Ruler className="w-3.5 h-3.5" /> Auto-Straighten
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${straightenMode ? 'bg-blue-50 text-blue-700 border-blue-300' : 'border-border text-muted-foreground hover:border-foreground'}`}>
+            <Ruler className="w-3 h-3" /> Straighten
           </button>
-
           {straightenMode && (
             <Select value={String(pixelsPerFoot)} onValueChange={v => setPixelsPerFoot(Number(v))}>
-              <SelectTrigger className="h-7 text-xs w-28 border-blue-300 text-blue-700 bg-blue-50">
+              <SelectTrigger className="h-7 text-xs w-24 border-blue-300 text-blue-700 bg-blue-50">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -812,9 +805,10 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
               </SelectContent>
             </Select>
           )}
+        </div>
 
-          <div className="w-px h-6 bg-border" />
-
+        {/* Toolbar — Row 2: actions */}
+        <div className="flex items-center gap-2 px-4 py-2 bg-muted/10 border-b flex-wrap">
           <RoomTemplates onApply={applyTemplate} />
 
           {/* Hidden file input */}
@@ -822,31 +816,30 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           <button
             onClick={() => uploadInputRef.current?.click()}
             disabled={tracing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all border-violet-300 text-violet-700 bg-violet-50 hover:bg-violet-100 disabled:opacity-60"
-            title="Upload a photo or scan and AI will trace the walls">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all border-violet-300 text-violet-700 bg-violet-50 hover:bg-violet-100 disabled:opacity-60">
             {tracing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
             {tracing ? 'Tracing…' : 'AI Trace'}
           </button>
 
           {straightenMode && (
-            <div className="text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
+            <span className="text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
               💡 Click a label to edit
-            </div>
+            </span>
           )}
 
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1.5 text-xs" title="Undo (Ctrl+Z)">
-              <Undo2 className="w-3.5 h-3.5" /> Undo
+            <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1 text-xs h-7 px-2.5" title="Undo (Ctrl+Z)">
+              <Undo2 className="w-3 h-3" /> Undo
             </Button>
-            <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1.5 text-xs">
-              <Trash2 className="w-3.5 h-3.5" /> Clear
+            <Button variant="outline" size="sm" onClick={clearCanvas} className="gap-1 text-xs h-7 px-2.5">
+              <Trash2 className="w-3 h-3" /> Clear
             </Button>
-            <Button variant="outline" size="sm" onClick={openSendDialog} className="gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50">
-              <Send className="w-3.5 h-3.5" /> Send to Customer
+            <Button variant="outline" size="sm" onClick={openSendDialog} className="gap-1 text-xs h-7 px-2.5 border-blue-200 text-blue-700 hover:bg-blue-50">
+              <Send className="w-3 h-3" /> Send
             </Button>
-            <Button size="sm" onClick={handleSave} disabled={saving} className="gap-1.5 text-xs">
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              {saving ? 'Saving...' : 'Save Sketch'}
+            <Button size="sm" onClick={handleSave} disabled={saving} className="gap-1 text-xs h-7 px-2.5">
+              {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+              {saving ? 'Saving...' : 'Save'}
             </Button>
           </div>
         </div>
