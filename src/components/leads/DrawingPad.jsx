@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User, Undo2 } from 'lucide-react';
+import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User, Undo2, Upload, Sparkles } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
@@ -110,6 +110,58 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     const room = rooms.find(r => r.id === activeRoomId);
     if (room) activeRoomColorRef.current = room.color;
   }, [activeRoomId, rooms]);
+
+  // ── AI Trace state ─────────────────────────────────────────────────────────
+  const [tracing, setTracing] = useState(false);
+  const uploadInputRef = useRef(null);
+
+  const handleTraceUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    setTracing(true);
+    toast('Uploading and tracing drawing…', { icon: '🤖' });
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    const canvas = canvasRef.current;
+    const response = await base44.functions.invoke('traceDrawing', {
+      image_url: file_url,
+      canvas_width: canvas.width,
+      canvas_height: canvas.height,
+    });
+    const tracedSegs = response.data?.segments || [];
+    if (tracedSegs.length === 0) {
+      toast.error('No wall segments detected. Try a clearer image.');
+      setTracing(false);
+      return;
+    }
+
+    const ROOM_COLORS_LOCAL = ['#3b82f6', '#ef4444', '#22c55e', '#f97316', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
+    // Build rooms from unique roomIndexes
+    const roomIndexes = [...new Set(tracedSegs.map(s => s.roomIndex))].sort((a, b) => a - b);
+    const newRooms = [];
+    const roomIdMap = {};
+    roomIndexes.forEach((ri, i) => {
+      const id = nextRoomId.current++;
+      roomIdMap[ri] = id;
+      newRooms.push({ id, name: `Room ${id}`, color: ROOM_COLORS_LOCAL[i % ROOM_COLORS_LOCAL.length] });
+    });
+
+    const newSegs = tracedSegs.map(s => ({
+      id: nextSegId++,
+      roomId: roomIdMap[s.roomIndex],
+      start: s.start,
+      end: s.end,
+      color: newRooms.find(r => r.id === roomIdMap[s.roomIndex])?.color || '#1e293b',
+      thickness: 4,
+    }));
+
+    undoStack.current.push([...segmentsRef.current]);
+    setRooms(prev => [...prev, ...newRooms]);
+    setSegments(prev => [...prev, ...newSegs]);
+    if (newRooms.length > 0) setActiveRoomId(newRooms[0].id);
+    setTracing(false);
+    toast.success(`Traced ${newSegs.length} wall segments across ${newRooms.length} room(s)!`);
+  };
 
   // ── Send dialog state ──────────────────────────────────────────────────────
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -772,6 +824,16 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           )}
 
           <div className="ml-auto flex items-center gap-2">
+            {/* Hidden file input */}
+            <input ref={uploadInputRef} type="file" accept="image/*" className="hidden" onChange={handleTraceUpload} />
+            <Button variant="outline" size="sm"
+              onClick={() => uploadInputRef.current?.click()}
+              disabled={tracing}
+              className="gap-1.5 text-xs border-violet-200 text-violet-700 hover:bg-violet-50"
+              title="Upload a photo or scan and AI will trace the walls">
+              {tracing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {tracing ? 'Tracing…' : 'AI Trace'}
+            </Button>
             <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1.5 text-xs" title="Undo (Ctrl+Z)">
               <Undo2 className="w-3.5 h-3.5" /> Undo
             </Button>
