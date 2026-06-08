@@ -817,23 +817,24 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
           <RoomTemplates onApply={applyTemplate} />
 
+          {/* Hidden file input */}
+          <input ref={uploadInputRef} type="file" accept="image/*" className="hidden" onChange={handleTraceUpload} />
+          <button
+            onClick={() => uploadInputRef.current?.click()}
+            disabled={tracing}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all border-violet-300 text-violet-700 bg-violet-50 hover:bg-violet-100 disabled:opacity-60"
+            title="Upload a photo or scan and AI will trace the walls">
+            {tracing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {tracing ? 'Tracing…' : 'AI Trace'}
+          </button>
+
           {straightenMode && (
             <div className="text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
-              💡 Click a measurement label to edit it
+              💡 Click a label to edit
             </div>
           )}
 
           <div className="ml-auto flex items-center gap-2">
-            {/* Hidden file input */}
-            <input ref={uploadInputRef} type="file" accept="image/*" className="hidden" onChange={handleTraceUpload} />
-            <Button variant="outline" size="sm"
-              onClick={() => uploadInputRef.current?.click()}
-              disabled={tracing}
-              className="gap-1.5 text-xs border-violet-200 text-violet-700 hover:bg-violet-50"
-              title="Upload a photo or scan and AI will trace the walls">
-              {tracing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-              {tracing ? 'Tracing…' : 'AI Trace'}
-            </Button>
             <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1.5 text-xs" title="Undo (Ctrl+Z)">
               <Undo2 className="w-3.5 h-3.5" /> Undo
             </Button>
