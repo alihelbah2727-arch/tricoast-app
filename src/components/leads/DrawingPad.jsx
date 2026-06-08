@@ -114,6 +114,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   // ── AI Trace state ─────────────────────────────────────────────────────────
   const [tracing, setTracing] = useState(false);
   const uploadInputRef = useRef(null);
+  // IDs of segments that came from the last AI trace (for highlight + review panel)
+  const [tracedSegIds, setTracedSegIds] = useState(new Set());
+  const [showTraceReview, setShowTraceReview] = useState(false);
 
   const handleTraceUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -136,7 +139,6 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     }
 
     const ROOM_COLORS_LOCAL = ['#3b82f6', '#ef4444', '#22c55e', '#f97316', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
-    // Build rooms from unique roomIndexes
     const roomIndexes = [...new Set(tracedSegs.map(s => s.roomIndex))].sort((a, b) => a - b);
     const newRooms = [];
     const roomIdMap = {};
@@ -159,8 +161,10 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     setRooms(prev => [...prev, ...newRooms]);
     setSegments(prev => [...prev, ...newSegs]);
     if (newRooms.length > 0) setActiveRoomId(newRooms[0].id);
+    setTracedSegIds(new Set(newSegs.map(s => s.id)));
+    setShowTraceReview(true);
     setTracing(false);
-    toast.success(`Traced ${newSegs.length} wall segments across ${newRooms.length} room(s)!`);
+    toast.success(`Traced ${newSegs.length} wall segments across ${newRooms.length} room(s)! Review below.`);
   };
 
   // ── Send dialog state ──────────────────────────────────────────────────────
@@ -215,14 +219,43 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     (currentRooms || rooms).forEach(r => { roomMap[r.id] = r; });
 
     segs.forEach(seg => {
+      const isTraced = tracedSegIds.has(seg.id);
+      const isEditing = editingSegId === seg.id;
+
+      // Glow / highlight for AI-traced segments
+      if (isTraced) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(seg.start.x, seg.start.y);
+        ctx.lineTo(seg.end.x, seg.end.y);
+        ctx.strokeStyle = 'rgba(139,92,246,0.35)';
+        ctx.lineWidth = seg.thickness + 8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.beginPath();
       ctx.moveTo(seg.start.x, seg.start.y);
       ctx.lineTo(seg.end.x, seg.end.y);
-      ctx.strokeStyle = seg.color;
+      ctx.strokeStyle = isTraced ? '#7c3aed' : seg.color;
       ctx.lineWidth = seg.thickness;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
+
+      // Draw endpoint dots for traced segments
+      if (isTraced) {
+        [seg.start, seg.end].forEach(pt => {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#7c3aed';
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+      }
 
       // Measurement label
       const len = Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y);
@@ -238,14 +271,14 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const tw = ctx.measureText(label).width;
-      ctx.fillStyle = editingSegId === seg.id ? 'rgba(59,130,246,0.15)' : 'rgba(255,255,255,0.9)';
+      ctx.fillStyle = isEditing ? 'rgba(59,130,246,0.15)' : isTraced ? 'rgba(237,233,254,0.95)' : 'rgba(255,255,255,0.9)';
       ctx.beginPath();
       ctx.roundRect(midX + perpX - tw / 2 - 4, midY + perpY - 9, tw + 8, 18, 4);
       ctx.fill();
-      ctx.strokeStyle = editingSegId === seg.id ? '#3b82f6' : 'rgba(0,0,0,0.08)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = isEditing ? '#3b82f6' : isTraced ? '#7c3aed' : 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = isTraced ? 1.5 : 1;
       ctx.stroke();
-      ctx.fillStyle = editingSegId === seg.id ? '#1d4ed8' : '#1e293b';
+      ctx.fillStyle = isEditing ? '#1d4ed8' : isTraced ? '#5b21b6' : '#1e293b';
       ctx.fillText(label, midX + perpX, midY + perpY);
     });
 
@@ -256,7 +289,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
       const polygon = findClosedPolygon(rSegs);
       if (polygon) drawAreaLabel(ctx, polygon, pixPerFt, roomMap[rid]?.color);
     });
-  }, [rooms, editingSegId, drawGrid]);
+  }, [rooms, editingSegId, tracedSegIds, drawGrid]);
 
   // Redraw whenever segments or rooms change
   useEffect(() => {
@@ -559,6 +592,8 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   const handleUndo = useCallback(() => {
     if (undoStack.current.length === 0) return;
     setSegments(undoStack.current.pop());
+    setTracedSegIds(new Set());
+    setShowTraceReview(false);
   }, []);
 
   useEffect(() => {
@@ -897,6 +932,59 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
               placeholder="Add notes about this sketch (optional)..."
               rows={2} className="text-sm resize-none" />
           </div>
+
+          {/* AI Trace Review Panel */}
+          {showTraceReview && tracedSegIds.size > 0 && (
+            <div className="mx-4 mt-3 mb-1 rounded-xl border-2 border-violet-300 bg-violet-50">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-violet-200">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-violet-600" />
+                  <span className="text-sm font-semibold text-violet-800">AI Trace Review — {tracedSegIds.size} segments detected</span>
+                  <span className="text-xs text-violet-600">Click any measurement to edit it</span>
+                </div>
+                <button
+                  onClick={() => { setShowTraceReview(false); setTracedSegIds(new Set()); }}
+                  className="text-xs font-medium text-violet-700 hover:text-violet-900 px-2 py-1 rounded hover:bg-violet-100 transition-colors"
+                >
+                  ✓ Looks Good — Dismiss
+                </button>
+              </div>
+              <div className="p-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-40 overflow-y-auto">
+                {segments.filter(s => tracedSegIds.has(s.id)).map((seg, i) => {
+                  const len = Math.hypot(seg.end.x - seg.start.x, seg.end.y - seg.start.y);
+                  const totalFt = len / pixelsPerFoot;
+                  const label = formatFt(totalFt);
+                  return (
+                    <div key={seg.id} className="flex items-center gap-1.5 bg-white rounded-lg border border-violet-200 px-2 py-1.5 shadow-sm">
+                      <span className="text-[10px] text-violet-400 font-mono w-4 shrink-0">#{i + 1}</span>
+                      <input
+                        className="flex-1 text-xs font-mono text-violet-900 bg-transparent outline-none border-b border-violet-200 focus:border-violet-500 w-0 min-w-0"
+                        defaultValue={label}
+                        onBlur={e => {
+                          const newFt = parseMeasurementToFt(e.target.value);
+                          if (newFt && newFt > 0) {
+                            setSegments(prev => prev.map(s => {
+                              if (s.id !== seg.id) return s;
+                              const dx = s.end.x - s.start.x;
+                              const dy = s.end.y - s.start.y;
+                              const curLen = Math.hypot(dx, dy);
+                              if (curLen === 0) return s;
+                              const newLen = newFt * pixelsPerFoot;
+                              const scale = newLen / curLen;
+                              return { ...s, end: { x: s.start.x + dx * scale, y: s.start.y + dy * scale } };
+                            }));
+                          } else {
+                            e.target.value = label; // reset if invalid
+                          }
+                        }}
+                        onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = label; e.target.blur(); } }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Canvas stack */}
           <div className="p-4 bg-slate-100">
