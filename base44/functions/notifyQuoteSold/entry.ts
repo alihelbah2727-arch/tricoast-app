@@ -18,13 +18,15 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: 'Status not changed to Sold' });
     }
 
-    // Get users with scheduling and finance roles
+    // Get users with scheduling, finance, and sales_manager roles
     const allUsers = await base44.asServiceRole.entities.User.list();
     const schedulingUsers = allUsers.filter(u => u.role === 'scheduling');
     const financeUsers = allUsers.filter(u => u.role === 'finance');
+    const salesManagerUsers = allUsers.filter(u => u.role === 'sales_manager');
     
     const schedulingEmails = schedulingUsers.map(u => u.email).filter(Boolean);
     const financeEmails = financeUsers.map(u => u.email).filter(Boolean);
+    const salesManagerEmails = salesManagerUsers.map(u => u.email).filter(Boolean);
 
     const customerEmail = data.customer_email;
     const salesRepEmail = data.sales_rep_email;
@@ -294,12 +296,86 @@ Deno.serve(async (req) => {
       }
     }
 
+    // 4. Email to Sales Managers
+    if (salesManagerEmails.length > 0) {
+      try {
+        await base44.integrations.Core.SendEmail({
+          from_name: 'Tri Coast Renovations',
+          to: salesManagerEmails,
+          subject: `🏆 Quote Sold: ${quoteNumber} — ${customerName} ($${totalAmount})`,
+          body: `
+            <html>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+              <div style="max-width: 700px; margin: 0 auto; padding: 20px;">
+                <div style="background: #F26522; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
+                  <h1 style="margin: 0; font-size: 24px;">🏆 New Sale Closed!</h1>
+                  <p style="margin: 5px 0 0 0; opacity: 0.9;">Quote ${quoteNumber} has been sold</p>
+                </div>
+                <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
+                  <div style="background: white; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 18px;">Sale Summary</h2>
+                    <table style="width: 100%; border-collapse: collapse;">
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote #:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-family: monospace;">${quoteNumber}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Customer:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${customerName}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sales Rep:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${salesRepName} (${salesRepEmail || 'N/A'})</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Renovation Type:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sale Date:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${quoteDate}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td>
+                        <td style="padding: 10px 0; text-align: right; font-weight: bold; font-size: 20px; color: #F26522;">$${totalAmount}</td>
+                      </tr>
+                    </table>
+                  </div>
+                  ${data.notes ? `
+                  <div style="background: #fff3cd; padding: 15px; border-radius: 6px; border-left: 4px solid #ffc107;">
+                    <strong style="color: #856404;">📝 Notes:</strong>
+                    <p style="margin: 5px 0 0 0; white-space: pre-wrap;">${data.notes}</p>
+                  </div>
+                  ` : ''}
+                </div>
+                <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
+                  <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
+                </div>
+              </div>
+            </body>
+            </html>
+          `,
+        });
+      } catch (error) {
+        console.error('Failed to send sales manager email:', error.message);
+      }
+    }
+
     return Response.json({ 
       success: true, 
       emails_sent: {
         customer: !!customerEmail,
         scheduling: schedulingEmails.length > 0,
-        finance: financeEmails.length > 0
+        finance: financeEmails.length > 0,
+        sales_manager: salesManagerEmails.length > 0,
       }
     });
   } catch (error) {
