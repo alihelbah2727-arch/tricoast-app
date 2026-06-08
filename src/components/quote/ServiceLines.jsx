@@ -355,6 +355,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     e.preventDefault();
                     const selected = filtered[focusedIndex];
                     if (selected) {
+                      const depForSelected = dependencies.find(d => String(d.service_number) === String(selected.service_number));
+                      const isSelectedDepSatisfied = !depForSelected || serviceItems.some(s => String(s.service_number) === String(depForSelected.depends_on_service_number));
+                      if (!isSelectedDepSatisfied) {
+                        toast.error(`"${getLineItemName(depForSelected.depends_on_service_number)}" must be added before selecting this item.`);
+                        return;
+                      }
                       const selectedServiceNum = String(selected.service_number);
                       const selectedCatalogItem = catalog.find(cat => String(cat.service_number) === selectedServiceNum) || catalog.find(cat => (cat.line_item || cat.name) === (selected.line_item || selected.name));
                       const autoServiceType = selectedCatalogItem?.service_type || selected.service_type;
@@ -450,15 +456,23 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               ) : (
                 filtered.map((c, index) => {
                   const isFocused = index === focusedIndex;
+                  const depForItem = dependencies.find(d => String(d.service_number) === String(c.service_number));
+                  const isDepSatisfied = !depForItem || serviceItems.some(s => String(s.service_number) === String(depForItem.depends_on_service_number));
+                  const requiredItemName = depForItem ? getLineItemName(depForItem.depends_on_service_number) : null;
 
                   return (
                     <div
                       key={c.id}
                       role="option"
                       aria-selected={isFocused}
-                      className={`px-3 py-2 text-sm transition-colors cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}
+                      title={!isDepSatisfied ? `Requires "${requiredItemName}" to be added first` : undefined}
+                      className={`px-3 py-2 text-sm transition-colors ${!isDepSatisfied ? 'opacity-50 cursor-not-allowed bg-muted/30' : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
                       onMouseDown={e => {
                         e.preventDefault();
+                        if (!isDepSatisfied) {
+                          toast.error(`"${requiredItemName}" must be added before selecting this item.`);
+                          return;
+                        }
 
                         const selectedServiceNum = String(c.service_number);
 
