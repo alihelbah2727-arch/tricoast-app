@@ -408,6 +408,20 @@ export default function QuoteBuilder() {
     }
   }, [existingReport]);
 
+  // On new quote, check if a template was pre-selected from Dashboard
+  useEffect(() => {
+    if (isNew) {
+      const raw = sessionStorage.getItem('pendingTemplate');
+      if (raw) {
+        sessionStorage.removeItem('pendingTemplate');
+        try {
+          const template = JSON.parse(raw);
+          handleLoadTemplate(template);
+        } catch {}
+      }
+    }
+  }, [isNew]);
+
   // Set sales rep from current user, and lock region for sales reps
   useEffect(() => {
     if (isNew) {
