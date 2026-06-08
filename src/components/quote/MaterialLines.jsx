@@ -17,7 +17,9 @@ const hasDrawingOrPhoto = (attachments) =>
 function MaterialSearch({ value, materials, onChange, disabled }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [focusedIndex, setFocusedIndex] = useState(-1);
   const containerRef = useRef(null);
+  const listRef = useRef(null);
 
   const filtered = materials.filter(m => {
     if (!search) return true;
@@ -32,11 +34,30 @@ function MaterialSearch({ value, materials, onChange, disabled }) {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setOpen(false);
         setSearch('');
+        setFocusedIndex(-1);
       }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+
+  useEffect(() => {
+    setFocusedIndex(-1);
+  }, [search, open]);
+
+  useEffect(() => {
+    if (focusedIndex >= 0 && listRef.current) {
+      const el = listRef.current.children[focusedIndex];
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [focusedIndex]);
+
+  const selectItem = (m) => {
+    onChange(m.name);
+    setOpen(false);
+    setSearch('');
+    setFocusedIndex(-1);
+  };
 
   return (
     <div ref={containerRef} className="relative flex-1">
@@ -57,23 +78,39 @@ function MaterialSearch({ value, materials, onChange, disabled }) {
               placeholder="Search by name, SKU..."
               value={search}
               onChange={e => setSearch(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setFocusedIndex(prev => Math.min(prev + 1, filtered.length - 1));
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setFocusedIndex(prev => Math.max(prev - 1, 0));
+                } else if (e.key === 'Enter' && focusedIndex >= 0) {
+                  e.preventDefault();
+                  if (filtered[focusedIndex]) selectItem(filtered[focusedIndex]);
+                } else if (e.key === 'Escape') {
+                  setOpen(false);
+                  setSearch('');
+                }
+              }}
               className="h-8 text-sm"
               onClick={e => e.stopPropagation()}
             />
           </div>
-          <div className="max-h-52 overflow-y-auto">
+          <div ref={listRef} className="max-h-52 overflow-y-auto" role="listbox">
             {filtered.length === 0 ? (
               <div className="px-3 py-2 text-sm text-muted-foreground">No materials found</div>
             ) : (
-              filtered.map(m => (
+              filtered.map((m, index) => (
                 <div
                   key={m.id}
-                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors ${value === m.name ? 'bg-accent/50 font-medium' : ''}`}
+                  role="option"
+                  aria-selected={index === focusedIndex}
+                  className={`px-3 py-2 text-sm cursor-pointer transition-colors ${value === m.name ? 'bg-accent/50 font-medium' : ''} ${index === focusedIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-accent hover:text-accent-foreground'}`}
+                  onMouseEnter={() => setFocusedIndex(index)}
                   onMouseDown={e => {
                     e.preventDefault();
-                    onChange(m.name);
-                    setOpen(false);
-                    setSearch('');
+                    selectItem(m);
                   }}
                 >
                   <div className="font-medium">{m.name}</div>
