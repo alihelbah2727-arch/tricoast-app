@@ -94,8 +94,8 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
     else if (service.labour > 0) serviceType = 'Labour';
     
     onAddService({
-      service_type: serviceType,
-      category: serviceType,
+      service_type: service.title || serviceType,
+      category: service.title || serviceType,
       line_item_name: service.line_item,
       description: service.description,
       labour_description: service.labour_description,
