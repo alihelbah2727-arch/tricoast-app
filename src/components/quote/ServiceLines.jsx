@@ -347,28 +347,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 onKeyDown={e => {
                   if (e.key === 'ArrowDown') {
                     e.preventDefault();
-                    setFocusedIndex(prev => {
-                      let next = prev + 1;
-                      while (next < filtered.length) {
-                        const dep = dependencies.find(d => String(d.service_number) === String(filtered[next]?.service_number));
-                        const disabled = dep && !serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
-                        if (!disabled) return next;
-                        next++;
-                      }
-                      return prev;
-                    });
+                    setFocusedIndex(prev => Math.min(prev + 1, filtered.length - 1));
                   } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
-                    setFocusedIndex(prev => {
-                      let next = prev - 1;
-                      while (next >= 0) {
-                        const dep = dependencies.find(d => String(d.service_number) === String(filtered[next]?.service_number));
-                        const disabled = dep && !serviceItems.some(s => String(s.service_number) === String(dep.depends_on_service_number));
-                        if (!disabled) return next;
-                        next--;
-                      }
-                      return prev;
-                    });
+                    setFocusedIndex(prev => Math.max(prev - 1, 0));
                   } else if (e.key === 'Enter' && focusedIndex >= 0) {
                     e.preventDefault();
                     const selected = filtered[focusedIndex];
@@ -463,10 +445,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 <div className="px-3 py-2 text-sm text-muted-foreground">No items found</div>
               ) : (
                 filtered.map((c, index) => {
-                  const itemDep = dependencies.find(d => String(d.service_number) === String(c.service_number));
-                  const depSatisfied = !itemDep || 
-                    serviceItems.some(s => String(s.service_number) === String(itemDep.depends_on_service_number));
-                  const isDisabled = !depSatisfied;
                   const isFocused = index === focusedIndex;
 
                   return (
@@ -474,11 +452,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       key={c.id}
                       role="option"
                       aria-selected={isFocused}
-                      className={`px-3 py-2 text-sm transition-colors ${
-                        isDisabled
-                          ? 'text-muted-foreground cursor-not-allowed bg-muted/30'
-                          : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`
-                      }`}
+                      className={`px-3 py-2 text-sm transition-colors cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}
                       onMouseDown={e => {
                         e.preventDefault();
 
@@ -565,7 +539,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       onMouseEnter={() => setFocusedIndex(index)}
                     >
                       {c.line_item || c.name}
-                      {isDisabled && <span className="text-red-500 ml-2 text-xs">(Requires {getLineItemName(itemDep?.depends_on_service_number)})</span>}
                     </div>
                   );
                 })
@@ -702,8 +675,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       <div className="space-y-2">
         {regularItems.map((item) => {
           const idx = serviceItems.indexOf(item);
+          const isAutoAdded = dependencies.some(d => String(d.depends_on_service_number) === String(item.service_number));
           return (
-          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : 'border-border/50'}`}>
+          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
+            {isAutoAdded && (
+              <div className="flex items-center gap-1.5 mb-2">
+                <span className="text-xs font-medium text-blue-600 bg-blue-100 rounded-full px-2 py-0.5">⚡ Auto-added permit</span>
+              </div>
+            )}
             {bulkMode && (
               <div className="flex items-center gap-2 mb-2">
                 <Checkbox
