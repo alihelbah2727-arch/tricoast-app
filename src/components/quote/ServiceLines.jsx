@@ -386,11 +386,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           },
                         };
 
-                        // Auto-add permit if this service depends on a permit service
+                        // Auto-add permit if this service depends on a permit service (only once)
                         const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
                         if (dep) {
                           const permitServiceNum = String(dep.depends_on_service_number);
-                          const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum);
+                          const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === catalog.find(cat => String(cat.service_number) === permitServiceNum)?.line_item);
                           if (!permitAlreadyExists) {
                             const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
                             if (permitCatalogItem) {
@@ -490,11 +490,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             },
                           };
 
-                          // Auto-add permit if this service depends on a permit service
+                          // Auto-add permit if this service depends on a permit service (only once)
                           const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
                           if (dep) {
                             const permitServiceNum = String(dep.depends_on_service_number);
-                            const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum);
+                            const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === catalog.find(cat => String(cat.service_number) === permitServiceNum)?.line_item);
                             if (!permitAlreadyExists) {
                               const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
                               if (permitCatalogItem) {
