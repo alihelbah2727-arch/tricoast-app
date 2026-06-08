@@ -40,6 +40,7 @@ import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
+import TemplatesPanel from '@/components/quote/TemplatesPanel';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -588,19 +589,26 @@ export default function QuoteBuilder() {
   };
 
   const handleLoadTemplate = (template) => {
-    // Load service lines from template
+    // Load service lines from template — ensure total_price is computed
     const newServices = template.service_lines?.map((line, idx) => ({
       ...line,
       _key: `template-${idx}-${Date.now()}`,
       category: line.category || 'Custom',
       is_optional: line.is_optional ?? false,
+      unit_price: line.unit_price ?? 0,
+      quantity: line.quantity ?? 1,
+      total_price: (line.unit_price ?? 0) * (line.quantity ?? 1),
+      scope_labour_prices: line.scope_labour_prices || { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
     })) || [];
 
-    // Load material lines from template
+    // Load material lines from template — ensure unit_price and material_allowance are preserved
     const newMaterials = template.material_lines?.map((line, idx) => ({
       ...line,
       _key: `template-${idx}-${Date.now()}`,
       source: line.source || 'Stock',
+      unit_price: line.unit_price ?? 0,
+      quantity: line.quantity ?? 1,
+      material_allowance: line.material_allowance ?? 0,
     })) || [];
 
     // Update quote with template settings
@@ -916,6 +924,16 @@ export default function QuoteBuilder() {
             </div>
           </CollapsibleContent>
         </Collapsible>
+      </Card>
+
+      {/* Templates Section */}
+      <Card className="overflow-hidden">
+        <div className="p-6">
+          <TemplatesPanel
+            renovationType={quote.renovation_type}
+            onLoad={handleLoadTemplate}
+          />
+        </div>
       </Card>
 
       {/* Services Section */}
