@@ -117,10 +117,12 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
           <div className="space-y-3 py-2 max-h-[60vh] overflow-y-auto pr-1">
             {(pendingFiles || []).map((item, index) => {
               return (
-                <div key={index} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/20">
-                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <span className="flex-1 min-w-0 text-sm font-medium truncate" title={item.file.name}>{item.file.name}</span>
-                  <div className="flex gap-1.5 shrink-0">
+                <div key={index} className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-muted/20">
+                  <div className="flex items-start gap-2">
+                    <FileText className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <span className="text-sm font-medium break-all">{item.file.name}</span>
+                  </div>
+                  <div className="flex gap-1.5 flex-wrap pl-6">
                     {Object.entries(TYPE_CONFIG).map(([type, cfg]) => {
                       const Icon = cfg.icon;
                       return (
