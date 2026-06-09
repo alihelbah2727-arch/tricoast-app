@@ -1,6 +1,29 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
+
+async function htmlToPdfBase64(htmlContent) {
+  const res = await fetch('https://docraptor.com/docs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      user_credentials: DOCRAPTOR_API_KEY,
+      doc: {
+        document_content: htmlContent,
+        type: 'pdf',
+        test: false,
+        prince_options: { media: 'print' },
+      },
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`DocRaptor error: ${err}`);
+  }
+  const buffer = await res.arrayBuffer();
+  return toBase64(new Uint8Array(buffer));
+}
 
 function escapeHtml(str) {
   return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -39,16 +62,14 @@ Deno.serve(async (req) => {
       : trade === 'HVAC' ? 'HVAC Scope'
       : 'Labour Scope of Work';
 
-    const encoder = new TextEncoder();
-
     // Build attachments list for Resend
     const attachments = [];
 
-    // Main scope HTML attachment
-    const htmlBytes = encoder.encode(htmlContent);
+    // Main scope PDF attachment via DocRaptor
+    const scopePdfBase64 = await htmlToPdfBase64(htmlContent);
     attachments.push({
-      filename: `scope-${trade}-${quote.quote_number || quoteId}.html`,
-      content: toBase64(htmlBytes),
+      filename: `scope-${trade}-${quote.quote_number || quoteId}.pdf`,
+      content: scopePdfBase64,
     });
 
     // Optional photo/drawing attachments
@@ -135,10 +156,10 @@ ${scopeGroupsHtml}${materialsHtml}
 <div class="footer">Prices valid for 30 days • Tri Coast Renovations</div>
 </body></html>`;
 
-      const quotePdfBytes = encoder.encode(quotePdfHtml);
+      const quotePdfBase64 = await htmlToPdfBase64(quotePdfHtml);
       attachments.push({
-        filename: `quote-${quote.quote_number || quoteId}.html`,
-        content: toBase64(quotePdfBytes),
+        filename: `quote-${quote.quote_number || quoteId}.pdf`,
+        content: quotePdfBase64,
       });
     }
 
