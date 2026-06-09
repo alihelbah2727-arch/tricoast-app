@@ -208,21 +208,9 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Returns a Set of line_item_names that are auto-added parent permits whose children are also in the quote.
-  // These are hidden from the customer-facing preview since they are internal permits, not billable services.
-  // Only hides the parent (permit) — never the child (the actual service line item).
-  const getDependentLineItemNames = (serviceList) => {
-    const presentLineItemNames = new Set(serviceList.map(s => s.line_item_name));
-    const hidden = new Set();
-    dependencies.forEach(dep => {
-      if (!dep.is_active) return;
-      const childName = serviceNumberToLineItemName[String(dep.service_number)];
-      const parentName = serviceNumberToLineItemName[String(dep.depends_on_service_number)];
-      if (childName && parentName && presentLineItemNames.has(childName) && presentLineItemNames.has(parentName)) {
-        hidden.add(parentName); // hide the permit (parent), not the child service
-      }
-    });
-    return hidden;
+  // Returns an empty set — all dependency-related items (permits and services) should show on the preview.
+  const getDependentLineItemNames = (_serviceList) => {
+    return new Set();
   };
 
   // Always recalculate fresh totals from live service/material data
