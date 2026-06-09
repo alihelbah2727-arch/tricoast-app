@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       : [];
 
     const validServices = services
-      .filter(s => s.category && s.line_item_name && !s.is_optional)
+      .filter(s => s.line_item_name && !s.is_optional && (s.category || s.service_type || s.is_custom))
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
