@@ -99,10 +99,71 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'Failed to create folder', detail: createData }, { status: 500 });
   }
 
+  const folderId = createData.id;
+  const folderWebUrl = createData.webUrl;
+
+  // Upload contract PDF if available
+  if (quote.signed_contract_url) {
+    try {
+      const contractRes = await fetch(quote.signed_contract_url);
+      if (contractRes.ok) {
+        const contractBuffer = await contractRes.arrayBuffer();
+        const contractBytes = new Uint8Array(contractBuffer);
+        
+        await fetch(
+          `https://graph.microsoft.com/v1.0/drives/${drive.id}/items/${folderId}:/${encodeURIComponent('Contract.pdf')}:/content`,
+          {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/octet-stream',
+            },
+            body: contractBytes,
+          }
+        );
+      }
+    } catch (e) {
+      console.error('Failed to upload contract:', e.message);
+    }
+  }
+
+  // Upload photos and drawings from QuoteAttachment
+  const attachments = await base44.entities.QuoteAttachment.filter({ quote_id: quoteId });
+  
+  for (const attachment of attachments) {
+    try {
+      const fileRes = await fetch(attachment.file_url);
+      if (fileRes.ok) {
+        const fileBuffer = await fileRes.arrayBuffer();
+        const fileBytes = new Uint8Array(fileBuffer);
+        
+        const fileName = `${attachment.attachment_type || 'Attachment'}_${attachment.file_name}`;
+        
+        await fetch(
+          `https://graph.microsoft.com/v1.0/drives/${drive.id}/items/${folderId}:/${encodeURIComponent(fileName)}:/content`,
+          {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/octet-stream',
+            },
+            body: fileBytes,
+          }
+        );
+      }
+    } catch (e) {
+      console.error(`Failed to upload attachment ${attachment.file_name}:`, e.message);
+    }
+  }
+
   return Response.json({
     success: true,
     folder: createData.name,
     webUrl: createData.webUrl,
     site: siteName,
+    filesUploaded: {
+      contract: !!quote.signed_contract_url,
+      attachments: attachments.length,
+    },
   });
 });
