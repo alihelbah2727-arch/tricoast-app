@@ -192,10 +192,32 @@ ${scopeGroupsHtml}${materialsHtml}
     });
 
     if (!resendRes.ok) {
-      const error = await resendRes.text();
-      console.error('Resend error:', error);
-      return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
+      const errorText = await resendRes.text();
+      console.error('Resend error:', errorText);
+      await base44.asServiceRole.entities.EmailLog.create({
+        type: 'general',
+        quote_id: quoteId,
+        quote_number: quote.quote_number || '',
+        customer_name: quote.customer_name || '',
+        recipients: toEmail,
+        subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+        sent_by_email: user.email,
+        status: 'failed',
+        error_details: errorText,
+      });
+      return Response.json({ error: 'Failed to send email', details: errorText }, { status: 500 });
     }
+
+    await base44.asServiceRole.entities.EmailLog.create({
+      type: 'general',
+      quote_id: quoteId,
+      quote_number: quote.quote_number || '',
+      customer_name: quote.customer_name || '',
+      recipients: toEmail,
+      subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+      sent_by_email: user.email,
+      status: 'success',
+    });
 
     console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
     return Response.json({ success: true, message: `Scope sent to ${toEmail}` });
