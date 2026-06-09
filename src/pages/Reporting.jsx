@@ -82,44 +82,64 @@ export default function Reporting() {
   const scopeCostMap = useMemo(() => {
     const map = {};
     const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+    const TRADE_MINIMUM = 750;
+    
+    // Group items by quote_id and trade
+    const quoteTradeItems = {};
     
     // Process ServiceLineItem entities
     allServiceLines.forEach(s => {
       if (!s.quote_id) return;
-      if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
-      const prices = s.scope_labour_prices || {};
-      const hasScopeData = prices.Labour !== undefined || prices.Plumbing !== undefined || prices.Electrical !== undefined || prices.HVAC !== undefined;
-      const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
-      if (hasScopeData && scopeTotal > 0) {
-        map[s.quote_id].Labour += prices.Labour || 0;
-        map[s.quote_id].Plumbing += prices.Plumbing || 0;
-        map[s.quote_id].Electrical += prices.Electrical || 0;
-        map[s.quote_id].HVAC += prices.HVAC || 0;
-        map[s.quote_id].total += scopeTotal;
-      } else if (hasScopeData && scopeTotal === 0) {
-        // Has scope structure but all values are 0 - don't double count
-        map[s.quote_id].total += 0;
-      } else {
-        // No scope data at all - fallback to total_price in Labour
-        map[s.quote_id].Labour += s.total_price || 0;
-        map[s.quote_id].total += s.total_price || 0;
+      if (!quoteTradeItems[s.quote_id]) quoteTradeItems[s.quote_id] = {};
+      
+      // Determine which trade(s) this item belongs to
+      const assignedTrades = s.assigned_scopes?.length > 0 
+        ? s.assigned_scopes 
+        : Object.keys(s.scope_labour_prices || {}).filter(t => TRADE_SCOPES.includes(t));
+      
+      if (assignedTrades.length === 0 && (s.category || s.service_type) && TRADE_SCOPES.includes(s.category || s.service_type)) {
+        assignedTrades.push(s.category || s.service_type);
       }
+      
+      assignedTrades.forEach(trade => {
+        if (!quoteTradeItems[s.quote_id][trade]) quoteTradeItems[s.quote_id][trade] = [];
+        quoteTradeItems[s.quote_id][trade].push(s);
+      });
     });
 
     // Process ScopeLineItem entities (scope-only items for reporting)
     allScopeLineItems.forEach(s => {
-      if (!s.quote_id) return;
-      if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
-      const prices = s.scope_labour_prices || {};
-      const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
-      // Only add if there's actual scope data
-      if (scopeTotal > 0) {
-        map[s.quote_id].Labour += prices.Labour || 0;
-        map[s.quote_id].Plumbing += prices.Plumbing || 0;
-        map[s.quote_id].Electrical += prices.Electrical || 0;
-        map[s.quote_id].HVAC += prices.HVAC || 0;
-        map[s.quote_id].total += scopeTotal;
-      }
+      if (!s.quote_id || !s.trade) return;
+      if (!quoteTradeItems[s.quote_id]) quoteTradeItems[s.quote_id] = {};
+      if (!quoteTradeItems[s.quote_id][s.trade]) quoteTradeItems[s.quote_id][s.trade] = [];
+      quoteTradeItems[s.quote_id][s.trade].push(s);
+    });
+
+    // Calculate trade totals matching ScopePanel logic
+    Object.entries(quoteTradeItems).forEach(([quoteId, trades]) => {
+      map[quoteId] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
+      
+      TRADE_SCOPES.forEach(trade => {
+        const items = trades[trade] || [];
+        if (items.length === 0) return;
+        
+        // Calculate subtotal matching ScopePanel's getTradeTotal
+        let subtotal = items.reduce((sum, s) => {
+          const prices = s.scope_labour_prices || {};
+          const base = (prices[trade] || 0) * (s.quantity || 1);
+          return sum + base + (s.include_management_fee ? base * 0.25 : 0);
+        }, 0);
+        
+        // Apply $750 minimum to Plumbing, Electrical, HVAC
+        if (['Plumbing', 'Electrical', 'HVAC'].includes(trade) && subtotal > 0 && subtotal < TRADE_MINIMUM) {
+          subtotal = TRADE_MINIMUM;
+        }
+        
+        // Apply 10% condo charge if enabled (we'll need quote data for this)
+        // For now, store base subtotal - condo charge will be applied in buildRow
+        map[quoteId][trade] = subtotal;
+        map[quoteId].total += subtotal;
+      });
     });
 
     return map;
@@ -205,10 +225,19 @@ export default function Reporting() {
 
   const buildRow = useMemo(() => (q) => {
     const sc = scopeCostMap[q.id] || {};
-    const labour = sc.Labour || 0;
-    const plumbing = sc.Plumbing || 0;
-    const electrical = sc.Electrical || 0;
-    const hvac = sc.HVAC || 0;
+    let labour = sc.Labour || 0;
+    let plumbing = sc.Plumbing || 0;
+    let electrical = sc.Electrical || 0;
+    let hvac = sc.HVAC || 0;
+    
+    // Apply 10% condo charge to each trade if enabled (matching ScopePanel logic)
+    if (q.condo_charge_enabled) {
+      labour *= 1.10;
+      plumbing *= 1.10;
+      electrical *= 1.10;
+      hvac *= 1.10;
+    }
+    
     const scopeTotal = sc.total || (labour + plumbing + electrical + hvac);
     const material = q.material_total || 0;
     const totalCosts = scopeTotal + material;
