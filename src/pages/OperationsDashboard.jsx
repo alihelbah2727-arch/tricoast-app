@@ -8,6 +8,7 @@ const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
   { title: 'Contractor Report', description: 'View contractor performance and scopes', icon: FileText, path: '/contractor-report', color: 'bg-indigo-100 text-indigo-700' },
   { title: 'Contractors', description: 'Add, edit and manage all contractors on file', icon: HardHat, path: '/contractors', color: 'bg-violet-100 text-violet-700' },
+  { title: 'Subcontractors', description: 'Manage subcontractor contacts and information', icon: Building2, path: '/vendors', color: 'bg-cyan-100 text-cyan-700' },
 ];
 
 const ESCALATIONS_WARRANTIES_CARDS = [
@@ -19,7 +20,6 @@ const PURCHASING_CARDS = [
   { title: 'Material Orders', description: 'View and manage all material purchase orders', icon: Package, path: '/material-orders', color: 'bg-emerald-100 text-emerald-700' },
   { title: 'Materials Status', description: 'Track the delivery status of ordered materials', icon: PackageSearch, path: '/materials-status', color: 'bg-teal-100 text-teal-700' },
   { title: 'Arrived Materials', description: 'Review materials that have arrived on site', icon: CheckCircle, path: '/arrived-materials', color: 'bg-green-100 text-green-700' },
-  { title: 'Vendors', description: 'Manage vendor contacts and information', icon: Building2, path: '/vendors', color: 'bg-cyan-100 text-cyan-700' },
 ];
 
 function NavCard({ title, description, icon: Icon, path, color }) {
@@ -67,7 +67,7 @@ export default function OperationsDashboard() {
           <section className="space-y-4">
             <div className="flex items-center gap-2">
               <CalendarClock className="w-5 h-5 text-blue-600" />
-              <h2 className="text-lg font-semibold">Scheduling</h2>
+              <h2 className="text-lg font-semibold">Scopes, Scheduling & Subcontractors</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {SCHEDULING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
@@ -93,7 +93,7 @@ export default function OperationsDashboard() {
             <h2 className="text-lg font-semibold">Purchasing</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(dataAdminOnly ? PURCHASING_CARDS.filter(c => c.path === '/vendors') : PURCHASING_CARDS).map(card => <NavCard key={card.path} {...card} />)}
+            {PURCHASING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
           </div>
         </section>
       )}
