@@ -11,12 +11,27 @@ Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
 
   const body = await req.json();
-  // Support both direct invocation and entity automation payload
-  const customerName = body.customer_name || body.data?.name;
-  const region = body.region || body.data?.region;
+  
+  // Support entity automation payload (Quote entity)
+  const quoteId = body.data?.id || body.quote_id;
+  
+  if (!quoteId) {
+    return Response.json({ error: 'Missing quote_id' }, { status: 400 });
+  }
+
+  // Fetch the quote to get customer details
+  const quotes = await base44.entities.Quote.filter({ id: quoteId });
+  const quote = quotes[0];
+  
+  if (!quote) {
+    return Response.json({ error: 'Quote not found' }, { status: 404 });
+  }
+
+  const customerName = quote.customer_name;
+  const region = quote.region;
 
   if (!customerName || !region) {
-    return Response.json({ error: 'Missing customer_name or region' }, { status: 400 });
+    return Response.json({ error: 'Missing customer_name or region from quote' }, { status: 400 });
   }
 
   const siteName = REGION_TO_SITE[region];
