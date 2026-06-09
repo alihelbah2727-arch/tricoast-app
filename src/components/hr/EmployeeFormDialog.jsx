@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,9 +14,11 @@ const EMPTY = {
   emergency_contact_name: '', emergency_contact_phone: '', address: '', notes: '', user_id: '',
 };
 
-export default function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
+function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+
+  const set = (field, val) => setForm(prev => ({ ...prev, [field]: val }));
 
   const { data: users = [] } = useQuery({
     queryKey: ['users-list'],
@@ -34,8 +36,6 @@ export default function EmployeeFormDialog({ open, onOpenChange, employee, onSav
     if (employee) setForm({ ...EMPTY, ...employee });
     else setForm(EMPTY);
   }, [employee, open]);
-
-  const set = (field, val) => setForm(prev => ({ ...prev, [field]: val }));
 
   const handleSave = async () => {
     if (!form.full_name || !form.email) { toast.error('Name and email are required.'); return; }
@@ -71,7 +71,7 @@ export default function EmployeeFormDialog({ open, onOpenChange, employee, onSav
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} modal={true}>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{employee ? 'Edit Employee' : 'Add Employee'}</DialogTitle>
@@ -179,3 +179,5 @@ export default function EmployeeFormDialog({ open, onOpenChange, employee, onSav
     </Dialog>
   );
 }
+
+export default memo(EmployeeFormDialog);

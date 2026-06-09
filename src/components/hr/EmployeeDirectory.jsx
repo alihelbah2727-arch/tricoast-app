@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -53,8 +53,9 @@ export default function EmployeeDirectory() {
     queryClient.invalidateQueries({ queryKey: ['employees'] });
   };
 
-  const openEdit = (emp) => { setEditingEmployee(emp); setDialogOpen(true); };
-  const openNew = () => { setEditingEmployee(null); setDialogOpen(true); };
+  const openEdit = useCallback((emp) => { setEditingEmployee(emp); setDialogOpen(true); }, []);
+  const openNew = useCallback(() => { setEditingEmployee(null); setDialogOpen(true); }, []);
+  const handleSaved = useCallback(() => queryClient.invalidateQueries({ queryKey: ['employees'] }), [queryClient]);
 
   return (
     <div className="space-y-4">
@@ -159,7 +160,7 @@ export default function EmployeeDirectory() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         employee={editingEmployee}
-        onSaved={() => queryClient.invalidateQueries({ queryKey: ['employees'] })}
+        onSaved={handleSaved}
       />
 
       {/* Documents Side Panel */}
