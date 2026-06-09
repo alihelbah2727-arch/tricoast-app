@@ -74,9 +74,9 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
         const items = groupedServices[key];
         const bullets = items.map(s => {
           const d = getDesc(s);
-          const desc = d ? ` – <span style="color:#555;font-weight:400">${d}</span>` : '';
+          const desc = d ? d : '';
           const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-          return `<li><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
+          return `<li>${desc}${qty}</li>`;
         }).join('');
         return `
           <div class="scope-group">

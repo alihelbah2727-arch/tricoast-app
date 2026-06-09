@@ -86,7 +86,6 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     return `<div class="item">
       <div class="item-header">
         <div class="item-left">
-          <div class="item-name">${s.line_item_name}</div>
           ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
           ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
           ${itemMgmt > 0 ? `<div class="item-mgmt">MGMT Fee (25%): ${fmt(itemMgmt)}</div>` : ''}
