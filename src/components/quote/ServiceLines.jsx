@@ -719,60 +719,64 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
           return (
           <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isOwnDepUnmet ? 'border-red-300 bg-red-50/40' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
-            {isOwnDepUnmet && !readOnly && (
-              <div
-                className="flex items-center gap-1.5 mb-2 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5 cursor-pointer hover:bg-red-100 transition-colors"
-                onClick={() => {
-                  const permitServiceNum = String(itemOwnDep.depends_on_service_number);
-                  const permitCatalogItem = catalog.find(c => String(c.service_number) === permitServiceNum);
-                  if (!permitCatalogItem) return;
-                  const permitAlreadyExists = serviceItems.some(s => {
-                    const sNum = s.service_number || catalog.find(c => c.line_item === s.line_item_name)?.service_number;
-                    return String(sNum) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item;
-                  });
-                  if (permitAlreadyExists) { toast.info('Permit is already added.'); return; }
-                  const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                  setServiceItems(prev => [...prev, {
-                    _key: Date.now(),
-                    category: permitCatalogItem.service_type,
-                    service_type: permitCatalogItem.service_type,
-                    line_item_name: permitCatalogItem.line_item,
-                    description: permitCatalogItem.description || '',
-                    labour_description: permitCatalogItem.labour_description || '',
-                    plumbing_description: permitCatalogItem.plumbing_description || '',
-                    electrical_description: permitCatalogItem.electrical_description || '',
-                    hvac_description: permitCatalogItem.hvac_description || '',
-                    quantity: 1,
-                    unit_price: permitPrice,
-                    total_price: permitPrice,
-                    is_custom: false,
-                    is_optional: false,
-                    approval_status: 'N/A',
-                    sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
-                    service_number: permitServiceNum,
-                    quote_id: '',
-                    scope_labour_prices: {
-                      Labour: permitCatalogItem.labour || 0,
-                      Plumbing: permitCatalogItem.plumbing || 0,
-                      Electrical: permitCatalogItem.electrical || 0,
-                      HVAC: permitCatalogItem.hvac || 0,
-                    },
-                  }]);
-                  toast.success(`"${permitCatalogItem.line_item}" added.`);
-                }}
-              >
-                <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                <span className="text-xs font-medium text-red-700">
-                  Requires <strong>"{requiredParentName}"</strong> — <span className="underline">click to add it</span>
-                </span>
-              </div>
-            )}
-            {isOwnDepUnmet && readOnly && (
-              <div className="flex items-center gap-1.5 mb-2 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                <span className="text-xs font-medium text-red-700">
-                  Requires <strong>"{requiredParentName}"</strong> to be added first
-                </span>
+            {isOwnDepUnmet && (
+              <div className="flex items-center justify-between gap-2 mb-2 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5">
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                  <span className="text-xs font-medium text-red-700">
+                    Requires <strong>"{requiredParentName}"</strong>
+                  </span>
+                </div>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-white bg-red-500 hover:bg-red-600 rounded px-2 py-0.5 shrink-0"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const permitServiceNum = String(itemOwnDep.depends_on_service_number);
+                      const permitCatalogItem = catalog.find(c => String(c.service_number) === permitServiceNum);
+                      if (!permitCatalogItem) {
+                        toast.error('Could not find the required permit in catalog.');
+                        return;
+                      }
+                      const permitAlreadyExists = serviceItems.some(s => {
+                        const sNum = s.service_number || catalog.find(c => c.line_item === s.line_item_name)?.service_number;
+                        return String(sNum) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item;
+                      });
+                      if (permitAlreadyExists) { toast.info('Permit is already added.'); return; }
+                      const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                      setServiceItems(prev => [...prev, {
+                        _key: Date.now(),
+                        category: permitCatalogItem.service_type,
+                        service_type: permitCatalogItem.service_type,
+                        line_item_name: permitCatalogItem.line_item,
+                        description: permitCatalogItem.description || '',
+                        labour_description: permitCatalogItem.labour_description || '',
+                        plumbing_description: permitCatalogItem.plumbing_description || '',
+                        electrical_description: permitCatalogItem.electrical_description || '',
+                        hvac_description: permitCatalogItem.hvac_description || '',
+                        quantity: 1,
+                        unit_price: permitPrice,
+                        total_price: permitPrice,
+                        is_custom: false,
+                        is_optional: false,
+                        approval_status: 'N/A',
+                        sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                        service_number: permitServiceNum,
+                        quote_id: '',
+                        scope_labour_prices: {
+                          Labour: permitCatalogItem.labour || 0,
+                          Plumbing: permitCatalogItem.plumbing || 0,
+                          Electrical: permitCatalogItem.electrical || 0,
+                          HVAC: permitCatalogItem.hvac || 0,
+                        },
+                      }]);
+                      toast.success(`"${permitCatalogItem.line_item}" added.`);
+                    }}
+                  >
+                    + Add Permit
+                  </button>
+                )}
               </div>
             )}
             {isAutoAdded && !isOwnDepUnmet && (
