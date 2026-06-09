@@ -18,6 +18,7 @@ import CommissionsPanel from '@/components/reporting/CommissionsPanel';
 import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
 import ContractorWorkloadPanel from '@/components/reporting/ContractorWorkloadPanel';
 import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
+import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChart';
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
@@ -440,6 +441,13 @@ export default function Reporting() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold">Profit Margin Trend (6 Months)</h3>
+            </div>
+            <ProfitMarginTrendChart soldQuotes={soldQuotes} buildRow={buildRow} />
+          </Card>
+
           <Card className="p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold">Quotes by Status</h3>
