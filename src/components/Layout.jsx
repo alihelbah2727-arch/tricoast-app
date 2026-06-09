@@ -68,7 +68,7 @@ const NAV_GROUPS = [
     path: '/hr',
     label: 'HR Portal',
     icon: UserCog,
-    adminOnly: true,
+    adminOrDataAdmin: true,
   },
   {
     type: 'link',
@@ -95,6 +95,7 @@ export default function Layout() {
   const [isPOOrderer, setIsPOOrderer] = useState(false);
   const [isContractor, setIsContractor] = useState(false);
   const [isFinance, setIsFinance] = useState(false);
+  const [isDataAdmin, setIsDataAdmin] = useState(false);
 
   const [userEmail, setUserEmail] = useState('');
   const dropdownRefs = useRef({});
@@ -108,6 +109,7 @@ export default function Layout() {
       setIsPOOrderer(u?.role === 'po_orderer');
       setIsContractor(u?.role === 'contractor');
       setIsFinance(u?.role === 'finance');
+      setIsDataAdmin(u?.role === 'data_admin');
 
       setUserEmail(u?.email || '');
       // Record first sign-in if not yet set
@@ -126,11 +128,12 @@ export default function Layout() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
-  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isFinance;
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isFinance && !isDataAdmin;
 
   const filterItem = (item) => {
     if (!item) return false;
     if (item.adminOnly && !isAdmin) return false;
+    if (item.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
     if (item.contractorOnly && !isContractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance) return false;
@@ -142,6 +145,7 @@ export default function Layout() {
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/vendors', '/operations', '/profile', '/reporting'].includes(item.path)) return false;
+    if (isDataAdmin && item.path && !['/', '/vendors', '/leads', '/customers', '/hr', '/profile'].includes(item.path)) return false;
     return true;
   };
 
@@ -149,6 +153,7 @@ export default function Layout() {
   const visibleGroups = NAV_GROUPS
     .filter(group => {
       if (group.adminOnly && !isAdmin) return false;
+      if (group.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
       if (group.adminOrFinance && !isAdmin && !isFinance) return false;
       if (group.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
       if (group.type === 'dropdown') {
