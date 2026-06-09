@@ -94,10 +94,15 @@ Tri Coast Renovations`,
 };
 
 export default function SendEmailDialog({ open, onClose, onSend, sending, title, primaryEmail, type = 'quote', quoteData = {}, attachments = [] }) {
+  const [editablePrimaryEmail, setEditablePrimaryEmail] = useState(primaryEmail || '');
   const [extraEmails, setExtraEmails] = useState([]);
   const [newEmail, setNewEmail] = useState('');
   const [message, setMessage] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState([]);
+
+  useEffect(() => {
+    setEditablePrimaryEmail(primaryEmail || '');
+  }, [primaryEmail]);
 
   const getGeneratedVerbiage = () => {
     const verbiage = DEFAULT_VERBIAGE[type]?.generated || '';
@@ -142,10 +147,11 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
   };
 
   const handleSend = () => {
-    onSend([primaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments);
+    onSend([editablePrimaryEmail, ...extraEmails].filter(Boolean), message, selectedAttachments);
   };
 
   const handleClose = () => {
+    setEditablePrimaryEmail(primaryEmail || '');
     setExtraEmails([]);
     setNewEmail('');
     setMessage('');
@@ -170,9 +176,13 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
           <TabsContent value="recipients" className="space-y-4 py-2">
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Primary Recipient</Label>
-              <div className="h-9 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-muted-foreground">
-                {primaryEmail || '—'}
-              </div>
+              <Input
+                type="email"
+                value={editablePrimaryEmail}
+                onChange={e => setEditablePrimaryEmail(e.target.value)}
+                className="h-9 text-sm"
+                placeholder="customer@example.com"
+              />
             </div>
 
             <div>
@@ -244,7 +254,7 @@ export default function SendEmailDialog({ open, onClose, onSend, sending, title,
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={sending || (!primaryEmail && extraEmails.length === 0) || !message.trim()}>
+          <Button onClick={handleSend} disabled={sending || (!editablePrimaryEmail && extraEmails.length === 0) || !message.trim()}>
             {sending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             {sending ? 'Sending...' : 'Send'}
           </Button>
