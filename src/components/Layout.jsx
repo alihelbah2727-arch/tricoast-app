@@ -145,7 +145,7 @@ export default function Layout() {
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/vendors', '/operations', '/profile', '/reporting'].includes(item.path)) return false;
-    if (isDataAdmin && item.path && !['/', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales'].includes(item.path)) return false;
+    if (isDataAdmin && item.path && !['/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales'].includes(item.path)) return false;
     return true;
   };
 

@@ -213,7 +213,7 @@ export default function SalesDashboard() {
         <TabsList className="grid grid-cols-4 w-full sm:w-auto sm:inline-flex">
           <TabsTrigger value="leads">Leads</TabsTrigger>
           {!isDataAdmin && <TabsTrigger value="quotes">Quotes &amp; Contracts</TabsTrigger>}
-          {!isDataAdmin && <TabsTrigger value="customers">Customers</TabsTrigger>}
+          <TabsTrigger value="customers">Customers</TabsTrigger>
           {isAdmin && <TabsTrigger value="performance">Performance</TabsTrigger>}
         </TabsList>
 
