@@ -80,14 +80,19 @@ export default function Reporting() {
       if (!s.quote_id) return;
       if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
       const prices = s.scope_labour_prices || {};
+      const hasScopeData = prices.Labour !== undefined || prices.Plumbing !== undefined || prices.Electrical !== undefined || prices.HVAC !== undefined;
       const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
-      if (scopeTotal > 0) {
+      if (hasScopeData && scopeTotal > 0) {
         map[s.quote_id].Labour += prices.Labour || 0;
         map[s.quote_id].Plumbing += prices.Plumbing || 0;
         map[s.quote_id].Electrical += prices.Electrical || 0;
         map[s.quote_id].HVAC += prices.HVAC || 0;
         map[s.quote_id].total += scopeTotal;
+      } else if (hasScopeData && scopeTotal === 0) {
+        // Has scope structure but all values are 0 - don't double count
+        map[s.quote_id].total += 0;
       } else {
+        // No scope data at all - fallback to total_price in Labour
         map[s.quote_id].Labour += s.total_price || 0;
         map[s.quote_id].total += s.total_price || 0;
       }
