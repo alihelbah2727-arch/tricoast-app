@@ -43,6 +43,7 @@ export default function Reporting() {
   const [filterReno, setFilterReno] = useState('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
+  const [searchName, setSearchName] = useState('');
   const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
   const [showAllRows, setShowAllRows] = useState(false);
   const [showProjectExport, setShowProjectExport] = useState(false);
@@ -259,6 +260,7 @@ export default function Reporting() {
   useEffect(() => {
     setShowAllRows(false);
     setClickedFilter(null);
+    setSearchName('');
   }, [filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo, activeTab]);
 
   const filteredRows = useMemo(() => {
@@ -268,6 +270,7 @@ export default function Reporting() {
       if (filterReno !== 'all' && row.renovation_type !== filterReno) return false;
       if (filterDateFrom && row.quote_date && row.quote_date < filterDateFrom) return false;
       if (filterDateTo && row.quote_date && row.quote_date > filterDateTo) return false;
+      if (searchName && row.customer_name && !row.customer_name.toLowerCase().includes(searchName.toLowerCase())) return false;
       if (clickedFilter) {
         if (clickedFilter.type === 'rep' && row.sales_rep_name !== clickedFilter.value) return false;
         if (clickedFilter.type === 'reno' && row.renovation_type !== clickedFilter.value) return false;
@@ -275,7 +278,7 @@ export default function Reporting() {
       }
       return true;
     });
-  }, [allCombinedRows, filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo, clickedFilter]);
+  }, [allCombinedRows, filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo, searchName, clickedFilter]);
 
   const regionFilteredSoldQuotes = soldQuotes;
 
@@ -528,6 +531,20 @@ export default function Reporting() {
                 <label className="text-xs text-muted-foreground mb-1 block">Date To</label>
                 <Input type="date" className="h-9 text-sm" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} />
               </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Input
+                type="text"
+                placeholder="Search customer name..."
+                value={searchName}
+                onChange={e => setSearchName(e.target.value)}
+                className="h-9 text-sm w-48"
+              />
+              {searchName && (
+                <Button variant="ghost" size="sm" onClick={() => setSearchName('')} className="h-9">
+                  Clear
+                </Button>
+              )}
             </div>
             <Button onClick={exportFilteredCSV} className="gap-2 shrink-0 h-9">
               <Download className="w-4 h-4" /> Export CSV ({filteredRows.length})
