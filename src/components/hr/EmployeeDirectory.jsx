@@ -1,0 +1,131 @@
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin } from 'lucide-react';
+import EmployeeFormDialog from './EmployeeFormDialog';
+
+const STATUS_COLORS = {
+  'Active': 'bg-emerald-50 text-emerald-700',
+  'On Leave': 'bg-amber-50 text-amber-700',
+  'Terminated': 'bg-red-50 text-red-700',
+  'Pending Onboarding': 'bg-blue-50 text-blue-700',
+};
+
+const DEPT_COLORS = {
+  'Sales': 'bg-purple-50 text-purple-700',
+  'Operations': 'bg-teal-50 text-teal-700',
+  'Finance': 'bg-blue-50 text-blue-700',
+  'HR': 'bg-pink-50 text-pink-700',
+  'Management': 'bg-slate-100 text-slate-700',
+  'Admin': 'bg-slate-100 text-slate-700',
+};
+
+export default function EmployeeDirectory() {
+  const [search, setSearch] = useState('');
+  const [filterDept, setFilterDept] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState(null);
+  const queryClient = useQueryClient();
+
+  const { data: employees = [], isLoading } = useQuery({
+    queryKey: ['employees'],
+    queryFn: () => base44.entities.Employee.list(),
+  });
+
+  const filtered = employees.filter(e => {
+    const matchSearch = !search || e.full_name?.toLowerCase().includes(search.toLowerCase()) || e.email?.toLowerCase().includes(search.toLowerCase()) || e.job_title?.toLowerCase().includes(search.toLowerCase());
+    const matchDept = !filterDept || e.department === filterDept;
+    const matchStatus = !filterStatus || e.status === filterStatus;
+    return matchSearch && matchDept && matchStatus;
+  });
+
+  const handleDelete = async (id) => {
+    if (!confirm('Delete this employee record?')) return;
+    await base44.entities.Employee.delete(id);
+    queryClient.invalidateQueries({ queryKey: ['employees'] });
+  };
+
+  const openEdit = (emp) => { setEditingEmployee(emp); setDialogOpen(true); };
+  const openNew = () => { setEditingEmployee(null); setDialogOpen(true); };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
+        <div className="flex gap-2 flex-wrap flex-1">
+          <div className="relative min-w-52">
+            <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+            <Input className="pl-8 h-9 text-sm" placeholder="Search employees..." value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={filterDept} onChange={e => setFilterDept(e.target.value)}>
+            <option value="">All Departments</option>
+            {['Sales','Operations','Finance','HR','Management','Admin'].map(d => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+            <option value="">All Statuses</option>
+            {['Active','On Leave','Terminated','Pending Onboarding'].map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+        <Button size="sm" className="gap-2 shrink-0" onClick={openNew}>
+          <Plus className="w-4 h-4" /> Add Employee
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <div className="text-center py-12 text-muted-foreground text-sm">Loading...</div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground text-sm">No employees found.</div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filtered.map(emp => (
+            <div key={emp.id} className="bg-card border border-border rounded-xl p-4 space-y-3 hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                    {emp.full_name?.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm text-foreground">{emp.full_name}</p>
+                    <p className="text-xs text-muted-foreground">{emp.job_title || '—'}</p>
+                  </div>
+                </div>
+                <div className="flex gap-1 shrink-0">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(emp)}><Pencil className="w-3.5 h-3.5" /></Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(emp.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                </div>
+              </div>
+
+              <div className="flex gap-2 flex-wrap">
+                {emp.status && <span className={`text-xs font-medium rounded-full px-2 py-0.5 ${STATUS_COLORS[emp.status] || 'bg-muted text-muted-foreground'}`}>{emp.status}</span>}
+                {emp.department && <span className={`text-xs font-medium rounded-full px-2 py-0.5 ${DEPT_COLORS[emp.department] || 'bg-muted text-muted-foreground'}`}>{emp.department}</span>}
+                {emp.employment_type && <span className="text-xs font-medium rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">{emp.employment_type}</span>}
+              </div>
+
+              <div className="space-y-1 text-xs text-muted-foreground">
+                {emp.email && <div className="flex items-center gap-1.5"><Mail className="w-3 h-3 shrink-0" /><span className="truncate">{emp.email}</span></div>}
+                {emp.phone && <div className="flex items-center gap-1.5"><Phone className="w-3 h-3 shrink-0" />{emp.phone}</div>}
+                {emp.region && <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3 shrink-0" />{emp.region}{emp.store_number ? ` · Store ${emp.store_number}` : ''}</div>}
+              </div>
+
+              {emp.manager_name && (
+                <div className="text-xs text-muted-foreground border-t border-border pt-2">
+                  Reports to: <span className="font-medium text-foreground">{emp.manager_name}</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <EmployeeFormDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        employee={editingEmployee}
+        onSaved={() => queryClient.invalidateQueries({ queryKey: ['employees'] })}
+      />
+    </div>
+  );
+}

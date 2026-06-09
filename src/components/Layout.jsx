@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import GlobalSearch from '@/components/GlobalSearch';
@@ -62,6 +62,13 @@ const NAV_GROUPS = [
       { path: '/settings', label: 'Settings', icon: Settings },
       { path: '/system-docs', label: 'SOPs', icon: BookOpen },
     ],
+  },
+  {
+    type: 'link',
+    path: '/hr',
+    label: 'HR Portal',
+    icon: UserCog,
+    adminOnly: true,
   },
   {
     type: 'link',

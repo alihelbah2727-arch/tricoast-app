@@ -53,6 +53,7 @@ import CustomerPortal from '@/pages/CustomerPortal';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 import StandaloneVisualizer from '@/pages/StandaloneVisualizer';
 import ContractorsManagement from '@/pages/ContractorsManagement';
+import HRPortal from '@/pages/HRPortal';
 
 const AuthenticatedApp = () => {
   return (
@@ -103,6 +104,7 @@ const AuthenticatedApp = () => {
         <Route path="/quote-engagement" element={<QuoteEngagementDashboard />} />
         <Route path="/visualizer/:tab" element={<StandaloneVisualizer />} />
         <Route path="/contractors" element={<ContractorsManagement />} />
+        <Route path="/hr" element={<HRPortal />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
