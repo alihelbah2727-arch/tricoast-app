@@ -14,6 +14,24 @@ const EMPTY = {
   emergency_contact_name: '', emergency_contact_phone: '', address: '', notes: '', user_id: '',
 };
 
+const Field = ({ label, children }) => (
+  <div className="space-y-1">
+    <Label className="text-xs">{label}</Label>
+    {children}
+  </div>
+);
+
+const Sel = ({ field, value, onChange, options, placeholder }) => (
+  <select
+    className="w-full h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none"
+    value={value || ''}
+    onChange={e => onChange(field, e.target.value)}
+  >
+    <option value="">{placeholder || '— Select —'}</option>
+    {options.map(o => <option key={o} value={o}>{o}</option>)}
+  </select>
+);
+
 function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -52,24 +70,6 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
     onOpenChange(false);
   };
 
-  const Field = ({ label, children }) => (
-    <div className="space-y-1">
-      <Label className="text-xs">{label}</Label>
-      {children}
-    </div>
-  );
-
-  const Sel = ({ field, options, placeholder }) => (
-    <select
-      className="w-full h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none"
-      value={form[field] || ''}
-      onChange={e => set(field, e.target.value)}
-    >
-      <option value="">{placeholder || '— Select —'}</option>
-      {options.map(o => <option key={o} value={o}>{o}</option>)}
-    </select>
-  );
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={true}>
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
@@ -91,16 +91,16 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
               <Input className="h-9 text-sm" value={form.job_title} onChange={e => set('job_title', e.target.value)} placeholder="Sales Representative" />
             </Field>
             <Field label="Department">
-              <Sel field="department" options={['Sales','Operations','Finance','HR','Management','Admin']} />
+              <Sel field="department" value={form.department} onChange={set} options={['Sales','Operations','Finance','HR','Management','Admin']} />
             </Field>
             <Field label="Employment Type">
-              <Sel field="employment_type" options={['Full-Time','Part-Time','Contract','Seasonal']} />
+              <Sel field="employment_type" value={form.employment_type} onChange={set} options={['Full-Time','Part-Time','Contract','Seasonal']} />
             </Field>
             <Field label="Status">
-              <Sel field="status" options={['Active','On Leave','Terminated','Pending Onboarding']} />
+              <Sel field="status" value={form.status} onChange={set} options={['Active','On Leave','Terminated','Pending Onboarding']} />
             </Field>
             <Field label="Region">
-              <Sel field="region" options={['Ontario','British Columbia','Calgary','Edmonton']} />
+              <Sel field="region" value={form.region} onChange={set} options={['Ontario','British Columbia','Calgary','Edmonton']} />
             </Field>
             <Field label="Store">
               <select
