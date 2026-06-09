@@ -325,13 +325,16 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     return (
       <div ref={containerRef} className="relative">
         <div
-          className="h-9 flex items-center justify-between px-3 rounded-md border border-input bg-transparent text-sm cursor-pointer hover:bg-accent/10 transition-colors gap-2"
+          className={`h-9 flex items-center justify-between px-3 rounded-md border text-sm cursor-pointer hover:bg-accent/10 transition-colors gap-2 ${!isDependencySatisfied && item.line_item_name ? 'border-red-400 bg-red-50' : 'border-input bg-transparent'}`}
           onClick={() => { if (item.service_type) { setOpen(o => !o); setSearch(''); } }}
         >
-          <span className={`truncate flex-1 ${item.line_item_name ? 'text-foreground' : 'text-muted-foreground'}`}>
+          <span className={`truncate flex-1 ${!isDependencySatisfied && item.line_item_name ? 'text-red-700' : item.line_item_name ? 'text-foreground' : 'text-muted-foreground'}`}>
             {item.line_item_name || (item.service_type ? 'Select line item' : 'Select service first')}
           </span>
-          <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          {!isDependencySatisfied && item.line_item_name
+            ? <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+            : <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          }
         </div>
         {open && item.service_type && (
           <div className="fixed z-50 bg-popover border border-border rounded-md shadow-lg min-w-[400px] max-w-[700px]" style={{
@@ -465,7 +468,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       key={c.id}
                       role="option"
                       aria-selected={isFocused}
-                      className={`px-3 py-2 text-sm transition-colors ${!isDepSatisfied ? 'cursor-not-allowed bg-muted/20' : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
+                      className={`px-3 py-2 text-sm transition-colors ${!isDepSatisfied ? 'cursor-not-allowed border-l-2 border-red-400 bg-red-50/60' : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
                       onMouseDown={e => {
                         e.preventDefault();
                         if (!isDepSatisfied) {
@@ -560,11 +563,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       onMouseEnter={() => setFocusedIndex(index)}
                     >
                       <div className="flex flex-col gap-0.5">
-                        <span className={`truncate ${!isDepSatisfied ? 'opacity-40' : ''}`}>{c.line_item || c.name}</span>
+                        <span className={`truncate ${!isDepSatisfied ? 'text-red-700 font-medium' : ''}`}>{c.line_item || c.name}</span>
                         {!isDepSatisfied && (
-                          <span className="text-xs text-amber-600 flex items-center gap-1">
+                          <span className="text-xs text-red-600 flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3 shrink-0" />
-                            Requires: <span className="truncate">{requiredItemName}</span>
+                            Requires: <span className="truncate font-semibold">{requiredItemName}</span>
                           </span>
                         )}
                       </div>
