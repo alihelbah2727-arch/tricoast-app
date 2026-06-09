@@ -110,6 +110,35 @@
       },
       "default": [],
       "description": "IDs of renovation project quotes this employee is assigned to"
+    },
+    "documents": {
+      "type": "array",
+      "default": [],
+      "description": "HR documents uploaded for this employee",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Document category, e.g. Signed Contract, Certification, ID"
+          },
+          "url": {
+            "type": "string"
+          },
+          "file_type": {
+            "type": "string"
+          },
+          "file_size": {
+            "type": "number"
+          },
+          "uploaded_date": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "required": [
