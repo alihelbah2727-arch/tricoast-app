@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [sendScopeOpen, setSendScopeOpen] = useState(false);
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
   const [sendScopeItems, setSendScopeItems] = useState([]);
+  const sendScopeItemsRef = React.useRef([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
@@ -369,7 +370,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0}>
                     <Printer className="w-3.5 h-3.5" /> Print
                   </Button>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { setSendScopeTrade(trade); setSendScopeOpen(true); setSendScopeItems(getTradeItems(trade)); }} disabled={items.length === 0}>
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { const tradeItems = getTradeItems(trade); sendScopeItemsRef.current = tradeItems; setSendScopeItems(tradeItems); setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
                   </Button>
                   <Button
@@ -779,7 +780,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           trade={sendScopeTrade}
           quoteId={quote.id}
           contractors={contractors}
-          getScopeHtml={({ showPrices, showMgmtFee }) => buildTradeScopeHtml(quote, sendScopeItems, sendScopeTrade, {
+          getScopeHtml={({ showPrices, showMgmtFee }) => buildTradeScopeHtml(quote, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems, sendScopeTrade, {
             showPrices,
             mgmtFeeEnabled: showMgmtFee && quote.management_fee_enabled,
             contractor: selectedContractors[sendScopeTrade] || null,
