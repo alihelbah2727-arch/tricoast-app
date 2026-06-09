@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Plus, Search, Mail, Phone, MapPin, ChevronRight, Package } from 'lucide-react';
+import { Building2, Plus, Search, Mail, Phone, MapPin, ChevronRight, Package, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import VendorFormDialog from '@/components/vendors/VendorFormDialog';
+import BulkVendorsUploadDialog from '@/components/vendors/BulkVendorsUploadDialog';
 import { useAuth } from '@/lib/AuthContext';
 
 const TRADE_COLORS = {
@@ -26,6 +27,7 @@ export default function PurchasingVendors() {
   const [search, setSearch] = useState('');
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [vendorDialog, setVendorDialog] = useState(null);
+  const [showBulkUpload, setShowBulkUpload] = useState(false);
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
@@ -71,9 +73,14 @@ export default function PurchasingVendors() {
               <Building2 className="w-5 h-5 text-primary" />
               <h1 className="text-lg font-bold">Vendors</h1>
             </div>
-            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setVendorDialog('create')}>
-              <Plus className="w-3.5 h-3.5" /> Add
-            </Button>
+            <div className="flex gap-1.5">
+              <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setShowBulkUpload(true)}>
+                <Upload className="w-3.5 h-3.5" /> Bulk Upload
+              </Button>
+              <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setVendorDialog('create')}>
+                <Plus className="w-3.5 h-3.5" /> Add
+              </Button>
+            </div>
           </div>
 
           <div className="relative">
@@ -195,6 +202,11 @@ export default function PurchasingVendors() {
         onSave={handleSaveVendor}
         vendor={vendorDialog !== 'create' ? vendorDialog : null}
         isSaving={isSaving}
+      />
+
+      <BulkVendorsUploadDialog
+        open={showBulkUpload}
+        onClose={() => setShowBulkUpload(false)}
       />
     </div>
   );
