@@ -30,12 +30,13 @@ export default function SalesDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
+  const isDataAdmin = user?.role === 'data_admin';
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
     queryKey: ['sales-dash-leads', user?.email],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin) return base44.entities.Lead.list('-created_date', 500);
+      if (isAdmin || isDataAdmin) return base44.entities.Lead.list('-created_date', 500);
       return base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 500);
     },
     enabled: !!user,
@@ -172,45 +173,47 @@ export default function SalesDashboard() {
       </div>
 
       {/* Top KPI row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className={`grid gap-4 ${isDataAdmin ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'}`}>
         <Card className="p-4">
           <p className="text-xs text-muted-foreground mb-1">Total Leads</p>
           <p className="text-3xl font-bold">{leads.length}</p>
           <p className="text-xs text-blue-600 mt-1">{newLeads} new</p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
-          <p className="text-3xl font-bold text-emerald-600">{conversionRate}%</p>
-          <p className="text-xs text-muted-foreground mt-1">{soldQuotes} of {activeQuotes.length} quoted</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Avg Deal Size</p>
-          <p className="text-2xl font-bold text-blue-600">{soldQuotes > 0 ? formatCurrency(activeQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((s, q) => s + (q.total || 0), 0) / soldQuotes) : '$0'}</p>
-          <p className="text-xs text-muted-foreground mt-1">per sold quote</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Quota Attainment</p>
-          <p className="text-3xl font-bold text-amber-600">{soldQuotes}</p>
-          <p className="text-xs text-muted-foreground mt-1">deals closed</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Total Customers</p>
-          <p className="text-3xl font-bold">{customers.length}</p>
-          <p className="text-xs text-primary mt-1">+{newCustomersThisMonth} this month</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Contract Value</p>
-          <p className="text-2xl font-bold text-purple-600">{formatCurrency(contractValueThisMonth)}</p>
-          <p className="text-xs text-muted-foreground mt-1">{formatCurrency(contractValueYTD)} YTD</p>
-        </Card>
+        {!isDataAdmin && <>
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
+            <p className="text-3xl font-bold text-emerald-600">{conversionRate}%</p>
+            <p className="text-xs text-muted-foreground mt-1">{soldQuotes} of {activeQuotes.length} quoted</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Avg Deal Size</p>
+            <p className="text-2xl font-bold text-blue-600">{soldQuotes > 0 ? formatCurrency(activeQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((s, q) => s + (q.total || 0), 0) / soldQuotes) : '$0'}</p>
+            <p className="text-xs text-muted-foreground mt-1">per sold quote</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Quota Attainment</p>
+            <p className="text-3xl font-bold text-amber-600">{soldQuotes}</p>
+            <p className="text-xs text-muted-foreground mt-1">deals closed</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Total Customers</p>
+            <p className="text-3xl font-bold">{customers.length}</p>
+            <p className="text-xs text-primary mt-1">+{newCustomersThisMonth} this month</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground mb-1">Contract Value</p>
+            <p className="text-2xl font-bold text-purple-600">{formatCurrency(contractValueThisMonth)}</p>
+            <p className="text-xs text-muted-foreground mt-1">{formatCurrency(contractValueYTD)} YTD</p>
+          </Card>
+        </>}
       </div>
 
       {/* Main Tabbed Content */}
       <Tabs defaultValue="leads">
         <TabsList className="grid grid-cols-4 w-full sm:w-auto sm:inline-flex">
           <TabsTrigger value="leads">Leads</TabsTrigger>
-          <TabsTrigger value="quotes">Quotes &amp; Contracts</TabsTrigger>
-          <TabsTrigger value="customers">Customers</TabsTrigger>
+          {!isDataAdmin && <TabsTrigger value="quotes">Quotes &amp; Contracts</TabsTrigger>}
+          {!isDataAdmin && <TabsTrigger value="customers">Customers</TabsTrigger>}
           {isAdmin && <TabsTrigger value="performance">Performance</TabsTrigger>}
         </TabsList>
 
