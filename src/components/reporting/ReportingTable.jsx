@@ -5,8 +5,8 @@ import { formatDateDisplay } from '@/lib/dateUtils';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-const stickyBase = 'sticky left-0 z-10 bg-white';
-const stickyBase2 = 'sticky z-10 bg-white';
+const stickyBase = 'sticky left-0 z-10 bg-white shadow-[2px_0_8px_-2px_rgba(0,0,0,0.15)]';
+const stickyBase2 = 'sticky z-10 bg-white shadow-[2px_0_8px_-2px_rgba(0,0,0,0.15)]';
 
 const TH = ({ children, right, sticky, stickyLeft }) => (
   <th
