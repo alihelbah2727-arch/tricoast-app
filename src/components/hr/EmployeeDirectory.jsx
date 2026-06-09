@@ -1,9 +1,8 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X, FileText } from 'lucide-react';
 import EmployeeFormDialog from './EmployeeFormDialog';
 import EmployeeProjectsPanel from './EmployeeProjectsPanel';
@@ -25,15 +24,40 @@ const DEPT_COLORS = {
   'Admin': 'bg-slate-100 text-slate-700',
 };
 
+// Isolated dialog manager — never re-renders due to parent search/filter changes
+function EmployeeDialogManager({ triggerRef }) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState(null);
+  const queryClient = useQueryClient();
+
+  // Expose open methods via ref
+  triggerRef.current = {
+    openNew: () => { setEditingEmployee(null); setDialogOpen(true); },
+    openEdit: (emp) => { setEditingEmployee(emp); setDialogOpen(true); },
+  };
+
+  const handleSaved = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['employees'] });
+  }, [queryClient]);
+
+  return (
+    <EmployeeFormDialog
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      employee={editingEmployee}
+      onSaved={handleSaved}
+    />
+  );
+}
+
 export default function EmployeeDirectory() {
   const [search, setSearch] = useState('');
   const [filterDept, setFilterDept] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingEmployee, setEditingEmployee] = useState(null);
   const [projectsEmployee, setProjectsEmployee] = useState(null);
   const [docsEmployee, setDocsEmployee] = useState(null);
   const queryClient = useQueryClient();
+  const dialogRef = useRef({});
 
   const { data: employees = [], isLoading } = useQuery({
     queryKey: ['employees'],
@@ -53,10 +77,6 @@ export default function EmployeeDirectory() {
     queryClient.invalidateQueries({ queryKey: ['employees'] });
   };
 
-  const openEdit = useCallback((emp) => { setEditingEmployee(emp); setDialogOpen(true); }, []);
-  const openNew = useCallback(() => { setEditingEmployee(null); setDialogOpen(true); }, []);
-  const handleSaved = useCallback(() => queryClient.invalidateQueries({ queryKey: ['employees'] }), [queryClient]);
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-center justify-between">
@@ -74,7 +94,7 @@ export default function EmployeeDirectory() {
             {['Active','On Leave','Terminated','Pending Onboarding'].map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
-        <Button size="sm" className="gap-2 shrink-0" onClick={openNew}>
+        <Button size="sm" className="gap-2 shrink-0" onClick={() => dialogRef.current.openNew?.()}>
           <Plus className="w-4 h-4" /> Add Employee
         </Button>
       </div>
@@ -98,7 +118,7 @@ export default function EmployeeDirectory() {
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(emp)}><Pencil className="w-3.5 h-3.5" /></Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => dialogRef.current.openEdit?.(emp)}><Pencil className="w-3.5 h-3.5" /></Button>
                   <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(emp.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
                 </div>
               </div>
@@ -156,12 +176,7 @@ export default function EmployeeDirectory() {
         </div>
       )}
 
-      <EmployeeFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        employee={editingEmployee}
-        onSaved={handleSaved}
-      />
+      <EmployeeDialogManager triggerRef={dialogRef} />
 
       {/* Documents Side Panel */}
       {docsEmployee && (
