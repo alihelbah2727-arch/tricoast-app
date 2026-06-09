@@ -1,10 +1,19 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine } from 'lucide-react';
+import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { base44 } from '@/api/base44Client';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 
 const FINANCE_CARDS = [
+  {
+    label: 'Payment Holds',
+    description: 'Non-compliant contractors/vendors on payment hold.',
+    icon: ShieldAlert,
+    path: '/payment-holds',
+    color: 'text-rose-600',
+    bg: 'bg-rose-50',
+  },
   {
     label: 'Reporting',
     description: 'View financial reports and commission breakdowns.',
@@ -53,10 +62,35 @@ const FINANCE_CARDS = [
     color: 'text-teal-600',
     bg: 'bg-teal-50',
   },
+  {
+    label: 'Payment Holds',
+    description: 'View non-compliant contractors on payment hold.',
+    icon: ShieldAlert,
+    path: '/operations',
+    color: 'text-red-600',
+    bg: 'bg-red-50',
+  },
 ];
 
 export default function FinanceDashboard() {
   const navigate = useNavigate();
+  const [nonCompliantCount, setNonCompliantCount] = useState(0);
+
+  useEffect(() => {
+    // Fetch restricted installers and expired credentials
+    const fetchNonCompliant = async () => {
+      try {
+        const [restrictedInstallers, expiredCredentials] = await Promise.all([
+          base44.entities.Installer.filter({ is_restricted: true }),
+          base44.entities.VendorCredential.filter({ status: 'Expired' }),
+        ]);
+        setNonCompliantCount(restrictedInstallers.length + expiredCredentials.length);
+      } catch (err) {
+        console.error('Failed to fetch non-compliant contractors:', err);
+      }
+    };
+    fetchNonCompliant();
+  }, []);
 
   return (
     <div>
@@ -64,6 +98,20 @@ export default function FinanceDashboard() {
         <h1 className="text-2xl font-bold text-foreground">Finance Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">Access all financial tools and reports in one place.</p>
       </div>
+
+      {nonCompliantCount > 0 && (
+        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
+          <ShieldAlert className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <h3 className="font-semibold text-red-900">Payment Hold Alert</h3>
+            <p className="text-sm text-red-700 mt-1">
+              <strong>{nonCompliantCount} contractor{nonCompliantCount > 1 ? 's' : ''}</strong> 
+              {nonCompliantCount > 1 ? ' are' : ' is'} non-compliant and should not receive payments. 
+              Review in Operations dashboard.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {FINANCE_CARDS.map((card) => (
