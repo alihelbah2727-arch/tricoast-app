@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-export default function ProfitMarginTrendChart({ soldQuotes, scopeCostMap, reportMap }) {
+export default function ProfitMarginTrendChart({ soldQuotes, scopeCostMap = {}, reportMap = {} }) {
   const [groupBy, setGroupBy] = React.useState('month'); // 'month' or 'rep'
 
   const chartData = useMemo(() => {
@@ -37,13 +37,15 @@ export default function ProfitMarginTrendChart({ soldQuotes, scopeCostMap, repor
           };
         }
         
-        const sc = scopeCostMap[q.id] || {};
+        const sc = scopeCostMap?.[q.id] || {};
         const scopeTotal = sc.total || (sc.Labour || 0) + (sc.Plumbing || 0) + (sc.Electrical || 0) + (sc.HVAC || 0);
         const material = q.material_total || 0;
         const totalCosts = scopeTotal + material;
         const hdFee = (q.subtotal || 0) * 0.12;
         const additionalHdFee = (q.subtotal || 0) * 0.0125;
         const profit = (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
+        
+        if (!monthMap[monthKey]) return; // Safety check
         
         monthMap[monthKey].quotes += 1;
         monthMap[monthKey].totalRevenue += q.subtotal || 0;
@@ -80,13 +82,15 @@ export default function ProfitMarginTrendChart({ soldQuotes, scopeCostMap, repor
           };
         }
         
-        const sc = scopeCostMap[q.id] || {};
+        const sc = scopeCostMap?.[q.id] || {};
         const scopeTotal = sc.total || (sc.Labour || 0) + (sc.Plumbing || 0) + (sc.Electrical || 0) + (sc.HVAC || 0);
         const material = q.material_total || 0;
         const totalCosts = scopeTotal + material;
         const hdFee = (q.subtotal || 0) * 0.12;
         const additionalHdFee = (q.subtotal || 0) * 0.0125;
         const profit = (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
+        
+        if (!repMap[rep]) return; // Safety check
         
         repMap[rep].quotes += 1;
         repMap[rep].totalRevenue += q.subtotal || 0;
