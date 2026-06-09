@@ -1,7 +1,18 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+
 function escapeHtml(str) {
   return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function toBase64(bytes) {
+  let binary = '';
+  const chunkSize = 8192;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
 }
 
 Deno.serve(async (req) => {
@@ -26,45 +37,45 @@ Deno.serve(async (req) => {
     const tradeTitle = trade === 'Plumbing' ? 'Plumbing Scope'
       : trade === 'Electrical' ? 'Electrical Scope'
       : trade === 'HVAC' ? 'HVAC Scope'
-      : 'Scope of Work';
-
-    const allServices = attachQuotePdf ? await base44.entities.ServiceLineItem.filter({ quote_id: quoteId }) : [];
-
-    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
+      : 'Labour Scope of Work';
 
     const encoder = new TextEncoder();
-    const htmlBytes = encoder.encode(htmlContent);
-    const base64Html = btoa(String.fromCharCode(...htmlBytes));
 
-    // Fetch and encode any selected photo/drawing attachments
-    const photoEmailAttachments = [];
+    // Build attachments list for Resend
+    const attachments = [];
+
+    // Main scope HTML attachment
+    const htmlBytes = encoder.encode(htmlContent);
+    attachments.push({
+      filename: `scope-${trade}-${quote.quote_number || quoteId}.html`,
+      content: toBase64(htmlBytes),
+    });
+
+    // Optional photo/drawing attachments
     for (const photo of photoAttachments) {
       try {
         const res = await fetch(photo.url);
         if (res.ok) {
           const buffer = await res.arrayBuffer();
-          const bytes = new Uint8Array(buffer);
-          const base64 = btoa(String.fromCharCode(...bytes));
-          photoEmailAttachments.push({
-            '@odata.type': '#microsoft.graph.fileAttachment',
-            name: photo.name,
-            contentType: photo.type || 'image/jpeg',
-            contentBytes: base64,
+          attachments.push({
+            filename: photo.name || 'attachment',
+            content: toBase64(new Uint8Array(buffer)),
           });
         }
-      } catch {}
+      } catch (e) {
+        console.error('Failed to attach photo:', e.message);
+      }
     }
 
-    // Optionally generate Quote PDF without totals
-    let quotePdfAttachment = null;
+    // Optional quote PDF attachment
     if (attachQuotePdf) {
+      const allServices = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
       const allMaterials = await base44.entities.MaterialLineItem.filter({ quote_id: quoteId });
       const validServices = allServices.filter(s => s.service_type && s.line_item_name && !s.is_optional);
       const formattedDate = quote.quote_date
         ? new Date(quote.quote_date).toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
         : '';
 
-      // Group services by type
       const groupedServices = {};
       validServices.forEach(s => {
         const key = s.service_type || s.category;
@@ -103,85 +114,69 @@ Deno.serve(async (req) => {
             </tr>`).join('')}</tbody>
         </table>` : '';
 
-      const quotePdfHtml = `<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>Quote – ${escapeHtml(quote.quote_number || '')}</title>
-<style>
-  * { margin:0;padding:0;box-sizing:border-box; }
-  body { font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a1a;padding:36px 44px;background:white; }
-  .logo-section { text-align:center;margin-bottom:18px; }
-  .logo-img { max-width:280px;height:auto;display:inline-block; }
-  .header { display:flex;align-items:flex-start;justify-content:space-between;border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:18px; }
-  .brand { font-size:20px;font-weight:900;color:#1B2A4A; }
-  .brand span { color:#F47920; }
-  .tagline { font-size:10px;color:#555;margin-top:4px; }
-  .hd-badge { background:#F47920;color:white;font-weight:900;font-size:18px;padding:6px 10px;border-radius:4px; }
-  .meta-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px; }
-  .meta-box { background:#f6f7f8;border:1px solid #e5e7eb;border-radius:6px;padding:12px 14px; }
-  .meta-box h4 { font-size:9px;text-transform:uppercase;letter-spacing:0.6px;color:#999;font-weight:700;margin-bottom:6px; }
-  .meta-box p { font-size:11px;margin-bottom:2px;color:#333; }
-  .meta-box .name { font-weight:700;font-size:12px;color:#1B2A4A; }
-  .scope-title { font-size:13px;font-weight:800;color:#1B2A4A;text-transform:uppercase;margin-bottom:14px;padding-bottom:6px;border-bottom:1px solid #e5e7eb; }
-  .scope-group { margin-bottom:16px; }
-  .scope-heading { display:inline-block;background:#1B2A4A;color:white;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:3px 10px;border-radius:20px;margin-bottom:8px; }
-  .scope-list { list-style:none;padding:0;display:flex;flex-direction:column;gap:5px; }
-  .scope-list li { padding:8px 12px 8px 14px;font-size:11px;line-height:1.5;position:relative;background:#fff;border-radius:6px;border:1px solid #eef0f3; }
-  .scope-list li::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#F47920;border-radius:6px 0 0 6px; }
-  .section-title { font-size:12px;font-weight:700;color:#1B2A4A;margin-bottom:8px;margin-top:16px; }
-  .footer { margin-top:32px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#999; }
-</style>
-</head><body>
-  <div class="logo-section"><img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="TriCoast Renovations Logo" class="logo-img"/></div>
-  <div class="header">
-    <div><div class="brand"><span>TriCoast</span> Renovations</div><div class="tagline">The Home Depot's Trusted National Renovator</div><div class="tagline">1-888-510-RENO (7366)</div></div>
-    <div class="hd-badge">HD</div>
-  </div>
-  <div class="meta-grid">
-    <div class="meta-box"><h4>Customer</h4><p class="name">${escapeHtml(quote.customer_name || '')}</p>${quote.customer_address ? `<p>${escapeHtml(quote.customer_address)}</p>` : ''}${quote.customer_email ? `<p>${escapeHtml(quote.customer_email)}</p>` : ''}</div>
-    <div class="meta-box"><h4>Consultant</h4><p class="name">${escapeHtml(quote.sales_rep_name || '')}</p>${quote.sales_rep_email ? `<p>${escapeHtml(quote.sales_rep_email)}</p>` : ''}${quote.sales_rep_phone ? `<p>${escapeHtml(quote.sales_rep_phone)}</p>` : ''}</div>
-  </div>
-  <div class="scope-title">SCOPE OF WORK – ${escapeHtml(quote.renovation_type || '')} – ${escapeHtml(formattedDate)}</div>
-  ${scopeGroupsHtml}
-  ${materialsHtml}
-  <div class="footer">Prices valid for 30 days • Home Services</div>
+      const quotePdfHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Quote – ${escapeHtml(quote.quote_number || '')}</title>
+<style>* { margin:0;padding:0;box-sizing:border-box; } body { font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1a1a1a;padding:36px 44px; }
+.header { display:flex;align-items:flex-start;justify-content:space-between;border-bottom:3px solid #F47920;padding-bottom:14px;margin-bottom:18px; }
+.brand { font-size:20px;font-weight:900;color:#1B2A4A; } .brand span { color:#F47920; }
+.meta-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px; }
+.meta-box { background:#f6f7f8;border:1px solid #e5e7eb;border-radius:6px;padding:12px 14px; }
+.scope-group { margin-bottom:16px; }
+.scope-heading { display:inline-block;background:#1B2A4A;color:white;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:3px 10px;border-radius:20px;margin-bottom:8px; }
+.scope-list { list-style:none;padding:0; } .scope-list li { padding:8px 12px 8px 14px;font-size:11px;line-height:1.5;border:1px solid #eef0f3;margin-bottom:4px;border-radius:6px; }
+.section-title { font-size:12px;font-weight:700;color:#1B2A4A;margin-bottom:8px;margin-top:16px; }
+.footer { margin-top:32px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#999; }
+</style></head><body>
+<div class="header"><div><div class="brand"><span>TriCoast</span> Renovations</div></div></div>
+<div class="meta-grid">
+  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.customer_name || '')}</p>${quote.customer_address ? `<p>${escapeHtml(quote.customer_address)}</p>` : ''}</div>
+  <div class="meta-box"><p style="font-weight:700">${escapeHtml(quote.sales_rep_name || '')}</p><p>Quote: ${escapeHtml(quote.quote_number || '')}</p><p>${escapeHtml(formattedDate)}</p></div>
+</div>
+${scopeGroupsHtml}${materialsHtml}
+<div class="footer">Prices valid for 30 days • Tri Coast Renovations</div>
 </body></html>`;
 
       const quotePdfBytes = encoder.encode(quotePdfHtml);
-      const quotePdfBase64 = btoa(String.fromCharCode(...quotePdfBytes));
-      quotePdfAttachment = {
-        '@odata.type': '#microsoft.graph.fileAttachment',
-        name: `quote-${quote.quote_number}.html`,
-        contentType: 'text/html',
-        contentBytes: quotePdfBase64,
-      };
+      attachments.push({
+        filename: `quote-${quote.quote_number || quoteId}.html`,
+        content: toBase64(quotePdfBytes),
+      });
     }
 
-    const message = {
-      subject: `${tradeTitle} – ${quote.quote_number}`,
-      body: { contentType: 'HTML', content: `Please find the ${tradeTitle} for quote ${quote.quote_number} attached.` },
-      toRecipients: [{ emailAddress: { address: toEmail } }],
-      attachments: [
-        {
-          '@odata.type': '#microsoft.graph.fileAttachment',
-          name: `scope-${trade}-${quote.quote_number}.html`,
-          contentType: 'text/html',
-          contentBytes: base64Html,
-        },
-        ...(quotePdfAttachment ? [quotePdfAttachment] : []),
-        ...photoEmailAttachments,
-      ],
+    // Send via Resend
+    const emailBody = `
+      <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
+        <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #F26522;">
+          <img src="https://media.base44.com/images/public/69ebcaa8425be0da00726f40/5b806bfdf_46ea91_10e569c1e9634be4a5d6ed39ca7d6266mv2.png" alt="Tri Coast Renovations" style="max-width:160px;height:auto;display:block;"/>
+        </div>
+        <p>Please find the <strong>${tradeTitle}</strong> for quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong> attached.</p>
+        <p style="margin-top:12px;color:#555;">Customer: ${escapeHtml(quote.customer_name || '')}</p>
+        ${quote.customer_address ? `<p style="color:#555;">Address: ${escapeHtml(quote.customer_address)}</p>` : ''}
+        <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
+        <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
+      </div>`;
+
+    const resendPayload = {
+      from: `${user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
+      to: [toEmail],
+      reply_to: user.email,
+      subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
+      html: emailBody,
+      attachments,
     };
 
-    const sendRes = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
+    const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
+      headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(resendPayload),
     });
 
-    if (!sendRes.ok) {
-      const error = await sendRes.text();
+    if (!resendRes.ok) {
+      const error = await resendRes.text();
+      console.error('Resend error:', error);
       return Response.json({ error: 'Failed to send email', details: error }, { status: 500 });
     }
 
+    console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
     return Response.json({ success: true, message: `Scope sent to ${toEmail}` });
   } catch (error) {
     console.error('Error sending scope PDF:', error);
