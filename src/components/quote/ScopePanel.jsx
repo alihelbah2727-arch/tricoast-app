@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Printer, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
-  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle
 } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -63,6 +63,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     queryKey: ['contractors'],
     queryFn: () => base44.entities.Contractor.list(null, 200),
   });
+
+  // Fetch restricted installers to prevent assignment
+  const { data: restrictedInstallers = [] } = useQuery({
+    queryKey: ['restricted-installers'],
+    queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
+  });
+
+  // Create set of restricted contractor names
+  const restrictedNames = new Set(restrictedInstallers.map(i => i.name));
 
   const { data: attachments = [], refetch: refetchAttachments } = useQuery({
     queryKey: ['attachments', quote?.id],
@@ -530,9 +539,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                               onChange={e => updateItem(trade, idx, 'assigned_contractor_name', e.target.value || null)}
                             >
                               <option value="">— Assign contractor —</option>
-                              {lineContractors.map(c => (
-                                <option key={c.name} value={c.name}>{c.name}</option>
-                              ))}
+                              {lineContractors
+                                .filter(c => !restrictedNames.has(c.name))
+                                .map(c => (
+                                  <option key={c.name} value={c.name}>{c.name}</option>
+                                ))}
+                              {lineContractors.filter(c => restrictedNames.has(c.name)).length > 0 && (
+                                <option disabled>— Non-compliant contractors hidden —</option>
+                              )}
                             </select>
                           </div>
                           <div className="flex items-center justify-between pl-1">
@@ -617,6 +631,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       <UserCheck className="w-3.5 h-3.5" /> Assigned Contractor
                       {savingContractor === trade && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </label>
+                    <div className="space-y-1">
                     <select
                       className="w-full text-xs border border-input rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
                       value={selectedContractors[trade]?.name || ''}
@@ -640,10 +655,22 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       }}
                     >
                       <option value="">— Select contractor —</option>
-                      {contractors.filter(c => c.trade === trade || c.trade === 'All' || c.trade === 'General').map(c => (
-                        <option key={c.name} value={c.name}>{c.name}</option>
-                      ))}
+                      {contractors
+                        .filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && !restrictedNames.has(c.name))
+                        .map(c => (
+                          <option key={c.name} value={c.name}>{c.name}</option>
+                        ))}
+                      {contractors.filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && restrictedNames.has(c.name)).length > 0 && (
+                        <option disabled>— Non-compliant contractors hidden —</option>
+                      )}
                     </select>
+                    {contractors.filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && restrictedNames.has(c.name)).length > 0 && (
+                      <p className="text-xs text-red-600 flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" />
+                        {contractors.filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && restrictedNames.has(c.name)).length} non-compliant contractor(s) cannot be assigned
+                      </p>
+                    )}
+                    </div>
                     {contractor && (
                       <div className="mt-1 text-xs text-muted-foreground">
                         {contractor.email && <div>{contractor.email}</div>}
