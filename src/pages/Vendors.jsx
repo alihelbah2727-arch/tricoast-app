@@ -164,30 +164,35 @@ export default function Vendors() {
           <div className="flex gap-1 mb-3">
             <button
               onClick={() => setView('vendors')}
-              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors ${view === 'vendors' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium py-1.5 rounded-md transition-colors ${view === 'vendors' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
             >
-              <Building2 className="w-3 h-3" /> Subcontractors
+              <Building2 className="w-3 h-3" />
+              <span className="leading-tight">Subcontractors</span>
             </button>
             <button
               onClick={() => setView('compliance')}
-              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors relative ${view === 'compliance' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium py-1.5 rounded-md transition-colors relative ${view === 'compliance' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
             >
-              <ShieldCheck className="w-3 h-3" /> Compliance
+              <ShieldCheck className="w-3 h-3" />
+              <span className="leading-tight">Compliance</span>
               {(totalExpired > 0 || totalExpiring > 0) && <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500" />}
             </button>
             <button
               onClick={() => setView('installers')}
-              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors relative ${view === 'installers' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium py-1.5 rounded-md transition-colors relative ${view === 'installers' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
             >
-              <Users className="w-3 h-3" /> Installers
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-5 w-5 hover:bg-primary/20"
-                onClick={(e) => { e.stopPropagation(); setShowBulkInstallers(true); }}
-              >
-                <Plus className="w-3 h-3" />
-              </Button>
+              <div className="flex items-center gap-0.5">
+                <Users className="w-3 h-3" />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-4 w-4 hover:bg-primary/20"
+                  onClick={(e) => { e.stopPropagation(); setShowBulkInstallers(true); }}
+                >
+                  <Plus className="w-2.5 h-2.5" />
+                </Button>
+              </div>
+              <span className="leading-tight">Installers</span>
             </button>
           </div>
 
