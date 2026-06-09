@@ -53,6 +53,7 @@ export default function OperationsDashboard() {
 
   const showScheduling = isAdmin || isScheduling || isFinance;
   const showPurchasing = isAdmin || isPOOrderer || isFinance || isScheduling || isDataAdmin;
+  const dataAdminOnly = isDataAdmin && !isAdmin && !isScheduling && !isPOOrderer && !isFinance;
 
   return (
     <div className="space-y-8">
@@ -92,7 +93,19 @@ export default function OperationsDashboard() {
             <h2 className="text-lg font-semibold">Purchasing</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {PURCHASING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
+            {(dataAdminOnly ? PURCHASING_CARDS.filter(c => c.path === '/vendors') : PURCHASING_CARDS).map(card => <NavCard key={card.path} {...card} />)}
+          </div>
+        </section>
+      )}
+
+      {dataAdminOnly && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <HardHat className="w-5 h-5 text-violet-600" />
+            <h2 className="text-lg font-semibold">Contractors</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <NavCard {...SCHEDULING_CARDS.find(c => c.path === '/contractors')} />
           </div>
         </section>
       )}
