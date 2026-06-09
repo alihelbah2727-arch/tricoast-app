@@ -46,7 +46,7 @@ export default function SalesDashboard() {
     queryKey: ['sales-dash-customers', user?.email],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin) return base44.entities.Customer.list('-created_date', 200);
+      if (isAdmin || isDataAdmin) return base44.entities.Customer.list('-created_date', 200);
       return base44.entities.Customer.filter({ assigned_to_email: user.email }, '-created_date', 200);
     },
     enabled: !!user,
