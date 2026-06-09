@@ -208,8 +208,9 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Returns a Set of line_item_names that are dependents whose parent is also in the quote.
-  // Uses the SharePoint catalog to map service_number → line_item_name.
+  // Returns a Set of line_item_names that are auto-added parent permits whose children are also in the quote.
+  // These are hidden from the customer-facing preview since they are internal permits, not billable services.
+  // Only hides the parent (permit) — never the child (the actual service line item).
   const getDependentLineItemNames = (serviceList) => {
     const presentLineItemNames = new Set(serviceList.map(s => s.line_item_name));
     const hidden = new Set();
@@ -218,7 +219,7 @@ export default function QuotePreview() {
       const childName = serviceNumberToLineItemName[String(dep.service_number)];
       const parentName = serviceNumberToLineItemName[String(dep.depends_on_service_number)];
       if (childName && parentName && presentLineItemNames.has(childName) && presentLineItemNames.has(parentName)) {
-        hidden.add(childName);
+        hidden.add(parentName); // hide the permit (parent), not the child service
       }
     });
     return hidden;
