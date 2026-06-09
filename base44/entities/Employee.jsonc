@@ -102,6 +102,14 @@
     "profile_photo_url": {
       "type": "string",
       "description": "URL to profile photo"
+    },
+    "assigned_quote_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "IDs of renovation project quotes this employee is assigned to"
     }
   },
   "required": [

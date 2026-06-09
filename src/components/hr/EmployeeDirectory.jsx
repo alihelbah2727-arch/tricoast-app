@@ -4,8 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X } from 'lucide-react';
 import EmployeeFormDialog from './EmployeeFormDialog';
+import EmployeeProjectsPanel from './EmployeeProjectsPanel';
 
 const STATUS_COLORS = {
   'Active': 'bg-emerald-50 text-emerald-700',
@@ -29,6 +30,7 @@ export default function EmployeeDirectory() {
   const [filterStatus, setFilterStatus] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
+  const [projectsEmployee, setProjectsEmployee] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: employees = [], isLoading } = useQuery({
@@ -115,6 +117,23 @@ export default function EmployeeDirectory() {
                   Reports to: <span className="font-medium text-foreground">{emp.manager_name}</span>
                 </div>
               )}
+
+              <div className="border-t border-border pt-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full h-7 text-xs gap-1.5 text-muted-foreground hover:text-primary justify-start"
+                  onClick={() => setProjectsEmployee(emp)}
+                >
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  Projects
+                  {(emp.assigned_quote_ids?.length > 0) && (
+                    <span className="ml-auto bg-primary/10 text-primary rounded-full px-1.5 py-0.5 text-xs font-semibold">
+                      {emp.assigned_quote_ids.length}
+                    </span>
+                  )}
+                </Button>
+              </div>
             </div>
           ))}
         </div>
@@ -126,6 +145,36 @@ export default function EmployeeDirectory() {
         employee={editingEmployee}
         onSaved={() => queryClient.invalidateQueries({ queryKey: ['employees'] })}
       />
+
+      {/* Projects Side Panel */}
+      {projectsEmployee && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setProjectsEmployee(null)} />
+          <div className="relative z-10 w-full max-w-lg bg-background shadow-2xl flex flex-col h-full">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+              <div>
+                <p className="font-semibold text-foreground">{projectsEmployee.full_name}</p>
+                <p className="text-xs text-muted-foreground">{projectsEmployee.job_title || 'Employee'} · Assigned Projects</p>
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setProjectsEmployee(null)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <EmployeeProjectsPanel
+                employee={projectsEmployee}
+                onUpdated={() => {
+                  queryClient.invalidateQueries({ queryKey: ['employees'] });
+                  // Re-sync local state so count badge updates without closing
+                  base44.entities.Employee.filter({ id: projectsEmployee.id }).then(res => {
+                    if (res?.[0]) setProjectsEmployee(res[0]);
+                  }).catch(() => {});
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
