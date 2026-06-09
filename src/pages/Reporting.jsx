@@ -67,6 +67,12 @@ export default function Reporting() {
     enabled: user?.role === 'admin' || user?.role === 'finance',
   });
 
+  const { data: allScopeLineItems = [], isLoading: loadingScopeLines } = useQuery({
+    queryKey: ['allScopeLineItems'],
+    queryFn: () => base44.entities.ScopeLineItem.list('-created_date', 2000),
+    enabled: user?.role === 'admin' || user?.role === 'finance',
+  });
+
   const reportMap = useMemo(() => {
     const map = {};
     reports.forEach(r => { map[r.quote_id] = r; });
@@ -76,6 +82,8 @@ export default function Reporting() {
   const scopeCostMap = useMemo(() => {
     const map = {};
     const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+    
+    // Process ServiceLineItem entities
     allServiceLines.forEach(s => {
       if (!s.quote_id) return;
       if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
@@ -97,8 +105,25 @@ export default function Reporting() {
         map[s.quote_id].total += s.total_price || 0;
       }
     });
+
+    // Process ScopeLineItem entities (scope-only items for reporting)
+    allScopeLineItems.forEach(s => {
+      if (!s.quote_id) return;
+      if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
+      const prices = s.scope_labour_prices || {};
+      const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
+      // Only add if there's actual scope data
+      if (scopeTotal > 0) {
+        map[s.quote_id].Labour += prices.Labour || 0;
+        map[s.quote_id].Plumbing += prices.Plumbing || 0;
+        map[s.quote_id].Electrical += prices.Electrical || 0;
+        map[s.quote_id].HVAC += prices.HVAC || 0;
+        map[s.quote_id].total += scopeTotal;
+      }
+    });
+
     return map;
-  }, [allServiceLines]);
+  }, [allServiceLines, allScopeLineItems]);
 
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
 
@@ -329,7 +354,7 @@ export default function Reporting() {
     );
   }
 
-  if (loadingQuotes || loadingReports || loadingServices) {
+  if (loadingQuotes || loadingReports || loadingServices || loadingScopeLines) {
     return (
       <div className="flex justify-center py-20">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
