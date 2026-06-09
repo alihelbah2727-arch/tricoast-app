@@ -79,10 +79,13 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
               : '0.00';
             const isAddOn = !!row.parent_quote_id;
 
+            const profitMargin = parseFloat(row.profitPct) || 0;
+            const rowBgClass = profitMargin >= 20 ? 'bg-emerald-50/30' : profitMargin >= 10 ? 'bg-yellow-50/30' : profitMargin >= 0 ? 'bg-orange-50/30' : 'bg-red-50/30';
+
             return (
               <tr 
                 key={row.id} 
-                className="border-b hover:bg-muted/20 transition-colors group cursor-pointer"
+                className={`border-b hover:bg-muted/20 transition-colors group cursor-pointer ${rowBgClass}`}
                 onClick={() => navigate(`/quote/${row.id}`)}
               >
                 <TD sticky stickyLeft={0} className="bg-white group-hover:bg-muted/20"><span className="font-mono">{row.quote_number}</span></TD>
