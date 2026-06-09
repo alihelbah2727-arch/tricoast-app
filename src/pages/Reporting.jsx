@@ -79,15 +79,22 @@ export default function Reporting() {
     allServiceLines.forEach(s => {
       if (!s.quote_id) return;
       if (!map[s.quote_id]) map[s.quote_id] = { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0, total: 0 };
+      
+      // Check if item has assigned_scopes with trade-specific pricing
+      const hasAssignedScopes = s.assigned_scopes && s.assigned_scopes.length > 0;
       const prices = s.scope_labour_prices || {};
-      const scopeTotal = TRADE_SCOPES.reduce((sum, t) => sum + (prices[t] || 0), 0);
-      if (scopeTotal > 0) {
-        map[s.quote_id].Labour += prices.Labour || 0;
-        map[s.quote_id].Plumbing += prices.Plumbing || 0;
-        map[s.quote_id].Electrical += prices.Electrical || 0;
-        map[s.quote_id].HVAC += prices.HVAC || 0;
-        map[s.quote_id].total += scopeTotal;
+      
+      if (hasAssignedScopes && prices) {
+        // Use trade-specific prices from scope_labour_prices
+        TRADE_SCOPES.forEach(trade => {
+          const price = prices[trade];
+          if (typeof price === 'number' && price > 0) {
+            map[s.quote_id][trade] += price;
+            map[s.quote_id].total += price;
+          }
+        });
       } else {
+        // Fallback: use total_price for Labour if no trade assignment
         map[s.quote_id].Labour += s.total_price || 0;
         map[s.quote_id].total += s.total_price || 0;
       }
