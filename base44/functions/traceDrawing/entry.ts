@@ -34,7 +34,7 @@ Return this exact JSON structure:
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
       file_urls: [image_url],
-      model: 'claude_sonnet_4_6',
+      model: 'gemini_3_1_pro',
       response_json_schema: {
         type: 'object',
         properties: {
