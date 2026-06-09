@@ -401,7 +401,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           const permitServiceNum = String(dep.depends_on_service_number);
                           const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
                           if (permitCatalogItem) {
-                            const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item);
+                            // Check if permit already exists by service_number ONLY (most reliable identifier)
+                            const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum);
                             if (!permitAlreadyExists) {
                               if (permitCatalogItem.service_type === 'Electrical') {
                                 const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
@@ -476,7 +477,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           const permitServiceNum = String(depForItem.depends_on_service_number);
                           const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
                           if (permitCatalogItem) {
-                            const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item);
+                            // Check if permit already exists by service_number ONLY (most reliable identifier)
+                            const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
                             if (!permitAlreadyExists) {
                               const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
                               setServiceItems(prev => [...prev, {
@@ -551,7 +553,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             const permitServiceNum = String(dep.depends_on_service_number);
                             const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
                             if (permitCatalogItem) {
-                              const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item);
+                              // Check if permit already exists by service_number ONLY (most reliable identifier)
+                              const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum);
                               if (!permitAlreadyExists) {
                                 if (permitCatalogItem.service_type === 'Electrical') {
                                   const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
@@ -774,10 +777,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         toast.error('Could not find the required permit in catalog.');
                         return;
                       }
-                      const permitAlreadyExists = serviceItems.some(s => {
-                        const sNum = s.service_number || catalog.find(c => c.line_item === s.line_item_name)?.service_number;
-                        return String(sNum) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item;
-                      });
+                      // Check if permit already exists by service_number ONLY (most reliable identifier)
+                      const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
                       if (permitAlreadyExists) { toast.info('Permit is already added.'); return; }
                       const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
                       setServiceItems(prev => [...prev, {
