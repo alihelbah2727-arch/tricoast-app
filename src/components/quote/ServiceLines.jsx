@@ -468,12 +468,46 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       key={c.id}
                       role="option"
                       aria-selected={isFocused}
-                      className={`px-3 py-2 text-sm transition-colors ${!isDepSatisfied ? 'cursor-not-allowed border-l-2 border-red-400 bg-red-50/60' : `cursor-pointer hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
+                      className={`px-3 py-2 text-sm transition-colors cursor-pointer ${!isDepSatisfied ? 'border-l-2 border-red-400 bg-red-50/60 hover:bg-red-100' : `hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
                       onMouseDown={e => {
                         e.preventDefault();
-                        if (!isDepSatisfied) {
-                          toast.error(`"${requiredItemName}" must be added before selecting this item.`);
-                          return;
+                        // If dependency unmet, auto-add the permit first then select this item
+                        if (!isDepSatisfied && depForItem) {
+                          const permitServiceNum = String(depForItem.depends_on_service_number);
+                          const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
+                          if (permitCatalogItem) {
+                            const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum || s.line_item_name === permitCatalogItem.line_item);
+                            if (!permitAlreadyExists) {
+                              const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                              setServiceItems(prev => [...prev, {
+                                _key: Date.now() + 2,
+                                category: permitCatalogItem.service_type,
+                                service_type: permitCatalogItem.service_type,
+                                line_item_name: permitCatalogItem.line_item,
+                                description: permitCatalogItem.description || '',
+                                labour_description: permitCatalogItem.labour_description || '',
+                                plumbing_description: permitCatalogItem.plumbing_description || '',
+                                electrical_description: permitCatalogItem.electrical_description || '',
+                                hvac_description: permitCatalogItem.hvac_description || '',
+                                quantity: 1,
+                                unit_price: permitPrice,
+                                total_price: permitPrice,
+                                is_custom: false,
+                                is_optional: false,
+                                approval_status: 'N/A',
+                                sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                                service_number: permitServiceNum,
+                                quote_id: '',
+                                scope_labour_prices: {
+                                  Labour: permitCatalogItem.labour || 0,
+                                  Plumbing: permitCatalogItem.plumbing || 0,
+                                  Electrical: permitCatalogItem.electrical || 0,
+                                  HVAC: permitCatalogItem.hvac || 0,
+                                },
+                              }]);
+                              toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                            }
+                          }
                         }
 
                         const selectedServiceNum = String(c.service_number);
@@ -483,6 +517,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                           // Update current row with the selected line item
                           const selectedCatalogItem = catalog.find(cat => String(cat.service_number) === selectedServiceNum) || catalog.find(cat => (cat.line_item || cat.name) === (c.line_item || c.name));
+
                           const autoServiceType = selectedCatalogItem?.service_type || updated[idx]?.service_type;
                           const basePrice = selectedCatalogItem?.unit_price ?? 0;
                           const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
@@ -567,7 +602,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         {!isDepSatisfied && (
                           <span className="text-xs text-red-600 flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3 shrink-0" />
-                            Requires: <span className="truncate font-semibold">{requiredItemName}</span>
+                            Click to auto-add <span className="truncate font-semibold">"{requiredItemName}"</span> &amp; select
                           </span>
                         )}
                       </div>
