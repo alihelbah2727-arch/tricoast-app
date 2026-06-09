@@ -11,6 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 
 const COLD_THRESHOLD_HOURS = 48;
+const HOT_LEAD_SECS = 120;   // > 2 minutes
+const WARM_LEAD_SECS = 30;   // 30s – 2min
+// < 30 seconds = Cold lead (by time spent)
 
 function formatDuration(secs) {
   if (!secs || secs < 1) return '—';
@@ -60,6 +63,13 @@ export default function QuoteEngagementDashboard() {
       const hoursSinceSent = sentDate ? differenceInHours(new Date(), new Date(sentDate)) : null;
       const isCold = quote.status === 'Sent' && viewCount === 0 && hoursSinceSent !== null && hoursSinceSent >= COLD_THRESHOLD_HOURS;
 
+      let leadTemp = null;
+      if (viewCount > 0) {
+        if (totalSeconds > HOT_LEAD_SECS) leadTemp = 'hot';
+        else if (totalSeconds > WARM_LEAD_SECS) leadTemp = 'warm';
+        else leadTemp = 'cold';
+      }
+
       return {
         ...quote,
         viewCount,
@@ -67,6 +77,7 @@ export default function QuoteEngagementDashboard() {
         lastView,
         isCold,
         hoursSinceSent,
+        leadTemp,
       };
     }).sort((a, b) => {
       // Cold leads first, then by last view desc
@@ -79,6 +90,8 @@ export default function QuoteEngagementDashboard() {
   const coldCount = quoteStats.filter(q => q.isCold).length;
   const openedCount = quoteStats.filter(q => q.viewCount > 0).length;
   const totalViewTime = quoteStats.reduce((sum, q) => sum + q.totalSeconds, 0);
+  const hotCount = quoteStats.filter(q => q.leadTemp === 'hot').length;
+  const warmCount = quoteStats.filter(q => q.leadTemp === 'warm').length;
 
   const filteredStats = useMemo(() => {
     return quoteStats.filter(q => {
@@ -125,22 +138,26 @@ export default function QuoteEngagementDashboard() {
       ) : (
         <>
           {/* KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-8">
             <Card className="p-4">
               <p className="text-xs text-muted-foreground mb-1">Active Quotes</p>
               <p className="text-3xl font-bold">{quoteStats.length}</p>
             </Card>
-            <Card className="p-4">
-              <p className="text-xs text-muted-foreground mb-1">Opened by Customer</p>
-              <p className="text-3xl font-bold text-emerald-600">{openedCount}</p>
+            <Card className="p-4 border-red-200 bg-red-50">
+              <p className="text-xs text-red-600 mb-1 font-medium">🥶 Cold (&lt;30s)</p>
+              <p className="text-3xl font-bold text-red-600">{quoteStats.filter(q => q.leadTemp === 'cold').length}</p>
+            </Card>
+            <Card className="p-4 border-amber-200 bg-amber-50">
+              <p className="text-xs text-amber-700 mb-1 font-medium">🌡 Warm (30s–2m)</p>
+              <p className="text-3xl font-bold text-amber-600">{warmCount}</p>
+            </Card>
+            <Card className="p-4 border-orange-200 bg-orange-50">
+              <p className="text-xs text-orange-700 mb-1 font-medium">🔥 Hot (&gt;2m)</p>
+              <p className="text-3xl font-bold text-orange-600">{hotCount}</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs text-muted-foreground mb-1">Total View Time</p>
               <p className="text-3xl font-bold text-primary">{formatDuration(totalViewTime)}</p>
-            </Card>
-            <Card className="p-4 border-red-200 bg-red-50">
-              <p className="text-xs text-red-600 mb-1 font-medium">Cold Leads (&gt;48h)</p>
-              <p className="text-3xl font-bold text-red-600">{coldCount}</p>
             </Card>
           </div>
 
@@ -269,13 +286,21 @@ export default function QuoteEngagementDashboard() {
                           : '—'}
                       </td>
                       <td className="px-3 py-3 text-center">
-                        {q.isCold ? (
+                        {q.isCold && q.viewCount === 0 ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
-                            <AlertTriangle className="w-3 h-3" /> Cold
+                            <AlertTriangle className="w-3 h-3" /> Unread
                           </span>
-                        ) : q.viewCount > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                            <CheckCircle className="w-3 h-3" /> Opened
+                        ) : q.leadTemp === 'hot' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">
+                            🔥 Hot
+                          </span>
+                        ) : q.leadTemp === 'warm' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                            🌡 Warm
+                          </span>
+                        ) : q.leadTemp === 'cold' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                            🥶 Cold
                           </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">Not opened</span>
