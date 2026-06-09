@@ -36,6 +36,7 @@ import SchedulingDashboard from '@/pages/SchedulingDashboard';
 import MaterialsStatus from '@/pages/MaterialsStatus';
 import SignedContracts from '@/pages/SignedContracts';
 import PaymentAlerts from '@/pages/PaymentAlerts';
+import PaymentHolds from '@/pages/PaymentHolds';
 import Vendors from '@/pages/Vendors';
 import SalesRepProfile from '@/pages/SalesRepProfile';
 import SalesReps from '@/pages/SalesReps';
@@ -88,6 +89,7 @@ const AuthenticatedApp = () => {
         <Route path="/materials-status" element={<MaterialsStatus />} />
         <Route path="/signed-contracts" element={<SignedContracts />} />
         <Route path="/payment-alerts" element={<PaymentAlerts />} />
+        <Route path="/payment-holds" element={<PaymentHolds />} />
         <Route path="/vendors" element={<Vendors />} />
         <Route path="/sales-reps" element={<SalesReps />} />
         <Route path="/sales-rep/:email" element={<SalesRepProfile />} />

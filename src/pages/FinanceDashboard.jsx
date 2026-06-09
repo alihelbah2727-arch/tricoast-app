@@ -62,14 +62,7 @@ const FINANCE_CARDS = [
     color: 'text-teal-600',
     bg: 'bg-teal-50',
   },
-  {
-    label: 'Payment Holds',
-    description: 'View non-compliant contractors on payment hold.',
-    icon: ShieldAlert,
-    path: '/operations',
-    color: 'text-red-600',
-    bg: 'bg-red-50',
-  },
+
 ];
 
 export default function FinanceDashboard() {
