@@ -201,6 +201,11 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     <div><div class="sig-line"></div><div class="sig-label">Date</div></div>
   </div>
 
+  ${quote.after_sold_notes ? `<div style="margin-top:24px;padding:12px 14px;border:1px solid #f59e0b;background:#fffbeb;border-radius:8px;font-size:11px;color:#444;">
+    <strong style="display:block;margin-bottom:4px;">After Sold Notes:</strong>
+    <span style="white-space:pre-wrap;line-height:1.5;">${quote.after_sold_notes.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>
+  </div>` : ''}
+
   <div class="footer">
     <span>Tri Coast Renovations • Home Depot Authorized Contractor</span>
     <span>Quote ${quote.quote_number || ''} • ${trade} Scope</span>

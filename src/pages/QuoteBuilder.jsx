@@ -1102,6 +1102,21 @@ export default function QuoteBuilder() {
         <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold} disabled={isSold} />
       </Card>
 
+      {/* After Sold Notes — only visible once quote is Sold */}
+      {isSold && (
+        <Card className="p-6 border-amber-200 bg-amber-50/30">
+          <h3 className="text-sm font-semibold text-foreground mb-1">After Sold Notes</h3>
+          <p className="text-xs text-muted-foreground mb-3">Post-sale notes included on all scope documents (e.g. scheduling instructions, special access info).</p>
+          <Textarea
+            value={quote.after_sold_notes || ''}
+            onChange={e => setQuote(p => ({ ...p, after_sold_notes: e.target.value }))}
+            placeholder="Add post-sale notes for the trades..."
+            rows={4}
+            className="whitespace-pre-wrap resize-y"
+          />
+        </Card>
+      )}
+
       {/* Calculations — admins/estimators see full breakdown, sales reps see summary only */}
       {!isEstimator && !isSalesRep && !isPOOrderer && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

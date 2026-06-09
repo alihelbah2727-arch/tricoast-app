@@ -124,6 +124,10 @@
     "notes": {
       "type": "string"
     },
+    "after_sold_notes": {
+      "type": "string",
+      "description": "Notes added after the quote is sold (e.g. post-sale instructions, scheduling notes)"
+    },
     "optional_line_items": {
       "type": "string"
     },

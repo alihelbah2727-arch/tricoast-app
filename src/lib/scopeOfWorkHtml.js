@@ -33,6 +33,10 @@ export function buildScopeOfWorkHtml(quote, services, materials) {
     ? `<div class="notes-box"><strong>Notes:</strong><p>${quote.notes.replace(/\n/g, '<br/>')}</p></div>`
     : '';
 
+  const afterSoldNotesHtml = quote.after_sold_notes
+    ? `<div class="notes-box" style="border-color:#f59e0b;background:#fffbeb;"><strong>After Sold Notes:</strong><p>${quote.after_sold_notes.replace(/\n/g, '<br/>')}</p></div>`
+    : '';
+
   const optionalHtml = quote.optional_line_items
     ? `<div class="notes-box optional-box"><strong>Optional Line Items:</strong><p>${quote.optional_line_items.replace(/\n/g, '<br/>')}</p></div>`
     : '';
@@ -154,6 +158,7 @@ export function buildScopeOfWorkHtml(quote, services, materials) {
     </div>
     <div class="financing">Low monthly cost on The Home Depot Project Loan: <strong>$${monthlyPayment.toFixed(2)} /month</strong></div>
     ${notesHtml}
+    ${afterSoldNotesHtml}
     ${optionalHtml}
     <div class="footer">Prices valid for 30 days • Home Services</div>
   </body>
