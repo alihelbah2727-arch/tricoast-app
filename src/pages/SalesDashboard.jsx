@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
+import LeadConversionByTemperatureChart from '@/components/sales/LeadConversionByTemperatureChart';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts';
 
 const STATUS_COLORS_MAP = {
@@ -335,6 +336,9 @@ export default function SalesDashboard() {
               </div>
             </Card>
           </div>
+
+          {/* Lead Conversion by Engagement Temperature */}
+          <LeadConversionByTemperatureChart leads={leads} />
 
           {/* Leads by Renovation Type */}
           <LeadsByRenoTypeChart />
