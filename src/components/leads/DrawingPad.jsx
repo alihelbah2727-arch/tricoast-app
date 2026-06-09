@@ -6,6 +6,7 @@ import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, Use
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 import MaterialSuggestionPanel from './MaterialSuggestionPanel';
 import RoomTemplates from './RoomTemplates';
@@ -50,6 +51,8 @@ function formatFt(totalFt) {
 }
 
 export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = null, customerEmail = '', customerName = '' }) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const canvasRef = useRef(null);
   const overlayRef = useRef(null);
 
@@ -925,7 +928,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto">
-          <MaterialSuggestionPanel rooms={roomsWithMetrics} />
+          {isAdmin && <MaterialSuggestionPanel rooms={roomsWithMetrics} />}
 
           <div className="px-4 pt-3 pb-1 border-t bg-background">
             <Textarea value={notes} onChange={e => setNotes(e.target.value)}
