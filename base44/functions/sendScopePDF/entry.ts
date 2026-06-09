@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
 
     const allServices = attachQuotePdf ? await base44.entities.ServiceLineItem.filter({ quote_id: quoteId }) : [];
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    const { accessToken } = await base44.asServiceRole.connectors.getCurrentAppUserConnection('69fe47d47271a0db3c7ddfda');
 
     const encoder = new TextEncoder();
     const htmlBytes = encoder.encode(htmlContent);
