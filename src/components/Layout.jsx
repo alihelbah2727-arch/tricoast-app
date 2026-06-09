@@ -136,7 +136,7 @@ export default function Layout() {
     if (item.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
     if (item.contractorOnly && !isContractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
-    if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance) return false;
+    if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance && !isDataAdmin) return false;
     if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
