@@ -93,12 +93,12 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md flex flex-col max-h-[85vh]">
         <DialogHeader>
           <DialogTitle>Send {trade} Scope of Work</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-y-auto flex-1 pr-1">
           {/* Recipient Selection */}
           <div>
             <Label className="text-xs text-muted-foreground mb-2 block">Send to</Label>
