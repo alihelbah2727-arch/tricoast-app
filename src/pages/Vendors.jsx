@@ -12,6 +12,7 @@ import VendorDetailPanel from '@/components/vendors/VendorDetailPanel';
 import ComplianceOverview from '@/components/vendors/ComplianceOverview';
 import VendorOnboardingWizard from '@/components/vendors/VendorOnboardingWizard';
 import InstallerComplianceReport from '@/components/vendors/InstallerComplianceReport';
+import BulkInstallersUploadDialog from '@/components/vendors/BulkInstallersUploadDialog';
 import { useAuth } from '@/lib/AuthContext';
 
 const TRADE_COLORS = {
@@ -32,6 +33,7 @@ export default function Vendors() {
   const [vendorDialog, setVendorDialog] = useState(null); // null | 'create' | vendor obj
   const [view, setView] = useState('vendors'); // 'vendors' | 'compliance' | 'installers'
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showBulkInstallers, setShowBulkInstallers] = useState(false);
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
@@ -175,9 +177,17 @@ export default function Vendors() {
             </button>
             <button
               onClick={() => setView('installers')}
-              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors ${view === 'installers' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md transition-colors relative ${view === 'installers' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
             >
               <Users className="w-3 h-3" /> Installers
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-5 w-5 hover:bg-primary/20"
+                onClick={(e) => { e.stopPropagation(); setShowBulkInstallers(true); }}
+              >
+                <Plus className="w-3 h-3" />
+              </Button>
             </button>
           </div>
 
@@ -252,6 +262,7 @@ export default function Vendors() {
           <InstallerComplianceReport
             vendors={vendors}
             onSelectVendor={(v) => { setSelectedVendor(v); setView('vendors'); }}
+            onBulkUpload={() => setShowBulkInstallers(true)}
           />
         ) : selectedVendor ? (
           <VendorDetailPanel
@@ -280,6 +291,11 @@ export default function Vendors() {
         open={showOnboarding}
         onClose={() => setShowOnboarding(false)}
         onComplete={handleOnboardingComplete}
+      />
+
+      <BulkInstallersUploadDialog
+        open={showBulkInstallers}
+        onClose={() => setShowBulkInstallers(false)}
       />
     </div>
   );

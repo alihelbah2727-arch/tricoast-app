@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { AlertTriangle, XCircle, CheckCircle2, UserCircle, ChevronRight, FileX, Ban, ShieldCheck, Search, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, XCircle, CheckCircle2, UserCircle, ChevronRight, FileX, Ban, ShieldCheck, Search, ShieldAlert, Plus, Upload } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -21,7 +21,7 @@ const TRADE_COLORS = {
   Carpentry:  'bg-orange-50 text-orange-700 border-orange-200',
 };
 
-export default function InstallerComplianceReport({ vendors, onSelectVendor }) {
+export default function InstallerComplianceReport({ vendors, onSelectVendor, onBulkUpload }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('non-compliant'); // 'non-compliant' | 'restricted' | 'all'
@@ -113,12 +113,17 @@ export default function InstallerComplianceReport({ vendors, onSelectVendor }) {
 
   return (
     <div className="p-6 space-y-5 overflow-y-auto h-full">
-      <div>
-        <h2 className="text-base font-semibold flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5 text-primary" />
-          Installer Compliance Dashboard
-        </h2>
-        <p className="text-sm text-muted-foreground mt-0.5">Review non-compliant installers and restrict them from new jobs.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold flex items-center gap-2">
+            <ShieldAlert className="w-5 h-5 text-primary" />
+            Installer Compliance Dashboard
+          </h2>
+          <p className="text-sm text-muted-foreground mt-0.5">Review non-compliant installers and restrict them from new jobs.</p>
+        </div>
+        <Button onClick={onBulkUpload} variant="outline" size="sm" className="gap-2 shrink-0">
+          <Upload className="w-4 h-4" /> Bulk Upload
+        </Button>
       </div>
 
       {/* KPI Row */}
@@ -141,9 +146,9 @@ export default function InstallerComplianceReport({ vendors, onSelectVendor }) {
         </Card>
       </div>
 
-      {/* Filters + Search */}
+      {/* Filters + Search + Bulk Upload */}
       <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-        <div className="flex gap-1">
+        <div className="flex gap-1 flex-wrap">
           {[
             { key: 'non-compliant', label: `Non-Compliant (${nonCompliantRows.length})` },
             { key: 'restricted', label: `Restricted (${restrictedRows.length})` },
@@ -158,6 +163,9 @@ export default function InstallerComplianceReport({ vendors, onSelectVendor }) {
             </button>
           ))}
         </div>
+        <Button variant="outline" size="sm" onClick={onBulkUpload} className="gap-1 shrink-0">
+          <Plus className="w-3.5 h-3.5" /> Bulk Upload
+        </Button>
         <div className="relative sm:ml-auto w-full sm:w-56">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search installers..." className="pl-8 h-8 text-sm" />
