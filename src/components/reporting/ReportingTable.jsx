@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { formatDateDisplay } from '@/lib/dateUtils';
 import { CheckCircle2 } from 'lucide-react';
@@ -26,6 +27,8 @@ const TD = ({ children, right, className = '', sticky, stickyLeft }) => (
 );
 
 export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull, canMarkPaidInFull }) {
+  const navigate = useNavigate();
+
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground text-center py-6">No quotes match the current filters.</p>;
   }
@@ -77,7 +80,11 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
             const isAddOn = !!row.parent_quote_id;
 
             return (
-              <tr key={row.id} className="border-b hover:bg-muted/20 transition-colors group">
+              <tr 
+                key={row.id} 
+                className="border-b hover:bg-muted/20 transition-colors group cursor-pointer"
+                onClick={() => navigate(`/quote/${row.id}`)}
+              >
                 <TD sticky stickyLeft={0} className="bg-white group-hover:bg-muted/20"><span className="font-mono">{row.quote_number}</span></TD>
                 <TD sticky stickyLeft={80} className="bg-white group-hover:bg-muted/20"><span className="font-medium">{row.customer_name}</span></TD>
                  <TD className="text-muted-foreground">{row.sales_rep_name || '—'}</TD>
