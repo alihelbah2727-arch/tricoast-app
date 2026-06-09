@@ -25,7 +25,17 @@ function getTradePrice(s, trade) {
  * @param {string|null} opts.contractorAssignedAt
  */
 export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
-  const { showPrices = true, mgmtFeeEnabled = false, contractor = null, contractorAssignedAt = null } = opts;
+  const {
+    showPrices = true,
+    showLineAmounts = true,
+    showTotals = true,
+    mgmtFeeEnabled = false,
+    contractor = null,
+    contractorAssignedAt = null,
+  } = opts;
+  const showFinancials = showPrices;
+  const showLineAmountsEffective = showPrices && showLineAmounts;
+  const showTotalsEffective = showPrices && showTotals;
 
   const color = TRADE_COLORS[trade] || '#1B2A4A';
   const hstRate = quote.tax_rate || 13;
@@ -81,7 +91,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
           ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
           ${itemMgmt > 0 ? `<div class="item-mgmt">MGMT Fee (25%): ${fmt(itemMgmt)}</div>` : ''}
         </div>
-        ${showPrices && lineTotal > 0 ? `<div class="item-price">
+        ${showLineAmountsEffective && lineTotal > 0 ? `<div class="item-price">
           <div class="item-price-main">${fmt(lineTotal)}</div>
           ${itemMgmt > 0 ? `<div class="item-price-sub">Base: ${fmt(basePrice)}</div>` : ''}
         </div>` : ''}
@@ -98,7 +108,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
       ${assignedAt ? `<div class="meta-value assigned-at">Assigned: ${assignedAt}</div>` : ''}
     </div>` : '';
 
-  const totalsHtml = showPrices ? `
+  const totalsHtml = showTotalsEffective ? `
     <div class="totals-box">
       <div class="totals-row"><span>Subtotal</span><span>${fmt(effectiveBaseTotal)}</span></div>
       ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}

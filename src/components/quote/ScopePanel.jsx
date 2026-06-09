@@ -251,7 +251,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const buildScopeHtmlForTrade = (trade, itemsOverride, opts = {}) => {
     const items = itemsOverride || getTradeItems(trade);
     return buildTradeScopeHtml(quote, items, trade, {
-      showPrices: opts.showPrices !== undefined ? opts.showPrices : true,
+      showPrices: opts.showPrices !== undefined ? opts.showPrices : showFinancials,
+      showLineAmounts: opts.showLineAmounts !== undefined ? opts.showLineAmounts : showLineAmounts,
+      showTotals: opts.showTotals !== undefined ? opts.showTotals : showTotals,
       mgmtFeeEnabled: quote.management_fee_enabled,
       contractor: selectedContractors[trade] || null,
       contractorAssignedAt: contractorAssignedAt[trade] || null,
@@ -260,11 +262,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
   const printScope = (trade, itemsOverride) => {
     const items = itemsOverride || getTradeItems(trade);
-    const mgmtEnabled = quote.management_fee_enabled;
 
     const html = buildTradeScopeHtml(quote, items, trade, {
-      showPrices: true,
-      mgmtFeeEnabled: mgmtEnabled,
+      showPrices: showFinancials,
+      showLineAmounts,
+      showTotals,
+      mgmtFeeEnabled: quote.management_fee_enabled,
       contractor: selectedContractors[trade] || null,
       contractorAssignedAt: contractorAssignedAt[trade] || null,
     });
