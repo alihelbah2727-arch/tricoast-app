@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import InstallerFormDialog from './InstallerFormDialog';
 import CredentialFormDialog from './CredentialFormDialog';
 import CredentialBadge from './CredentialBadge';
+import BulkInstallersUploadDialog from './BulkInstallersUploadDialog';
 import { format } from 'date-fns';
 
 const TRADE_COLORS = {
@@ -203,6 +204,7 @@ function InstallerRow({ installer, onEdit, onDelete, vendorEmail }) {
 export default function VendorDetailPanel({ vendor, onEdit, onClose }) {
   const queryClient = useQueryClient();
   const [installerDialog, setInstallerDialog] = useState(null); // null | 'create' | installer obj
+  const [showBulkInstallers, setShowBulkInstallers] = useState(false);
 
   const { data: installers = [] } = useQuery({
     queryKey: ['installers', vendor.id],
@@ -276,9 +278,14 @@ export default function VendorDetailPanel({ vendor, onEdit, onClose }) {
         <TabsContent value="installers" className="flex-1 overflow-y-auto p-5 mt-0">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold">Individual Installers</h3>
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setInstallerDialog('create')}>
-              <Plus className="w-3 h-3" /> Add Installer
-            </Button>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setShowBulkInstallers(true)}>
+                <Plus className="w-3 h-3" /> Bulk Upload
+              </Button>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setInstallerDialog('create')}>
+                <Plus className="w-3 h-3" /> Add Installer
+              </Button>
+            </div>
           </div>
           {installers.length === 0 ? (
             <div className="text-center py-8">
@@ -312,6 +319,17 @@ export default function VendorDetailPanel({ vendor, onEdit, onClose }) {
         installer={installerDialog !== 'create' ? installerDialog : null}
         vendorName={vendor.name}
         isSaving={isSavingInstaller}
+      />
+
+      <BulkInstallersUploadDialog
+        open={showBulkInstallers}
+        onClose={() => setShowBulkInstallers(false)}
+        vendorId={vendor.id}
+        vendorName={vendor.name}
+        onUploadComplete={() => {
+          queryClient.invalidateQueries({ queryKey: ['installers', vendor.id] });
+          queryClient.invalidateQueries({ queryKey: ['all-installers'] });
+        }}
       />
     </div>
   );
