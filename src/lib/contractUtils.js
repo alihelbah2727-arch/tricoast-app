@@ -109,7 +109,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   .payment-block + .payment-block { border-left: none; }
   .payment-label { font-weight: bold; display: block; margin-bottom: 3px; }
   .totals-table { width: 100%; border-collapse: collapse; margin-top: 4px; margin-bottom: 4px; }
-  .totals-table th, .totals-table td { border: 1px solid #000; padding: 3px 4px; font-size: 10px; }
+  .totals-table th, .totals-table td { border: 1px solid #000; padding: 3px 4px; font-size: 13px; }
   .totals-table th { background: #f5f5f5; text-align: left; }
   .right { text-align: right; }
   .note { font-size: 9px; }
@@ -148,7 +148,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       <span class='payment-label'>PRODUCTS AND SERVICES</span>
       ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
       ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
-      SUB TOTAL ${formatCurrency(subtotal)}<br>${taxLabel} ${formatCurrency(taxAmount)}<br><br><strong>TOTAL ${formatCurrency(total)}</strong>
+      SUB TOTAL ${formatCurrency(subtotal)}<br>${taxLabel} ${formatCurrency(taxAmount)}<br><br><strong style="font-size:16px;">TOTAL ${formatCurrency(total)}</strong>
     </div>
   </div>
   <table class='totals-table'>
