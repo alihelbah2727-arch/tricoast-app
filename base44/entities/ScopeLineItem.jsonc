@@ -38,6 +38,11 @@
     "assigned_contractor_name": {
       "type": "string",
       "description": "Name of the contractor assigned to this specific line item"
+    },
+    "is_hidden": {
+      "type": "boolean",
+      "default": false,
+      "description": "Hidden internal adjustment (e.g. trade minimum fee). Not shown on customer-facing documents or UI."
     }
   },
   "required": [

@@ -18,6 +18,9 @@ import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import { toast } from 'sonner';
 
 
+const TRADE_MINIMUM = 750;
+const TRADES_WITH_MINIMUM = ['Plumbing', 'Electrical', 'HVAC'];
+
 const TRADE_COLORS = {
   Labour:     { hex: '#1B2A4A', bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
   Plumbing:   { hex: '#1B6CA8', bg: 'bg-blue-50',    text: 'text-blue-700',    border: 'border-blue-200' },
@@ -110,7 +113,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
       }
       return false;
     });
-    const fromScope = scopeLineItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
+    const fromScope = scopeLineItems.filter(s => s.trade === trade && !s.is_hidden).map(s => ({ ...s, _scopeOnly: true }));
     return [...fromServices, ...fromScope];
   };
 
@@ -219,6 +222,41 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     }
 
 
+
+    // Apply hidden trade minimum for Plumbing, Electrical, HVAC
+    if (TRADES_WITH_MINIMUM.includes(trade)) {
+      const visibleTotal = items.reduce((sum, item) => {
+        const price = (item.scope_labour_prices?.[trade] || 0) * (item.quantity || 1);
+        return sum + price;
+      }, 0);
+      const adjustmentNeeded = visibleTotal > 0 && visibleTotal < TRADE_MINIMUM
+        ? TRADE_MINIMUM - visibleTotal
+        : 0;
+
+      // Find existing hidden minimum record for this trade
+      const existingHidden = scopeLineItems.find(s => s.trade === trade && s.is_hidden);
+
+      if (adjustmentNeeded > 0) {
+        const hiddenData = {
+          quote_id: quote.id,
+          trade,
+          line_item_name: `${trade} Trade Minimum Adjustment`,
+          description: 'Internal trade minimum adjustment',
+          quantity: 1,
+          scope_labour_prices: { [trade]: adjustmentNeeded },
+          include_management_fee: false,
+          is_hidden: true,
+        };
+        if (existingHidden) {
+          await base44.entities.ScopeLineItem.update(existingHidden.id, hiddenData);
+        } else {
+          await base44.entities.ScopeLineItem.create(hiddenData);
+        }
+      } else if (existingHidden) {
+        // Remove the hidden minimum if no longer needed
+        await base44.entities.ScopeLineItem.delete(existingHidden.id);
+      }
+    }
 
     if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
     refetchScopeLineItems();
