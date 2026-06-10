@@ -388,6 +388,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             const tradeAttachments = attachments.filter(a => a.trade === trade);
             const contractor = selectedContractors[trade];
             const total = getTradeTotal(items, trade);
+            const hiddenMin = scopeLineItems.find(s => s.trade === trade && s.is_hidden);
+            const visibleTradeTotal = items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1), 0);
+            const showMinFlag = TRADES_WITH_MINIMUM.includes(trade) && visibleTradeTotal > 0 && visibleTradeTotal < TRADE_MINIMUM;
 
           return (
             <div key={trade} className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${isExpanded ? 'shadow-md' : ''}`}>
@@ -408,6 +411,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   )}
                   {tradeAttachments.length > 0 && (
                     <span className="text-xs text-muted-foreground">📎 {tradeAttachments.length}</span>
+                  )}
+                  {(showMinFlag || hiddenMin) && !isSalesRep && (
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-semibold border border-orange-200">
+                      <AlertCircle className="w-3 h-3" />
+                      Min. applied (+{hiddenMin ? formatCurrency(Object.values(hiddenMin.scope_labour_prices || {})[0] || 0) : formatCurrency(TRADE_MINIMUM - visibleTradeTotal)})
+                    </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
