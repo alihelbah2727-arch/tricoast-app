@@ -18,9 +18,6 @@ import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import { toast } from 'sonner';
 
 
-const TRADE_MINIMUM = 750;
-const TRADES_WITH_MINIMUM = ['Plumbing', 'Electrical', 'HVAC'];
-
 const TRADE_COLORS = {
   Labour:     { hex: '#1B2A4A', bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
   Plumbing:   { hex: '#1B6CA8', bg: 'bg-blue-50',    text: 'text-blue-700',    border: 'border-blue-200' },
@@ -113,7 +110,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
       }
       return false;
     });
-    const fromScope = scopeLineItems.filter(s => s.trade === trade && !s.is_hidden).map(s => ({ ...s, _scopeOnly: true }));
+    const fromScope = scopeLineItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
     return [...fromServices, ...fromScope];
   };
 
@@ -222,41 +219,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     }
 
 
-
-    // Apply hidden trade minimum for Plumbing, Electrical, HVAC
-    if (TRADES_WITH_MINIMUM.includes(trade)) {
-      const visibleTotal = items.reduce((sum, item) => {
-        const price = (item.scope_labour_prices?.[trade] || 0) * (item.quantity || 1);
-        return sum + price;
-      }, 0);
-      const adjustmentNeeded = visibleTotal > 0 && visibleTotal < TRADE_MINIMUM
-        ? TRADE_MINIMUM - visibleTotal
-        : 0;
-
-      // Find existing hidden minimum record for this trade
-      const existingHidden = scopeLineItems.find(s => s.trade === trade && s.is_hidden);
-
-      if (adjustmentNeeded > 0) {
-        const hiddenData = {
-          quote_id: quote.id,
-          trade,
-          line_item_name: `${trade} Trade Minimum Adjustment`,
-          description: 'Internal trade minimum adjustment',
-          quantity: 1,
-          scope_labour_prices: { [trade]: adjustmentNeeded },
-          include_management_fee: false,
-          is_hidden: true,
-        };
-        if (existingHidden) {
-          await base44.entities.ScopeLineItem.update(existingHidden.id, hiddenData);
-        } else {
-          await base44.entities.ScopeLineItem.create(hiddenData);
-        }
-      } else if (existingHidden) {
-        // Remove the hidden minimum if no longer needed
-        await base44.entities.ScopeLineItem.delete(existingHidden.id);
-      }
-    }
 
     if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
     refetchScopeLineItems();
@@ -388,9 +350,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             const tradeAttachments = attachments.filter(a => a.trade === trade);
             const contractor = selectedContractors[trade];
             const total = getTradeTotal(items, trade);
-            const hiddenMin = scopeLineItems.find(s => s.trade === trade && s.is_hidden);
-            const visibleTradeTotal = items.reduce((sum, s) => sum + (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1), 0);
-            const showMinFlag = TRADES_WITH_MINIMUM.includes(trade) && visibleTradeTotal > 0 && visibleTradeTotal < TRADE_MINIMUM;
 
           return (
             <div key={trade} className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${isExpanded ? 'shadow-md' : ''}`}>
@@ -412,7 +371,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   {tradeAttachments.length > 0 && (
                     <span className="text-xs text-muted-foreground">📎 {tradeAttachments.length}</span>
                   )}
-
                 </div>
                 <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0}>
@@ -658,12 +616,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                           <span>Scope Total</span>
                           <span>{formatCurrency(grandTotal)}</span>
                         </div>
-                        {(showMinFlag || hiddenMin) && !isSalesRep && (
-                          <div className="flex items-center gap-1.5 mt-2 px-2.5 py-1.5 rounded-md bg-orange-50 border border-orange-200 text-orange-700 text-xs">
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                            <span>Trade minimum of {formatCurrency(TRADE_MINIMUM)} applied — hidden adjustment of <strong>{hiddenMin ? formatCurrency(Object.values(hiddenMin.scope_labour_prices || {})[0] || 0) : formatCurrency(TRADE_MINIMUM - visibleTradeTotal)}</strong> added internally.</span>
-                          </div>
-                        )}
                       </div>
                     );
                   })()}

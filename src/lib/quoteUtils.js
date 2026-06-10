@@ -79,14 +79,8 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     // Exclude optional items from all financial calculations
     const billableServices = serviceItems.filter(s => !s.is_optional);
 
-    // 1. Service Total (includes hidden trade minimum adjustments from ScopeLineItems)
-    const hiddenMinimumTotal = scopeLineItems
-      .filter(s => s.is_hidden)
-      .reduce((sum, s) => {
-        const prices = s.scope_labour_prices || {};
-        return sum + Object.values(prices).reduce((t, v) => t + (v || 0), 0) * (s.quantity || 1);
-      }, 0);
-    const serviceTotal = billableServices.reduce((sum, s) => sum + (s.total_price || 0), 0) + hiddenMinimumTotal;
+    // 1. Service Total
+    const serviceTotal = billableServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
 
     // 2. Material Total: use unit_price if > 0, otherwise use material_allowance, then multiply by 1.55 (55% markup)
     const rawMaterialTotal = materialItems.reduce((sum, m) => {
