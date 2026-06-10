@@ -8,13 +8,6 @@ const TRADE_COLORS = {
   HVAC:       '#1B8A4A',
 };
 
-// Internal trade minimums — never shown to the customer on the PDF
-const TRADE_MINIMUMS = {
-  Electrical: 795,
-  Plumbing: 750,
-  HVAC: 750,
-};
-
 function getTradePrice(s, trade) {
   return Number(s.scope_labour_prices?.[trade] || 0);
 }
@@ -64,14 +57,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
         return sum + (s.include_management_fee ? base * 0.25 : 0);
       }, 0);
 
-  // Apply trade minimum internally — the difference is absorbed silently
-  const rawSubtotal = baseTotal + mgmtFeeTotal;
-  const tradeMin = TRADE_MINIMUMS[trade];
-  const adjustedSubtotal = (tradeMin && rawSubtotal > 0 && rawSubtotal < tradeMin) ? tradeMin : rawSubtotal;
-
-  const condoCharge = condoEnabled ? adjustedSubtotal * 0.10 : 0;
-  const hstAmount = (adjustedSubtotal + condoCharge) * (hstRate / 100);
-  const grandTotal = adjustedSubtotal + condoCharge + hstAmount;
+  const condoCharge = condoEnabled ? (baseTotal + mgmtFeeTotal) * 0.10 : 0;
+  const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
+  const grandTotal = baseTotal + mgmtFeeTotal + condoCharge + hstAmount;
 
   const fmt = (val) => '$' + Number(val || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -116,7 +104,8 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   const totalsHtml = showTotalsEffective ? `
     <div class="totals-box">
-      <div class="totals-row"><span>Subtotal</span><span>${fmt(rawSubtotal)}</span></div>
+      <div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>
+      ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
       ${condoCharge > 0 ? `<div class="totals-row"><span>Condo Surcharge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
       <div class="totals-row"><span>HST (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
       <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>
