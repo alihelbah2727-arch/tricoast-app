@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Building2, Plus, Search, Mail, Phone, MapPin, ChevronRight, Package, Upload } from 'lucide-react';
+import { Building2, Plus, Search, Mail, Phone, MapPin, ChevronRight, Package, Upload, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import VendorFormDialog from '@/components/vendors/VendorFormDialog';
 import BulkVendorsUploadDialog from '@/components/vendors/BulkVendorsUploadDialog';
+import GeneratePODialog from '@/components/purchasing/GeneratePODialog';
 import { useAuth } from '@/lib/AuthContext';
 
 const TRADE_COLORS = {
@@ -28,6 +29,7 @@ export default function PurchasingVendors() {
   const [selectedVendor, setSelectedVendor] = useState(null);
   const [vendorDialog, setVendorDialog] = useState(null);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
+  const [showGeneratePO, setShowGeneratePO] = useState(false);
 
   const { data: vendors = [], isLoading } = useQuery({
     queryKey: ['vendors'],
@@ -164,27 +166,28 @@ export default function PurchasingVendors() {
             </div>
 
             {/* PO Integration Info */}
-            <div className="flex-1 overflow-y-auto p-5">
-              <Card className="p-6 bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                    <Package className="w-6 h-6 text-emerald-700" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-emerald-900">Purchase Order Integration</h3>
-                    <p className="text-sm text-emerald-700 mt-1">
-                      This vendor can be selected when creating Purchase Orders in the Material Orders system. 
-                      All POs will be automatically linked to this vendor for tracking and management.
-                    </p>
-                    <div className="mt-4 flex gap-2">
-                      <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">Active for POs</Badge>
-                      {selectedVendor.onboarding_status === 'Active' && (
-                        <Badge className="bg-blue-100 text-blue-700 border-blue-200">Approved</Badge>
-                      )}
-                    </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            <Card className="p-5 bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-200">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5 text-emerald-700" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-emerald-900">Purchase Order</h3>
+                  <p className="text-sm text-emerald-700 mt-1">
+                    Generate a PO for this vendor. Any materials previously associated with this vendor will be auto-populated.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button size="sm" className="gap-2 bg-emerald-700 hover:bg-emerald-800" onClick={() => setShowGeneratePO(true)}>
+                      <FileText className="w-4 h-4" /> Generate PO
+                    </Button>
+                    {selectedVendor.onboarding_status === 'Active' && (
+                      <Badge className="bg-blue-100 text-blue-700 border-blue-200">Approved Vendor</Badge>
+                    )}
                   </div>
                 </div>
-              </Card>
+              </div>
+            </Card>
             </div>
           </div>
         ) : (
@@ -207,6 +210,12 @@ export default function PurchasingVendors() {
       <BulkVendorsUploadDialog
         open={showBulkUpload}
         onClose={() => setShowBulkUpload(false)}
+      />
+
+      <GeneratePODialog
+        open={showGeneratePO}
+        onClose={() => setShowGeneratePO(false)}
+        vendor={selectedVendor}
       />
     </div>
   );
