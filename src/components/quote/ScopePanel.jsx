@@ -17,6 +17,12 @@ import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import { toast } from 'sonner';
 
+// Internal trade minimums — never shown to the customer
+const TRADE_MINIMUMS = {
+  Electrical: 795,
+  Plumbing: 750,
+  HVAC: 750,
+};
 
 const TRADE_COLORS = {
   Labour:     { hex: '#1B2A4A', bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
@@ -53,24 +59,22 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [showTotals, setShowTotals] = useState(true);
 
   const [uploadingTrade, setUploadingTrade] = useState(null);
-  const [uploadTypeMap, setUploadTypeMap] = useState({}); // trade -> attachment_type
+  const [uploadTypeMap, setUploadTypeMap] = useState({});
   const [selectedContractors, setSelectedContractors] = useState({});
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
   const [savingContractor, setSavingContractor] = useState(null);
-  const [lightboxImages, setLightboxImages] = useState(null); // { images, index }
+  const [lightboxImages, setLightboxImages] = useState(null);
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors'],
     queryFn: () => base44.entities.Contractor.list(null, 200),
   });
 
-  // Fetch restricted installers to prevent assignment
   const { data: restrictedInstallers = [] } = useQuery({
     queryKey: ['restricted-installers'],
     queryFn: () => base44.entities.Installer.filter({ is_restricted: true }),
   });
 
-  // Create set of restricted contractor names
   const restrictedNames = new Set(restrictedInstallers.map(i => i.name));
 
   const { data: attachments = [], refetch: refetchAttachments } = useQuery({
@@ -95,14 +99,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const getTradeItems = (trade) => {
     const KNOWN_TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
     const fromServices = validServices.filter(s => {
-      // 1. Explicit scope assignment wins
       if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
-      // 2. Non-zero scope_labour_prices routes the item to that trade
       if (s.scope_labour_prices?.[trade] > 0) return true;
-      // 3. Exact category/service_type match
       const cat = s.service_type || s.category || '';
       if (cat === trade) return true;
-      // 4. Labour is the catch-all: items with no price data and no recognized trade category
       if (trade === 'Labour') {
         const hasAnyPrice = KNOWN_TRADES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
         const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
@@ -114,18 +114,23 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     return [...fromServices, ...fromScope];
   };
 
-  // getScopeDesc is imported from @/lib/getScopeDesc
-
   const getTradePrice = (s, trade) => {
     return s.scope_labour_prices?.[trade] || 0;
   };
 
-  // Multiply scope price by quantity, applying 25% mgmt fee per item where flagged
+  // Apply trade minimums internally — never exposed to the customer
+  const applyTradeMinimum = (subtotal, trade) => {
+    const min = TRADE_MINIMUMS[trade];
+    if (min && subtotal > 0 && subtotal < min) return min;
+    return subtotal;
+  };
+
   const getTradeTotal = (items, trade) => {
-    const subtotal = items.reduce((sum, s) => {
+    let subtotal = items.reduce((sum, s) => {
       const base = getTradePrice(s, trade) * (s.quantity || 1);
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
+    subtotal = applyTradeMinimum(subtotal, trade);
     return subtotal * (quote.condo_charge_enabled ? 1.10 : 1);
   };
 
@@ -170,7 +175,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
   const removeItem = (trade, idx) => {
     const item = (editItems[trade] || [])[idx];
-    // If it's a persisted scope-only item, delete it from the DB immediately
     if (item?._scopeOnly && item?.id && !item?._custom) {
       base44.entities.ScopeLineItem.delete(item.id).then(() => refetchScopeLineItems());
     }
@@ -186,7 +190,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
       const item = items[i];
 
       if (item._scopeOnly) {
-        // Scope-only items: save to ScopeLineItem entity, never touch ServiceLineItem
         if (item.id && !item._custom) {
           await base44.entities.ScopeLineItem.update(item.id, {
             line_item_name: item.line_item_name,
@@ -209,7 +212,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           });
         }
       } else if (item.id) {
-        // Regular service line items: only update non-financial fields + contractor
         await base44.entities.ServiceLineItem.update(item.id, {
           scope_description: item.scope_description,
           assigned_contractor_name: item.assigned_contractor_name || null,
@@ -217,8 +219,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
         });
       }
     }
-
-
 
     if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
     refetchScopeLineItems();
@@ -265,7 +265,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
   const printScope = (trade, itemsOverride) => {
     const items = itemsOverride || getTradeItems(trade);
-
     const html = buildTradeScopeHtml(quote, items, trade, {
       showPrices: showFinancials,
       showLineAmounts,
@@ -284,7 +283,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     const newValue = !quote.management_fee_enabled;
     if (onQuoteUpdate) await onQuoteUpdate({ management_fee_enabled: newValue });
 
-    // Bulk-update all service line items and scope line items for this quote
     const serviceUpdates = services.map(s =>
       base44.entities.ServiceLineItem.update(s.id, { include_management_fee: newValue })
     );
@@ -293,8 +291,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     );
     await Promise.all([...serviceUpdates, ...scopeUpdates]);
 
-    // Refresh local edit state ONLY for the currently expanded trade
-    // This prevents collapsed trades from losing their data
     if (expandedTrade) {
       setEditItems(prev => {
         if (!prev[expandedTrade]) return prev;
@@ -524,7 +520,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                               </div>
                             )}
                           </div>
-                          {/* Per-line contractor assignment */}
                           <div className="flex items-center gap-2 pl-1">
                             <UserCheck className="w-3 h-3 text-muted-foreground shrink-0" />
                             <select
@@ -588,20 +583,17 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                         }, 0);
                     const hstRate = quote.tax_rate || 13;
                     const condoCharge = quote.condo_charge_enabled ? (baseTotal + mgmtTotal) * 0.10 : 0;
-                    const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
-                    const grandTotal = baseTotal + mgmtTotal + condoCharge + hstAmount;
+                    // Apply trade minimum to the scope total display (internal only)
+                    const adjustedBase = applyTradeMinimum(baseTotal + mgmtTotal, trade);
+                    const adjustedCondoCharge = quote.condo_charge_enabled ? adjustedBase * 0.10 : condoCharge;
+                    const hstAmount = (adjustedBase + adjustedCondoCharge) * (hstRate / 100);
+                    const grandTotal = adjustedBase + adjustedCondoCharge + hstAmount;
                     return (
                       <div className="border-t pt-2 space-y-1">
                         <div className="flex justify-between text-xs text-muted-foreground">
                           <span>Subtotal</span>
-                          <span>{formatCurrency(baseTotal)}</span>
+                          <span>{formatCurrency(baseTotal + mgmtTotal)}</span>
                         </div>
-                        {mgmtTotal > 0 && !isSalesRep && (
-                          <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>Management Fee (25%)</span>
-                            <span>{formatCurrency(mgmtTotal)}</span>
-                          </div>
-                        )}
                         {condoCharge > 0 && (
                           <div className="flex justify-between text-xs text-muted-foreground">
                             <span>Condo Surcharge (10%)</span>
@@ -681,7 +673,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       <ImageIcon className="w-3.5 h-3.5" /> Site Photos &amp; Documents
                     </label>
 
-                    {/* Upload controls */}
                     <div className="flex items-center gap-2">
                       <select
                         className="text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
@@ -699,7 +690,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       </label>
                     </div>
 
-                    {/* Trade-specific files */}
                     {tradeAttachments.length > 0 && (
                       <div>
                         <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">{trade} Files</p>
@@ -741,7 +731,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       </div>
                     )}
 
-                    {/* All other quote attachments (not tagged to this trade) */}
                     {(() => {
                       const otherAttachments = attachments.filter(a => a.trade !== trade);
                       if (otherAttachments.length === 0) return tradeAttachments.length === 0 ? <p className="text-xs text-muted-foreground italic">No files attached yet.</p> : null;
