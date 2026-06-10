@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
-import { Loader2, Send, MessageSquare } from 'lucide-react';
+import { Loader2, Send, MessageSquare, GitCompare } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import QuoteComparisonTool from '@/components/customer/QuoteComparisonTool';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
@@ -20,6 +21,7 @@ export default function PublicQuoteView() {
   const [commentMessage, setCommentMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
 
   const callFn = async (name, body) => {
     const res = await base44.functions.invoke(name, body);
@@ -234,6 +236,22 @@ export default function PublicQuoteView() {
               <div style={{ fontSize: '12px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.notes}</div>
             </div>
           )}
+
+          {/* Compare Competing Quote */}
+          <div style={{ marginTop: '28px', paddingTop: '20px', borderTop: '2px solid #eee' }}>
+            <button
+              onClick={() => setShowCompare(v => !v)}
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', background: showCompare ? '#1B2A4A' : 'white', color: showCompare ? 'white' : '#1B2A4A', border: '2px solid #1B2A4A', borderRadius: '8px', padding: '10px 18px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', transition: 'all 0.2s' }}
+            >
+              <GitCompare size={16} />
+              {showCompare ? 'Hide Comparison Tool' : 'Got a Competing Quote? Compare It Here'}
+            </button>
+            {showCompare && (
+              <div style={{ marginTop: '16px' }}>
+                <QuoteComparisonTool />
+              </div>
+            )}
+          </div>
 
           {/* Comment Section */}
           <div style={{ marginTop: '36px', paddingTop: '24px', borderTop: '2px solid #eee' }}>
