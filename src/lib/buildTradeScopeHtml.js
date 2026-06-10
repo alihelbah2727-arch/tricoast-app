@@ -57,14 +57,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
         return sum + (s.include_management_fee ? base * 0.25 : 0);
       }, 0);
 
-  const TRADE_MINIMUM = 750;
-  const effectiveBaseTotal = ['Plumbing', 'Electrical', 'HVAC'].includes(trade) && baseTotal > 0 && baseTotal < TRADE_MINIMUM
-    ? TRADE_MINIMUM
-    : baseTotal;
-
-  const condoCharge = condoEnabled ? (effectiveBaseTotal + mgmtFeeTotal) * 0.10 : 0;
-  const hstAmount = (effectiveBaseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
-  const grandTotal = effectiveBaseTotal + mgmtFeeTotal + condoCharge + hstAmount;
+  const condoCharge = condoEnabled ? (baseTotal + mgmtFeeTotal) * 0.10 : 0;
+  const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
+  const grandTotal = baseTotal + mgmtFeeTotal + condoCharge + hstAmount;
 
   const fmt = (val) => '$' + Number(val || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -109,7 +104,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   const totalsHtml = showTotalsEffective ? `
     <div class="totals-box">
-      <div class="totals-row"><span>Subtotal</span><span>${fmt(effectiveBaseTotal)}</span></div>
+      <div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>
       ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
       ${condoCharge > 0 ? `<div class="totals-row"><span>Condo Surcharge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
       <div class="totals-row"><span>HST (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
