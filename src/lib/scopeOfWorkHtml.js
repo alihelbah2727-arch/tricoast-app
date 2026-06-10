@@ -113,8 +113,8 @@ export function buildScopeOfWorkHtml(quote, services, materials) {
       th { background: #1B2A4A; color: white; text-align: left; padding: 7px 10px; font-size: 10px; font-weight: 700; }
       td { padding: 7px 10px; border-bottom: 1px solid #eee; font-size: 11px; vertical-align: top; }
       .totals-block { max-width: 300px; margin-left: auto; margin-top: 16px; }
-      .total-row-line { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
-      .total-final { background: #F47920; color: white; padding: 10px 14px; border-radius: 6px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; }
+      .total-row-line { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 11px; }
+      .total-final { background: #F47920; color: white; padding: 10px 14px; border-radius: 6px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; }
       .financing { margin-top: 14px; background: #f0f7ff; border: 1px solid #b3d4f5; border-radius: 6px; padding: 10px 14px; font-size: 11px; color: #1B2A4A; }
       .notes-box { border: 1px solid #e5c84a; background: #fffdf0; border-radius: 6px; padding: 12px 14px; margin-top: 14px; font-size: 11px; color: #444; }
       .notes-box p { margin-top: 4px; white-space: pre-wrap; line-height: 1.5; }
