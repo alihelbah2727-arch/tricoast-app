@@ -12,6 +12,8 @@ import SharePointImportPanel from '@/components/settings/SharePointImportPanel';
 import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
 import PaymentNotificationSettings from '@/components/settings/PaymentNotificationSettings';
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
+import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
+import { GitCompare } from 'lucide-react';
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
@@ -19,6 +21,7 @@ const TABS = [
   { id: 'catalog', label: 'Service Catalog', icon: Wrench },
   { id: 'stores', label: 'Store Catalog', icon: Store },
   { id: 'notifications', label: 'Notifications', icon: Settings },
+  { id: 'competing', label: 'Quote Comparison', icon: GitCompare },
   { id: 'system', label: 'System', icon: RefreshCw },
 ];
 
@@ -184,6 +187,7 @@ export default function SettingsPage() {
       {activeTab === 'catalog' && <ServiceCatalogSettings />}
       {activeTab === 'stores' && <StoreCatalogSettings />}
       {activeTab === 'notifications' && <PaymentNotificationSettings />}
+      {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
       {activeTab === 'system' && (
         <>
           <SoftwareUpdatePanel />

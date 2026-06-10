@@ -1,4 +1,23 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+const DEFAULT_STANDARDS = {
+  offering_description: 'Home Depot authorized contractor, licensed trades, HST included, 2-year workmanship warranty, permits pulled and managed, structured payment milestones.',
+  comparison_categories: [
+    { label: 'Total Cost', our_value: 'Transparent pricing with HST included' },
+    { label: 'Payment Terms', our_value: 'Structured milestone payments' },
+    { label: 'Permit Handling', our_value: 'All permits pulled and managed by Tri Coast' },
+    { label: 'Timeline', our_value: 'Defined project schedule provided upfront' },
+    { label: 'Warranty', our_value: '2-year workmanship warranty' },
+    { label: 'Licensed Trades', our_value: 'Fully licensed plumbers, electricians, and HVAC techs' },
+  ],
+  key_advantages: [
+    "Home Depot authorized — backed by Canada's largest home improvement retailer",
+    'All permits handled — we pull and manage all required building permits',
+    '2-year workmanship warranty on all completed work',
+    'Licensed and insured trades for every discipline (plumbing, electrical, HVAC)',
+    'Dedicated project manager and structured payment milestones',
+  ],
+};
 
 Deno.serve(async (req) => {
   try {
@@ -13,21 +32,39 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'file_url is required' }, { status: 400 });
     }
 
+    // Load standards from AppSettings, fall back to defaults
+    let standards = DEFAULT_STANDARDS;
+    try {
+      const settingsRecords = await base44.asServiceRole.entities.AppSettings.filter({ key: 'tricoast_standards' });
+      if (settingsRecords.length > 0) {
+        standards = JSON.parse(settingsRecords[0].value);
+      }
+    } catch (e) {
+      console.error('Failed to load standards from AppSettings, using defaults:', e.message);
+    }
+
+    const categoriesText = standards.comparison_categories
+      .map(c => `- ${c.label}: ${c.our_value}`)
+      .join('\n');
+
     const prompt = `You are an expert renovation contractor analyst. You have been given an uploaded competing quote document.
 
 Your task is to:
 1. Extract key details from the competing quote (payment terms, permit handling, project timeline, cost breakdown, warranty info).
-2. Compare it against Tri Coast Renovations' typical offering (Home Depot authorized contractor, licensed trades, HST included, 2-year workmanship warranty, permits pulled and managed, structured payment milestones).
+2. Compare it against Tri Coast Renovations' typical offering: ${standards.offering_description}
 3. Provide an honest, customer-friendly analysis.
+
+Tri Coast's standard offerings by category:
+${categoriesText}
 
 Return a JSON object with:
 - "summary": A 2-3 sentence overall summary for the customer
 - "comparison": Array of comparison rows, each with:
-  - "label": Category name (e.g. "Total Cost", "Payment Terms", "Permit Handling", "Timeline", "Warranty", "Licensed Trades")
+  - "label": Category name matching one of the above categories
   - "competitor": What the competing quote says (extract from document, or "Not specified" if unclear)
-  - "us": What Tri Coast typically offers for this category
+  - "us": What Tri Coast offers for this category (use the values above)
   - "verdict": One of "better" (Tri Coast is better), "worse" (competitor is better), or "neutral" (similar)
-- "our_advantages": Array of 3-5 bullet-point strings highlighting Tri Coast's key advantages
+- "our_advantages": Array of bullet-point strings highlighting Tri Coast's key advantages (use these: ${JSON.stringify(standards.key_advantages)})
 
 Be honest — if the competitor offers something genuinely better, say so with verdict "worse".
 If the document is not a renovation quote, return { "summary": "The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.", "comparison": [], "our_advantages": [] }`;
