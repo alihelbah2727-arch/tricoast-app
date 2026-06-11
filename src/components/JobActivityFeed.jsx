@@ -38,7 +38,7 @@ const ROLE_STATUS_FOCUS = {
   user:          null, // own quotes only (handled by query)
 };
 
-export default function JobActivityFeed({ limit = 10, showQuoteStages = true }) {
+export default function JobActivityFeed({ limit = 10, showQuoteStages = true, showActivityLog = true }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const role = user?.role;
@@ -175,40 +175,42 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true }) 
       )}
 
       {/* Recent Activity Log */}
-      <Card className="overflow-hidden">
-        <div className="px-5 py-3 border-b flex items-center gap-2">
-          <Activity className="w-4 h-4 text-muted-foreground" />
-          <h3 className="text-sm font-semibold">Recent Activity</h3>
-        </div>
-        {logs.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-8">No activity recorded yet.</p>
-        ) : (
-          <div className="divide-y max-h-72 overflow-y-auto">
-            {logs.map(log => {
-              const config = ACTION_CONFIG[log.action] || { label: log.action, color: 'bg-slate-100 text-slate-700' };
-              return (
-                <div key={log.id} className="flex items-start gap-3 px-5 py-3">
-                  <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full mt-0.5 ${config.color}`}>
-                    {config.label}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground truncate">{log.description}</p>
-                    {log.quote_number && (
-                      <p className="text-xs text-muted-foreground mt-0.5">Quote #{log.quote_number}</p>
-                    )}
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-xs text-muted-foreground">{log.actor_name || log.actor_email || ''}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {log.created_date ? format(new Date(log.created_date), 'MMM d, h:mm a') : ''}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+      {showActivityLog && (
+        <Card className="overflow-hidden">
+          <div className="px-5 py-3 border-b flex items-center gap-2">
+            <Activity className="w-4 h-4 text-muted-foreground" />
+            <h3 className="text-sm font-semibold">Recent Activity</h3>
           </div>
-        )}
-      </Card>
+          {logs.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No activity recorded yet.</p>
+          ) : (
+            <div className="divide-y max-h-72 overflow-y-auto">
+              {logs.map(log => {
+                const config = ACTION_CONFIG[log.action] || { label: log.action, color: 'bg-slate-100 text-slate-700' };
+                return (
+                  <div key={log.id} className="flex items-start gap-3 px-5 py-3">
+                    <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full mt-0.5 ${config.color}`}>
+                      {config.label}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-foreground truncate">{log.description}</p>
+                      {log.quote_number && (
+                        <p className="text-xs text-muted-foreground mt-0.5">Quote #{log.quote_number}</p>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-xs text-muted-foreground">{log.actor_name || log.actor_email || ''}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {log.created_date ? format(new Date(log.created_date), 'MMM d, h:mm a') : ''}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

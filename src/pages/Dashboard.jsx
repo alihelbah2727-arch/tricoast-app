@@ -274,7 +274,7 @@ export default function Dashboard() {
             {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             Job Activity & Action Items
           </button>
-          {sectionsOpen.activity && <JobActivityFeed limit={10} />}
+          {sectionsOpen.activity && <JobActivityFeed limit={10} showActivityLog={false} />}
         </div>
       )}
 
@@ -540,8 +540,12 @@ export default function Dashboard() {
         }}
       />
 
-
-
+      {/* Recent Activity Log */}
+      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
+        <div className="mt-6">
+          <JobActivityFeed showQuoteStages={false} showActivityLog={true} />
+        </div>
+      )}
 
     </div>
   );
