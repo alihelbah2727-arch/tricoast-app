@@ -39,14 +39,6 @@ const FINANCE_CARDS = [
     bg: 'bg-emerald-50',
   },
   {
-    label: 'Payment Alerts',
-    description: 'Alerts for upcoming and missed payment deadlines.',
-    icon: BellRing,
-    path: '/payment-alerts',
-    color: 'text-amber-600',
-    bg: 'bg-amber-50',
-  },
-  {
     label: 'Receipt Breakdown',
     description: 'Browse and manage uploaded receipts by category.',
     icon: FileText,
