@@ -19,9 +19,9 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
       const user = await base44.auth.me();
       const allTemplates = await base44.entities.QuoteTemplate.list();
       
-      // Filter by renovation type and visibility (global or created by user)
+      // Filter by renovation type (if selected) and visibility (global or created by user)
       return allTemplates.filter(t => 
-        t.renovation_type === renovationType &&
+        (!renovationType || t.renovation_type === renovationType) &&
         (t.is_global || t.created_by_email === user.email)
       );
     },
@@ -53,7 +53,11 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
       <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Load Template</DialogTitle>
-          <DialogDescription>Select a saved template to use for this quote</DialogDescription>
+          <DialogDescription>
+            {renovationType 
+              ? `Showing templates for ${renovationType}`
+              : 'No renovation type selected — showing all templates. Select a renovation type to filter.'}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="relative">
@@ -74,7 +78,7 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
           ) : filtered.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               {templates.length === 0 
-                ? 'No templates available for this renovation type'
+                ? (renovationType ? 'No templates available for this renovation type' : 'No templates available. Create one from the Quote Builder first.')
                 : 'No matching templates found'}
             </div>
           ) : (
