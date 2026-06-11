@@ -322,7 +322,7 @@ export default function Leads() {
       )}
 
       {/* Upcoming Activities */}
-      <UpcomingActivities currentUser={currentUser} leads={leads} isAdmin={isAdmin} />
+      <UpcomingActivities currentUser={currentUser} leads={leads} isAdmin={isAdmin} onLeadClick={setSelectedLead} />
 
       {/* Filters */}
       <Card className="p-4 mb-6">
