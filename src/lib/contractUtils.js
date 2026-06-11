@@ -1,4 +1,4 @@
-import { formatCurrency } from '@/lib/quoteUtils';
+import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 
@@ -16,10 +16,18 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const address = quote.customer_address || '';
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
-  // Group services by service_type/category (matches QuotePreview construction order)
+  // Group services by service_type/category in construction order (matches QuotePreview)
   const isMerged = sourceQuotes && sourceQuotes.length > 0;
+  
+  // Sort services by construction order before grouping
+  const sortedServices = [...validServices].sort((a, b) => {
+    const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+    const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+  });
+  
   const grouped = {};
-  validServices.forEach(s => {
+  sortedServices.forEach(s => {
     const key = s.service_type || s.category || 'Services';
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(s);
