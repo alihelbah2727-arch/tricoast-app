@@ -29,13 +29,8 @@ Deno.serve(async (req) => {
   const customerEmail = quote.customer_email || null;
   const paymentAmount = report.payment_1_amount || 0;
 
-  // Fetch internal users to notify
-  const allUsers = await base44.asServiceRole.entities.User.list();
-  const targetUsers = allUsers.filter(u =>
-    u.role === 'scheduling' || u.role === 'po_orderer' || u.role === 'admin' || u.role === 'finance'
-  );
-
   // Determine coordinator based on quote district
+  const allUsers = await base44.asServiceRole.entities.User.list();
   const quoteDistrict = quote.district;
   const coordinator = allUsers.find(u => 
     u.role === 'scheduling' && 
@@ -46,50 +41,9 @@ Deno.serve(async (req) => {
   const coordinatorPhone = coordinator?.data?.phone || '905-669-7298';
   const coordinatorCell = coordinator?.data?.cell || '416-886-7447';
 
-  // Fetch HD executive emails from AppSettings
-  const execSettings = await base44.asServiceRole.entities.AppSettings.filter({ key: 'payment_notification_emails' });
-  let execEmails = [];
-  if (execSettings.length > 0) {
-    try { execEmails = JSON.parse(execSettings[0].value); } catch { execEmails = []; }
-  }
-
-  const message = `Payment verified for Quote ${quoteNumber} — ${customerName}. Your project start date will be confirmed within 6-8 weeks once finish materials are finalized. Questions? Contact your project coordinator ${coordinatorName} at ${coordinatorCell}.`;
-  const subject = `Payment Verified: Quote ${quoteNumber} — ${customerName}`;
-
-  const promises = [];
-
-  // Notify internal users (in-app + email)
-  for (const user of targetUsers) {
-    promises.push(base44.asServiceRole.entities.Notification.create({
-      user_email: user.email,
-      quote_id: report.quote_id,
-      quote_number: quoteNumber,
-      type: 'scheduling',
-      message,
-      read: false,
-    }));
-    promises.push(base44.asServiceRole.integrations.Core.SendEmail({
-      from_name: 'Tri Coast Renovations',
-      to: user.email,
-      subject,
-      body: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-        <p style="margin-bottom: 16px;">Hi ${user.full_name || user.email},</p>
-        <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully verified for Quote ${quoteNumber} — ${customerName}. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list.</p>
-        <p style="margin-bottom: 16px;">If you have any questions, please reach out to your project coordinator:</p>
-        <p style="margin-bottom: 16px; margin-left: 20px;">
-          <strong>${coordinatorName}</strong><br/>
-          Project Coordinator<br/>
-          Tri Coast Renovations<br/>
-          Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}
-        </p>
-        <p style="margin-top: 24px;">Thank you for choosing Tri Coast Renovations!</p>
-      </div>`,
-    }));
-  }
-
-  // Email the customer
+  // Email the customer only
   if (customerEmail) {
-    promises.push(base44.asServiceRole.integrations.Core.SendEmail({
+    await base44.asServiceRole.integrations.Core.SendEmail({
       from_name: 'Tri Coast Renovations',
       to: customerEmail,
       subject: `Payment Confirmation: Quote ${quoteNumber}`,
@@ -122,20 +76,10 @@ Deno.serve(async (req) => {
         
         <p style="margin-top: 30px;"><strong>${coordinatorName}</strong><br/>Project Coordinator<br/>Tri Coast Renovations<br/>Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}</p>
       </div>`,
-    }));
+    });
+    
+    return Response.json({ success: true, customer_notified: true });
   }
 
-  // Email Home Depot executives
-  for (const email of execEmails) {
-    promises.push(base44.asServiceRole.integrations.Core.SendEmail({
-      from_name: 'Tri Coast Renovations',
-      to: email,
-      subject,
-      body: `<p>Hi,</p><p>${message}</p><br/><p>— Tri Coast Renovations</p>`,
-    }));
-  }
-
-  await Promise.all(promises);
-
-  return Response.json({ success: true, notified: targetUsers.length, customer_notified: !!customerEmail, executives_notified: execEmails.length });
+  return Response.json({ success: true, customer_notified: false, message: 'No customer email found' });
 });
