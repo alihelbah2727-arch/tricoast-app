@@ -141,13 +141,17 @@ export default function SalesManagerDashboard() {
       const repQuotes = filteredQuotes.filter(q => q.sales_rep_email === rep.email);
       const repSoldQuotes = repQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
       const repRevenue = repSoldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
-      const repConversion = repLeads.length > 0 ? Math.round((repSoldQuotes.length / repLeads.length) * 100) : 0;
+      // Leads linked via quote's lead_id (auto-created from quote) + manually assigned leads
+      const linkedLeadsFromQuotes = repQuotes.filter(q => q.lead_id).length;
+      const totalLeadsCount = repLeads.length;
+      const repConversion = totalLeadsCount > 0 ? Math.round((repSoldQuotes.length / totalLeadsCount) * 100) : 0;
 
       return {
         name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
         fullName: rep.full_name || rep.email,
         email: rep.email,
-        leads: repLeads.length,
+        leads: totalLeadsCount,
+        linkedLeadsFromQuotes,
         quotes: repQuotes.length,
         sold: repSoldQuotes.length,
         revenue: repRevenue,
@@ -520,7 +524,8 @@ export default function SalesManagerDashboard() {
                   <tr>
                     <th className="text-left px-5 py-3 font-medium text-xs">Rep Name</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Leads</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Quotes</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Quotes w/ Lead</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Total Quotes</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Sold</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Conversion</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Revenue</th>
@@ -539,6 +544,12 @@ export default function SalesManagerDashboard() {
                         </button>
                       </td>
                       <td className="text-right px-5 py-3 text-sm">{rep.leads}</td>
+                      <td className="text-right px-5 py-3 text-sm">
+                        <span className={`font-medium ${rep.linkedLeadsFromQuotes === rep.quotes ? 'text-emerald-600' : rep.linkedLeadsFromQuotes > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                          {rep.linkedLeadsFromQuotes}
+                        </span>
+                        <span className="text-xs text-muted-foreground ml-1">/ {rep.quotes}</span>
+                      </td>
                       <td className="text-right px-5 py-3 text-sm">{rep.quotes}</td>
                       <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{rep.sold}</td>
                       <td className="text-right px-5 py-3 text-sm">
