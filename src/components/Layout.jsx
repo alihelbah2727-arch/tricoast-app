@@ -25,13 +25,6 @@ const NAV_GROUPS = [
   },
   {
     type: 'link',
-    path: '/sales-manager',
-    label: 'Sales Manager',
-    icon: BarChart2,
-    adminOrSalesManager: true,
-  },
-  {
-    type: 'link',
     path: '/operations',
     label: 'Operations',
     icon: PackageSearch,
