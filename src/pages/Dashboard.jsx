@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import StatusPill from '@/components/StatusPill';
@@ -293,6 +294,46 @@ export default function Dashboard() {
             role="user"
             currentUserEmail={user?.email}
           />
+        </div>
+      )}
+
+      {/* Action Items for Sales Reps */}
+      {isSalesRep && actionItems.length > 0 && (
+        <div className="mb-6">
+          <Card className="p-5 border-l-4 border-l-amber-500">
+            <div className="flex items-center gap-2 mb-3">
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <h3 className="text-sm font-semibold">Your Lead Action Items</h3>
+              <span className="text-xs text-muted-foreground ml-auto">{actionItems.length} items</span>
+            </div>
+            <div className="space-y-2">
+              {actionItems.slice(0, 5).map(item => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div className={`p-1.5 rounded-md ${item.color} shrink-0`}>
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium">{item.title}</p>
+                      <p className="text-xs text-muted-foreground">{item.customer}</p>
+                      <p className="text-xs text-muted-foreground/70 mt-0.5">{item.detail}</p>
+                    </div>
+                    <Badge className={`text-xs ${
+                      item.urgency === 'high' ? 'bg-red-50 text-red-700' :
+                      item.urgency === 'medium' ? 'bg-amber-50 text-amber-700' :
+                      'bg-slate-100 text-slate-600'
+                    }`}>{item.urgency}</Badge>
+                  </div>
+                );
+              })}
+              {actionItems.length > 5 && (
+                <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => navigate('/leads')}>
+                  View all {actionItems.length} action items →
+                </Button>
+              )}
+            </div>
+          </Card>
         </div>
       )}
 
