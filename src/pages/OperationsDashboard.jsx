@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, HardHat } from 'lucide-react';
-import JobActivityFeed from '@/components/JobActivityFeed';
 
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
@@ -64,9 +63,6 @@ export default function OperationsDashboard() {
         <p className="text-sm text-muted-foreground mt-1">Central hub for scheduling and purchasing operations</p>
       </div>
 
-      {/* Action Items + Job Stages */}
-      {!dataAdminOnly && <JobActivityFeed limit={10} showQuoteStages={true} showActivityLog={false} />}
-
       {showScheduling && (
         <>
           <section className="space-y-4">
@@ -115,8 +111,6 @@ export default function OperationsDashboard() {
         </section>
       )}
 
-      {/* Recent Activity Log */}
-      {!dataAdminOnly && <JobActivityFeed showQuoteStages={false} showActivityLog={true} />}
     </div>
   );
 }

@@ -10,7 +10,6 @@ import {
   UserCheck, Users, TrendingUp, FileSignature, ArrowRight,
   CheckCircle2, Clock, DollarSign, BarChart2, AlertCircle, FileText,
 } from 'lucide-react';
-import JobActivityFeed from '@/components/JobActivityFeed';
 import { formatCurrency } from '@/lib/quoteUtils';
 import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
 import LeadConversionByTemperatureChart from '@/components/sales/LeadConversionByTemperatureChart';
@@ -173,9 +172,6 @@ export default function SalesDashboard() {
         <h1 className="text-2xl font-bold">Sales Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">Overview of leads, customers, performance &amp; contracts</p>
       </div>
-
-      {/* Action Items + Job Stages */}
-      <JobActivityFeed limit={8} showQuoteStages={true} showActivityLog={false} />
 
       {/* Top KPI row */}
       <div className={`grid gap-4 ${isDataAdmin ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'}`}>
@@ -584,8 +580,6 @@ export default function SalesDashboard() {
       </Tabs>
 
 
-      {/* Recent Activity Log */}
-      <JobActivityFeed showQuoteStages={false} showActivityLog={true} />
     </div>
   );
 }
