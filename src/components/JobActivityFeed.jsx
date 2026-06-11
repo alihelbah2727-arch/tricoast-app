@@ -110,6 +110,18 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
         const label = responsible ? `${responsible} — materials may need ordering` : 'Materials may need ordering';
         items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: label, icon: Package });
       }
+      // Finance: Sold but payment 1 not verified
+      if (q.status === 'Sold' && (role === 'admin' || role === 'finance')) {
+        const responsible = nameList(['finance']);
+        const label = responsible ? `${responsible} — verify payment 1` : 'Finance — verify payment 1';
+        items.push({ id: `pay-${q.id}`, type: 'warning', quote: q, message: label, icon: DollarSign });
+      }
+      // Finance: documentation flagged
+      if (q.documentation_status === 'flagged' && (role === 'admin' || role === 'finance')) {
+        const responsible = nameList(['finance']);
+        const label = responsible ? `${responsible} — documentation flagged, commission blocked` : 'Documentation flagged — commission blocked';
+        items.push({ id: `doc-${q.id}`, type: 'alert', quote: q, message: label, icon: AlertTriangle });
+      }
     });
 
     return items.slice(0, 5);
