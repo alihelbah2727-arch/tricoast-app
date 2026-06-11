@@ -281,10 +281,12 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
         navigate('/payment-summary');
       } else if (actionType === 'go_reporting') {
         navigate('/reporting');
-      } else if (actionType === 'create_po') {
-        navigate('/purchasing-vendors');
       } else if (actionType === 'view_po') {
-        navigate(`/material-order-edit/${poId}`);
+        if (poId) {
+          navigate(`/material-order-edit/${poId}`);
+        } else {
+          navigate('/material-orders');
+        }
       } else if (actionType === 'open_quote') {
         navigate(`/quote-preview/${quote.id}`);
       } else if (actionType === 'go_scheduling') {
@@ -336,9 +338,9 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
           quote: q,
           message: label,
           icon: Package,
-          actionType: existingPOId ? 'view_po' : 'create_po',
-          actionLabel: existingPOId ? 'View PO' : 'Create PO',
-          actionIcon: existingPOId ? Eye : ShoppingCart,
+          actionType: 'view_po',
+          actionLabel: 'View PO',
+          actionIcon: Eye,
           poId: existingPOId,
         });
       }
