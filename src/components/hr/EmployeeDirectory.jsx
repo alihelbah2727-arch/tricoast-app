@@ -70,8 +70,8 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     const matchStatus = !filterStatus || e.status === filterStatus;
     const matchRegion = regionFilter === 'All Regions' || !regionFilter || e.region === regionFilter;
     const matchDeptType = departmentFilter === undefined ? true : 
-      departmentFilter === 'office' ? e.department !== 'Operations' : 
-      departmentFilter === 'field' ? e.department === 'Operations' : true;
+      departmentFilter === 'office' ? !['Sales', 'Operations'].includes(e.department) : 
+      departmentFilter === 'field' ? ['Sales', 'Operations'].includes(e.department) : true;
     return matchSearch && matchDept && matchStatus && matchRegion && matchDeptType;
   });
 
