@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2 } from 'lucide-react';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Send } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -35,6 +35,10 @@ export default function MaterialOrder() {
   const [messageBody, setMessageBody] = useState('');
   const [sending, setSending] = useState(false);
   const [highlightedIds, setHighlightedIds] = useState(new Set());
+  const [showSendDialog, setShowSendDialog] = useState(false);
+  const [sendToEmail, setSendToEmail] = useState('');
+  const [sendCcEmails, setSendCcEmails] = useState([]);
+  const [sendingPO, setSendingPO] = useState(false);
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -104,6 +108,63 @@ export default function MaterialOrder() {
       toast.error('Failed to send message');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSendPO = async () => {
+    if (!sendToEmail.trim()) {
+      toast.error('Please enter recipient email');
+      return;
+    }
+    setSendingPO(true);
+    try {
+      const totalAmount = poType === 'finished' 
+        ? validMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
+        : validServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
+      
+      const items = poType === 'finished' ? validMaterials : validServices;
+      const itemsHtml = items.map((m, i) => `
+        <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.material || m.line_item_name}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || m.description || '—'}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || m.total_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <p>Dear Vendor,</p>
+        <p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>
+        <p><strong>Customer:</strong> ${quote.customer_name}<br/>
+        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
+        <table style="width:100%;border-collapse:collapse;margin:20px 0">
+          <thead>
+            <tr style="background:#1B2A4A;color:white">
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th>
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th>
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th>
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
+        <p>Best regards,<br/>Tri Coast Renovations</p>
+      `;
+      
+      const recipients = [sendToEmail, ...sendCcEmails.filter(e => e.trim())];
+      await base44.functions.invoke('sendEmail', { 
+        to: recipients, 
+        subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`, 
+        body 
+      });
+      toast.success(`PO sent to ${recipients.join(', ')}`);
+      setShowSendDialog(false);
+      setSendToEmail('');
+      setSendCcEmails([]);
+    } catch (error) {
+      toast.error('Failed to send PO');
+    } finally {
+      setSendingPO(false);
     }
   };
 
@@ -235,6 +296,9 @@ export default function MaterialOrder() {
         </div>
         <div className="flex gap-2 flex-wrap items-center">
         <Button variant="outline" onClick={() => setPoType(null)}>Change Type</Button>
+          <Button variant="outline" onClick={() => setShowSendDialog(true)} className="gap-2">
+            <Send className="w-4 h-4" /> Send to Vendor
+          </Button>
           {quote.created_by && (
             <Button variant="outline" onClick={() => setShowMessageDialog(true)} className="gap-2">
               <MessageSquare className="w-4 h-4" /> Message Creator
@@ -484,6 +548,52 @@ export default function MaterialOrder() {
 
       {/* Change History */}
       {poType && <MaterialOrderHistory quoteId={id} />}
+
+      <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Send Purchase Order to Vendor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">To (Vendor Email)</Label>
+              <Input
+                placeholder="vendor@example.com"
+                value={sendToEmail}
+                onChange={e => setSendToEmail(e.target.value)}
+                type="email"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional, comma separated)</Label>
+              <Input
+                placeholder="cc1@example.com, cc2@example.com"
+                value={sendCcEmails.join(', ')}
+                onChange={e => setSendCcEmails(e.target.value.split(',').map(s => s.trim()))}
+                type="email"
+              />
+            </div>
+            <div className="bg-muted/50 p-3 rounded-lg">
+              <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
+              <p className="text-sm font-medium">{quote.quote_number} — {quote.customer_name}</p>
+              <p className="text-xs text-muted-foreground">{poType === 'finished' ? 'Finished Materials' : 'Rough Materials'} PO</p>
+              <p className="text-sm font-semibold mt-1">
+                Total: {formatCurrency(poType === 'finished' 
+                  ? validMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
+                  : validServices.reduce((sum, s) => sum + (s.total_price || 0), 0)
+                )}
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSendDialog(false)}>Cancel</Button>
+            <Button onClick={handleSendPO} disabled={sendingPO} className="gap-2">
+              {sendingPO ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {sendingPO ? 'Sending...' : 'Send PO'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showMessageDialog} onOpenChange={setShowMessageDialog}>
         <DialogContent className="max-w-md">
