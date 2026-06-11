@@ -7,7 +7,8 @@
       "enum": [
         "quote",
         "contract",
-        "general"
+        "general",
+        "payment_verification"
       ],
       "description": "Type of email sent"
     },
@@ -20,6 +21,10 @@
     },
     "customer_name": {
       "type": "string"
+    },
+    "recipient_email": {
+      "type": "string",
+      "description": "Primary recipient email"
     },
     "recipients": {
       "type": "string",
@@ -43,6 +48,10 @@
     "error_details": {
       "type": "string",
       "description": "Error message if delivery failed"
+    },
+    "details": {
+      "type": "string",
+      "description": "Additional details about the email"
     }
   },
   "required": [

@@ -140,13 +140,13 @@ Deno.serve(async (req) => {
   // Log the customer email in EmailLogs entity
   if (customerEmail) {
     await base44.asServiceRole.entities.EmailLog.create({
+      type: 'payment_verification',
       recipient_email: customerEmail,
       subject: `Payment Confirmation: Quote ${quoteNumber}`,
       quote_id: quote.id,
       quote_number: quoteNumber,
-      email_type: 'payment_verification',
-      sent_at: new Date().toISOString(),
-      status: 'sent',
+      customer_name: customerName,
+      status: 'success',
       details: `Payment verification email sent to ${customerEmail} with coordinator ${coordinatorName}.`
     });
   }
