@@ -25,41 +25,41 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
 
   return (
     <div
-      className="relative rounded-2xl cursor-pointer hover:shadow-xl transition-all duration-200 overflow-hidden group"
+      className="relative rounded-xl cursor-pointer hover:shadow-lg transition-all duration-200 overflow-hidden group"
       style={{
         background: isChild
           ? 'linear-gradient(135deg, #e8ecf8 0%, #eef0f8 40%, #f5f6ff 100%)'
           : 'linear-gradient(135deg, #dde3f0 0%, #eef0f8 40%, #f8f9ff 100%)',
-        boxShadow: '0 4px 24px 0 rgba(100,110,160,0.10)',
+        boxShadow: '0 2px 12px 0 rgba(100,110,160,0.08)',
       }}
       onClick={() => onOpen(lead)}
     >
-      <div className="p-4">
+      <div className="p-3">
         {/* Header row: avatar + name/reno + status + actions */}
-        <div className="flex items-start gap-3 mb-3">
+        <div className="flex items-start gap-2 mb-2">
           {/* Avatar */}
           <div
-            className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-sm"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-[10px]"
             style={{ background: 'linear-gradient(135deg, #b0b8d8 0%, #7c84b8 100%)', boxShadow: '0 0 0 2px rgba(255,255,255,0.7)' }}
           >
-            {isChild ? <GitBranch className="w-4 h-4" /> : initials}
+            {isChild ? <GitBranch className="w-3.5 h-3.5" /> : initials}
           </div>
 
           {/* Name + reno type */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-bold text-sm text-slate-800">{lead.customer_name}</p>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <p className="font-semibold text-[13px] text-slate-800 truncate">{lead.customer_name}</p>
               {/* Status badge */}
               <span
-                className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full"
+                className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
                 style={{ background: statusStyle.bg, color: statusStyle.text }}
               >
-                <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: statusStyle.dot }} />
+                <span className="w-1 h-1 rounded-full inline-block" style={{ background: statusStyle.dot }} />
                 {lead.status}
               </span>
             </div>
             {lead.renovation_type && (
-              <p className="text-xs text-slate-500 mt-0.5">{lead.renovation_type}</p>
+              <p className="text-[10px] text-slate-500 mt-0.5 truncate">{lead.renovation_type}</p>
             )}
           </div>
 
@@ -68,34 +68,34 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
             className="flex gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
             onClick={e => e.stopPropagation()}
           >
-            <button className="p-1.5 rounded-lg hover:bg-white/60 text-slate-400 hover:text-slate-700 transition-colors" onClick={() => onEdit(lead)}>
-              <Pencil className="w-3.5 h-3.5" />
+            <button className="p-1 rounded-lg hover:bg-white/60 text-slate-400 hover:text-slate-700 transition-colors" onClick={() => onEdit(lead)}>
+              <Pencil className="w-3 h-3" />
             </button>
             {isAdmin && (
-              <button className="p-1.5 rounded-lg hover:bg-white/60 text-slate-400 hover:text-red-500 transition-colors" onClick={() => onDelete(lead.id)}>
-                <Trash2 className="w-3.5 h-3.5" />
+              <button className="p-1 rounded-lg hover:bg-white/60 text-slate-400 hover:text-red-500 transition-colors" onClick={() => onDelete(lead.id)}>
+                <Trash2 className="w-3 h-3" />
               </button>
             )}
           </div>
         </div>
 
         {/* Contact details */}
-        <div className="space-y-1 mb-3 ml-14">
+        <div className="space-y-0.5 mb-2 ml-10">
           {lead.email && (
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Mail className="w-3.5 h-3.5 shrink-0 text-blue-500" />
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+              <Mail className="w-3 h-3 shrink-0 text-blue-500" />
               <span className="truncate">{lead.email}</span>
             </div>
           )}
           {lead.phone && (
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Phone className="w-3.5 h-3.5 shrink-0 text-green-500" />
-              <span>{lead.phone}</span>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+              <Phone className="w-3 h-3 shrink-0 text-green-500" />
+              <span className="truncate">{lead.phone}</span>
             </div>
           )}
           {lead.address && (
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <MapPin className="w-3.5 h-3.5 shrink-0 text-red-500" />
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+              <MapPin className="w-3 h-3 shrink-0 text-red-500" />
               <span className="truncate">{lead.address}</span>
             </div>
           )}
@@ -103,73 +103,73 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
 
         {/* Site visit badge */}
          {lead.site_visit_date && (
-           <div className="ml-14 mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
-             <CalendarCheck className="w-3.5 h-3.5 shrink-0" />
-             Site Visit: {formatDateDisplay(lead.site_visit_date)}
+           <div className="ml-10 mb-2 inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+             <CalendarCheck className="w-3 h-3 shrink-0" />
+             {formatDateDisplay(lead.site_visit_date)}
              {lead.quote_created_from_site_visit && (
-               <span className="ml-1 bg-emerald-600 text-white text-[10px] px-1.5 py-0.5 rounded-full leading-none">Quote Created</span>
+               <span className="ml-0.5 bg-emerald-600 text-white text-[9px] px-1 py-0.5 rounded-full leading-none">Quote</span>
              )}
            </div>
          )}
 
         {/* Footer: store + assigned rep */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 ml-14">
-          <div className="text-xs text-slate-400">
+        <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/60 ml-10">
+          <div className="text-[10px] text-slate-400">
             {lead.store_number && <span>Store {lead.store_number}</span>}
           </div>
           {lead.assigned_to_name && (
-            <div className="flex items-center gap-1 text-xs font-medium text-slate-600 bg-white/60 px-2 py-0.5 rounded-full">
-              <UserCheck className="w-3 h-3 text-slate-400" />
-              {lead.assigned_to_name}
+            <div className="flex items-center gap-1 text-[10px] font-medium text-slate-600 bg-white/60 px-1.5 py-0.5 rounded-full">
+              <UserCheck className="w-2.5 h-2.5 text-slate-400" />
+              <span className="truncate max-w-[120px]">{lead.assigned_to_name}</span>
             </div>
           )}
         </div>
 
         {/* Quick action buttons */}
-        <div className="mt-3 flex gap-2" onClick={e => e.stopPropagation()}>
+        <div className="mt-2 flex gap-1.5" onClick={e => e.stopPropagation()}>
           <button
-            className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-xl text-xs font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
+            className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
             onClick={() => onOpen(lead)}
           >
-            <PhoneCall className="w-3.5 h-3.5" /> Log Call
+            <PhoneCall className="w-3 h-3" /> Log Call
           </button>
           <button
-            className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-xl text-xs font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
+            className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
             onClick={() => onOpen(lead)}
           >
-            <CalendarClock className="w-3.5 h-3.5" /> Follow-up
+            <CalendarClock className="w-3 h-3" /> Follow-up
           </button>
           {lead.email && (
             <button
-              className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-xl text-xs font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
+              className="flex-1 flex items-center justify-center gap-1 h-6 rounded-lg text-[10px] font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/70 transition-all"
               onClick={() => onOpen(lead)}
             >
-              <Mail className="w-3.5 h-3.5" /> Email
+              <Mail className="w-3 h-3" /> Email
             </button>
           )}
         </div>
 
         {/* Notes */}
         {lead.notes && (
-          <p className="text-xs text-slate-400 mt-2 italic line-clamp-2 ml-14">{lead.notes}</p>
+          <p className="text-[10px] text-slate-400 mt-1.5 italic line-clamp-2 ml-10">{lead.notes}</p>
         )}
 
         {/* Conversation timeline */}
         {lead.conversation && lead.conversation.length > 0 && (
-          <div className="mt-3 pt-2 border-t border-slate-200/60 space-y-2">
-            <p className="text-xs font-medium text-slate-500">Conversation ({lead.conversation.length})</p>
-            <div className="space-y-1.5 max-h-28 overflow-y-auto">
+          <div className="mt-2 pt-1.5 border-t border-slate-200/60 space-y-1">
+            <p className="text-[10px] font-medium text-slate-500">Conversation ({lead.conversation.length})</p>
+            <div className="space-y-0.5 max-h-20 overflow-y-auto">
               {lead.conversation.map((msg, i) => (
-                <div key={i} className={`text-xs p-2 rounded-lg border-l-2 ${
+                <div key={i} className={`text-[10px] p-1.5 rounded border-l-2 ${
                   msg.sender_role === 'client' ? 'bg-blue-50/60 border-blue-300' : 'bg-amber-50/60 border-amber-300'
                 }`}>
                   <div className="flex items-center justify-between gap-2 mb-0.5">
-                     <p className="font-semibold text-slate-700">{msg.sender}</p>
+                     <p className="font-semibold text-slate-700 text-[10px]">{msg.sender}</p>
                      {msg.timestamp && (
-                       <p className="text-slate-400 text-[11px]">{formatDateWithTime(msg.timestamp)}</p>
+                       <p className="text-slate-400 text-[9px]">{formatDateWithTime(msg.timestamp)}</p>
                      )}
                    </div>
-                  <p className="text-slate-500 line-clamp-2">{msg.content}</p>
+                  <p className="text-slate-500 line-clamp-2 text-[10px]">{msg.content}</p>
                 </div>
               ))}
             </div>
