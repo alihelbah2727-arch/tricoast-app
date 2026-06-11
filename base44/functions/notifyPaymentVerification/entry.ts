@@ -35,6 +35,17 @@ Deno.serve(async (req) => {
     u.role === 'scheduling' || u.role === 'po_orderer' || u.role === 'admin' || u.role === 'finance'
   );
 
+  // Determine coordinator based on quote district
+  const quoteDistrict = quote.district;
+  const coordinator = allUsers.find(u => 
+    u.role === 'scheduling' && 
+    u.data?.assigned_districts?.includes(quoteDistrict)
+  ) || allUsers.find(u => u.role === 'scheduling' && u.full_name.toLowerCase().includes('lori'));
+  
+  const coordinatorName = coordinator?.full_name?.split('.')[0]?.charAt(0).toUpperCase() + coordinator?.full_name?.split('.')[0]?.slice(1) || 'Lori';
+  const coordinatorPhone = coordinator?.data?.phone || '905-669-7298';
+  const coordinatorCell = coordinator?.data?.cell || '416-886-7447';
+
   // Fetch HD executive emails from AppSettings
   const execSettings = await base44.asServiceRole.entities.AppSettings.filter({ key: 'payment_notification_emails' });
   let execEmails = [];
@@ -42,7 +53,7 @@ Deno.serve(async (req) => {
     try { execEmails = JSON.parse(execSettings[0].value); } catch { execEmails = []; }
   }
 
-  const message = `Initial payment of $${paymentAmount.toFixed(2)} has been verified for Quote ${quoteNumber} — ${customerName}. Please proceed with your next steps.`;
+  const message = `Payment verified for Quote ${quoteNumber} — ${customerName}. Your project start date will be confirmed within 6-8 weeks once finish materials are finalized. Questions? Contact your project coordinator ${coordinatorName} at ${coordinatorCell}.`;
   const subject = `Payment Verified: Quote ${quoteNumber} — ${customerName}`;
 
   const promises = [];
@@ -61,7 +72,18 @@ Deno.serve(async (req) => {
       from_name: 'Tri Coast Renovations',
       to: user.email,
       subject,
-      body: `<p>Hi ${user.full_name || user.email},</p><p>${message}</p><p>Please log into the system to view the full project details.</p><br/><p>— Tri Coast Renovations</p>`,
+      body: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+        <p style="margin-bottom: 16px;">Hi ${user.full_name || user.email},</p>
+        <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully verified for Quote ${quoteNumber} — ${customerName}. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list.</p>
+        <p style="margin-bottom: 16px;">If you have any questions, please reach out to your project coordinator:</p>
+        <p style="margin-bottom: 16px; margin-left: 20px;">
+          <strong>${coordinatorName}</strong><br/>
+          Project Coordinator<br/>
+          Tri Coast Renovations<br/>
+          Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}
+        </p>
+        <p style="margin-top: 24px;">Thank you for choosing Tri Coast Renovations!</p>
+      </div>`,
     }));
   }
 
@@ -71,7 +93,15 @@ Deno.serve(async (req) => {
       from_name: 'Tri Coast Renovations',
       to: customerEmail,
       subject: `Payment Confirmation: Quote ${quoteNumber}`,
-      body: `<p>Hi ${customerName},</p><p>We have received and confirmed your initial payment of <strong>$${paymentAmount.toFixed(2)}</strong> for Quote ${quoteNumber}. Our team will be in touch shortly with next steps.</p><p>Thank you for choosing Tri Coast Renovations!</p><br/><p>— Tri Coast Renovations</p>`,
+      body: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+        <p style="margin-bottom: 16px;">Dear ${customerName},</p>
+        <p style="margin-bottom: 16px;">Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.</p>
+        <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully verified. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
+        <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
+        <p style="margin-bottom: 16px;">If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is available by email or at ${coordinatorCell}.</p>
+        <p style="margin-bottom: 16px; margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
+        <p style="margin-top: 30px;"><strong>${coordinatorName}</strong><br/>Project Coordinator<br/>Tri Coast Renovations<br/>Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}</p>
+      </div>`,
     }));
   }
 
