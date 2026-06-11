@@ -262,12 +262,6 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     refetchInterval: 60000,
   });
 
-  const { data: materialOrders = [] } = useQuery({
-    queryKey: ['job-feed-material-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
-    staleTime: 60000,
-  });
-
   // ── Quick action handler ──
   const handleQuickAction = async (item, e) => {
     e.stopPropagation();
@@ -282,13 +276,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
       } else if (actionType === 'go_reporting') {
         navigate('/reporting');
       } else if (actionType === 'create_po') {
-        // Check if a PO already exists for this quote
-        const existingPO = materialOrders.find(po => po.order_number === quote.quote_number);
-        if (existingPO) {
-          navigate(`/material-order-edit/${existingPO.id}`);
-        } else {
-          navigate('/purchasing-vendors');
-        }
+        navigate('/purchasing-vendors');
       } else if (actionType === 'open_quote') {
         navigate(`/quote-preview/${quote.id}`);
       } else if (actionType === 'go_scheduling') {
