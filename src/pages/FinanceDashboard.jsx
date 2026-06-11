@@ -4,6 +4,7 @@ import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, Shie
 import { Card } from '@/components/ui/card';
 import { base44 } from '@/api/base44Client';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
+import JobActivityFeed from '@/components/JobActivityFeed';
 
 const FINANCE_CARDS = [
   {
@@ -114,6 +115,10 @@ export default function FinanceDashboard() {
             <p className="text-sm text-muted-foreground mt-1">{card.description}</p>
           </Card>
         ))}
+      </div>
+
+      <div className="mt-8">
+        <JobActivityFeed showQuoteStages={true} showActivityLog={false} />
       </div>
 
       <SecondPaymentReminders />
