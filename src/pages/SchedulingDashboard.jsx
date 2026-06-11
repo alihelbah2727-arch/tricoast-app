@@ -494,6 +494,11 @@ export default function SchedulingDashboard() {
                   <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
                     <Eye className="w-3.5 h-3.5" /> View Quote
                   </Button>
+                  {q.scheduling_notified && (
+                    <Button size="sm" className="gap-1.5 h-8 text-xs bg-teal-600 hover:bg-teal-700">
+                      <CalendarDays className="w-3.5 h-3.5" /> Schedule
+                    </Button>
+                  )}
                 </div>
               </div>
 
