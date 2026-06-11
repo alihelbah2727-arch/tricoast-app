@@ -95,21 +95,26 @@ export default function QuoteComparisonAgent() {
     setIsLoading(true);
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      
-      const uploadResponse = await fetch('/api/base44/integrations/core/upload-file', {
-        method: 'POST',
-        body: formData,
+      // Read file as base64
+      const reader = new FileReader();
+      const base64Promise = new Promise((resolve, reject) => {
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
-
-      const uploadResult = await uploadResponse.json();
       
-      if (!uploadResult.file_url) {
+      const base64Data = await base64Promise;
+      
+      // Upload using Base44 SDK
+      const { file_url } = await base44.integrations.Core.UploadFile({
+        file: base64Data,
+      });
+      
+      if (!file_url) {
         throw new Error('Upload failed');
       }
 
-      setUploadingFile(uploadResult.file_url);
+      setUploadingFile(file_url);
       setInput(`I've uploaded a competitor quote document: ${file.name}. Please analyze it and compare it with Tri Coast's offerings.`);
       toast.success('File uploaded successfully');
     } catch (error) {
