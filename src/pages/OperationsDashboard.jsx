@@ -2,8 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, HardHat, CalendarPlus } from 'lucide-react';
+import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, HardHat } from 'lucide-react';
 import JobActivityFeed from '@/components/JobActivityFeed';
 
 const SCHEDULING_CARDS = [
@@ -71,19 +70,9 @@ export default function OperationsDashboard() {
       {showScheduling && (
         <>
           <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarClock className="w-5 h-5 text-blue-600" />
-                <h2 className="text-lg font-semibold">Scopes, Scheduling & Subcontractors</h2>
-              </div>
-              <Button
-                variant="outline"
-                className="gap-2 text-sm"
-                onClick={() => window.open('https://calendar.google.com/calendar/r/eventedit?text=Site+Visit&details=Contractor+site+visit', '_blank')}
-              >
-                <CalendarPlus className="w-4 h-4 text-blue-600" />
-                Book Site Visit
-              </Button>
+            <div className="flex items-center gap-2">
+              <CalendarClock className="w-5 h-5 text-blue-600" />
+              <h2 className="text-lg font-semibold">Scopes, Scheduling & Subcontractors</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {SCHEDULING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
