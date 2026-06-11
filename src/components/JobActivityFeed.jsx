@@ -177,6 +177,13 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     setBulkMode(false);
   };
 
+  // ── Pins query (must be before handlePin callback) ──
+  const { data: pins = [] } = useQuery({
+    queryKey: ['action-pins'],
+    queryFn: () => base44.entities.ActionPin.filter({ is_active: true }),
+    staleTime: 30000,
+  });
+
   // ── Pin handlers ──
   const openPinDialog = useCallback((item, e) => {
     e.stopPropagation();
@@ -247,12 +254,6 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     queryKey: ['job-feed-logs'],
     queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 30),
     refetchInterval: 60000,
-  });
-
-  const { data: pins = [] } = useQuery({
-    queryKey: ['action-pins'],
-    queryFn: () => base44.entities.ActionPin.filter({ is_active: true }),
-    staleTime: 30000,
   });
 
   // ── Quick action handler ──
