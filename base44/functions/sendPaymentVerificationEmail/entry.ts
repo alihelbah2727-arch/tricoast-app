@@ -1,5 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import Stripe from 'npm:stripe@17.0.0';
 
 Deno.serve(async (req) => {
     try {
@@ -43,7 +42,105 @@ Deno.serve(async (req) => {
         // Prepare email content
         const subject = `1st Payment Verified - ${quote.quote_number} - ${quote.customer_name}`;
         
-        // Send email via Resend
+        // Generate PDF using DocRaptor
+        const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
+        if (!DOCRAPTOR_API_KEY) {
+            return Response.json({ error: 'DOCRAPTOR_API_KEY not configured' }, { status: 500 });
+        }
+
+        const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
+        const pdfHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Payment Verification Letter</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 11pt; color: #333; line-height: 1.6; }
+    .header { text-align: center; margin-bottom: 30px; }
+    .header img { height: 50px; }
+    .content { margin-bottom: 30px; }
+    .highlight { background: #f0f0f0; padding: 15px; border-left: 4px solid #F26522; margin: 20px 0; }
+    .footer { margin-top: 40px; font-size: 10pt; color: #666; }
+    .signature { margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    td { padding: 8px 0; }
+    .label { font-weight: bold; width: 35%; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="${logoUrl}" alt="TriCoast Renovations" />
+  </div>
+  
+  <div class="content">
+    <p>Dear ${quote.customer_name},</p>
+    
+    <p>Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.</p>
+    
+    <div class="highlight">
+      <strong>Payment Confirmation</strong><br/>
+      Your initial 40% deposit has been successfully submitted to The Home Depot.
+    </div>
+    
+    <p>The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
+    
+    <p>If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
+    
+    <p>Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator Lori who is copied on this email by email or at the phone number below.</p>
+    
+    <table>
+      <tr><td class="label">Quote Number:</td><td>${quote.quote_number || 'N/A'}</td></tr>
+      <tr><td class="label">Customer:</td><td>${quote.customer_name}</td></tr>
+      <tr><td class="label">Payment Amount:</td><td>$${(report.payment_1_amount || 0).toFixed(2)}</td></tr>
+      <tr><td class="label">Verification Date:</td><td>${new Date().toLocaleDateString('en-CA')}</td></tr>
+    </table>
+    
+    <div class="signature">
+      <p style="margin-top: 30px;">
+        <strong>${quote.sales_rep_name || 'Tri Coast Renovations'}</strong><br/>
+        Tri Coast Renovations<br/>
+        Phone: 905-669-7298 | Cell: 416-886-7447
+      </p>
+    </div>
+  </div>
+  
+  <div class="footer">
+    <p>This is an automated payment verification notice from Tri Coast Renovations.</p>
+  </div>
+</body>
+</html>`;
+
+        const docraptorRes = await fetch('https://docraptor.com/docs', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Basic ${btoa(DOCRAPTOR_API_KEY + ':')}`,
+            },
+            body: JSON.stringify({
+                doc: {
+                    document_content: pdfHtml,
+                    name: `Payment_Verification_${quote.quote_number || quote.id}.pdf`,
+                    document_type: 'pdf',
+                    test: false,
+                    prince_options: {
+                        baseurl: 'https://renovations.tricoast.ca',
+                    },
+                },
+            }),
+        });
+
+        if (!docraptorRes.ok) {
+            const errorData = await docraptorRes.json();
+            console.error('DocRaptor PDF generation failed:', errorData);
+            throw new Error('Failed to generate PDF');
+        }
+
+        const pdfBlob = await docraptorRes.blob();
+        const pdfArrayBuffer = await pdfBlob.arrayBuffer();
+        const pdfBase64 = btoa(String.fromCharCode(...new Uint8Array(pdfArrayBuffer)));
+
+        // Send email via Resend with PDF attachment
         const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
         if (!RESEND_API_KEY) {
             return Response.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 });
@@ -67,9 +164,13 @@ Deno.serve(async (req) => {
                     <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully submitted to The Home Depot. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
                     <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
                     <p style="margin-bottom: 16px;">Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator Lori who is copied on this email by email or at the phone number below.</p>
-                    <p style="margin-bottom: 16px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
+                    <p style="margin-bottom: 16px; margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
                     <p style="margin-bottom: 16px; margin-top: 24px;"><strong>${quote.sales_rep_name || 'Tri Coast Renovations'}</strong><br/>Tri Coast Renovations</p>
                 </div>`,
+                attachments: [{
+                    filename: `Payment_Verification_${quote.quote_number || quote.id}.pdf`,
+                    content: pdfBase64,
+                }],
             }),
         });
 
@@ -92,7 +193,7 @@ Deno.serve(async (req) => {
 
         return Response.json({ 
             success: true, 
-            message: 'Payment verification email sent successfully',
+            message: 'Payment verification email with PDF sent successfully',
             email_id: emailResult.id 
         });
     } catch (error) {
