@@ -91,6 +91,7 @@ export default function QuoteComparisonAgent() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    console.log('Starting file upload:', file.name, file.type, file.size);
     setUploadingFile('uploading');
     setIsLoading(true);
 
@@ -98,28 +99,43 @@ export default function QuoteComparisonAgent() {
       // Read file as base64
       const reader = new FileReader();
       const base64Promise = new Promise((resolve, reject) => {
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
+        reader.onload = () => {
+          console.log('FileReader loaded');
+          resolve(reader.result);
+        };
+        reader.onerror = () => {
+          console.error('FileReader error:', reader.error);
+          reject(reader.error);
+        };
         reader.readAsDataURL(file);
       });
       
       const base64Data = await base64Promise;
+      console.log('Base64 data ready, length:', base64Data.length);
       
       // Upload using Base44 SDK
-      const { file_url } = await base44.integrations.Core.UploadFile({
-        file: base64Data,
-      });
-      
-      if (!file_url) {
-        throw new Error('Upload failed');
-      }
+      console.log('Calling UploadFile integration...');
+      try {
+        const result = await base44.integrations.Core.UploadFile({
+          file: base64Data,
+        });
+        console.log('UploadFile result:', result);
+        const file_url = result?.file_url;
+        
+        if (!file_url) {
+          throw new Error('Upload failed - no file_url in response');
+        }
 
-      setUploadingFile(file_url);
-      setInput(`I've uploaded a competitor quote document: ${file.name}. Please analyze it and compare it with Tri Coast's offerings.`);
-      toast.success('File uploaded successfully');
+        setUploadingFile(file_url);
+        setInput(`I've uploaded a competitor quote document: ${file.name}. Please analyze it and compare it with Tri Coast's offerings.`);
+        toast.success('File uploaded successfully');
+      } catch (uploadError) {
+        console.error('UploadFile integration error:', uploadError);
+        throw uploadError;
+      }
     } catch (error) {
       console.error('File upload failed:', error);
-      toast.error('Failed to upload file');
+      toast.error('Failed to upload file: ' + (error.message || 'Unknown error'));
       setUploadingFile(null);
     } finally {
       setIsLoading(false);
