@@ -299,7 +299,8 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
       <LeadsSummaryCard 
         actionItems={summaryActionItems} 
         leads={leads} 
-        role={currentUser.role} 
+        role={currentUser.role}
+        currentUserEmail={currentUser.email}
       />
 
       {/* Header */}
