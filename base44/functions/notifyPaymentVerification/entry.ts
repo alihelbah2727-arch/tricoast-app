@@ -95,16 +95,23 @@ Deno.serve(async (req) => {
       subject: `Payment Confirmation: Quote ${quoteNumber}`,
       body: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
         <p style="margin-bottom: 16px;">Dear ${customerName},</p>
+        
         <p style="margin-bottom: 16px;">Thank you for choosing TriCoast Renovations for your project. We're excited to partner with you and help bring your renovation vision to life.</p>
-        <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully verified. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
-        <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
-        <p style="margin-bottom: 16px;">If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is available by email or at ${coordinatorCell}.</p>
-        <p style="margin-bottom: 16px; margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
         
         <div style="background: #f0f0f0; padding: 15px; border-left: 4px solid #F26522; margin: 20px 0;">
           <strong>Payment Confirmation</strong><br/>
-          Your initial 40% deposit has been successfully verified.
+          Your initial 40% deposit has been successfully submitted to The Home Depot.
         </div>
+        
+        <p style="margin-bottom: 16px;">The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list and we'll keep you updated as we finalize the schedule.</p>
+        
+        <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
+        
+        <p style="margin-bottom: 16px;">Attached is a letter with helpful information and FAQs about your Home Depot renovation.</p>
+        
+        <p style="margin-bottom: 16px;">If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is copied on this email by email or at the phone number below.</p>
+        
+        <p style="margin-bottom: 16px; margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
         
         <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
           <tr><td style="padding: 8px 0; font-weight: bold; width: 35%;">Quote Number:</td><td>${quoteNumber || 'N/A'}</td></tr>
@@ -114,8 +121,6 @@ Deno.serve(async (req) => {
         </table>
         
         <p style="margin-top: 30px;"><strong>${coordinatorName}</strong><br/>Project Coordinator<br/>Tri Coast Renovations<br/>Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}</p>
-        
-        <p style="margin-top: 20px; font-size: 10pt; color: #666;">This is an automated payment verification notice from Tri Coast Renovations.</p>
       </div>`,
     }));
   }
