@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { format, formatDistanceToNow } from 'date-fns';
-import { Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText, Wrench, DollarSign, Bell, ExternalLink, ShoppingCart } from 'lucide-react';
+import { Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText, Wrench, DollarSign, Bell, ExternalLink, ShoppingCart, CalendarDays } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -102,6 +102,8 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
         navigate('/purchasing-vendors');
       } else if (actionType === 'open_quote') {
         navigate(`/quote-preview/${quote.id}`);
+      } else if (actionType === 'go_scheduling') {
+        navigate('/scheduling');
       }
     } catch {
       toast({ title: 'Action failed', variant: 'destructive' });
@@ -131,11 +133,17 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
           items.push({ id: `cold-${q.id}`, type: 'alert', quote: q, message: `${repName} — sent ${Math.floor(hrs / 24)}d ago, no response`, icon: AlertTriangle, actionType: 'open_quote', actionLabel: 'View Quote', actionIcon: ExternalLink });
         }
       }
-      // Sold — materials need ordering, show PO orderer names
-      if (q.status === 'Sold' && (role === 'admin' || role === 'scheduling' || role === 'po_orderer')) {
-        const responsible = nameList(['po_orderer', 'scheduling']);
+      // Sold — materials need ordering (PO orderer)
+      if (q.status === 'Sold' && (role === 'admin' || role === 'po_orderer')) {
+        const responsible = nameList(['po_orderer']);
         const label = responsible ? `${responsible} — materials may need ordering` : 'Materials may need ordering';
         items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: label, icon: Package, actionType: 'create_po', actionLabel: 'Create PO', actionIcon: ShoppingCart });
+      }
+      // Sold — needs scheduling
+      if (q.status === 'Sold' && !q.scheduling_notified && (role === 'admin' || role === 'scheduling')) {
+        const responsible = nameList(['scheduling']);
+        const label = responsible ? `${responsible} — needs trade scheduling` : 'Needs trade scheduling';
+        items.push({ id: `sched-${q.id}`, type: 'info', quote: q, message: label, icon: CalendarDays, actionType: 'go_scheduling', actionLabel: 'Schedule', actionIcon: CalendarDays });
       }
       // Finance: Sold but payment 1 not verified
       if (q.status === 'Sold' && (role === 'admin' || role === 'finance')) {
