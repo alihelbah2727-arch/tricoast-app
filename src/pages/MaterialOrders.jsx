@@ -286,7 +286,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
         </div>
       </div>
 
-      {/* Send to Vendor Dialog - Inside QuoteMaterialCard */}
+      {/* Send to Vendor Dialog */}
       <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
