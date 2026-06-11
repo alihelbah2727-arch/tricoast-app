@@ -488,6 +488,13 @@ export default function Dashboard() {
         </div>
       )}
       </>}
+      {/* Recent Activity Log */}
+      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
+        <div className="mt-6">
+          <JobActivityFeed showQuoteStages={false} showActivityLog={true} />
+        </div>
+      )}
+
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
