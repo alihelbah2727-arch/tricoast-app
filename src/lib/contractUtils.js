@@ -1,4 +1,5 @@
 import { formatCurrency } from '@/lib/quoteUtils';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 
@@ -16,39 +17,57 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const address = quote.customer_address || '';
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
-  // Group services by source_renovation_type (for merged quotes) or flat list
+  // Sort services by construction order, then group by line_item_name
+  const sortedServices = validServices.sort((a, b) => {
+    const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+    const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+    return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+  });
+
+  // Group by line_item_name for display
+  const grouped = {};
+  sortedServices.forEach(s => {
+    const key = s.line_item_name || 'Other';
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(s);
+  });
+
   const isMerged = sourceQuotes && sourceQuotes.length > 0;
   let serviceDescHtml = '';
   if (isMerged) {
+    // For merged quotes: group by renovation type first, then by line_item_name
     const renoGroups = {};
-    validServices.forEach(s => {
-      const key = s.source_renovation_type || quote.renovation_type || 'Services';
-      if (!renoGroups[key]) renoGroups[key] = [];
-      renoGroups[key].push(s);
+    sortedServices.forEach(s => {
+      const renoKey = s.source_renovation_type || quote.renovation_type || 'Services';
+      if (!renoGroups[renoKey]) renoGroups[renoKey] = {};
+      const lineItemKey = s.line_item_name || 'Other';
+      if (!renoGroups[renoKey][lineItemKey]) renoGroups[renoKey][lineItemKey] = [];
+      renoGroups[renoKey][lineItemKey].push(s);
     });
-    serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) =>
-      `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>` +
-      `<ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">` +
-      items.map(s => { 
+    
+    serviceDescHtml = Object.entries(renoGroups).map(([renoType, lineItems]) =>
+      `<div style="font-weight:800; font-size:14px; margin:16px 0 8px 0; padding:8px 12px; background:#F26522; color:white; border-radius:4px;">${renoType.toUpperCase()}</div>` +
+      Object.entries(lineItems).map(([lineItemName, items]) =>
+        `<div style="font-weight:700; font-size:12px; margin:10px 0 4px 0; color:#1B2A4A; border-bottom:1px solid #ddd; padding-bottom:2px;">${lineItemName}</div>` +
+        `<ul style="margin:4px 0 10px 20px; padding:0; list-style-type: square;">` +
+        items.map(s => { 
+          const d = getDesc(s);
+          return `<li style="margin-bottom:3px; font-size:11px; color:#444;">${d}</li>`; 
+        }).join('') +
+        `</ul>`
+      ).join('')
+    ).join('');
+  } else {
+    // For single quotes: group directly by line_item_name in construction order
+    serviceDescHtml = Object.keys(grouped).map(lineItemName =>
+      `<div style="font-weight:700; font-size:12px; margin:10px 0 4px 0; color:#1B2A4A; border-bottom:1px solid #ddd; padding-bottom:2px;">${lineItemName}</div>` +
+      `<ul style="margin:4px 0 10px 20px; padding:0; list-style-type: square;">` +
+      grouped[lineItemName].map(s => { 
         const d = getDesc(s);
-        return `<li style="margin-bottom:6px; font-size:12px; color:#333;">
-                  <strong>${s.line_item_name}</strong>
-                  ${d !== s.line_item_name ? `<br/><span style="color:#666; font-size:11px;">${d}</span>` : ''}
-                </li>`; 
+        return `<li style="margin-bottom:3px; font-size:11px; color:#444;">${d}</li>`; 
       }).join('') +
       `</ul>`
     ).join('');
-  } else {
-    serviceDescHtml = 
-      `<ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">` +
-      validServices.map(s => { 
-        const d = getDesc(s);
-        return `<li style="margin-bottom:6px; font-size:12px; color:#333;">
-                  <strong>${s.line_item_name}</strong>
-                  ${d !== s.line_item_name ? `<br/><span style="color:#666; font-size:11px;">${d}</span>` : ''}
-                </li>`; 
-      }).join('') +
-      `</ul>`;
   }
 
   let materialRowsHtml = '';
