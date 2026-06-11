@@ -10,6 +10,7 @@ import {
   UserCheck, Users, TrendingUp, FileSignature, ArrowRight,
   CheckCircle2, Clock, DollarSign, BarChart2, AlertCircle, FileText,
 } from 'lucide-react';
+import JobActivityFeed from '@/components/JobActivityFeed';
 import { formatCurrency } from '@/lib/quoteUtils';
 import LeadsByRenoTypeChart from '@/components/LeadsByRenoTypeChart';
 import LeadConversionByTemperatureChart from '@/components/sales/LeadConversionByTemperatureChart';
@@ -578,6 +579,12 @@ export default function SalesDashboard() {
           </TabsContent>
         )}
       </Tabs>
+
+      {/* Job Activity Feed */}
+      <div className="mt-6">
+        <h2 className="text-sm font-semibold text-foreground mb-3">Job Activity & Stage Tracker</h2>
+        <JobActivityFeed limit={8} />
+      </div>
     </div>
   );
 }

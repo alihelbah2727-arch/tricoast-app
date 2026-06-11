@@ -19,7 +19,7 @@ import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { useTour } from '@/components/onboarding/TourController';
-import ActivityFeed from '@/components/ActivityFeed';
+import JobActivityFeed from '@/components/JobActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 
@@ -534,9 +534,9 @@ export default function Dashboard() {
         <div className="mt-6">
           <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
             {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            Activity Feed
+            Job Activity & Action Items
           </button>
-          {sectionsOpen.activity && <ActivityFeed />}
+          {sectionsOpen.activity && <JobActivityFeed limit={10} />}
         </div>
       )}
 

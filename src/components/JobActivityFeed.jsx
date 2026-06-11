@@ -1,0 +1,221 @@
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { Card } from '@/components/ui/card';
+import { format, formatDistanceToNow } from 'date-fns';
+import { Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText, Wrench, DollarSign } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
+const STAGE_CONFIG = {
+  'New':             { label: 'New Quote',         color: 'bg-blue-100 text-blue-700',     icon: FileText },
+  'Pending':         { label: 'Pending Review',    color: 'bg-amber-100 text-amber-700',   icon: Clock },
+  'Sent':            { label: 'Sent to Customer',  color: 'bg-purple-100 text-purple-700', icon: FileText },
+  'Sold':            { label: 'Sold — In Progress',color: 'bg-emerald-100 text-emerald-700', icon: Wrench },
+  'Sold Paid in Full': { label: 'Sold & Paid',    color: 'bg-green-100 text-green-700',   icon: CheckCircle2 },
+  'Merged':          { label: 'Merged',            color: 'bg-slate-100 text-slate-600',   icon: FileText },
+};
+
+const ACTION_CONFIG = {
+  quote_created:        { label: 'Quote Created',       color: 'bg-blue-100 text-blue-700' },
+  quote_updated:        { label: 'Quote Updated',       color: 'bg-slate-100 text-slate-700' },
+  status_changed:       { label: 'Status Changed',      color: 'bg-purple-100 text-purple-700' },
+  materials_updated:    { label: 'Materials Updated',   color: 'bg-amber-100 text-amber-700' },
+  services_updated:     { label: 'Services Updated',    color: 'bg-cyan-100 text-cyan-700' },
+  custom_item_pending:  { label: 'Custom Item Pending', color: 'bg-orange-100 text-orange-700' },
+  custom_item_approved: { label: 'Custom Item Approved',color: 'bg-emerald-100 text-emerald-700' },
+  custom_item_rejected: { label: 'Item Rejected',       color: 'bg-red-100 text-red-700' },
+  materials_complete:   { label: 'Materials Complete',  color: 'bg-green-100 text-green-700' },
+};
+
+// Role → which statuses are most relevant to that role
+const ROLE_STATUS_FOCUS = {
+  admin:         null, // all
+  sales_manager: null,
+  finance:       ['Sold', 'Sold Paid in Full'],
+  scheduling:    ['Sold'],
+  po_orderer:    ['Sold', 'Sold Paid in Full'],
+  user:          null, // own quotes only (handled by query)
+};
+
+export default function JobActivityFeed({ limit = 10, showQuoteStages = true }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const role = user?.role;
+  const isSalesRep = role === 'user';
+
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['job-feed-quotes', user?.email],
+    queryFn: () => isSalesRep
+      ? base44.entities.Quote.filter({ sales_rep_email: user.email, is_active: true }, '-updated_date', 50)
+      : base44.entities.Quote.filter({ is_active: true }, '-updated_date', 100),
+    enabled: !!user,
+    staleTime: 60000,
+  });
+
+  const { data: logs = [] } = useQuery({
+    queryKey: ['job-feed-logs'],
+    queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 30),
+    refetchInterval: 60000,
+  });
+
+  // Filter quotes by role focus
+  const focusedStatuses = ROLE_STATUS_FOCUS[role] || null;
+  const filteredQuotes = useMemo(() => {
+    let result = quotes;
+    if (focusedStatuses) {
+      result = result.filter(q => focusedStatuses.includes(q.status));
+    }
+    return result.slice(0, limit);
+  }, [quotes, focusedStatuses, limit]);
+
+  // Action items per role
+  const actionItems = useMemo(() => {
+    const items = [];
+    const now = new Date();
+
+    quotes.forEach(q => {
+      // Awaiting rep signature
+      if (q.customer_signature && !q.rep_signature && (role === 'admin' || role === 'sales_manager' || isSalesRep)) {
+        items.push({ id: `sig-${q.id}`, type: 'warning', quote: q, message: 'Awaiting your signature', icon: FileText });
+      }
+      // Sent but not opened in 48h
+      if (q.status === 'Sent' && q.updated_date) {
+        const hrs = (now - new Date(q.updated_date)) / 3600000;
+        if (hrs > 48 && (role === 'admin' || isSalesRep || role === 'sales_manager')) {
+          items.push({ id: `cold-${q.id}`, type: 'alert', quote: q, message: `Sent ${Math.floor(hrs / 24)} days ago — no response`, icon: AlertTriangle });
+        }
+      }
+      // Sold but no materials started
+      if (q.status === 'Sold' && (role === 'admin' || role === 'scheduling' || role === 'po_orderer')) {
+        items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: 'Sold — materials may need ordering', icon: Package });
+      }
+    });
+
+    return items.slice(0, 5);
+  }, [quotes, role, isSalesRep]);
+
+  return (
+    <div className="space-y-6">
+      {/* Action Items */}
+      {actionItems.length > 0 && (
+        <Card className="overflow-hidden border-l-4 border-l-amber-400">
+          <div className="px-5 py-3 border-b bg-amber-50 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            <h3 className="text-sm font-semibold text-amber-800">Action Items ({actionItems.length})</h3>
+          </div>
+          <div className="divide-y">
+            {actionItems.map(item => {
+              const Icon = item.icon;
+              const stage = STAGE_CONFIG[item.quote.status] || {};
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer"
+                  onClick={() => navigate(`/quote/${item.quote.id}`)}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`p-1.5 rounded-lg shrink-0 ${item.type === 'alert' ? 'bg-red-100' : item.type === 'warning' ? 'bg-amber-100' : 'bg-blue-100'}`}>
+                      <Icon className={`w-3.5 h-3.5 ${item.type === 'alert' ? 'text-red-600' : item.type === 'warning' ? 'text-amber-600' : 'text-blue-600'}`} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{item.quote.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{item.message}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 ml-3">
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${stage.color || 'bg-slate-100 text-slate-600'}`}>
+                      {item.quote.status}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      {/* Job Stage Tracker */}
+      {showQuoteStages && filteredQuotes.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="px-5 py-3 border-b flex items-center gap-2">
+            <Wrench className="w-4 h-4 text-primary" />
+            <h3 className="text-sm font-semibold">
+              {focusedStatuses ? `Active Jobs (${focusedStatuses.join(', ')})` : 'Recent Jobs & Stages'}
+            </h3>
+          </div>
+          <div className="divide-y max-h-72 overflow-y-auto">
+            {filteredQuotes.map(q => {
+              const stage = STAGE_CONFIG[q.status] || { label: q.status, color: 'bg-slate-100 text-slate-600', icon: FileText };
+              const StageIcon = stage.icon;
+              return (
+                <div
+                  key={q.id}
+                  className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer"
+                  onClick={() => navigate(`/quote/${q.id}`)}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`p-1.5 rounded-lg shrink-0 ${stage.color}`}>
+                      <StageIcon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{q.customer_name}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{q.quote_number} · {q.renovation_type || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end shrink-0 ml-3 gap-1">
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${stage.color}`}>
+                      {stage.label}
+                    </span>
+                    {q.updated_date && (
+                      <span className="text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(q.updated_date), { addSuffix: true })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      {/* Recent Activity Log */}
+      <Card className="overflow-hidden">
+        <div className="px-5 py-3 border-b flex items-center gap-2">
+          <Activity className="w-4 h-4 text-muted-foreground" />
+          <h3 className="text-sm font-semibold">Recent Activity</h3>
+        </div>
+        {logs.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-8">No activity recorded yet.</p>
+        ) : (
+          <div className="divide-y max-h-72 overflow-y-auto">
+            {logs.map(log => {
+              const config = ACTION_CONFIG[log.action] || { label: log.action, color: 'bg-slate-100 text-slate-700' };
+              return (
+                <div key={log.id} className="flex items-start gap-3 px-5 py-3">
+                  <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full mt-0.5 ${config.color}`}>
+                    {config.label}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-foreground truncate">{log.description}</p>
+                    {log.quote_number && (
+                      <p className="text-xs text-muted-foreground mt-0.5">Quote #{log.quote_number}</p>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs text-muted-foreground">{log.actor_name || log.actor_email || ''}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {log.created_date ? format(new Date(log.created_date), 'MMM d, h:mm a') : ''}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
