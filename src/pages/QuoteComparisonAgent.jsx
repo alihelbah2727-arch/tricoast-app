@@ -65,54 +65,44 @@ export default function QuoteComparisonAgent() {
       content: input.trim(),
     };
 
-    console.log('Sending message:', { content: userMessage.content, file_urls: uploadingFile ? [uploadingFile] : [] });
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
 
     try {
-      // If there's a file uploaded, analyze it first
-      if (uploadingFile && uploadingFile !== 'uploading') {
+      // Analyze file if uploaded
+      if (uploadingFile && uploadStatus === 'complete') {
         setUploadStatus('analyzing');
-        try {
-          const analysisResult = await base44.functions.invoke('analyzeCompetingQuote', {
-            file_url: uploadingFile,
-            file_name: 'competitor_quote',
-          });
-          console.log('Analysis result:', analysisResult);
-          
-          // Add the analysis result as assistant message
-          const analysisMessage = {
+        const analysisResult = await base44.functions.invoke('analyzeCompetingQuote', {
+          file_url: uploadingFile,
+          file_name: 'competitor_quote',
+        });
+        
+        if (analysisResult?.data) {
+          await base44.agents.addMessage(conversation, {
             role: 'assistant',
             content: JSON.stringify(analysisResult.data),
-          };
-          await base44.agents.addMessage(conversation, analysisMessage);
+          });
           setUploadStatus('complete');
-        } catch (analysisError) {
-          console.error('Analysis failed:', analysisError);
-          setUploadStatus('error');
-          toast.error('Failed to analyze document');
+          toast.success('Analysis complete!');
         }
       }
       
-      // Add user message if there's text content
+      // Send user message
       if (userMessage.content) {
         await base44.agents.addMessage(conversation, {
           role: 'user',
           content: userMessage.content,
-          file_urls: uploadingFile && uploadingFile !== 'uploading' ? [uploadingFile] : [],
         });
       }
 
       const freshConv = await base44.agents.getConversation(conversation.id);
-      console.log('Got conversation:', freshConv);
       setMessages(freshConv.messages || []);
       setConversation(freshConv);
     } catch (error) {
-      console.error('Failed to send message:', error);
+      console.error('Failed:', error);
       setUploadStatus('error');
-      toast.error('Failed to send message: ' + (error.message || 'Unknown error'));
-      setMessages(prev => prev.slice(0, -1));
+      toast.error(error.message || 'Failed');
     } finally {
       setIsLoading(false);
       setUploadingFile(null);
@@ -124,15 +114,11 @@ export default function QuoteComparisonAgent() {
     if (!file) return;
 
     console.log('Starting file upload:', file.name, file.type, file.size);
-    setUploadingFile('uploading');
     setUploadStatus('uploading');
-    setUploadProgress(0);
+    setUploadProgress(20);
     setIsLoading(true);
 
     try {
-      // Simulate progress during file read
-      setUploadProgress(20);
-      
       // Read file as base64
       const reader = new FileReader();
       const base64Promise = new Promise((resolve, reject) => {
@@ -140,44 +126,33 @@ export default function QuoteComparisonAgent() {
           setUploadProgress(50);
           resolve(reader.result);
         };
-        reader.onerror = () => {
-          console.error('FileReader error:', reader.error);
-          reject(reader.error);
-        };
+        reader.onerror = reject;
         reader.readAsDataURL(file);
       });
       
       const base64Data = await base64Promise;
-      console.log('Base64 data ready, length:', base64Data.length);
+      setUploadProgress(75);
       
       // Upload using Base44 SDK
-      console.log('Calling UploadFile integration...');
-      try {
-        const result = await base44.integrations.Core.UploadFile({
-          file: base64Data,
-        });
-        console.log('UploadFile result:', result);
-        const file_url = result?.file_url;
-        
-        if (!file_url) {
-          throw new Error('Upload failed - no file_url in response');
-        }
-
-        setUploadProgress(100);
-        setUploadStatus('complete');
-        setUploadingFile(file_url);
-        setInput(`I've uploaded a competitor quote document: ${file.name}. Please analyze it and compare it with Tri Coast's offerings.`);
-        toast.success('File uploaded successfully');
-      } catch (uploadError) {
-        console.error('UploadFile integration error:', uploadError);
-        throw uploadError;
+      const result = await base44.integrations.Core.UploadFile({
+        file: base64Data,
+      });
+      
+      if (!result?.file_url) {
+        throw new Error('No file_url in response');
       }
+
+      setUploadProgress(100);
+      setUploadStatus('complete');
+      setUploadingFile(result.file_url);
+      setInput(`I've uploaded: ${file.name}. Click Send to analyze it.`);
+      toast.success('File uploaded successfully');
+      setIsLoading(false);
     } catch (error) {
       console.error('File upload failed:', error);
       setUploadStatus('error');
-      toast.error('Failed to upload file: ' + (error.message || 'Unknown error'));
+      toast.error('Upload failed: ' + (error.message || 'Unknown error'));
       setUploadingFile(null);
-    } finally {
       setIsLoading(false);
     }
   };
