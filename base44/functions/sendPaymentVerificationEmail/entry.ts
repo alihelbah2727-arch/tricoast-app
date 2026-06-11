@@ -89,6 +89,8 @@ Deno.serve(async (req) => {
     
     <p>Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator Lori who is copied on this email by email or at the phone number below.</p>
     
+    <p style="margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
+    
     <table>
       <tr><td class="label">Quote Number:</td><td>${quote.quote_number || 'N/A'}</td></tr>
       <tr><td class="label">Customer:</td><td>${quote.customer_name}</td></tr>
@@ -98,7 +100,8 @@ Deno.serve(async (req) => {
     
     <div class="signature">
       <p style="margin-top: 30px;">
-        <strong>${quote.sales_rep_name || 'Tri Coast Renovations'}</strong><br/>
+        <strong>Lori</strong><br/>
+        Project Coordinator<br/>
         Tri Coast Renovations<br/>
         Phone: 905-669-7298 | Cell: 416-886-7447
       </p>
@@ -165,7 +168,7 @@ Deno.serve(async (req) => {
                     <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
                     <p style="margin-bottom: 16px;">Attached is a letter with helpful information and FAQs about your Home Depot renovation. If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator Lori who is copied on this email by email or at the phone number below.</p>
                     <p style="margin-bottom: 16px; margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
-                    <p style="margin-bottom: 16px; margin-top: 24px;"><strong>${quote.sales_rep_name || 'Tri Coast Renovations'}</strong><br/>Tri Coast Renovations</p>
+                    <p style="margin-top: 30px;"><strong>Lori</strong><br/>Project Coordinator<br/>Tri Coast Renovations<br/>Phone: 905-669-7298 | Cell: 416-886-7447</p>
                 </div>`,
                 attachments: [{
                     filename: `Payment_Verification_${quote.quote_number || quote.id}.pdf`,
