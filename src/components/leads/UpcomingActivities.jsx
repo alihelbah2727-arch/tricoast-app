@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { format, isToday, isTomorrow, isPast, differenceInDays, addHours } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
+import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 
 // ── LocalStorage snooze/dismiss ──────────────────────────────────────────────
 const SNOOZE_KEY = 'lead_actions_snoozed';
@@ -218,6 +219,14 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
 
   const hiddenCount = Object.keys(snoozed).length + Object.keys(dismissed).length;
 
+  // Prepare action items for summary (with lead context)
+  const summaryActionItems = actionItems.map(item => ({
+    id: item.id,
+    message: `${item.title} — ${item.detail}`,
+    type: item.urgency,
+    lead: item.lead,
+  }));
+
   // ── Row renderer ──
   const ActionRow = ({ item }) => {
     const Icon = item.icon;
@@ -286,6 +295,13 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
 
   return (
     <Card className="p-5 mb-6">
+      {/* Smart Summary */}
+      <LeadsSummaryCard 
+        actionItems={summaryActionItems} 
+        leads={leads} 
+        role={currentUser.role} 
+      />
+
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">

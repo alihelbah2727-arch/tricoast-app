@@ -15,6 +15,7 @@ import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
 import LeadCard from '@/components/leads/LeadCard';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
+import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
@@ -321,8 +322,14 @@ export default function Leads() {
         <LeadsByRepChart leads={leads} salesReps={salesReps} />
       )}
 
-      {/* Upcoming Activities */}
-      <UpcomingActivities currentUser={currentUser} leads={leads} isAdmin={isAdmin} onLeadClick={setSelectedLead} />
+      {/* Upcoming Activities with Smart Summary */}
+      <UpcomingActivities 
+        currentUser={currentUser} 
+        leads={leads} 
+        isAdmin={isAdmin} 
+        onLeadClick={setSelectedLead}
+        showSummary
+      />
 
       {/* Filters */}
       <Card className="p-4 mb-6">
