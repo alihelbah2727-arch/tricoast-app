@@ -337,16 +337,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Job Activity Feed */}
-      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
-        <div className="mb-6">
-          <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
-            {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            Job Activity & Action Items
-          </button>
-          {sectionsOpen.activity && <JobActivityFeed limit={10} showActivityLog={true} />}
-        </div>
-      )}
+
 
       {/* Pending Custom Lines Report */}
       {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
@@ -558,6 +549,18 @@ export default function Dashboard() {
         </div>
       )}
       </>}
+
+      {/* Job Activity Feed - Moved to bottom */}
+      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
+        <div className="mt-8">
+          <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
+            {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            Recent Activity
+          </button>
+          {sectionsOpen.activity && <JobActivityFeed limit={10} showActivityLog={true} />}
+        </div>
+      )}
+
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
