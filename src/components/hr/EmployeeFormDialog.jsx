@@ -100,7 +100,7 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
               <Sel field="status" value={form.status} onChange={set} options={['Active','On Leave','Terminated','Pending Onboarding']} />
             </Field>
             <Field label="Region">
-              <Sel field="region" value={form.region} onChange={set} options={['Ontario','British Columbia','Calgary','Edmonton']} />
+              <Sel field="region" value={form.region} onChange={set} options={['Ontario','British Columbia','Calgary','Edmonton','National']} />
             </Field>
             <Field label="Store">
               <select
