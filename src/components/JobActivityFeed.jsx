@@ -44,6 +44,29 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
   const role = user?.role;
   const isSalesRep = role === 'user';
 
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['job-feed-users'],
+    queryFn: () => base44.entities.User.list(),
+    staleTime: 300000,
+  });
+
+  // Build role → names map for accountability labels
+  const usersByRole = useMemo(() => {
+    const map = {};
+    allUsers.forEach(u => {
+      if (!map[u.role]) map[u.role] = [];
+      map[u.role].push(u.full_name || u.email);
+    });
+    return map;
+  }, [allUsers]);
+
+  const nameList = (roles) => {
+    const names = roles.flatMap(r => usersByRole[r] || []);
+    if (names.length === 0) return null;
+    if (names.length <= 2) return names.join(' & ');
+    return names.slice(0, 2).join(', ') + ` +${names.length - 2}`;
+  };
+
   const { data: quotes = [] } = useQuery({
     queryKey: ['job-feed-quotes', user?.email],
     queryFn: () => isSalesRep
@@ -68,20 +91,24 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     const now = new Date();
 
     quotes.forEach(q => {
-      // Awaiting rep signature
+      // Awaiting rep signature — show the rep's name
       if (q.customer_signature && !q.rep_signature && (role === 'admin' || role === 'sales_manager' || isSalesRep)) {
-        items.push({ id: `sig-${q.id}`, type: 'warning', quote: q, message: 'Awaiting your signature', icon: FileText });
+        const repName = q.sales_rep_name || q.sales_rep_email || 'Sales Rep';
+        items.push({ id: `sig-${q.id}`, type: 'warning', quote: q, message: `${repName} — awaiting rep signature`, icon: FileText });
       }
-      // Sent but not opened in 48h
+      // Sent but no response in 48h — show the rep's name
       if (q.status === 'Sent' && q.updated_date) {
         const hrs = (now - new Date(q.updated_date)) / 3600000;
         if (hrs > 48 && (role === 'admin' || isSalesRep || role === 'sales_manager')) {
-          items.push({ id: `cold-${q.id}`, type: 'alert', quote: q, message: `Sent ${Math.floor(hrs / 24)} days ago — no response`, icon: AlertTriangle });
+          const repName = q.sales_rep_name || q.sales_rep_email || 'Sales Rep';
+          items.push({ id: `cold-${q.id}`, type: 'alert', quote: q, message: `${repName} — sent ${Math.floor(hrs / 24)}d ago, no response`, icon: AlertTriangle });
         }
       }
-      // Sold but no materials started
+      // Sold — materials need ordering, show PO orderer names
       if (q.status === 'Sold' && (role === 'admin' || role === 'scheduling' || role === 'po_orderer')) {
-        items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: 'Sold — materials may need ordering', icon: Package });
+        const responsible = nameList(['po_orderer', 'scheduling']);
+        const label = responsible ? `${responsible} — materials may need ordering` : 'Materials may need ordering';
+        items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: label, icon: Package });
       }
     });
 
