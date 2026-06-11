@@ -267,6 +267,17 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Job Activity Feed */}
+      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
+        <div className="mb-6">
+          <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
+            {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            Job Activity & Action Items
+          </button>
+          {sectionsOpen.activity && <JobActivityFeed limit={10} />}
+        </div>
+      )}
+
       {/* Pending Custom Lines Report */}
       {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
 
@@ -529,16 +540,7 @@ export default function Dashboard() {
         }}
       />
 
-      {/* Activity Feed */}
-      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
-        <div className="mt-6">
-          <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
-            {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            Job Activity & Action Items
-          </button>
-          {sectionsOpen.activity && <JobActivityFeed limit={10} />}
-        </div>
-      )}
+
 
 
     </div>
