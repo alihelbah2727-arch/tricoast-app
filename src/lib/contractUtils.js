@@ -16,10 +16,18 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const address = quote.customer_address || '';
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
-  // Group services by source_renovation_type (for merged quotes) or flat list
+  // Group services by service_type/category (matches QuotePreview construction order)
   const isMerged = sourceQuotes && sourceQuotes.length > 0;
+  const grouped = {};
+  validServices.forEach(s => {
+    const key = s.service_type || s.category || 'Services';
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(s);
+  });
+  
   let serviceDescHtml = '';
   if (isMerged) {
+    // For merged quotes, group by renovation type first
     const renoGroups = {};
     validServices.forEach(s => {
       const key = s.source_renovation_type || quote.renovation_type || 'Services';
@@ -39,16 +47,22 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       `</ul>`
     ).join('');
   } else {
-    serviceDescHtml = 
-      `<ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">` +
-      validServices.map(s => { 
-        const d = getDesc(s);
-        return `<li style="margin-bottom:6px; font-size:12px; color:#333;">
-                  <strong>${s.line_item_name}</strong>
-                  ${d !== s.line_item_name ? `<br/><span style="color:#666; font-size:11px;">${d}</span>` : ''}
-                </li>`; 
-      }).join('') +
-      `</ul>`;
+    // Group by service type/category with navy header (matches QuotePreview)
+    serviceDescHtml = Object.keys(grouped).map(scope => {
+      const items = grouped[scope];
+      return `
+        <div style="background:#1B2A4A; color:white; padding:8px 12px; font-weight:700; font-size:12px; margin-top:12px; text-transform:uppercase;">
+          ${scope}
+        </div>
+        <div style="border:1px solid #e5e7eb; border-top:none; background:#f9f9f9; padding:0;">
+          ${items.map(s => `
+            <div style="padding:8px 12px; border-bottom:1px solid #eee; font-size:12px; color:#555;">
+              ${getDesc(s)}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }).join('');
   }
 
   let materialRowsHtml = '';
