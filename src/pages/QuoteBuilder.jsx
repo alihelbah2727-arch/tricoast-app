@@ -258,9 +258,8 @@ export default function QuoteBuilder() {
       await base44.entities.Quote.update(id, quoteData);
     }
 
-    // Save service lines - filter blank rows
-    // Custom items may have category set to 'Custom' but we also allow items with just a line_item_name
-    const validServices = serviceItems.filter(s => s.line_item_name && (s.category || s.is_custom));
+    // Save service lines - filter blank rows (rows with no line_item_name are considered blank)
+    const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
 
     // Delete old service lines
     if (!isNew) {

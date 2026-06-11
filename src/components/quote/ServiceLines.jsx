@@ -227,6 +227,41 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     setServiceItems(prev => prev.filter((_, i) => i !== idx));
   };
 
+  // Auto-append a blank row when the last non-optional row has a line_item_name filled in
+  const prevLastItemKey = React.useRef(null);
+  useEffect(() => {
+    if (readOnly) return;
+    const lastRegular = serviceItems.filter(s => !s.is_optional).slice(-1)[0];
+    if (!lastRegular) return;
+    const lastKey = lastRegular._key || lastRegular.id;
+    if (lastRegular.line_item_name && lastKey !== prevLastItemKey.current) {
+      prevLastItemKey.current = lastKey;
+      setServiceItems(prev => {
+        const lastItem = prev.filter(s => !s.is_optional).slice(-1)[0];
+        if (!lastItem?.line_item_name) return prev; // already has a blank at end
+        return [...prev, {
+          _key: Date.now(),
+          category: '',
+          service_type: '',
+          line_item_name: '',
+          description: '',
+          labour_description: '',
+          plumbing_description: '',
+          electrical_description: '',
+          hvac_description: '',
+          quantity: 1,
+          unit_price: 0,
+          total_price: 0,
+          is_custom: false,
+          approval_status: 'N/A',
+          sort_order: 0,
+          quote_id: '',
+          scope_labour_prices: { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
+        }];
+      });
+    }
+  }, [serviceItems, readOnly]);
+
   const addOptionalFromCatalog = (catalogItem) => {
     const basePrice = catalogItem.unit_price ?? 0;
     setServiceItems(prev => [...prev, {
