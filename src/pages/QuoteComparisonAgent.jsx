@@ -4,8 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Send, Upload, FileText, MessageSquare, Loader2, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Send, Upload, FileText, MessageSquare, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 
@@ -29,7 +28,6 @@ export default function QuoteComparisonAgent() {
   }, [messages]);
 
   useEffect(() => {
-    // Initialize conversation on mount
     const initConversation = async () => {
       try {
         const conv = await base44.agents.createConversation({
@@ -41,11 +39,10 @@ export default function QuoteComparisonAgent() {
         });
         setConversation(conv);
         
-        // Add initial greeting if it's a new conversation
         if (conv.messages?.length === 0) {
           setMessages([{
             role: 'assistant',
-            content: "Hello! I'm your Tri Coast Renovations quote comparison assistant. I can help you understand how our quote compares to competitors. \n\nTo get started, you can:\n1. Upload a competitor's quote document (PDF, image, etc.)\n2. Tell me your Tri Coast quote number\n3. Ask me any questions about our services\n\nHow can I help you today?",
+            content: "Hello! I'm your Tri Coast Renovations quote comparison assistant. I can help you understand how our quote compares to competitors.\n\nTo get started, you can:\n1. Upload a competitor's quote document (PDF, image, etc.)\n2. Tell me your Tri Coast quote number\n3. Ask me any questions about our services\n\nHow can I help you today?",
           }]);
         } else {
           setMessages(conv.messages || []);
@@ -71,21 +68,18 @@ export default function QuoteComparisonAgent() {
     setIsLoading(true);
 
     try {
-      // Add message to conversation
-      const updatedConv = await base44.agents.addMessage(conversation, {
+      await base44.agents.addMessage(conversation, {
         role: 'user',
         content: userMessage.content,
         file_urls: uploadingFile ? [uploadingFile] : [],
       });
 
-      // Get updated messages (agent should have responded)
       const freshConv = await base44.agents.getConversation(conversation.id);
       setMessages(freshConv.messages || []);
       setConversation(freshConv);
     } catch (error) {
       console.error('Failed to send message:', error);
       toast.error('Failed to send message');
-      // Remove the failed message
       setMessages(prev => prev.slice(0, -1));
     } finally {
       setIsLoading(false);
@@ -101,7 +95,6 @@ export default function QuoteComparisonAgent() {
     setIsLoading(true);
 
     try {
-      // Upload file
       const formData = new FormData();
       formData.append('file', file);
       
@@ -135,7 +128,6 @@ export default function QuoteComparisonAgent() {
   };
 
   const renderMessageContent = (content) => {
-    // Try to parse as JSON for structured comparison results
     try {
       const jsonMatch = content.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
@@ -196,10 +188,9 @@ export default function QuoteComparisonAgent() {
         }
       }
     } catch (e) {
-      // Not JSON or parsing failed, render as markdown
+      // Not JSON, render as markdown
     }
 
-    // Render as markdown
     return (
       <div className="prose prose-sm max-w-none">
         {content.split('\n').map((line, i) => (
@@ -212,7 +203,6 @@ export default function QuoteComparisonAgent() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-5xl mx-auto p-6">
-        {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
             <ArrowLeft className="w-5 h-5" />
@@ -226,9 +216,7 @@ export default function QuoteComparisonAgent() {
           </div>
         </div>
 
-        {/* Chat Interface */}
         <Card className="flex flex-col h-[calc(100vh-200px)]">
-          {/* Messages */}
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
             {messages.map((msg, idx) => (
               <div
@@ -264,7 +252,6 @@ export default function QuoteComparisonAgent() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Area */}
           <div className="border-t p-4">
             {uploadingFile === 'uploading' && (
               <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
@@ -315,7 +302,6 @@ export default function QuoteComparisonAgent() {
           </div>
         </Card>
 
-        {/* Quick Actions */}
         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
           <Button
             variant="outline"
