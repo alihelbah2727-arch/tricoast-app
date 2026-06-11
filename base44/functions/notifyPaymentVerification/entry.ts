@@ -100,7 +100,22 @@ Deno.serve(async (req) => {
         <p style="margin-bottom: 16px;">If you're still working with your sales representative to finalize your finish material selections, completing this step as soon as possible is imperative to avoid any delays.</p>
         <p style="margin-bottom: 16px;">If you have any questions along the way, we're here to help—please feel free to reach out to your project coordinator ${coordinatorName} who is available by email or at ${coordinatorCell}.</p>
         <p style="margin-bottom: 16px; margin-top: 24px;">Thank you for the opportunity to help bring your renovation vision to life. As The Home Depot's trusted National Home Renovator, you can feel confident that we'll deliver an experience and result that exceeds your expectations.</p>
+        
+        <div style="background: #f0f0f0; padding: 15px; border-left: 4px solid #F26522; margin: 20px 0;">
+          <strong>Payment Confirmation</strong><br/>
+          Your initial 40% deposit has been successfully verified.
+        </div>
+        
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+          <tr><td style="padding: 8px 0; font-weight: bold; width: 35%;">Quote Number:</td><td>${quoteNumber || 'N/A'}</td></tr>
+          <tr><td style="padding: 8px 0; font-weight: bold;">Customer:</td><td>${customerName}</td></tr>
+          <tr><td style="padding: 8px 0; font-weight: bold;">Payment Amount:</td><td>$${(paymentAmount || 0).toFixed(2)}</td></tr>
+          <tr><td style="padding: 8px 0; font-weight: bold;">Verification Date:</td><td>${new Date().toLocaleDateString('en-CA')}</td></tr>
+        </table>
+        
         <p style="margin-top: 30px;"><strong>${coordinatorName}</strong><br/>Project Coordinator<br/>Tri Coast Renovations<br/>Phone: ${coordinatorPhone} | Cell: ${coordinatorCell}</p>
+        
+        <p style="margin-top: 20px; font-size: 10pt; color: #666;">This is an automated payment verification notice from Tri Coast Renovations.</p>
       </div>`,
     }));
   }
