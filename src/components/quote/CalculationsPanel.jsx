@@ -67,18 +67,63 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
         </div>
       </div>
 
-      {/* Overall Profit Margin */}
+      {/* Overall Profit Margin — matches Reporting Dashboard logic */}
       {(() => {
-        const totalScopeCosts = serviceItems.reduce((sum, item) => {
-          return sum + Object.values(item.scope_labour_prices || {}).reduce((s, v) => s + (v || 0), 0) * (item.quantity || 1);
-        }, 0);
-        const profit = totals.subtotal - totalScopeCosts;
+        const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+        const TRADE_MINIMUM = 750;
+
+        // Calculate per-trade costs matching scopeCostMap in Reporting
+        let totalScopeCosts = 0;
+        TRADE_SCOPES.forEach(trade => {
+          const tradeItems = serviceItems.filter(s => {
+            if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+            if ((s.scope_labour_prices?.[trade] || 0) > 0) return true;
+            const cat = s.service_type || s.category || '';
+            if (cat === trade) return true;
+            if (trade === 'Labour') {
+              const hasAnyPrice = TRADE_SCOPES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+              const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+              return !hasAnyPrice && !isOtherTrade;
+            }
+            return false;
+          });
+
+          if (tradeItems.length === 0) return;
+
+          let subtotal = tradeItems.reduce((sum, s) => {
+            const base = (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1);
+            return sum + base + (s.include_management_fee ? base * 0.25 : 0);
+          }, 0);
+
+          // Apply $750 minimum to Plumbing, Electrical, HVAC
+          if (['Plumbing', 'Electrical', 'HVAC'].includes(trade) && subtotal > 0 && subtotal < TRADE_MINIMUM) {
+            subtotal = TRADE_MINIMUM;
+          }
+
+          // Apply 10% condo surcharge if enabled
+          if (quote.condo_charge_enabled) subtotal *= 1.10;
+
+          totalScopeCosts += subtotal;
+        });
+
+        const material = totals.materialTotal || 0;
+        const hdFee = (totals.subtotal || 0) * 0.12;
+        const additionalHdFee = (totals.subtotal || 0) * 0.0125;
+        const profit = (totals.subtotal || 0) - totalScopeCosts - material - hdFee - additionalHdFee;
         const margin = totals.subtotal > 0 ? (profit / totals.subtotal) * 100 : null;
         const marginColor = margin === null ? 'text-muted-foreground' : margin >= 30 ? 'text-emerald-600' : margin >= 15 ? 'text-amber-600' : 'text-red-500';
         return (
           <div className="border-t pt-3 space-y-1">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Est. Profit</span>
+              <span className="text-muted-foreground">HD Fees (13.25%)</span>
+              <span className="font-medium text-muted-foreground">−{formatCurrency(hdFee + additionalHdFee)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Trade Costs</span>
+              <span className="font-medium text-muted-foreground">−{formatCurrency(totalScopeCosts)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Est. Net Profit</span>
               <span className="font-medium">{formatCurrency(profit)}</span>
             </div>
             <div className="flex justify-between text-sm">
