@@ -47,8 +47,8 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true }) 
   const { data: quotes = [] } = useQuery({
     queryKey: ['job-feed-quotes', user?.email],
     queryFn: () => isSalesRep
-      ? base44.entities.Quote.filter({ sales_rep_email: user.email, is_active: true }, '-updated_date', 50)
-      : base44.entities.Quote.filter({ is_active: true }, '-updated_date', 100),
+      ? base44.entities.Quote.filter({ sales_rep_email: user.email, status: 'Sold' }, '-updated_date', 50)
+      : base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 100),
     enabled: !!user,
     staleTime: 60000,
   });
@@ -59,15 +59,8 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true }) 
     refetchInterval: 60000,
   });
 
-  // Filter quotes by role focus
-  const focusedStatuses = ROLE_STATUS_FOCUS[role] || null;
-  const filteredQuotes = useMemo(() => {
-    let result = quotes;
-    if (focusedStatuses) {
-      result = result.filter(q => focusedStatuses.includes(q.status));
-    }
-    return result.slice(0, limit);
-  }, [quotes, focusedStatuses, limit]);
+  const focusedStatuses = null;
+  const filteredQuotes = useMemo(() => quotes.slice(0, limit), [quotes, limit]);
 
   // Action items per role
   const actionItems = useMemo(() => {
