@@ -7,9 +7,11 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench } from 'lucide-react';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import { format } from 'date-fns';
@@ -39,6 +41,12 @@ function StatusPill({ status }) {
 function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap }) {
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
+  const [showSendDialog, setShowSendDialog] = useState(false);
+  const [sendType, setSendType] = useState(null);
+  const [sendingPO, setSendingPO] = useState(false);
+  const [selectedVendorId, setSelectedVendorId] = useState('');
+  const [sendToEmail, setSendToEmail] = useState('');
+  const [sendCcEmails, setSendCcEmails] = useState([]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -75,6 +83,82 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
     queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
     setCreatingPO(false);
     navigate(`/material-order-edit/${created.id}`);
+  };
+
+  const handleSendPO = async (type) => {
+    if (!sendToEmail.trim()) {
+      toast.error('Please enter recipient email');
+      return;
+    }
+    setSendingPO(true);
+    try {
+      const vendor = vendorMap[selectedVendorId];
+      let itemsToSend = [];
+      let subject = '';
+      
+      if (type === 'finished' || type === 'both') {
+        itemsToSend = [...itemsToSend, ...materials.filter(m => m.material)];
+      }
+      
+      subject = `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
+      if (type === 'finished') subject = `Finished Materials PO - ${quote.quote_number}`;
+      if (type === 'both') subject = `Complete PO (Materials & Services) - ${quote.quote_number}`;
+
+      const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
+      
+      const itemsHtml = itemsToSend.map((m, i) => `
+        <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.material || m.line_item_name}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || m.description || '—'}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      const body = `
+        <p>Dear ${vendor ? vendor.name : 'Vendor'},</p>
+        <p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>
+        <p><strong>Customer:</strong> ${quote.customer_name}<br/>
+        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
+        <table style="width:100%;border-collapse:collapse;margin:20px 0">
+          <thead>
+            <tr style="background:#1B2A4A;color:white">
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th>
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th>
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th>
+              <th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
+        <p>Best regards,<br/>Tri Coast Renovations</p>
+      `;
+      
+      const recipients = [sendToEmail, ...sendCcEmails.filter(e => e.trim())];
+      await base44.functions.invoke('sendEmail', { 
+        to: recipients, 
+        subject, 
+        body 
+      });
+      toast.success(`PO sent to ${recipients.join(', ')}`);
+      setShowSendDialog(false);
+      setSendType(null);
+      setSelectedVendorId('');
+      setSendToEmail('');
+      setSendCcEmails([]);
+    } catch (error) {
+      toast.error('Failed to send PO');
+    } finally {
+      setSendingPO(false);
+    }
+  };
+
+  const handleVendorSelect = (vendorId) => {
+    setSelectedVendorId(vendorId);
+    const vendor = vendorMap[vendorId];
+    if (vendor?.email) {
+      setSendToEmail(vendor.email);
+    }
   };
 
   return (
@@ -124,10 +208,16 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
             </Button>
           </Link>
           {!isSalesRep && (
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={handleEditPO} disabled={creatingPO}>
-              {creatingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
-              Edit PO
-            </Button>
+            <>
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
+                {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                Send to Vendor
+              </Button>
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={handleEditPO} disabled={creatingPO}>
+                {creatingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
+                Edit PO
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -195,6 +285,125 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
           <span className="font-semibold text-base">${totalAllowance.toFixed(2)}</span>
         </div>
       </div>
+
+      {/* Send to Vendor Dialog - Inside QuoteMaterialCard */}
+      <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Send Purchase Order to Vendor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            {!sendType ? (
+              <>
+                <p className="text-sm text-muted-foreground mb-3">Select PO type to send:</p>
+                <div className="grid grid-cols-1 gap-3">
+                  <Button
+                    variant="outline"
+                    className="h-auto py-4 px-4 flex items-center gap-3 justify-start"
+                    onClick={() => setSendType('finished')}
+                  >
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <Hammer className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-sm">Finished Materials PO</p>
+                      <p className="text-xs text-muted-foreground">Send material allowances & products</p>
+                    </div>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-auto py-4 px-4 flex items-center gap-3 justify-start"
+                    onClick={() => setSendType('rough')}
+                  >
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <Wrench className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-sm">Rough Materials PO</p>
+                      <p className="text-xs text-muted-foreground">Send plumbing, electrical & labour</p>
+                    </div>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-auto py-4 px-4 flex items-center gap-3 justify-start"
+                    onClick={() => setSendType('both')}
+                  >
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <Package className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-sm">Both (Complete PO)</p>
+                      <p className="text-xs text-muted-foreground">Send all materials and services</p>
+                    </div>
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 mb-3">
+                  <Button variant="ghost" size="sm" onClick={() => setSendType(null)} className="h-6">
+                    ← Back
+                  </Button>
+                  <p className="text-sm font-medium">
+                    {sendType === 'finished' ? 'Finished Materials' : sendType === 'rough' ? 'Rough Materials' : 'Complete PO'}
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>
+                  <Select value={selectedVendorId} onValueChange={handleVendorSelect}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose from existing vendors..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.keys(vendorMap).length === 0 ? (
+                        <SelectItem value="none">No vendors available</SelectItem>
+                      ) : (
+                        Object.values(vendorMap).map(v => (
+                          <SelectItem key={v.id} value={v.id}>
+                            {v.name} {v.trade ? `(${v.trade})` : ''} {v.email ? `— ${v.email}` : ''}
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Or Enter Email</Label>
+                  <Input
+                    placeholder="vendor@example.com"
+                    value={sendToEmail}
+                    onChange={e => setSendToEmail(e.target.value)}
+                    type="email"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional, comma separated)</Label>
+                  <Input
+                    placeholder="cc1@example.com, cc2@example.com"
+                    value={sendCcEmails.join(', ')}
+                    onChange={e => setSendCcEmails(e.target.value.split(',').map(s => s.trim()))}
+                    type="email"
+                  />
+                </div>
+                <div className="bg-muted/50 p-3 rounded-lg">
+                  <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
+                  <p className="text-sm font-medium">{quote.quote_number} — {quote.customer_name}</p>
+                  <p className="text-sm font-semibold mt-1">
+                    Total: ${totalAllowance.toFixed(2)}
+                  </p>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => { setShowSendDialog(false); setSendType(null); }}>Cancel</Button>
+                  <Button onClick={() => handleSendPO(sendType)} disabled={sendingPO || !sendToEmail.trim()} className="gap-2">
+                    {sendingPO ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                    {sendingPO ? 'Sending...' : 'Send PO'}
+                  </Button>
+                </DialogFooter>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
