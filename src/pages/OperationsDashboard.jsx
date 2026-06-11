@@ -64,6 +64,9 @@ export default function OperationsDashboard() {
         <p className="text-sm text-muted-foreground mt-1">Central hub for scheduling and purchasing operations</p>
       </div>
 
+      {/* Activity Feed */}
+      {!dataAdminOnly && <JobActivityFeed limit={10} showQuoteStages={true} />}
+
       {showScheduling && (
         <>
           <section className="space-y-4">
@@ -112,12 +115,7 @@ export default function OperationsDashboard() {
         </section>
       )}
 
-      {/* Activity Feed */}
-      {!dataAdminOnly && (
-        <section>
-          <JobActivityFeed limit={10} showQuoteStages={true} />
-        </section>
-      )}
+
     </div>
   );
 }

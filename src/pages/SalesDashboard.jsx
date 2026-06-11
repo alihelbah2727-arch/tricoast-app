@@ -174,6 +174,9 @@ export default function SalesDashboard() {
         <p className="text-sm text-muted-foreground mt-1">Overview of leads, customers, performance &amp; contracts</p>
       </div>
 
+      {/* Activity Feed */}
+      <JobActivityFeed limit={8} showQuoteStages={true} />
+
       {/* Top KPI row */}
       <div className={`grid gap-4 ${isDataAdmin ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'}`}>
         <Card className="p-4">
@@ -580,10 +583,7 @@ export default function SalesDashboard() {
         )}
       </Tabs>
 
-      {/* Activity Feed */}
-      <div className="mt-2">
-        <JobActivityFeed limit={8} showQuoteStages={true} />
-      </div>
+
     </div>
   );
 }
