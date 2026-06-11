@@ -267,31 +267,77 @@ export default function QuotePreview() {
           .filter(key => renoGrouped[key])
           .map(key => {
             const items = renoGrouped[key];
-            const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
-            return `<div style="font-weight:700; margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
+            const itemsHtml = items.map((s, i) => `
+              <div style="padding:10px 14px; ${i % 2 === 0 ? 'background:#ffffff' : 'background:#f8f9fa'}; border-bottom:${i < items.length - 1 ? '1px solid #eef1f7' : 'none'};">
+                <div style="font-size:12px; color:#555; line-height:1.6;">${getDesc(s)}</div>
+              </div>
+            `).join('');
+            return `
+              <div style="margin-bottom:16px;">
+                <div style="background:#1B2A4A; color:white; padding:8px 14px; border-radius:4px 4px 0 0; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.3px;">
+                  ${key}
+                </div>
+                <div style="border:1px solid #e5e7eb; border-top:none; border-radius:0 0 4px 4px; overflow:hidden;">
+                  ${itemsHtml}
+                </div>
+              </div>
+            `;
           }).join('');
-        return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${renoType}</div>${innerHtml}`;
+        return `<div style="font-weight:800; font-size:14px; margin:20px 0 10px 0; padding:8px 12px; background:#F26522; color:white; border-radius:6px;">${renoType}</div>${innerHtml}`;
       }).join('');
     } else {
       serviceGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])]
         .filter(key => grouped[key])
         .map(key => {
           const items = grouped[key];
-          const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
-          return `<div style="font-weight:700; margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px; padding:0;">${itemsHtml}</ul>`;
+          const itemsHtml = items.map((s, i) => `
+            <div style="padding:10px 14px; ${i % 2 === 0 ? 'background:#ffffff' : 'background:#f8f9fa'}; border-bottom:${i < items.length - 1 ? '1px solid #eef1f7' : 'none'};">
+              <div style="font-size:12px; color:#555; line-height:1.6;">${getDesc(s)}</div>
+            </div>
+          `).join('');
+          return `
+            <div style="margin-bottom:16px;">
+              <div style="background:#1B2A4A; color:white; padding:8px 14px; border-radius:4px 4px 0 0; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.3px;">
+                ${key}
+              </div>
+              <div style="border:1px solid #e5e7eb; border-top:none; border-radius:0 0 4px 4px; overflow:hidden;">
+                ${itemsHtml}
+              </div>
+            </div>
+          `;
         }).join('');
     }
 
     const allowancesHtml = validMats.length > 0 ? `
-      <div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div>
-      <ul style="margin:0 0 10px 18px; padding:0;">
-        ${validMats.map(m => {
-          const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
-          const total = effectivePrice * (m.quantity || 1);
-          const label = effectivePrice > 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${total.toFixed(2)})` : '';
-          return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
-        }).join('')}
-      </ul>` : '';
+      <div style="margin-top:20px;">
+        <div style="background:#1B2A4A; color:white; padding:8px 14px; border-radius:4px; font-size:12px; font-weight:700; margin-bottom:10px;">Material Allowances</div>
+        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr>
+              <th style="background:#f8f9fa; text-align:left; padding:10px 14px; border:1px solid #e5e7eb; font-size:11px; font-weight:600;">Material</th>
+              <th style="background:#f8f9fa; text-align:left; padding:10px 14px; border:1px solid #e5e7eb; font-size:11px; font-weight:600;">Description</th>
+              <th style="background:#f8f9fa; text-align:center; padding:10px 14px; border:1px solid #e5e7eb; font-size:11px; font-weight:600;">Qty</th>
+              <th style="background:#f8f9fa; text-align:right; padding:10px 14px; border:1px solid #e5e7eb; font-size:11px; font-weight:600;">Price / Allowance</th>
+              <th style="background:#f8f9fa; text-align:right; padding:10px 14px; border:1px solid #e5e7eb; font-size:11px; font-weight:600;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${validMats.map((m, i) => {
+              const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+              const total = effectivePrice * (m.quantity || 1);
+              return `
+                <tr style="background:${i % 2 === 0 ? 'white' : '#f8f9fa'};">
+                  <td style="padding:10px 14px; border:1px solid #e5e7eb; font-size:12px;">${m.material}</td>
+                  <td style="padding:10px 14px; border:1px solid #e5e7eb; font-size:11px; color:#666;">${m.description || '—'}</td>
+                  <td style="padding:10px 14px; border:1px solid #e5e7eb; font-size:12px; text-align:center;">${m.quantity}</td>
+                  <td style="padding:10px 14px; border:1px solid #e5e7eb; font-size:12px; text-align:right;">${effectivePrice > 0 ? '$' + effectivePrice.toFixed(2) : '—'}</td>
+                  <td style="padding:10px 14px; border:1px solid #e5e7eb; font-size:12px; text-align:right; font-weight:600;">$${total.toFixed(2)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>` : '';
 
     const notesHtml = quote.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>` : '';
 
