@@ -29,7 +29,7 @@ export default function ContractorsManagement() {
   const queryClient = useQueryClient();
   const isAdmin = user?.role === 'admin';
   const isScheduling = user?.role === 'scheduling';
-  const canEdit = isAdmin || isScheduling;
+  const canEdit = true; // all authenticated users can edit/delete
 
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('All');
