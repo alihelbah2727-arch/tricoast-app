@@ -2,7 +2,8 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, HardHat } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, HardHat, CalendarPlus } from 'lucide-react';
 import JobActivityFeed from '@/components/JobActivityFeed';
 
 const SCHEDULING_CARDS = [
@@ -47,6 +48,7 @@ function NavCard({ title, description, icon: Icon, path, color }) {
 
 export default function OperationsDashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
   const isScheduling = user?.role === 'scheduling';
   const isPOOrderer = user?.role === 'po_orderer';
@@ -59,9 +61,20 @@ export default function OperationsDashboard() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">Operations Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">Central hub for scheduling and purchasing operations</p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold">Operations Dashboard</h1>
+          <p className="text-sm text-muted-foreground mt-1">Central hub for scheduling and purchasing operations</p>
+        </div>
+        {(isAdmin || isScheduling) && (
+          <Button
+            onClick={() => navigate('/scheduling')}
+            className="gap-2 shrink-0"
+          >
+            <CalendarPlus className="w-4 h-4" />
+            Book Site Visit
+          </Button>
+        )}
       </div>
 
       {/* Action Items + Job Stages */}
