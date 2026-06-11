@@ -69,9 +69,12 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     const matchDept = !filterDept || e.department === filterDept;
     const matchStatus = !filterStatus || e.status === filterStatus;
     const matchRegion = regionFilter === 'All Regions' || !regionFilter || e.region === regionFilter;
+    const isFieldDept = ['Sales', 'Operations'].includes(e.department);
+    const isFieldTitle = ['Renovation Consultant', 'Sales Representative', 'Sales Rep', 'Project Manager', 'Site Supervisor', 'Installer', 'Technician'].some(t => e.job_title?.includes(t));
+    const isField = isFieldDept || isFieldTitle;
     const matchDeptType = departmentFilter === undefined ? true : 
-      departmentFilter === 'office' ? !['Sales', 'Operations'].includes(e.department) : 
-      departmentFilter === 'field' ? ['Sales', 'Operations'].includes(e.department) : true;
+      departmentFilter === 'office' ? !isField : 
+      departmentFilter === 'field' ? isField : true;
     return matchSearch && matchDept && matchStatus && matchRegion && matchDeptType;
   });
 
