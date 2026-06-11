@@ -1,11 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { format, formatDistanceToNow } from 'date-fns';
-import { Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText, Wrench, DollarSign } from 'lucide-react';
+import { Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText, Wrench, DollarSign, Bell, ExternalLink, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '@/components/ui/use-toast';
 
 const STAGE_CONFIG = {
   'New':             { label: 'New Quote',         color: 'bg-blue-100 text-blue-700',     icon: FileText },
@@ -41,8 +43,10 @@ const ROLE_STATUS_FOCUS = {
 export default function JobActivityFeed({ limit = 10, showQuoteStages = true, showActivityLog = true }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const role = user?.role;
   const isSalesRep = role === 'user';
+  const [loadingAction, setLoadingAction] = useState(null);
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['job-feed-users'],
@@ -82,6 +86,29 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     refetchInterval: 60000,
   });
 
+  const handleQuickAction = async (item, e) => {
+    e.stopPropagation();
+    const { actionType, quote } = item;
+    setLoadingAction(item.id);
+    try {
+      if (actionType === 'remind_rep') {
+        await base44.functions.invoke('notifyNewLeadOrSoldQuote', { quote_id: quote.id, type: 'remind_rep' });
+        toast({ title: 'Reminder sent', description: `Notified ${quote.sales_rep_name || 'the rep'} to sign.` });
+      } else if (actionType === 'go_payment_summary') {
+        navigate('/payment-summary');
+      } else if (actionType === 'go_reporting') {
+        navigate('/reporting');
+      } else if (actionType === 'create_po') {
+        navigate('/purchasing-vendors');
+      } else if (actionType === 'open_quote') {
+        navigate(`/quote-preview/${quote.id}`);
+      }
+    } catch {
+      toast({ title: 'Action failed', variant: 'destructive' });
+    }
+    setLoadingAction(null);
+  };
+
   const focusedStatuses = null;
   const filteredQuotes = useMemo(() => quotes.slice(0, limit), [quotes, limit]);
 
@@ -94,33 +121,33 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
       // Awaiting rep signature — show the rep's name
       if (q.customer_signature && !q.rep_signature && !q.signed_contract_url && (role === 'admin' || role === 'sales_manager' || isSalesRep)) {
         const repName = q.sales_rep_name || q.sales_rep_email || 'Sales Rep';
-        items.push({ id: `sig-${q.id}`, type: 'warning', quote: q, message: `${repName} — awaiting rep signature`, icon: FileText });
+        items.push({ id: `sig-${q.id}`, type: 'warning', quote: q, message: `${repName} — awaiting rep signature`, icon: FileText, actionType: 'remind_rep', actionLabel: 'Remind Rep', actionIcon: Bell });
       }
       // Sent but no response in 48h — show the rep's name
       if (q.status === 'Sent' && q.updated_date) {
         const hrs = (now - new Date(q.updated_date)) / 3600000;
         if (hrs > 48 && (role === 'admin' || isSalesRep || role === 'sales_manager')) {
           const repName = q.sales_rep_name || q.sales_rep_email || 'Sales Rep';
-          items.push({ id: `cold-${q.id}`, type: 'alert', quote: q, message: `${repName} — sent ${Math.floor(hrs / 24)}d ago, no response`, icon: AlertTriangle });
+          items.push({ id: `cold-${q.id}`, type: 'alert', quote: q, message: `${repName} — sent ${Math.floor(hrs / 24)}d ago, no response`, icon: AlertTriangle, actionType: 'open_quote', actionLabel: 'View Quote', actionIcon: ExternalLink });
         }
       }
       // Sold — materials need ordering, show PO orderer names
       if (q.status === 'Sold' && (role === 'admin' || role === 'scheduling' || role === 'po_orderer')) {
         const responsible = nameList(['po_orderer', 'scheduling']);
         const label = responsible ? `${responsible} — materials may need ordering` : 'Materials may need ordering';
-        items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: label, icon: Package });
+        items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: label, icon: Package, actionType: 'create_po', actionLabel: 'Create PO', actionIcon: ShoppingCart });
       }
       // Finance: Sold but payment 1 not verified
       if (q.status === 'Sold' && (role === 'admin' || role === 'finance')) {
         const responsible = nameList(['finance']);
         const label = responsible ? `${responsible} — verify payment 1` : 'Finance — verify payment 1';
-        items.push({ id: `pay-${q.id}`, type: 'warning', quote: q, message: label, icon: DollarSign });
+        items.push({ id: `pay-${q.id}`, type: 'warning', quote: q, message: label, icon: DollarSign, actionType: 'go_payment_summary', actionLabel: 'Payment Summary', actionIcon: ExternalLink });
       }
       // Finance: documentation flagged
       if (q.documentation_status === 'flagged' && (role === 'admin' || role === 'finance')) {
         const responsible = nameList(['finance']);
         const label = responsible ? `${responsible} — documentation flagged, commission blocked` : 'Documentation flagged — commission blocked';
-        items.push({ id: `doc-${q.id}`, type: 'alert', quote: q, message: label, icon: AlertTriangle });
+        items.push({ id: `doc-${q.id}`, type: 'alert', quote: q, message: label, icon: AlertTriangle, actionType: 'go_reporting', actionLabel: 'View Report', actionIcon: ExternalLink });
       }
     });
 
@@ -156,9 +183,21 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 ml-3">
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${stage.color || 'bg-slate-100 text-slate-600'}`}>
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full hidden sm:inline ${stage.color || 'bg-slate-100 text-slate-600'}`}>
                       {item.quote.status}
                     </span>
+                    {item.actionType && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs gap-1 shrink-0"
+                        disabled={loadingAction === item.id}
+                        onClick={(e) => handleQuickAction(item, e)}
+                      >
+                        <item.actionIcon className="w-3 h-3" />
+                        {item.actionLabel}
+                      </Button>
+                    )}
                     <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
                   </div>
                 </div>
