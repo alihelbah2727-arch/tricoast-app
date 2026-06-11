@@ -2,12 +2,11 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, HardHat } from 'lucide-react';
+import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle } from 'lucide-react';
 
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
   { title: 'Contractor Report', description: 'View contractor performance and scopes', icon: FileText, path: '/contractor-report', color: 'bg-indigo-100 text-indigo-700' },
-  { title: 'Contractors', description: 'Add, edit and manage all contractors on file', icon: HardHat, path: '/contractors', color: 'bg-violet-100 text-violet-700' },
   { title: 'Subcontractors', description: 'Manage subcontractor contacts and information', icon: Building2, path: '/vendors', color: 'bg-cyan-100 text-cyan-700' },
 ];
 
@@ -54,7 +53,6 @@ export default function OperationsDashboard() {
 
   const showScheduling = isAdmin || isScheduling || isFinance;
   const showPurchasing = isAdmin || isPOOrderer || isFinance || isScheduling || isDataAdmin;
-  const dataAdminOnly = isDataAdmin && !isAdmin && !isScheduling && !isPOOrderer && !isFinance;
 
   return (
     <div className="space-y-8">
@@ -68,7 +66,7 @@ export default function OperationsDashboard() {
           <section className="space-y-4">
             <div className="flex items-center gap-2">
               <CalendarClock className="w-5 h-5 text-blue-600" />
-              <h2 className="text-lg font-semibold">Scopes, Scheduling & Subcontractors</h2>
+              <h2 className="text-lg font-semibold">Scheduling & Subcontractors</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {SCHEDULING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
@@ -99,17 +97,7 @@ export default function OperationsDashboard() {
         </section>
       )}
 
-      {dataAdminOnly && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <HardHat className="w-5 h-5 text-violet-600" />
-            <h2 className="text-lg font-semibold">Contractors</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <NavCard {...SCHEDULING_CARDS.find(c => c.path === '/contractors')} />
-          </div>
-        </section>
-      )}
+
 
     </div>
   );
