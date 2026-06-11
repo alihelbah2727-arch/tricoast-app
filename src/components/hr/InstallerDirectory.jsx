@@ -14,13 +14,13 @@ const TRADE_COLORS = {
   Carpentry: 'bg-orange-50 text-orange-700',
 };
 
-export default function InstallerDirectory() {
+export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
   const [search, setSearch] = useState('');
   const [filterTrade, setFilterTrade] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
 
   const { data: installers = [], isLoading } = useQuery({
-    queryKey: ['installers'],
+    queryKey: ['installers', regionFilter],
     queryFn: () => base44.entities.Installer.list(),
   });
 

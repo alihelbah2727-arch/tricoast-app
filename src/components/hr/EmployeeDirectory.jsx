@@ -50,7 +50,7 @@ function EmployeeDialogManager({ triggerRef }) {
   );
 }
 
-export default function EmployeeDirectory() {
+export default function EmployeeDirectory({ regionFilter = 'All Regions', departmentFilter }) {
   const [search, setSearch] = useState('');
   const [filterDept, setFilterDept] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
@@ -60,7 +60,7 @@ export default function EmployeeDirectory() {
   const dialogRef = useRef({});
 
   const { data: employees = [], isLoading } = useQuery({
-    queryKey: ['employees'],
+    queryKey: ['employees', regionFilter, departmentFilter],
     queryFn: () => base44.entities.Employee.list(),
   });
 
@@ -68,7 +68,11 @@ export default function EmployeeDirectory() {
     const matchSearch = !search || e.full_name?.toLowerCase().includes(search.toLowerCase()) || e.email?.toLowerCase().includes(search.toLowerCase()) || e.job_title?.toLowerCase().includes(search.toLowerCase());
     const matchDept = !filterDept || e.department === filterDept;
     const matchStatus = !filterStatus || e.status === filterStatus;
-    return matchSearch && matchDept && matchStatus;
+    const matchRegion = regionFilter === 'All Regions' || !regionFilter || e.region === regionFilter;
+    const matchDeptType = departmentFilter === undefined ? true : 
+      departmentFilter === 'office' ? e.department !== 'Operations' : 
+      departmentFilter === 'field' ? e.department === 'Operations' : true;
+    return matchSearch && matchDept && matchStatus && matchRegion && matchDeptType;
   });
 
   const handleDelete = async (id) => {

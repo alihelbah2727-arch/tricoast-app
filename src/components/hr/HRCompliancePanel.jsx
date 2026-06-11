@@ -5,12 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Search, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
 
-export default function HRCompliancePanel() {
+export default function HRCompliancePanel({ regionFilter = 'All Regions' }) {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
 
   const { data: credentials = [], isLoading } = useQuery({
-    queryKey: ['vendorCredentials'],
+    queryKey: ['vendorCredentials', regionFilter],
     queryFn: () => base44.entities.VendorCredential.list(),
   });
 
@@ -24,6 +24,10 @@ export default function HRCompliancePanel() {
     queryFn: () => base44.entities.Vendor.list(),
   });
 
+  // Filter vendors/installers by region if needed
+  const installerIds = new Set(installers.filter(i => regionFilter === 'All Regions' || !regionFilter || i.region === regionFilter).map(i => i.id));
+  const vendorIds = new Set(vendors.filter(v => regionFilter === 'All Regions' || !regionFilter || v.region === regionFilter).map(v => v.id));
+  
   const ownerMap = Object.fromEntries([
     ...installers.map(i => [i.id, { name: i.name, type: 'Installer' }]),
     ...vendors.map(v => [v.id, { name: v.name, type: 'Vendor' }]),
@@ -57,7 +61,9 @@ export default function HRCompliancePanel() {
     const ownerName = c.ownerInfo?.name || '';
     const matchSearch = !search || ownerName.toLowerCase().includes(search.toLowerCase()) || c.credential_type?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = !filterStatus || c.status === filterStatus;
-    return matchSearch && matchStatus;
+    const matchRegion = regionFilter === 'All Regions' || !regionFilter || 
+      (c.owner_type === 'installer' ? installerIds.has(c.owner_id) : vendorIds.has(c.owner_id));
+    return matchSearch && matchStatus && matchRegion;
   });
 
   // Sort: expired first, then expiring, then valid
