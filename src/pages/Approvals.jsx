@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import ApprovalPill from '@/components/ApprovalPill';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 
@@ -164,6 +165,8 @@ export default function Approvals() {
           <p className="text-sm text-muted-foreground">{allLines.filter(l => l.approval_status === 'Pending').length} pending approvals</p>
         </div>
       </div>
+
+      <ApprovalsMetrics lines={allLines} quotes={quotes} />
 
       <Card className="p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
