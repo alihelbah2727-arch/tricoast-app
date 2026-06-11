@@ -56,7 +56,6 @@ import StandaloneVisualizer from '@/pages/StandaloneVisualizer';
 import ContractorsManagement from '@/pages/ContractorsManagement';
 import HRPortal from '@/pages/HRPortal';
 import PurchasingVendors from '@/pages/PurchasingVendors';
-import QuoteComparisonAgent from '@/pages/QuoteComparisonAgent';
 
 const AuthenticatedApp = () => {
   return (
@@ -110,7 +109,6 @@ const AuthenticatedApp = () => {
         <Route path="/contractors" element={<ContractorsManagement />} />
         <Route path="/hr" element={<HRPortal />} />
         <Route path="/purchasing-vendors" element={<PurchasingVendors />} />
-        <Route path="/quote-comparison" element={<QuoteComparisonAgent />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
