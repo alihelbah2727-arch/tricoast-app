@@ -69,13 +69,35 @@ export default function QuoteComparisonAgent() {
     setIsLoading(true);
 
     try {
-      console.log('Calling addMessage...');
-      await base44.agents.addMessage(conversation, {
-        role: 'user',
-        content: userMessage.content,
-        file_urls: uploadingFile ? [uploadingFile] : [],
-      });
-      console.log('addMessage succeeded, fetching conversation...');
+      // If there's a file uploaded, analyze it first
+      if (uploadingFile && uploadingFile !== 'uploading') {
+        try {
+          const analysisResult = await base44.functions.invoke('analyzeCompetingQuote', {
+            file_url: uploadingFile,
+            file_name: 'competitor_quote',
+          });
+          console.log('Analysis result:', analysisResult);
+          
+          // Add the analysis result as assistant message
+          const analysisMessage = {
+            role: 'assistant',
+            content: JSON.stringify(analysisResult.data),
+          };
+          await base44.agents.addMessage(conversation, analysisMessage);
+        } catch (analysisError) {
+          console.error('Analysis failed:', analysisError);
+          toast.error('Failed to analyze document');
+        }
+      }
+      
+      // Add user message if there's text content
+      if (userMessage.content) {
+        await base44.agents.addMessage(conversation, {
+          role: 'user',
+          content: userMessage.content,
+          file_urls: uploadingFile && uploadingFile !== 'uploading' ? [uploadingFile] : [],
+        });
+      }
 
       const freshConv = await base44.agents.getConversation(conversation.id);
       console.log('Got conversation:', freshConv);
