@@ -92,7 +92,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
 
     quotes.forEach(q => {
       // Awaiting rep signature — show the rep's name
-      if (q.customer_signature && !q.rep_signature && (role === 'admin' || role === 'sales_manager' || isSalesRep)) {
+      if (q.customer_signature && !q.rep_signature && !q.signed_contract_url && (role === 'admin' || role === 'sales_manager' || isSalesRep)) {
         const repName = q.sales_rep_name || q.sales_rep_email || 'Sales Rep';
         items.push({ id: `sig-${q.id}`, type: 'warning', quote: q, message: `${repName} — awaiting rep signature`, icon: FileText });
       }
