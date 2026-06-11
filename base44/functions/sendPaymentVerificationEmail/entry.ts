@@ -205,6 +205,18 @@ Deno.serve(async (req) => {
             });
         }
 
+        // Log the email in EmailLogs entity
+        await base44.entities.EmailLog.create({
+            recipient_email: quote.customer_email,
+            subject: subject,
+            quote_id: quote.id,
+            quote_number: quote.quote_number,
+            email_type: 'payment_verification',
+            sent_at: new Date().toISOString(),
+            status: 'sent',
+            details: `Payment verification email sent to ${quote.customer_email} with coordinator ${coordinatorName}. Email ID: ${emailResult.id}`
+        });
+
         return Response.json({ 
             success: true, 
             message: 'Payment verification email with PDF sent successfully',
