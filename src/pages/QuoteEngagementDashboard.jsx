@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { format, differenceInHours } from 'date-fns';
+import { format, differenceInHours, differenceInDays } from 'date-fns';
 import { Clock, Eye, AlertTriangle, CheckCircle, TrendingUp, Search, X } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { Input } from '@/components/ui/input';
@@ -59,8 +59,9 @@ export default function QuoteEngagementDashboard() {
         .filter(v => v.view_start)
         .sort((a, b) => new Date(b.view_start) - new Date(a.view_start))[0];
 
-      const sentDate = quote.updated_date || quote.created_date;
+      const sentDate = quote.status === 'Sent' ? (quote.updated_date || quote.created_date) : null;
       const hoursSinceSent = sentDate ? differenceInHours(new Date(), new Date(sentDate)) : null;
+      const daysSinceSent = sentDate ? differenceInDays(new Date(), new Date(sentDate)) : null;
       const isCold = quote.status === 'Sent' && viewCount === 0 && hoursSinceSent !== null && hoursSinceSent >= COLD_THRESHOLD_HOURS;
 
       let leadTemp = null;
@@ -77,6 +78,7 @@ export default function QuoteEngagementDashboard() {
         lastView,
         isCold,
         hoursSinceSent,
+        daysSinceSent,
         leadTemp,
       };
     }).sort((a, b) => {
@@ -230,13 +232,14 @@ export default function QuoteEngagementDashboard() {
                     <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Views</th>
                     <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Time Spent</th>
                     <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Last Viewed</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Days Since Sent</th>
                     <th className="text-center px-3 py-2 text-xs font-semibold text-muted-foreground">Alert</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredStats.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-10 text-muted-foreground">
+                      <td colSpan={9} className="text-center py-10 text-muted-foreground">
                         {hasFilters ? 'No quotes match your filters.' : 'No active quotes found.'}
                       </td>
                     </tr>
@@ -284,6 +287,19 @@ export default function QuoteEngagementDashboard() {
                         {q.lastView?.view_start
                           ? format(new Date(q.lastView.view_start), 'MMM d, h:mm a')
                           : '—'}
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        {q.daysSinceSent !== null ? (
+                          <span className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full ${
+                            q.daysSinceSent >= 7 ? 'bg-red-100 text-red-700' :
+                            q.daysSinceSent >= 3 ? 'bg-amber-100 text-amber-700' :
+                            'bg-emerald-50 text-emerald-700'
+                          }`}>
+                            {q.daysSinceSent}d
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
                       </td>
                       <td className="px-3 py-3 text-center">
                         {q.isCold && q.viewCount === 0 ? (
