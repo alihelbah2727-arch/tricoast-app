@@ -40,6 +40,8 @@ export default function ContractorsManagement() {
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
   const [profileContractor, setProfileContractor] = useState(null);
+  const [selected, setSelected] = useState(new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
 
   const { data: contractors = [], isLoading } = useQuery({
     queryKey: ['contractors-mgmt'],
@@ -72,6 +74,30 @@ export default function ContractorsManagement() {
       setDeleteConfirm(null);
     },
   });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (ids) => Promise.all(ids.map(id => base44.entities.Contractor.delete(id))),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contractors-mgmt'] });
+      toast.success(`${selected.size} contractor(s) deleted`);
+      setSelected(new Set());
+      setBulkDeleteConfirm(false);
+    },
+  });
+
+  const toggleSelect = (id) => setSelected(prev => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  });
+
+  const toggleSelectAll = () => {
+    if (selected.size === filtered.length) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(filtered.map(c => c.id)));
+    }
+  };
 
   const openAdd = () => {
     setEditing(null);
@@ -131,11 +157,18 @@ export default function ContractorsManagement() {
           <h1 className="text-2xl font-bold">Contractors</h1>
           <p className="text-sm text-muted-foreground mt-1">{contractors.length} contractor{contractors.length !== 1 ? 's' : ''} on file</p>
         </div>
-        {canEdit && (
-          <Button onClick={openAdd} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Contractor
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {selected.size > 0 && (
+            <Button variant="destructive" onClick={() => setBulkDeleteConfirm(true)} className="gap-2">
+              <Trash2 className="w-4 h-4" /> Delete ({selected.size})
+            </Button>
+          )}
+          {canEdit && (
+            <Button onClick={openAdd} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Contractor
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Filters */}
@@ -173,6 +206,12 @@ export default function ContractorsManagement() {
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">
+                  <th className="px-4 py-3 w-10">
+                    <input type="checkbox" className="rounded"
+                      checked={filtered.length > 0 && selected.size === filtered.length}
+                      onChange={toggleSelectAll}
+                    />
+                  </th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Name</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Trade</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Email</th>
@@ -185,7 +224,10 @@ export default function ContractorsManagement() {
               </thead>
               <tbody>
                 {filtered.map(c => (
-                  <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setProfileContractor(c)}>
+                  <tr key={c.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer ${selected.has(c.id) ? 'bg-primary/5' : ''}`} onClick={() => setProfileContractor(c)}>
+                    <td className="px-4 py-3" onClick={e => { e.stopPropagation(); toggleSelect(c.id); }}>
+                      <input type="checkbox" className="rounded" checked={selected.has(c.id)} onChange={() => toggleSelect(c.id)} />
+                    </td>
                     <td className="px-4 py-3 text-sm font-medium text-primary hover:underline">{c.name}</td>
                     <td className="px-4 py-3">
                       <Badge className={`text-xs ${TRADE_COLORS[c.trade] || TRADE_COLORS.General}`}>{c.trade || '—'}</Badge>
@@ -334,6 +376,22 @@ export default function ContractorsManagement() {
         open={!!profileContractor}
         onClose={() => setProfileContractor(null)}
       />
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog open={bulkDeleteConfirm} onOpenChange={setBulkDeleteConfirm}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete {selected.size} Contractor(s)</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground py-2">Are you sure you want to delete <strong>{selected.size}</strong> contractor(s)? This cannot be undone.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setBulkDeleteConfirm(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => bulkDeleteMutation.mutate(Array.from(selected))} disabled={bulkDeleteMutation.isPending}>
+              {bulkDeleteMutation.isPending ? 'Deleting...' : 'Delete All'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirm Dialog */}
       <Dialog open={!!deleteConfirm} onOpenChange={() => setDeleteConfirm(null)}>
