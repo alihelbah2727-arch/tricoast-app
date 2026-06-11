@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Send, Upload, FileText, MessageSquare, Loader2 } from 'lucide-react';
+import { ArrowLeft, Send, Upload, FileText, MessageSquare, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { toast } from 'sonner';
 
@@ -16,6 +16,8 @@ export default function QuoteComparisonAgent() {
   const [isLoading, setIsLoading] = useState(false);
   const [conversation, setConversation] = useState(null);
   const [uploadingFile, setUploadingFile] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStatus, setUploadStatus] = useState('idle'); // 'idle' | 'uploading' | 'analyzing' | 'complete' | 'error'
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -71,6 +73,7 @@ export default function QuoteComparisonAgent() {
     try {
       // If there's a file uploaded, analyze it first
       if (uploadingFile && uploadingFile !== 'uploading') {
+        setUploadStatus('analyzing');
         try {
           const analysisResult = await base44.functions.invoke('analyzeCompetingQuote', {
             file_url: uploadingFile,
@@ -84,8 +87,10 @@ export default function QuoteComparisonAgent() {
             content: JSON.stringify(analysisResult.data),
           };
           await base44.agents.addMessage(conversation, analysisMessage);
+          setUploadStatus('complete');
         } catch (analysisError) {
           console.error('Analysis failed:', analysisError);
+          setUploadStatus('error');
           toast.error('Failed to analyze document');
         }
       }
@@ -105,6 +110,7 @@ export default function QuoteComparisonAgent() {
       setConversation(freshConv);
     } catch (error) {
       console.error('Failed to send message:', error);
+      setUploadStatus('error');
       toast.error('Failed to send message: ' + (error.message || 'Unknown error'));
       setMessages(prev => prev.slice(0, -1));
     } finally {
@@ -119,14 +125,19 @@ export default function QuoteComparisonAgent() {
 
     console.log('Starting file upload:', file.name, file.type, file.size);
     setUploadingFile('uploading');
+    setUploadStatus('uploading');
+    setUploadProgress(0);
     setIsLoading(true);
 
     try {
+      // Simulate progress during file read
+      setUploadProgress(20);
+      
       // Read file as base64
       const reader = new FileReader();
       const base64Promise = new Promise((resolve, reject) => {
         reader.onload = () => {
-          console.log('FileReader loaded');
+          setUploadProgress(50);
           resolve(reader.result);
         };
         reader.onerror = () => {
@@ -152,6 +163,8 @@ export default function QuoteComparisonAgent() {
           throw new Error('Upload failed - no file_url in response');
         }
 
+        setUploadProgress(100);
+        setUploadStatus('complete');
         setUploadingFile(file_url);
         setInput(`I've uploaded a competitor quote document: ${file.name}. Please analyze it and compare it with Tri Coast's offerings.`);
         toast.success('File uploaded successfully');
@@ -161,6 +174,7 @@ export default function QuoteComparisonAgent() {
       }
     } catch (error) {
       console.error('File upload failed:', error);
+      setUploadStatus('error');
       toast.error('Failed to upload file: ' + (error.message || 'Unknown error'));
       setUploadingFile(null);
     } finally {
@@ -300,16 +314,38 @@ export default function QuoteComparisonAgent() {
           </div>
 
           <div className="border-t p-4">
-            {uploadingFile === 'uploading' && (
-              <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Uploading file...
-              </div>
-            )}
-            {uploadingFile && uploadingFile !== 'uploading' && (
-              <div className="flex items-center gap-2 mb-3 text-sm text-emerald-600 bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-200">
-                <FileText className="w-4 h-4" />
-                File ready to send
+            {uploadStatus !== 'idle' && (
+              <div className="mb-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium">
+                    {uploadStatus === 'uploading' && 'Uploading document...'}
+                    {uploadStatus === 'analyzing' && 'Analyzing competitor quote...'}
+                    {uploadStatus === 'complete' && 'Analysis complete'}
+                    {uploadStatus === 'error' && 'Upload failed'}
+                  </span>
+                  {uploadStatus === 'uploading' && (
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                  )}
+                  {uploadStatus === 'analyzing' && (
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                  )}
+                  {uploadStatus === 'complete' && (
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  )}
+                  {uploadStatus === 'error' && (
+                    <XCircle className="w-4 h-4 text-red-600" />
+                  )}
+                </div>
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-500 ${
+                      uploadStatus === 'error' ? 'bg-red-500' :
+                      uploadStatus === 'complete' ? 'bg-emerald-500' :
+                      'bg-primary'
+                    }`}
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
               </div>
             )}
             <div className="flex gap-2">
