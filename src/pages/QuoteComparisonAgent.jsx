@@ -63,23 +63,27 @@ export default function QuoteComparisonAgent() {
       content: input.trim(),
     };
 
+    console.log('Sending message:', { content: userMessage.content, file_urls: uploadingFile ? [uploadingFile] : [] });
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
 
     try {
+      console.log('Calling addMessage...');
       await base44.agents.addMessage(conversation, {
         role: 'user',
         content: userMessage.content,
         file_urls: uploadingFile ? [uploadingFile] : [],
       });
+      console.log('addMessage succeeded, fetching conversation...');
 
       const freshConv = await base44.agents.getConversation(conversation.id);
+      console.log('Got conversation:', freshConv);
       setMessages(freshConv.messages || []);
       setConversation(freshConv);
     } catch (error) {
       console.error('Failed to send message:', error);
-      toast.error('Failed to send message');
+      toast.error('Failed to send message: ' + (error.message || 'Unknown error'));
       setMessages(prev => prev.slice(0, -1));
     } finally {
       setIsLoading(false);
