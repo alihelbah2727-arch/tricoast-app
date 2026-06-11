@@ -36,6 +36,7 @@ export default function MaterialOrder() {
   const [sending, setSending] = useState(false);
   const [highlightedIds, setHighlightedIds] = useState(new Set());
   const [showSendDialog, setShowSendDialog] = useState(false);
+  const [selectedVendorId, setSelectedVendorId] = useState('');
   const [sendToEmail, setSendToEmail] = useState('');
   const [sendCcEmails, setSendCcEmails] = useState([]);
   const [sendingPO, setSendingPO] = useState(false);
@@ -62,6 +63,11 @@ export default function MaterialOrder() {
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
+  });
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 200),
   });
 
   const quote = quotes[0];
@@ -159,12 +165,21 @@ export default function MaterialOrder() {
       });
       toast.success(`PO sent to ${recipients.join(', ')}`);
       setShowSendDialog(false);
+      setSelectedVendorId('');
       setSendToEmail('');
       setSendCcEmails([]);
     } catch (error) {
       toast.error('Failed to send PO');
     } finally {
       setSendingPO(false);
+    }
+  };
+
+  const handleVendorSelect = (vendorId) => {
+    setSelectedVendorId(vendorId);
+    const vendor = vendors.find(v => v.id === vendorId);
+    if (vendor?.email) {
+      setSendToEmail(vendor.email);
     }
   };
 
@@ -556,7 +571,26 @@ export default function MaterialOrder() {
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">To (Vendor Email)</Label>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>
+              <Select value={selectedVendorId} onValueChange={handleVendorSelect}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose from existing vendors..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {vendors.length === 0 ? (
+                    <SelectItem value="none">No vendors available</SelectItem>
+                  ) : (
+                    vendors.map(v => (
+                      <SelectItem key={v.id} value={v.id}>
+                        {v.name} {v.trade ? `(${v.trade})` : ''} {v.email ? `— ${v.email}` : ''}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Or Enter Email</Label>
               <Input
                 placeholder="vendor@example.com"
                 value={sendToEmail}
@@ -587,7 +621,7 @@ export default function MaterialOrder() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowSendDialog(false)}>Cancel</Button>
-            <Button onClick={handleSendPO} disabled={sendingPO} className="gap-2">
+            <Button onClick={handleSendPO} disabled={sendingPO || !sendToEmail.trim()} className="gap-2">
               {sendingPO ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               {sendingPO ? 'Sending...' : 'Send PO'}
             </Button>
