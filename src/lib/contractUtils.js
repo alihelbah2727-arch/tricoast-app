@@ -27,13 +27,28 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       renoGroups[key].push(s);
     });
     serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) =>
-      `<div style="font-weight:bold; margin: 6px 0 3px 0; text-decoration:underline;">${renoType}</div>` +
-      items.map(s => { const d = getDesc(s); return `${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}<br>`; }).join('')
+      `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>` +
+      `<ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">` +
+      items.map(s => { 
+        const d = getDesc(s);
+        return `<li style="margin-bottom:6px; font-size:12px; color:#333;">
+                  <strong>${s.line_item_name}</strong>
+                  ${d !== s.line_item_name ? `<br/><span style="color:#666; font-size:11px;">${d}</span>` : ''}
+                </li>`; 
+      }).join('') +
+      `</ul>`
     ).join('');
   } else {
-    serviceDescHtml = validServices
-      .map(s => { const d = getDesc(s); return `${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}<br>`; })
-      .join('');
+    serviceDescHtml = 
+      `<ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">` +
+      validServices.map(s => { 
+        const d = getDesc(s);
+        return `<li style="margin-bottom:6px; font-size:12px; color:#333;">
+                  <strong>${s.line_item_name}</strong>
+                  ${d !== s.line_item_name ? `<br/><span style="color:#666; font-size:11px;">${d}</span>` : ''}
+                </li>`; 
+      }).join('') +
+      `</ul>`;
   }
 
   let materialRowsHtml = '';
