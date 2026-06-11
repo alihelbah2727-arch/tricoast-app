@@ -326,7 +326,8 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
         </div>
       </div>
 
-      <div className="space-y-0">
+      <div className="space-y-0 max-h-[60vh] overflow-y-auto pr-2">
+
 
         {/* ── Action Items section ── */}
         {actionItems.length > 0 && (
@@ -403,8 +404,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
             )
           )}
         </div>
-
-      </div>
+        </div>
     </Card>
   );
 }
