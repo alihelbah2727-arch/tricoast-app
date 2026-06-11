@@ -123,14 +123,19 @@ export default function QuoteComparisonAgent() {
       const reader = new FileReader();
       const base64Promise = new Promise((resolve, reject) => {
         reader.onload = () => {
+          console.log('File loaded, size:', reader.result.length);
           setUploadProgress(50);
           resolve(reader.result);
         };
-        reader.onerror = reject;
+        reader.onerror = (err) => {
+          console.error('FileReader error:', err);
+          reject(err);
+        };
         reader.readAsDataURL(file);
       });
       
       const base64Data = await base64Promise;
+      console.log('Base64 ready, calling UploadFile...');
       setUploadProgress(75);
       
       // Upload using Base44 SDK
@@ -138,8 +143,10 @@ export default function QuoteComparisonAgent() {
         file: base64Data,
       });
       
+      console.log('UploadFile result:', result);
+      
       if (!result?.file_url) {
-        throw new Error('No file_url in response');
+        throw new Error('No file_url in response: ' + JSON.stringify(result));
       }
 
       setUploadProgress(100);
@@ -150,6 +157,7 @@ export default function QuoteComparisonAgent() {
       setIsLoading(false);
     } catch (error) {
       console.error('File upload failed:', error);
+      console.error('Error details:', JSON.stringify(error, Object.getOwnPropertyNames(error)));
       setUploadStatus('error');
       toast.error('Upload failed: ' + (error.message || 'Unknown error'));
       setUploadingFile(null);
