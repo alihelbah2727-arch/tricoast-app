@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import AssigneePopover from '@/components/feed/AssigneePopover';
 import PinActionDialog from '@/components/feed/PinActionDialog';
+import ActivitySummaryCard from '@/components/feed/ActivitySummaryCard';
 
 // ─── Snooze / dismiss helpers (localStorage) ────────────────────────────────
 
@@ -326,6 +327,38 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     return items;
   }, [quotes, role, isSalesRep, usersByRole]);
 
+  // ── Dependency map: for each quote, list what action types are pending ──
+  // This lets us show a "blocking" chain on each action item
+  const quoteDependencies = useMemo(() => {
+    const map = {}; // quoteId -> string[]
+    allActionItems.forEach(item => {
+      const qid = item.quote?.id;
+      if (!qid) return;
+      if (!map[qid]) map[qid] = [];
+      map[qid].push(item.actionType);
+    });
+    return map;
+  }, [allActionItems]);
+
+  // Human-readable dep labels
+  const DEP_LABELS = {
+    remind_rep:         'Rep signature pending',
+    open_quote:         'Quote cold — no customer response',
+    create_po:          'Materials PO not yet issued',
+    go_scheduling:      'Trade scheduling needed',
+    go_payment_summary: 'Payment 1 not verified',
+    go_reporting:       'Documentation flagged',
+  };
+
+  function getDependencies(item) {
+    const allForQuote = quoteDependencies[item.quote?.id] || [];
+    // Return blockers that are NOT this item itself
+    return allForQuote
+      .filter(dep => dep !== item.actionType)
+      .map(dep => DEP_LABELS[dep])
+      .filter(Boolean);
+  }
+
   // Pinned items (role-filtered) — float to top
   const pinnedIds = useMemo(() => {
     const relevant = pins.filter(p => p.target_roles.length === 0 || p.target_roles.includes(role));
@@ -396,6 +429,21 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
               </>
             ) : item.message}
           </p>
+          {/* Dependency chain */}
+          {(() => {
+            const deps = getDependencies(item);
+            if (deps.length === 0) return null;
+            return (
+              <div className="flex items-center gap-1 mt-1 flex-wrap">
+                <span className="text-xs text-muted-foreground/60">Also pending:</span>
+                {deps.map((dep, i) => (
+                  <span key={i} className="text-xs bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">
+                    {dep}
+                  </span>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Actions */}
@@ -443,6 +491,9 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
 
   return (
     <div className="space-y-6">
+      {/* Smart Activity Summary */}
+      <ActivitySummaryCard actionItems={allActionItems} logs={logs} role={role} />
+
       {/* Action Items */}
       {visibleItems.length > 0 && (
         <Card className="overflow-hidden border-l-4 border-l-amber-400">
