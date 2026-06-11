@@ -112,14 +112,12 @@ export default function OperationsDashboard() {
         </section>
       )}
 
-      {/* Job Activity Feed */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-amber-500" />
-          <h2 className="text-lg font-semibold">Job Activity & Action Items</h2>
-        </div>
-        <JobActivityFeed limit={10} />
-      </section>
+      {/* Activity Feed */}
+      {!dataAdminOnly && (
+        <section>
+          <JobActivityFeed limit={10} showQuoteStages={true} />
+        </section>
+      )}
     </div>
   );
 }

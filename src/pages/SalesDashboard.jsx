@@ -580,10 +580,9 @@ export default function SalesDashboard() {
         )}
       </Tabs>
 
-      {/* Job Activity Feed */}
-      <div className="mt-6">
-        <h2 className="text-sm font-semibold text-foreground mb-3">Job Activity & Stage Tracker</h2>
-        <JobActivityFeed limit={8} />
+      {/* Activity Feed */}
+      <div className="mt-2">
+        <JobActivityFeed limit={8} showQuoteStages={true} />
       </div>
     </div>
   );
