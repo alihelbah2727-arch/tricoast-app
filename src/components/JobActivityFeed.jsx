@@ -1,13 +1,68 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { format, formatDistanceToNow } from 'date-fns';
-import { Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText, Wrench, DollarSign, Bell, ExternalLink, ShoppingCart, CalendarDays } from 'lucide-react';
+import { format, formatDistanceToNow, differenceInHours, differenceInDays, addHours } from 'date-fns';
+import { Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText, Wrench, DollarSign, Bell, ExternalLink, ShoppingCart, CalendarDays, BellOff, Timer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
+
+const SNOOZE_KEY = 'job_feed_snoozed';
+
+function getSnoozed() {
+  try {
+    const raw = localStorage.getItem(SNOOZE_KEY);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    const now = Date.now();
+    // Clean expired snoozes
+    const cleaned = Object.fromEntries(Object.entries(data).filter(([, exp]) => exp > now));
+    if (Object.keys(cleaned).length !== Object.keys(data).length) {
+      localStorage.setItem(SNOOZE_KEY, JSON.stringify(cleaned));
+    }
+    return cleaned;
+  } catch { return {}; }
+}
+
+function snoozeItem(id, hours = 24) {
+  const data = getSnoozed();
+  data[id] = addHours(new Date(), hours).getTime();
+  localStorage.setItem(SNOOZE_KEY, JSON.stringify(data));
+}
+
+// SLA windows per action type (hours before item is "overdue")
+const ACTION_SLA_HOURS = {
+  remind_rep:          24,
+  open_quote:          48,
+  create_po:           72,
+  go_scheduling:       48,
+  go_payment_summary:  72,
+  go_reporting:        24,
+};
+
+function getUrgency(item) {
+  const sla = ACTION_SLA_HOURS[item.actionType] || 48;
+  const refDate = item.quote?.updated_date || item.quote?.created_date;
+  if (!refDate) return { level: 'normal', hoursOverdue: 0, label: null };
+  const hrs = differenceInHours(new Date(), new Date(refDate));
+  const overdue = hrs - sla;
+  if (overdue >= 48) return { level: 'critical', hoursOverdue: overdue, label: `${Math.floor(overdue / 24)}d overdue` };
+  if (overdue >= 0)  return { level: 'overdue',  hoursOverdue: overdue, label: `Overdue` };
+  const remaining = sla - hrs;
+  if (remaining <= 12) return { level: 'urgent', hoursOverdue: 0, label: `Due in ${remaining}h` };
+  if (remaining <= 24) return { level: 'soon',   hoursOverdue: 0, label: `Due in ~${Math.round(remaining)}h` };
+  return { level: 'normal', hoursOverdue: 0, label: null };
+}
+
+const URGENCY_STYLES = {
+  critical: { row: 'bg-red-50 border-l-2 border-l-red-500', badge: 'bg-red-100 text-red-700 font-semibold', dot: 'bg-red-500 animate-pulse' },
+  overdue:  { row: 'bg-orange-50 border-l-2 border-l-orange-400', badge: 'bg-orange-100 text-orange-700', dot: 'bg-orange-400' },
+  urgent:   { row: 'bg-amber-50 border-l-2 border-l-amber-400', badge: 'bg-amber-100 text-amber-700', dot: 'bg-amber-400' },
+  soon:     { row: '', badge: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-400' },
+  normal:   { row: '', badge: 'bg-slate-100 text-slate-500', dot: 'bg-slate-300' },
+};
 
 const STAGE_CONFIG = {
   'New':             { label: 'New Quote',         color: 'bg-blue-100 text-blue-700',     icon: FileText },
@@ -47,6 +102,14 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
   const role = user?.role;
   const isSalesRep = role === 'user';
   const [loadingAction, setLoadingAction] = useState(null);
+  const [snoozed, setSnoozed] = useState(() => getSnoozed());
+
+  const handleSnooze = useCallback((item, e) => {
+    e.stopPropagation();
+    snoozeItem(item.id, 24);
+    setSnoozed(getSnoozed());
+    toast({ title: 'Snoozed for 24 hours', description: `"${item.quote.customer_name}" will reappear tomorrow.` });
+  }, [toast]);
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['job-feed-users'],
@@ -159,8 +222,9 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
       }
     });
 
-    return items.slice(0, 5);
-  }, [quotes, role, isSalesRep]);
+    // Filter out snoozed items
+    return items.filter(i => !snoozed[i.id]).slice(0, 8);
+  }, [quotes, role, isSalesRep, snoozed]);
 
   return (
     <div className="space-y-6">
@@ -170,15 +234,23 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
           <div className="px-5 py-3 border-b bg-amber-50 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-600" />
             <h3 className="text-sm font-semibold text-amber-800">Action Items ({actionItems.length})</h3>
+            {Object.keys(snoozed).length > 0 && (
+              <span className="ml-auto text-xs text-amber-600 flex items-center gap-1">
+                <BellOff className="w-3 h-3" />
+                {Object.keys(snoozed).length} snoozed
+              </span>
+            )}
           </div>
           <div className="divide-y">
             {actionItems.map(item => {
               const Icon = item.icon;
               const stage = STAGE_CONFIG[item.quote.status] || {};
+              const urgency = getUrgency(item);
+              const uStyle = URGENCY_STYLES[urgency.level];
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer"
+                  className={`flex items-center justify-between px-5 py-3 hover:bg-muted/20 cursor-pointer transition-colors ${uStyle.row}`}
                   onClick={() => navigate(`/quote/${item.quote.id}`)}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -186,11 +258,19 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
                       <Icon className={`w-3.5 h-3.5 ${item.type === 'alert' ? 'text-red-600' : item.type === 'warning' ? 'text-amber-600' : 'text-blue-600'}`} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{item.quote.customer_name}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-medium truncate">{item.quote.customer_name}</p>
+                        {urgency.label && (
+                          <span className={`text-xs px-1.5 py-0.5 rounded-full flex items-center gap-1 ${uStyle.badge}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full inline-block ${uStyle.dot}`} />
+                            {urgency.label}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-muted-foreground">{item.message}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 ml-3">
+                  <div className="flex items-center gap-1.5 shrink-0 ml-3">
                     <span className={`text-xs font-medium px-2 py-0.5 rounded-full hidden sm:inline ${stage.color || 'bg-slate-100 text-slate-600'}`}>
                       {item.quote.status}
                     </span>
@@ -206,6 +286,15 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
                         {item.actionLabel}
                       </Button>
                     )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-7 p-0 text-muted-foreground hover:text-amber-600 shrink-0"
+                      title="Snooze for 24 hours"
+                      onClick={(e) => handleSnooze(item, e)}
+                    >
+                      <BellOff className="w-3.5 h-3.5" />
+                    </Button>
                     <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
                   </div>
                 </div>
