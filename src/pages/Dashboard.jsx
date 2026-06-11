@@ -22,6 +22,8 @@ import { useTour } from '@/components/onboarding/TourController';
 import JobActivityFeed from '@/components/JobActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
+import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
+import { buildActionItems } from '@/components/leads/UpcomingActivities';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged'];
 
@@ -146,6 +148,21 @@ export default function Dashboard() {
     enabled: !!user && (isAdmin || isEstimator || isFinance),
   });
 
+  // Fetch leads for summary (sales reps see only their assigned leads)
+  const { data: leads = [] } = useQuery({
+    queryKey: ['dashboard-leads', user?.email],
+    queryFn: () => {
+      if (!user) return [];
+      if (isAdmin || isSalesManager) return base44.entities.Lead.list('-created_date', 100);
+      // Sales rep: only their assigned leads
+      return base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 100);
+    },
+    enabled: !!user,
+  });
+
+  // Build action items for the summary
+  const actionItems = useMemo(() => buildActionItems(leads), [leads]);
+
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
 
   const filtered = quotes.filter(q => {
@@ -266,6 +283,18 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {/* Leads Smart Summary */}
+      {isSalesRep && leads.length > 0 && (
+        <div className="mb-6">
+          <LeadsSummaryCard
+            actionItems={actionItems}
+            leads={leads}
+            role="user"
+            currentUserEmail={user?.email}
+          />
+        </div>
+      )}
 
       {/* Job Activity Feed */}
       {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (

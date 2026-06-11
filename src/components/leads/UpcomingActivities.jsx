@@ -52,7 +52,7 @@ function getDateLabel(dateStr) {
 }
 
 // ── Rule-based action items ──────────────────────────────────────────────────
-function buildActionItems(leads) {
+export function buildActionItems(leads) {
   const items = [];
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
