@@ -277,6 +277,9 @@ export default function Dashboard() {
           <Button variant="outline" onClick={() => navigate('/quote-engagement')} className="gap-2">
             <Activity className="w-4 h-4" /> Quote Engagement
           </Button>
+          <Button variant="outline" onClick={() => navigate('/quote-comparison')} className="gap-2">
+            <FileText className="w-4 h-4" /> Quote Comparison Agent
+          </Button>
           {!isPurchaser && (
             <Button data-tour="create-quote-btn" onClick={() => setShowNewQuotePrompt(true)} className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" /> New Quote
