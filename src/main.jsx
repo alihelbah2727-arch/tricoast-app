@@ -19,7 +19,7 @@ async function clearStaleCache() {
 }
 
 // Force reload if Vite dep cache is stale (React null issue)
-const CACHE_VERSION = '8';
+const CACHE_VERSION = '9';
 const storedVersion = sessionStorage.getItem('vite_cache_version');
 if (storedVersion !== CACHE_VERSION) {
   sessionStorage.setItem('vite_cache_version', CACHE_VERSION);
