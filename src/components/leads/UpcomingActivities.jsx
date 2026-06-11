@@ -1,11 +1,40 @@
-import React, { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CalendarClock, Phone, Mail, StickyNote, CheckCircle2, AlertTriangle, Clock, UserX, TrendingDown } from 'lucide-react';
-import { format, isToday, isTomorrow, isPast, differenceInDays } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import {
+  CalendarClock, Phone, Mail, StickyNote, CheckCircle2, AlertTriangle,
+  Clock, UserX, TrendingDown, ChevronDown, ChevronUp, BellOff, X,
+  CalendarCheck, FileText, PhoneCall
+} from 'lucide-react';
+import { format, isToday, isTomorrow, isPast, differenceInDays, addHours } from 'date-fns';
+import { useToast } from '@/components/ui/use-toast';
 
+// ── LocalStorage snooze/dismiss ──────────────────────────────────────────────
+const SNOOZE_KEY = 'lead_actions_snoozed';
+const DISMISS_KEY = 'lead_actions_dismissed';
+
+function getStorage(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    const now = Date.now();
+    const cleaned = Object.fromEntries(Object.entries(data).filter(([, exp]) => exp > now));
+    if (Object.keys(cleaned).length !== Object.keys(data).length) localStorage.setItem(key, JSON.stringify(cleaned));
+    return cleaned;
+  } catch { return {}; }
+}
+
+function setStorage(key, id, expiryMs) {
+  const data = getStorage(key);
+  data[id] = expiryMs;
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+// ── Type config ──────────────────────────────────────────────────────────────
 const TYPE_CONFIG = {
   follow_up: { icon: CalendarClock, label: 'Follow-up', color: 'bg-blue-50 text-blue-700' },
   phone_call: { icon: Phone, label: 'Call', color: 'bg-amber-50 text-amber-700' },
@@ -21,85 +50,147 @@ function getDateLabel(dateStr) {
   return { label: format(d, 'MMM d'), cls: 'text-slate-500' };
 }
 
-// Generate rule-based action items from leads
+// ── Rule-based action items ──────────────────────────────────────────────────
 function buildActionItems(leads) {
   const items = [];
   const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+  const tomorrowStr = new Date(now.getTime() + 86400000).toISOString().split('T')[0];
 
   leads.forEach(lead => {
-    if (lead.status === 'Lost' || lead.status === 'Sold' || lead.status === 'No Opportunity') return;
+    if (['Lost', 'Sold', 'No Opportunity'].includes(lead.status)) return;
 
     const updatedDaysAgo = lead.updated_date ? differenceInDays(now, new Date(lead.updated_date)) : null;
     const createdDaysAgo = lead.created_date ? differenceInDays(now, new Date(lead.created_date)) : null;
 
-    // New lead with no activity for 2+ days
+    // New lead not contacted in 2+ days
     if (lead.status === 'New' && createdDaysAgo >= 2) {
       items.push({
-        id: `new-stale-${lead.id}`,
-        type: 'action',
-        icon: AlertTriangle,
-        color: 'bg-red-50 text-red-600',
-        title: 'New lead needs contact',
+        id: `new-stale-${lead.id}`, icon: AlertTriangle, color: 'bg-red-50 text-red-600',
+        title: 'New lead needs first contact',
         customer: lead.customer_name,
         detail: `Created ${createdDaysAgo}d ago — no activity yet`,
-        urgency: 'high',
-        lead,
+        urgency: 'high', lead,
+        quickActions: ['log_call', 'schedule_followup'],
       });
     }
 
-    // In Progress lead not touched in 5+ days
+    // In Progress stale 5+ days
     if (lead.status === 'In Progress' && updatedDaysAgo >= 5) {
       items.push({
-        id: `stale-inprogress-${lead.id}`,
-        type: 'action',
-        icon: Clock,
-        color: 'bg-amber-50 text-amber-600',
+        id: `stale-ip-${lead.id}`, icon: Clock, color: 'bg-amber-50 text-amber-600',
         title: 'Follow up with customer',
         customer: lead.customer_name,
-        detail: `In Progress — last activity ${updatedDaysAgo}d ago`,
-        urgency: 'medium',
-        lead,
+        detail: `In Progress — last updated ${updatedDaysAgo}d ago`,
+        urgency: 'medium', lead,
+        quickActions: ['log_call', 'schedule_followup'],
       });
     }
 
-    // Pending lead not touched in 7+ days
+    // Pending stale 7+ days
     if (lead.status === 'Pending' && updatedDaysAgo >= 7) {
       items.push({
-        id: `stale-pending-${lead.id}`,
-        type: 'action',
-        icon: TrendingDown,
-        color: 'bg-orange-50 text-orange-600',
+        id: `stale-pending-${lead.id}`, icon: TrendingDown, color: 'bg-orange-50 text-orange-600',
         title: 'Pending lead going cold',
         customer: lead.customer_name,
         detail: `Pending for ${updatedDaysAgo}d — consider reaching out`,
-        urgency: 'medium',
-        lead,
+        urgency: 'medium', lead,
+        quickActions: ['log_call', 'schedule_followup'],
       });
     }
 
-    // Lead with no assigned rep
+    // Unassigned lead
     if (!lead.assigned_to_email) {
       items.push({
-        id: `unassigned-${lead.id}`,
-        type: 'action',
-        icon: UserX,
-        color: 'bg-slate-100 text-slate-600',
+        id: `unassigned-${lead.id}`, icon: UserX, color: 'bg-slate-100 text-slate-600',
         title: 'Lead unassigned',
         customer: lead.customer_name,
         detail: 'No sales rep assigned',
-        urgency: 'low',
-        lead,
+        urgency: 'low', lead,
+        quickActions: [],
+      });
+    }
+
+    // Site visit today or tomorrow
+    if (lead.site_visit_date && (lead.site_visit_date === todayStr || lead.site_visit_date === tomorrowStr)) {
+      items.push({
+        id: `site-visit-${lead.id}`, icon: CalendarCheck, color: 'bg-emerald-50 text-emerald-700',
+        title: lead.site_visit_date === todayStr ? 'Site visit TODAY' : 'Site visit TOMORROW',
+        customer: lead.customer_name,
+        detail: `Scheduled for ${format(new Date(lead.site_visit_date + 'T12:00:00'), 'EEEE, MMM d')}`,
+        urgency: lead.site_visit_date === todayStr ? 'high' : 'medium', lead,
+        quickActions: ['create_quote'],
+      });
+    }
+
+    // In Progress 7+ days, no quote yet
+    if (lead.status === 'In Progress' && updatedDaysAgo >= 7 && !lead.quote_created_from_site_visit) {
+      items.push({
+        id: `no-quote-${lead.id}`, icon: FileText, color: 'bg-purple-50 text-purple-600',
+        title: 'No quote created yet',
+        customer: lead.customer_name,
+        detail: `In Progress for ${updatedDaysAgo}d — consider creating a quote`,
+        urgency: 'medium', lead,
+        quickActions: ['create_quote'],
       });
     }
   });
 
-  // Sort: high → medium → low
   const order = { high: 0, medium: 1, low: 2 };
-  return items.sort((a, b) => order[a.urgency] - order[b.urgency]).slice(0, 8);
+  return items.sort((a, b) => order[a.urgency] - order[b.urgency]).slice(0, 12);
 }
 
-export default function UpcomingActivities({ currentUser, leads, isAdmin, onLeadClick }) {
+// ── Quick action labels/icons ────────────────────────────────────────────────
+const QA_CONFIG = {
+  log_call:          { label: 'Log Call',         icon: PhoneCall },
+  schedule_followup: { label: 'Schedule Follow-up', icon: CalendarClock },
+  create_quote:      { label: 'Create Quote',     icon: FileText },
+};
+
+export default function UpcomingActivities({ currentUser, leads, isAdmin, onLeadClick, onCreateQuote }) {
   const today = new Date().toISOString().split('T')[0];
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const [snoozed, setSnoozed]     = useState(() => getStorage(SNOOZE_KEY));
+  const [dismissed, setDismissed] = useState(() => getStorage(DISMISS_KEY));
+  const [openSections, setOpenSections] = useState({ actions: true, overdue: true, upcoming: true });
+
+  const toggleSection = (key) => setOpenSections(p => ({ ...p, [key]: !p[key] }));
+
+  const handleSnooze = (id, e) => {
+    e.stopPropagation();
+    setStorage(SNOOZE_KEY, id, addHours(new Date(), 24).getTime());
+    setSnoozed(getStorage(SNOOZE_KEY));
+    toast({ title: 'Snoozed 24h' });
+  };
+
+  const handleDismiss = (id, e) => {
+    e.stopPropagation();
+    setStorage(DISMISS_KEY, id, addHours(new Date(), 30 * 24).getTime());
+    setDismissed(getStorage(DISMISS_KEY));
+    toast({ title: 'Dismissed for 30 days' });
+  };
+
+  const handleQuickAction = async (action, lead, e) => {
+    e.stopPropagation();
+    if (action === 'log_call') {
+      await base44.entities.LeadActivity.create({
+        lead_id: lead.id,
+        type: 'phone_call',
+        title: 'Phone call logged',
+        actor_email: currentUser?.email,
+        actor_name: currentUser?.full_name,
+      });
+      queryClient.invalidateQueries({ queryKey: ['upcomingActivities'] });
+      toast({ title: 'Call logged', description: `Logged for ${lead.customer_name}` });
+    } else if (action === 'schedule_followup') {
+      onLeadClick?.(lead);
+    } else if (action === 'create_quote') {
+      onCreateQuote?.(lead);
+      if (!onCreateQuote) onLeadClick?.(lead);
+    }
+  };
 
   const { data: activities = [], isLoading } = useQuery({
     queryKey: ['upcomingActivities', currentUser?.email],
@@ -117,21 +208,91 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
 
   const overdueActivities = activities.filter(a => a.follow_up_date && a.follow_up_date < today);
 
-  const actionItems = useMemo(() => buildActionItems(leads), [leads]);
+  const allActionItems = useMemo(() => buildActionItems(leads), [leads]);
+  const actionItems = allActionItems.filter(i => !snoozed[i.id] && !dismissed[i.id]);
 
   const leadMap = Object.fromEntries(leads.map(l => [l.id, l]));
 
   if (isLoading) return null;
-  if (scheduledUpcoming.length === 0 && overdueActivities.length === 0 && actionItems.length === 0) return null;
+  if (actionItems.length === 0 && scheduledUpcoming.length === 0 && overdueActivities.length === 0) return null;
+
+  const hiddenCount = Object.keys(snoozed).length + Object.keys(dismissed).length;
+
+  // ── Row renderer ──
+  const ActionRow = ({ item }) => {
+    const Icon = item.icon;
+    return (
+      <div
+        className="flex items-start gap-3 py-3 px-5 -mx-5 hover:bg-muted/20 cursor-pointer transition-colors group"
+        onClick={() => onLeadClick?.(item.lead)}
+      >
+        <div className={`p-1.5 rounded-md ${item.color} shrink-0 mt-0.5`}>
+          <Icon className="w-3.5 h-3.5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium">{item.title}</p>
+          <p className="text-xs text-muted-foreground">{item.customer}</p>
+          <p className="text-xs text-muted-foreground/70 mt-0.5">{item.detail}</p>
+          {/* Quick actions */}
+          {item.quickActions?.length > 0 && (
+            <div className="flex gap-1.5 mt-1.5 flex-wrap">
+              {item.quickActions.map(qa => {
+                const qcfg = QA_CONFIG[qa];
+                if (!qcfg) return null;
+                return (
+                  <Button key={qa} size="sm" variant="outline"
+                    className="h-6 text-xs px-2 gap-1"
+                    onClick={(e) => handleQuickAction(qa, item.lead, e)}
+                  >
+                    <qcfg.icon className="w-3 h-3" />
+                    {qcfg.label}
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+            item.urgency === 'high' ? 'bg-red-50 text-red-600' :
+            item.urgency === 'medium' ? 'bg-amber-50 text-amber-600' :
+            'bg-slate-100 text-slate-500'
+          }`}>{item.urgency}</span>
+          <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-muted-foreground hover:text-amber-500"
+            title="Snooze 24h" onClick={(e) => handleSnooze(item.id, e)}>
+            <BellOff className="w-3 h-3" />
+          </Button>
+          <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-muted-foreground hover:text-red-500"
+            title="Dismiss 30 days" onClick={(e) => handleDismiss(item.id, e)}>
+            <X className="w-3 h-3" />
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  const SectionHeader = ({ sectionKey, label, count, badgeClass }) => (
+    <button
+      className="w-full flex items-center justify-between py-2 text-left hover:opacity-80 transition-opacity"
+      onClick={() => toggleSection(sectionKey)}
+    >
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
+        {count > 0 && <Badge className={`text-xs ${badgeClass}`}>{count}</Badge>}
+      </div>
+      {openSections[sectionKey] ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+    </button>
+  );
 
   return (
     <Card className="p-5 mb-6">
-      <div className="flex items-center justify-between mb-4">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <CalendarClock className="w-4 h-4 text-primary" />
-          <h3 className="text-sm font-semibold">Action Items & Upcoming Activities</h3>
+          <h3 className="text-sm font-semibold">Action Items &amp; Activities</h3>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-1.5 flex-wrap">
           {actionItems.filter(i => i.urgency === 'high').length > 0 && (
             <Badge className="bg-red-50 text-red-700 text-xs">
               {actionItems.filter(i => i.urgency === 'high').length} urgent
@@ -140,87 +301,91 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
           {overdueActivities.length > 0 && (
             <Badge className="bg-orange-50 text-orange-700 text-xs">{overdueActivities.length} overdue</Badge>
           )}
-          {scheduledUpcoming.length > 0 && (
-            <Badge className="bg-blue-50 text-blue-700 text-xs">{scheduledUpcoming.length} upcoming</Badge>
+          {hiddenCount > 0 && (
+            <span className="text-xs text-muted-foreground flex items-center gap-1">
+              <BellOff className="w-3 h-3" />{hiddenCount} hidden
+            </span>
           )}
         </div>
       </div>
 
-      <div className="divide-y divide-border">
+      <div className="space-y-0">
 
-        {/* Rule-based action items */}
-        {actionItems.map(item => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.id}
-              className="flex items-start gap-3 py-3 cursor-pointer hover:bg-muted/20 -mx-5 px-5 transition-colors"
-              onClick={() => onLeadClick?.(item.lead)}
-            >
-              <div className={`p-1.5 rounded-md ${item.color} shrink-0 mt-0.5`}>
-                <Icon className="w-3.5 h-3.5" />
+        {/* ── Action Items section ── */}
+        {actionItems.length > 0 && (
+          <div className="border-t pt-1">
+            <SectionHeader sectionKey="actions" label="Action Items" count={actionItems.length} badgeClass="bg-amber-50 text-amber-700" />
+            {openSections.actions && (
+              <div className="divide-y divide-border">
+                {actionItems.map(item => <ActionRow key={item.id} item={item} />)}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium">{item.title}</p>
-                <p className="text-xs text-muted-foreground truncate">{item.customer}</p>
-                <p className="text-xs text-muted-foreground/70 mt-0.5">{item.detail}</p>
-              </div>
-              <span className={`text-xs shrink-0 font-medium px-2 py-0.5 rounded-full ${
-                item.urgency === 'high' ? 'bg-red-50 text-red-600' :
-                item.urgency === 'medium' ? 'bg-amber-50 text-amber-600' :
-                'bg-slate-100 text-slate-500'
-              }`}>
-                {item.urgency}
-              </span>
-            </div>
-          );
-        })}
-
-        {/* Overdue follow-ups */}
-        {overdueActivities.map(a => {
-          const lead = leadMap[a.lead_id];
-          const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
-          const Icon = cfg.icon;
-          return (
-            <div key={`overdue-${a.id}`} className="flex items-start gap-3 py-3">
-              <div className="p-1.5 rounded-md bg-red-50 text-red-600 shrink-0 mt-0.5">
-                <Icon className="w-3.5 h-3.5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
-                {lead && <p className="text-xs text-muted-foreground truncate">{lead.customer_name}</p>}
-                {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
-              </div>
-              <span className="text-xs shrink-0 text-red-500 font-medium">{format(new Date(a.follow_up_date), 'MMM d')}</span>
-            </div>
-          );
-        })}
-
-        {/* Upcoming scheduled follow-ups */}
-        {scheduledUpcoming.length === 0 && actionItems.length === 0 && overdueActivities.length === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            No upcoming follow-ups scheduled.
+            )}
           </div>
-        ) : scheduledUpcoming.map(a => {
-          const lead = leadMap[a.lead_id];
-          const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
-          const Icon = cfg.icon;
-          const dateInfo = getDateLabel(a.follow_up_date);
-          return (
-            <div key={a.id} className="flex items-start gap-3 py-3">
-              <div className={`p-1.5 rounded-md ${cfg.color} shrink-0 mt-0.5`}>
-                <Icon className="w-3.5 h-3.5" />
+        )}
+
+        {/* ── Overdue follow-ups ── */}
+        {overdueActivities.length > 0 && (
+          <div className="border-t pt-1">
+            <SectionHeader sectionKey="overdue" label="Overdue Follow-ups" count={overdueActivities.length} badgeClass="bg-red-50 text-red-700" />
+            {openSections.overdue && (
+              <div className="divide-y divide-border">
+                {overdueActivities.map(a => {
+                  const lead = leadMap[a.lead_id];
+                  const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
+                  const Icon = cfg.icon;
+                  return (
+                    <div key={`overdue-${a.id}`} className="flex items-start gap-3 py-3">
+                      <div className="p-1.5 rounded-md bg-red-50 text-red-600 shrink-0 mt-0.5">
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
+                        {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
+                        {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
+                      </div>
+                      <span className="text-xs shrink-0 text-red-500 font-medium">{format(new Date(a.follow_up_date), 'MMM d')}</span>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
-                {lead && <p className="text-xs text-muted-foreground truncate">{lead.customer_name}</p>}
-                {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
+            )}
+          </div>
+        )}
+
+        {/* ── Upcoming scheduled ── */}
+        <div className="border-t pt-1">
+          <SectionHeader sectionKey="upcoming" label="Upcoming Follow-ups" count={scheduledUpcoming.length} badgeClass="bg-blue-50 text-blue-700" />
+          {openSections.upcoming && (
+            scheduledUpcoming.length === 0 ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground py-3">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                No upcoming follow-ups scheduled.
               </div>
-              <span className={`text-xs shrink-0 ${dateInfo.cls}`}>{dateInfo.label}</span>
-            </div>
-          );
-        })}
+            ) : (
+              <div className="divide-y divide-border">
+                {scheduledUpcoming.map(a => {
+                  const lead = leadMap[a.lead_id];
+                  const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
+                  const Icon = cfg.icon;
+                  const dateInfo = getDateLabel(a.follow_up_date);
+                  return (
+                    <div key={a.id} className="flex items-start gap-3 py-3">
+                      <div className={`p-1.5 rounded-md ${cfg.color} shrink-0 mt-0.5`}>
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
+                        {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
+                        {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
+                      </div>
+                      <span className={`text-xs shrink-0 ${dateInfo.cls}`}>{dateInfo.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          )}
+        </div>
 
       </div>
     </Card>
