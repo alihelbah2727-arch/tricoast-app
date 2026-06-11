@@ -274,7 +274,7 @@ export default function Dashboard() {
             {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             Job Activity & Action Items
           </button>
-          {sectionsOpen.activity && <JobActivityFeed limit={10} showActivityLog={false} />}
+          {sectionsOpen.activity && <JobActivityFeed limit={10} showActivityLog={true} />}
         </div>
       )}
 
@@ -488,13 +488,6 @@ export default function Dashboard() {
         </div>
       )}
       </>}
-      {/* Recent Activity Log */}
-      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
-        <div className="mt-6">
-          <JobActivityFeed showQuoteStages={false} showActivityLog={true} />
-        </div>
-      )}
-
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
@@ -546,13 +539,6 @@ export default function Dashboard() {
           navigate('/quote/new');
         }}
       />
-
-      {/* Recent Activity Log */}
-      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
-        <div className="mt-6">
-          <JobActivityFeed showQuoteStages={false} showActivityLog={true} />
-        </div>
-      )}
 
     </div>
   );
