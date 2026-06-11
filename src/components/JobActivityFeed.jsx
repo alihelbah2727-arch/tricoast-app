@@ -9,7 +9,7 @@ import { format, formatDistanceToNow, differenceInHours, addHours } from 'date-f
 import {
   Activity, ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, FileText,
   Wrench, DollarSign, Bell, ExternalLink, ShoppingCart, CalendarDays,
-  BellOff, Pin, PinOff, X, CheckSquare
+  BellOff, Pin, PinOff, X, CheckSquare, Eye
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
@@ -262,10 +262,16 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     refetchInterval: 60000,
   });
 
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['job-feed-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    staleTime: 60000,
+  });
+
   // ── Quick action handler ──
   const handleQuickAction = async (item, e) => {
     e.stopPropagation();
-    const { actionType, quote } = item;
+    const { actionType, quote, poId } = item;
     setLoadingAction(item.id);
     try {
       if (actionType === 'remind_rep') {
@@ -277,6 +283,8 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
         navigate('/reporting');
       } else if (actionType === 'create_po') {
         navigate('/purchasing-vendors');
+      } else if (actionType === 'view_po') {
+        navigate(`/material-order-edit/${poId}`);
       } else if (actionType === 'open_quote') {
         navigate(`/quote-preview/${quote.id}`);
       } else if (actionType === 'go_scheduling') {
@@ -289,6 +297,17 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
   };
 
   const filteredQuotes = useMemo(() => quotes.slice(0, limit), [quotes, limit]);
+
+  // Map quote numbers to existing PO IDs for quick lookup
+  const quoteToPO = useMemo(() => {
+    const map = {};
+    materialOrders.forEach(po => {
+      if (po.order_number) {
+        map[po.order_number] = po.id;
+      }
+    });
+    return map;
+  }, [materialOrders]);
 
   // ── Build action items ──
   const allActionItems = useMemo(() => {
@@ -308,9 +327,20 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
         }
       }
       if (q.status === 'Sold' && (role === 'admin' || role === 'po_orderer')) {
+        const existingPOId = quoteToPO[q.quote_number];
         const responsible = nameList(['po_orderer']);
         const label = responsible ? `${responsible} — materials may need ordering` : 'Materials may need ordering';
-        items.push({ id: `mat-${q.id}`, type: 'info', quote: q, message: label, icon: Package, actionType: 'create_po', actionLabel: 'Create PO', actionIcon: ShoppingCart });
+        items.push({
+          id: `mat-${q.id}`,
+          type: 'info',
+          quote: q,
+          message: label,
+          icon: Package,
+          actionType: existingPOId ? 'view_po' : 'create_po',
+          actionLabel: existingPOId ? 'View PO' : 'Create PO',
+          actionIcon: existingPOId ? Eye : ShoppingCart,
+          poId: existingPOId,
+        });
       }
       if (q.status === 'Sold' && !q.scheduling_notified && (role === 'admin' || role === 'scheduling')) {
         const responsible = nameList(['scheduling']);
@@ -330,7 +360,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     });
 
     return items;
-  }, [quotes, role, isSalesRep, usersByRole]);
+  }, [quotes, role, isSalesRep, usersByRole, quoteToPO]);
 
   // ── Dependency map: for each quote, list what action types are pending ──
   // This lets us show a "blocking" chain on each action item
