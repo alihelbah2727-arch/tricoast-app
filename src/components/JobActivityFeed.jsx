@@ -274,6 +274,13 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     return soldQuotes;
   }, [isSalesRep, soldQuotes, repOtherQuotes]);
 
+  const { data: leads = [] } = useQuery({
+    queryKey: ['job-feed-leads', user?.email],
+    queryFn: () => base44.entities.Lead.filter({ assigned_to_email: user.email }, '-updated_date', 100),
+    enabled: !!user && isSalesRep,
+    staleTime: 60000,
+  });
+
   const { data: logs = [] } = useQuery({
     queryKey: ['job-feed-logs'],
     queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 30),
@@ -546,8 +553,10 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
 
   return (
     <div className="space-y-6">
-      {/* Smart Activity Summary */}
-      <ActivitySummaryCard actionItems={allActionItems} logs={logs} role={role} />
+      {/* Smart Activity Summary — Sales Rep only */}
+      {isSalesRep && (
+        <ActivitySummaryCard actionItems={allActionItems} logs={logs} role={role} leads={leads} quotes={quotes} />
+      )}
 
       {/* Action Items */}
       {visibleItems.length > 0 && (
