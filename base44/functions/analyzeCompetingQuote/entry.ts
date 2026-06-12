@@ -27,8 +27,24 @@ Deno.serve(async (req) => {
 
     const { file_url, file_base64, file_name } = await req.json();
 
-    // Use base64 data URL directly (works without auth), or a pre-uploaded URL
-    const resolvedFileUrl = file_base64 || file_url;
+    let resolvedFileUrl = file_url;
+
+    // If base64 data sent, upload it as a real file using service role
+    if (!resolvedFileUrl && file_base64) {
+      const matches = file_base64.match(/^data:([A-Za-z0-9+/\-]+);base64,(.+)$/s);
+      if (!matches) {
+        return Response.json({ error: 'Invalid base64 file data' }, { status: 400 });
+      }
+      const mimeType = matches[1];
+      const base64Data = matches[2].trim();
+      const binaryStr = atob(base64Data);
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+      const blob = new Blob([bytes], { type: mimeType });
+      const safeName = file_name || `upload.${mimeType.split('/')[1] || 'pdf'}`;
+      const uploadResult = await base44Service.integrations.Core.UploadFile({ file: new File([blob], safeName, { type: mimeType }) });
+      resolvedFileUrl = uploadResult.file_url;
+    }
 
     if (!resolvedFileUrl) {
       return Response.json({ error: 'file_url or file_base64 is required' }, { status: 400 });
@@ -71,7 +87,7 @@ Return a JSON object with:
 Be honest — if the competitor offers something genuinely better, say so with verdict "worse".
 If the document is not a renovation quote, return { "summary": "The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.", "comparison": [], "our_advantages": [] }`;
 
-    const result = await base44.integrations.Core.InvokeLLM({
+    const result = await base44Service.integrations.Core.InvokeLLM({
       prompt,
       file_urls: [resolvedFileUrl],
       response_json_schema: {
