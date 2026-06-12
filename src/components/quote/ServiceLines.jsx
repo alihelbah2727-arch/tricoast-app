@@ -99,7 +99,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
   const showElectricalMinWarning = electricalTotal > 0 && electricalTotal < ELECTRICAL_MIN_AMOUNT;
 
-  const PLUMBING_MIN_AMOUNT = 795;
+  const PLUMBING_MIN_AMOUNT = 750;
   const plumbingTotal = serviceItems
     .filter(s => s.category === 'Plumbing' && !s.is_optional)
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
