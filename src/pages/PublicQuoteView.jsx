@@ -30,15 +30,29 @@ export default function PublicQuoteView() {
 
   useEffect(() => {
     if (!id) return;
-    // Track view session for engagement dashboard
     const session_id = `pub_${id}_${Date.now()}`;
     const view_start = new Date().toISOString();
     callFn('recordQuoteView', { quote_id: id, action: 'start', session_id, view_start }).catch(() => {});
-    const handleEnd = () => {
+
+    // Heartbeat every 30s so we capture duration even if beforeunload doesn't fire
+    const heartbeat = setInterval(() => {
+      callFn('recordQuoteView', { quote_id: id, action: 'heartbeat', session_id, view_end: new Date().toISOString() }).catch(() => {});
+    }, 30000);
+
+    const sendEnd = () => {
+      clearInterval(heartbeat);
       callFn('recordQuoteView', { quote_id: id, action: 'end', session_id, view_end: new Date().toISOString() }).catch(() => {});
     };
-    window.addEventListener('beforeunload', handleEnd);
-    return () => window.removeEventListener('beforeunload', handleEnd);
+
+    window.addEventListener('beforeunload', sendEnd);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') sendEnd();
+    });
+
+    return () => {
+      clearInterval(heartbeat);
+      window.removeEventListener('beforeunload', sendEnd);
+    };
   }, [id]);
 
   useEffect(() => {

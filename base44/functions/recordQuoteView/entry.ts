@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
     const resolvedViewerEmail = viewer_email || user?.email || 'anonymous';
     const resolvedViewerName = viewer_name || user?.full_name || user?.email || 'Customer';
 
-    if (action === 'end' && session_id) {
+    if ((action === 'end' || action === 'heartbeat') && session_id) {
       const records = await base44.asServiceRole.entities.QuoteView.filter({ session_id });
       if (records.length > 0) {
         const record = records[0];
