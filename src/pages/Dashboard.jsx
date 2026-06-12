@@ -50,11 +50,16 @@ export default function Dashboard() {
   const isPurchaser = user?.role === 'po_orderer';
   const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
 
-  // Listen for tour event to open the new quote prompt
-  React.useEffect(() => {
-    const handler = () => setShowNewQuotePrompt(true);
-    window.addEventListener('tour:open-new-quote-prompt', handler);
-    return () => window.removeEventListener('tour:open-new-quote-prompt', handler);
+  // Listen for tour events to open/close the new quote prompt
+  useEffect(() => {
+    const openHandler = () => setShowNewQuotePrompt(true);
+    const closeHandler = () => setShowNewQuotePrompt(false);
+    window.addEventListener('tour:open-new-quote-prompt', openHandler);
+    window.addEventListener('tour:close-new-quote-prompt', closeHandler);
+    return () => {
+      window.removeEventListener('tour:open-new-quote-prompt', openHandler);
+      window.removeEventListener('tour:close-new-quote-prompt', closeHandler);
+    };
   }, []);
 
   const { data: reports = [] } = useQuery({
@@ -503,8 +508,8 @@ export default function Dashboard() {
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
       {/* New Quote Template Prompt */}
-      <AlertDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt}>
-        <AlertDialogContent data-tour="new-quote-prompt">
+      <AlertDialog open={showNewQuotePrompt} onOpenChange={(open) => { if (open === false && document.querySelector('.__floater')) return; setShowNewQuotePrompt(open); }}>
+        <AlertDialogContent data-tour="new-quote-prompt" onInteractOutside={(e) => { if (document.querySelector('.__floater')) e.preventDefault(); }} onEscapeKeyDown={(e) => { if (document.querySelector('.__floater')) e.preventDefault(); }}>
         <AlertDialogHeader>
           <AlertDialogTitle>Create New Quote</AlertDialogTitle>
           <AlertDialogDescription>

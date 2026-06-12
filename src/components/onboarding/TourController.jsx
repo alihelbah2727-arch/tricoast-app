@@ -258,7 +258,8 @@ export function TourProvider({ children }) {
       }
 
       if (action === ACTIONS.NEXT && nextIndex === NAVIGATE_AT_INDEX) {
-        // Pause, navigate to QB, then resume
+        // Close the prompt dialog, pause tour, navigate to QB, then resume
+        window.dispatchEvent(new CustomEvent('tour:close-new-quote-prompt'));
         setRun(false);
         setStepIndex(NAVIGATE_AT_INDEX);
         setAwaitingNav(true);
