@@ -6,6 +6,7 @@ import {
   UserCheck, Users, FileText, FileSignature, TrendingUp, BarChart2,
   ArrowRight, Star, Target
 } from 'lucide-react';
+import WinLossChart from '@/components/sales/WinLossChart';
 
 function NavCard({ title, description, icon: Icon, path, color }) {
   const navigate = useNavigate();
@@ -83,6 +84,13 @@ export default function SalesDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {QUOTES_CONTRACTS_CARDS.map(card => <NavCard key={card.path} {...card} />)}
           </div>
+        </section>
+      )}
+
+      {/* Win / Loss Analysis */}
+      {showPerformance && (
+        <section className="space-y-4">
+          <WinLossChart />
         </section>
       )}
 
