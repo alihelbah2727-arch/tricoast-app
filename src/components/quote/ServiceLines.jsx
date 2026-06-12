@@ -793,7 +793,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           });
           const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
           return (
-          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isOwnDepUnmet ? 'border-red-300 bg-red-50/40' : isAutoAdded ? 'border-amber-200 bg-amber-50/30' : 'border-border/50 bg-muted/30'}`}>
+          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isOwnDepUnmet ? 'border-red-300 bg-red-50/40' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
             {isOwnDepUnmet && (
               <div className="flex items-center justify-between gap-2 mb-2 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5">
                 <div className="flex items-center gap-1.5">
@@ -854,7 +854,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             )}
             {isAutoAdded && !isOwnDepUnmet && (
               <div className="flex items-center gap-1.5 mb-2">
-                <span className="text-xs font-medium text-amber-700 bg-amber-100 rounded-full px-2 py-0.5">⚡ Auto-added permit</span>
+                <span className="text-xs font-medium text-blue-600 bg-blue-100 rounded-full px-2 py-0.5">⚡ Auto-added permit</span>
               </div>
             )}
             {bulkMode && (
