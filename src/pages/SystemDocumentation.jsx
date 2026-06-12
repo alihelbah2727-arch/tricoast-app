@@ -52,7 +52,7 @@ const Alert = ({ type, children }) => {
 };
 
 const TOC_ITEMS = [
-  { id: 'changelog', label: '🆕 v2.0 Change Log' },
+  { id: 'changelog', label: '🆕 v3.0 Change Log' },
   { id: 'exec-summary', label: 'Executive Summary' },
   { id: 'roles-overview', label: 'Roles & Permissions Matrix' },
   { id: 'automations-inventory', label: 'Automation Inventory (Live)' },
@@ -109,7 +109,7 @@ export default function SystemDocumentation() {
         <div className="p-4 border-b border-slate-700">
           <p className="text-xs font-bold uppercase text-orange-400 tracking-widest">Documentation</p>
           <p className="text-sm font-semibold mt-1">Tri Coast OS</p>
-          <p className="text-xs text-slate-400 mt-0.5">Version 2.0 · May 2026</p>
+          <p className="text-xs text-slate-400 mt-0.5">Version 3.0 · June 2026</p>
         </div>
         <nav className="p-2">
           {visibleTOC.map(item => (
@@ -137,40 +137,47 @@ export default function SystemDocumentation() {
             <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-              <p className="text-sm text-slate-500">Internal Operations Manual · Version 2.0 · Re-audited May 14, 2026</p>
+              <p className="text-sm text-slate-500">Internal Operations Manual · Version 3.0 · Re-audited June 12, 2026</p>
             </div>
           </div>
         </div>
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
-          <Section title="🆕 Version 2.0 — Change Log & Audit Summary" id="changelog">
+          <Section title="🆕 Version 3.0 — Change Log & Audit Summary" id="changelog">
             <Alert type="new">
-              <strong>AUDIT DATE:</strong> May 14, 2026. This document has been fully re-audited against live backend functions, automation configurations, entity schemas, and page code. All previous inaccuracies have been corrected.
+              <strong>AUDIT DATE:</strong> June 12, 2026. Full re-audit performed against all live features, backend functions, entity schemas, UI pages, and automation configurations. All new features added since May 14, 2026 are documented below.
             </Alert>
 
-            <SubSection title="What Changed Since v1.0">
+            <SubSection title="What Changed Since v2.0 (May 14 → June 12, 2026)">
               <Table
                 headers={['Area', 'Change', 'Impact', 'Status']}
                 rows={[
-                  ['🆕 ScopePanel MGMT Fee Toggle Bug Fix', 'Fixed issue where toggling "Include MGMT fee" caused scope items to disappear from collapsed trades. The handleToggleMgmtFee function now only updates editItems for the currently expanded trade, preventing state corruption for collapsed trades.', 'Scope items now remain visible when toggling MGMT fee. No more data loss on refresh.', '✅ Fixed May 14, 2026'],
-                  ['Automation: notifyAdminCustomLineItemPending', 'Was documented as "BROKEN (0/38 success)". Now shows 7/45 successful — partial recovery. Still has 38 failures. Root cause: the function uses base44.integrations.Core.SendEmail (user-scoped) inside a service-role automation. Runs where a user token is available succeed; others fail.', 'Admins still not reliably notified of pending custom items. notifyCustomLineItemStaleApproval (new) partially compensates.', '🟡 Partially Fixed'],
-                  ['NEW Automation: Custom Line Item Stale Approval Alert', 'Brand new scheduled automation running every 6 hours. Calls notifyCustomLineItemStaleApproval — notifies admin, estimator, and sales_manager users of any custom item pending >48 hours via in-app + email.', 'Compensates for the unreliable notifyAdminCustomLineItemPending. Admins now get a backup alert every 6 hours.', '✅ New & Working'],
-                  ['NEW Automation: Weekly Rep Summary Email', 'New scheduled automation every Monday 9 AM UTC. Calls weeklyRepSummaryEmail — sends each sales rep their pending quotes and alerts for quotes sent 7+ days ago.', 'Sales reps now receive weekly accountability emails about their pipeline.', '✅ New (0 runs yet)'],
-                  ['Automation: Auto-populate commission on payment verification', 'Now confirmed working (1/1 success). Trigger conditions corrected to fire on payment_1_verified, payment_2_verified, or payment_3_verified field changes (OR logic).', 'Commission auto-population is live and functional.', '✅ Working'],
-                  ['notifyTradeScheduled — Finance Recipients', 'Code audit reveals finance notifications in notifyTradeScheduled only go to role==="admin" users. The code comment says "finance uses admin role" — meaning dedicated finance users (role=finance) do NOT receive trade scheduled notifications.', 'Finance role users miss trade-scheduled alerts. Only admins get them.', '🔴 Bug'],
-                  ['notifyPaymentMilestones — Outlook Connector', 'Confirmed uses Outlook connector (Graph API sendMail) to send payment milestone alerts. Recipients: admin + finance role users.', 'Payment milestone alerts now correctly reach both admin and finance.', '✅ Confirmed'],
-                  ['sendSignedContractNotification — Format', 'Contract is sent as HTML file attachment (signed-contract-XXXXX.html) via Outlook connector. Previously noted as a risk — still unresolved.', 'Customers receive .html file, not PDF. May render poorly in email clients.', '🟡 Known Issue'],
-                  ['notifyDocumentationFlagged — Recipients', 'Code confirms recipients are: sales rep + all admin + all sales_manager + all finance users. Previous doc was correct.', 'No change.', '✅ Confirmed'],
-                  ['notifyPOOrderers — Email Logic', 'Code reveals only the FIRST po_orderer email is used for the Core.SendEmail call; remaining PO orderers get individual SendEmail calls. In-app notifications go to all. Minor bug: if emailTo[0] is undefined, the first email will fail.', 'If there are zero PO orderers, function errors. If one, works correctly.', '🟡 Minor Bug'],
-                  ['notifySchedulingIfMaterialsComplete — Email Provider', 'Uses Resend API directly (not Core.SendEmail) for email delivery. From address: notifications@tricoastrenovations.ca. Recipients: scheduling, po_orderer, admin.', 'Resend is the delivery method — subject to RESEND_API_KEY secret being valid.', '✅ Confirmed'],
-                  ['dailySummaryEmail — Email Provider', 'Uses Resend API directly. From: notifications@tricoastrenovations.ca. Recipients: admin only.', 'Daily summary goes to admins only (not finance).', '✅ Confirmed'],
-                  ['weeklyMissingMaterialsReport — Recipients', 'Recipients are admin + finance role users. Uses Resend API. From: notifications@tricoastrenovations.ca.', 'Finance now included in weekly materials report.', '✅ Confirmed'],
-                  ['notifyCustomLineItemStaleApproval — Recipients', 'Notifies admin, estimator, AND sales_manager roles. Previous v1.0 doc did not cover this function.', 'Sales managers now also get stale approval alerts.', '✅ New'],
-                  ['SOPs page — SOP Section', 'Navigation item "SOPs" added to main nav (BookOpen icon) — visible to ALL roles including contractors and sales reps. Each role sees only their own SOP section.', 'All users now have direct access to their role guide.', '✅ New'],
-                  ['Quote entity — trade_start_dates field', 'Confirmed as object type (e.g. { Labour: "2026-05-20" } or { Labour: { date: "2026-05-20" } }). materialOrderReminder handles both formats (string and object with .date property).', 'Trade date storage is flexible but inconsistently formatted. notifyTradeScheduled writes it one way, materialOrderReminder reads both.', '🟡 Needs Standardization'],
-                  ['recordFirstSignIn function', 'Called from Layout.jsx on every login. Checks if user.first_sign_in_date is set; if not, calls the backend function. Used to trigger the first-login tour for sales reps.', 'First sign-in tracking is live.', '✅ Confirmed'],
-                  ['Onboarding Tour', 'Sales reps (role=user) see a guided Joyride tour on first login. Tour covers: dashboard → create quote → quote builder sections. Stored in localStorage per user email. Restartable from dashboard.', 'Tour is sales-rep-only. No tour for other roles.', '✅ Confirmed'],
+                  ['🆕 Lead Win/Loss Reason Tracking', 'Added closing_reason_category and closing_reason_notes fields to the Lead entity. When a lead is marked Sold or Lost, a contextual panel appears in the LeadDetailDialog with a category dropdown (win reasons vs. loss reasons) and optional free-text notes. Both fields auto-save on change/blur.', 'Sales team can now log structured reasons for winning or losing deals. Enables trend analysis and coaching.', '✅ New — June 2026'],
+                  ['🆕 Win/Loss Analysis Chart — Sales Dashboard', 'New WinLossChart component added to the Sales Dashboard (visible to admin and sales_manager roles). Shows horizontal bar charts of win reasons and loss reasons. Toggle between "Both", "Wins Only", and "Losses Only" views. Includes a close rate % badge.', 'Sales managers can now spot win/loss trends at a glance from the Sales Dashboard.', '✅ New — June 2026'],
+                  ['🆕 Design Sketch Canvas Enlarged', 'DrawingPad dialog widened from max-w-4xl to max-w-7xl (95vw). Canvas resolution increased from 800×480 to 1200×640 pixels. Gives sales reps significantly more drawing room for accurate floor plan sketches.', 'Improved usability for reps who use the Design Sketch tool during site visits.', '✅ Updated — June 2026'],
+                  ['🆕 Competitor Name Captured in Quote Comparison', 'analyzeCompetingQuote backend function and QuoteComparisonLog entity now capture the competitor\'s name from the uploaded quote document (Pass 1 extraction). CompetingQuoteAnalyticsPanel displays competitor name in the recent comparisons table and in a new "Top Competing Contractors" analytics section.', 'Operations can now identify which specific competitors are being encountered most often and what their win rate is against each.', '✅ New — June 2026'],
+                  ['🆕 QuoteComparisonAnalytics — Competitor Leaderboard', 'New "Top Competing Contractors" table in Reporting → Competing Quote Analytics tab. Shows each competitor\'s name, times seen, times they were cheaper, times we won, and an overall win rate bar.', 'Direct competitive intelligence now available from the Reporting dashboard.', '✅ New — June 2026'],
+                  ['🆕 HR Portal Restructured', 'HR Portal redesigned with a hierarchical tabbed layout: Internal/External high-level tabs, regional filtering, and sub-tabs for Directory, Documentation, Legal, and Compliance workflows. Sales staff (Renovation Consultants) now correctly classified as Field employees.', 'Cleaner HR navigation for both internal employees and external installer management.', '✅ Updated — June 2026'],
+                  ['🆕 Approvals Page — Metrics Dashboard', 'ApprovalsMetrics component added to the top of the Approvals page. Shows KPI cards: Pending count, Approved (last 30 days), Average Approval Age (days), and Rejection Rate %.', 'Admins now have at-a-glance insight into approval pipeline health.', '✅ New — June 2026'],
+                  ['🆕 Contract PDF — Bullet Point Formatting', 'Contract PDF buildContractHTML updated to auto-format lines starting with hyphens (-) or bullets into structured HTML bullet lists. Applied to both Description of Materials and service scope items. Matches the QuotePreview UI\'s bullet formatting behavior.', 'Contract PDFs now render line item descriptions as proper bulleted lists, improving readability for customers.', '✅ Updated — June 2026'],
+                  ['🆕 Contract PDF — Grouped Navy Headers', 'Contract PDF output now groups services by trade category with navy-colored section headers and clean card containers — visually matching the QuotePreview UI. Services are sorted by construction order before grouping.', 'Customer-facing contracts now match the in-app preview layout exactly.', '✅ Updated — June 2026'],
+                  ['🆕 Payment Verification PDF — DocRaptor', 'sendPaymentVerificationEmail and notifyPaymentVerification now use DocRaptor for PDF generation instead of HTML attachment. Dynamic coordinator assignment: "Lori" or "Olivia" assigned based on the quote\'s district. Email includes detailed quote table, payment details, and coordinator signature.', 'Payment verification emails are now professional PDFs with dynamic coordinator info.', '✅ Updated — June 2026'],
+                  ['🆕 EmailLog — payment_verification Type', 'EmailLog entity and UI filter dropdown now include "payment_verification" as a tracked email type. Both sendPaymentVerificationEmail and notifyPaymentVerification automatically create EmailLog entries on send.', 'All payment verification emails are now auditable from the Email Logs page.', '✅ Updated — June 2026'],
+                  ['🆕 Job Activity Feed — Action Pins', 'ActionPin entity created. Admins and managers can now "pin" action items to specific roles from the JobActivityFeed. Pinned items persist and are visible to targeted roles. Includes PinActionDialog and AssigneePopover components for role targeting.', 'Role-specific accountability — relevant action items are highlighted for the right people.', '✅ New — June 2026'],
+                  ['🆕 Job Activity Feed — AI Activity Summary', 'ActivitySummaryCard component added to JobActivityFeed. Uses InvokeLLM to generate a plain-English AI summary of the job\'s current status, outstanding action items, and risks. Lazy-loaded on demand.', 'Admins and managers can get a one-paragraph project status briefing without reading through all activity logs.', '✅ New — June 2026'],
+                  ['🆕 Job Activity Feed — Dependency Chains', 'JobActivityFeed now shows blocking/waiting-on dependency relationships between action items. Each action item can display what it is blocked by and what it is unblocking.', 'Clearer project flow visibility — teams can see what is holding up downstream tasks.', '✅ New — June 2026'],
+                  ['🆕 Purchasing Vendors — Separate Page', 'New PurchasingVendors page created at /purchasing-vendors. Separates material vendor management from subcontractor management. Includes GeneratePODialog for auto-populating POs from MaterialLineItem records.', 'Cleaner separation of concerns between purchasing (materials) and operations (subcontractors).', '✅ New — June 2026'],
+                  ['🆕 AppSettings — Competing Quote Standards', 'New AppSettings entity and CompetingQuoteStandardsSettings tab in Settings page. Admins can dynamically update the prompt data used by the AI Competing Quote Comparison tool — offerings description, comparison categories, and key advantages.', 'No code deployments needed to update the AI comparison criteria.', '✅ New — June 2026'],
+                  ['🆕 Auto Lead from Quote Automation', 'autoCreateLeadFromQuote backend function and entity automation now automatically create a Lead record when a new Quote is created. SalesManagerDashboard includes a "Quotes w/ Lead" column to display linkage status.', 'Every quote is now traceable back to a lead — eliminates orphaned quotes.', '✅ New — June 2026'],
+                  ['🆕 Quote Engagement — Days Since Sent Column', 'QuoteEngagementDashboard now includes a "Days Since Sent" column for quotes with "Sent" status. Helps identify quotes that have gone cold and need follow-up.', 'Reps and managers can now quickly prioritize which sent quotes need attention.', '✅ Updated — June 2026'],
+                  ['🆕 Margin Calculation Alignment', 'Quote Builder margin % calculation now matches the Reporting Dashboard logic — includes HD fees (12.5%), trade minimums, and material costs. Previously the two values disagreed.', 'Sales reps now see an accurate margin % in the Quote Builder that matches what Finance sees in Reporting.', '✅ Fixed — June 2026'],
+                  ['🆕 SharePoint Folder Auto-Creation', 'createSharePointCustomerFolder backend function now triggers automatically when a Quote is marked "Sold". Creates and syncs a customer folder in SharePoint with quote documents.', 'Sold quotes are automatically filed in SharePoint — no manual upload needed.', '✅ New — June 2026'],
+                  ['🆕 Electrical Permit Auto-Population Fix', 'Electrical permit auto-add logic now checks service_number to prevent redundant permit additions when the same restricted electrical item is already present.', 'No more duplicate permit line items being added to quotes.', '✅ Fixed — June 2026'],
+                  ['🆕 Blank Service Row Auto-Append', 'Quote Builder now automatically appends a blank service row when the last row is filled. Blank rows are stripped on save — only rows with a line_item_name are persisted.', 'Smoother quote building UX — no need to manually click "Add Row".', '✅ Updated — June 2026'],
+                  ['🆕 data_admin Role Added', '"data_admin" role added to the User entity and Layout. Data admins can access Vendors, Contractors, Leads, and Customers tabs but are restricted from financial, reporting, and operational dashboards.', 'Enables a restricted read-only data management role without full admin access.', '✅ New — June 2026'],
+                  ['🆕 Finance Non-Compliance Notifications', 'notifyFinanceOfNonCompliance backend function implemented. When an Installer or Vendor is flagged as non-compliant (is_restricted=true), Finance is notified. A Payment Holds warning card appears on relevant dashboards. Non-compliant contractors are filtered out of QuoteBuilder assignment dropdowns.', 'Finance and Operations are immediately aware when a contractor\'s compliance lapses.', '✅ New — June 2026'],
+                  ['🆕 Profit Margin Trend Chart', 'ProfitMarginTrendChart component added to the Reporting dashboard. Visualizes historical profit margins for sold quotes over the past 6 months, grouped by month or sales representative.', 'Management can now track profitability trends over time at a glance.', '✅ New — June 2026'],
                 ]}
               />
             </SubSection>
@@ -178,32 +185,28 @@ export default function SystemDocumentation() {
             <SubSection title="Version Summary">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[
-                  { label: 'Roles', value: '7' },
-                  { label: 'Live Automations', value: '14' },
-                  { label: 'Backend Functions', value: '38+' },
-                  { label: 'Known Issues', value: '6' },
+                  { label: 'Roles', value: '8' },
+                  { label: 'Live Automations', value: '16+' },
+                  { label: 'Backend Functions', value: '55+' },
+                  { label: 'Known Issues', value: '4' },
                 ].map(stat => (
                   <div key={stat.label} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
                     <div className="text-2xl font-bold text-orange-500">{stat.value}</div>
                     <div className="text-xs text-slate-500 mt-1">{stat.label}</div>
-                    </div>
-                    ))}
-                    </div>
-                    <Alert type="success" className="mt-4">
-                    <strong>Latest Fix (May 14, 2026):</strong> ScopePanel MGMT fee toggle bug resolved — scope items no longer disappear when toggling "Include MGMT fee" checkbox.
-                    </Alert>
-                    </SubSection>
+                  </div>
+                ))}
+              </div>
+              <Alert type="success">
+                <strong>Latest Additions (June 2026):</strong> Win/Loss reason tracking, AI activity summaries, Competing Quote competitor analytics, DocRaptor payment PDFs, Design Sketch canvas expansion, and a new data_admin role.
+              </Alert>
+            </SubSection>
 
-            <SubSection title="Recommended Follow-Up Actions (Priority Order)">
+            <SubSection title="Remaining Open Issues (Carried Forward from v2.0)">
               <ol className="text-sm text-slate-700 space-y-2 list-decimal list-inside bg-slate-50 p-4 rounded border">
-                <li><strong>Fix notifyAdminCustomLineItemPending</strong> — Replace <code>base44.integrations.Core.SendEmail</code> with <code>base44.asServiceRole.integrations.Core.SendEmail</code> so it works without a user token.</li>
+                <li><strong>Fix notifyAdminCustomLineItemPending</strong> — Replace <code>base44.integrations.Core.SendEmail</code> with <code>base44.asServiceRole.integrations.Core.SendEmail</code>. The 6-hour stale alert compensates but does not fix the root cause.</li>
                 <li><strong>Fix notifyTradeScheduled finance notifications</strong> — Add <code>u.role === 'finance'</code> to the financeUsers filter so finance role users receive trade-scheduled alerts.</li>
-                <li><strong>Standardize trade_start_dates format</strong> — Decide on one format (plain string or <code>{`{date: string}`}</code>) and enforce it everywhere.</li>
-                <li><strong>Fix notifyPOOrderers email edge case</strong> — Guard against empty emailTo array before calling SendEmail.</li>
-                <li><strong>Convert signed contract to PDF</strong> — Use DOCRAPTOR_API_KEY (already set) to convert HTML → PDF before attaching to the signed contract email.</li>
-                <li><strong>Add contractor notifications</strong> — Contractors have no in-app or email alerts when assigned to a job.</li>
-                <li><strong>Add Lead → Sold sync automation</strong> — When a Quote is marked Sold, auto-update the linked Lead status to "Sold".</li>
-                <li><strong>Schedule notifyPaymentMilestones and notifyMaterialETA</strong> — Confirm these are scheduled. They are not in the visible automation list as scheduled items — verify they have active triggers.</li>
+                <li><strong>Convert signed contract email to PDF</strong> — Customers still receive a .html attachment. DOCRAPTOR_API_KEY is already set — just needs to be wired into <code>sendSignedContractNotification</code>.</li>
+                <li><strong>Add contractor job assignment notifications</strong> — Contractors are still not notified when assigned to a job. An entity automation on ScopeLineItem update (assigned_contractor_name changes) would resolve this.</li>
               </ol>
             </SubSection>
           </Section>
@@ -245,6 +248,7 @@ export default function SystemDocumentation() {
                 ['po_orderer', 'PO Orderer', 'Dashboard, Operations, Material Orders, Materials Status, Vendors, My Profile, SOPs', 'Finance, Admin, Leads, Quote Builder, Scheduling, Sales pages, Reporting', 'Purchasing role. Manages material procurement.'],
                 ['finance', 'Finance', 'Dashboard, Finance, Sales Manager, Contractor Report, Reporting, My Profile, SOPs', 'Admin, Users, Leads, Quote Builder, Material Orders', 'Financial oversight. Verifies payments, tracks commissions.'],
                 ['contractor', 'Contractor', 'Contractor Dashboard (My Work), My Profile, SOPs', 'All other pages', 'Most restricted. External subcontractors only.'],
+                ['data_admin', 'Data Admin', 'Dashboard, Leads, Customers, Vendors, Contractors, My Profile, SOPs', 'Finance, Admin, Quote Builder, Scheduling, Reporting, Material Orders', 'Read-only data management role. Can view leads/customers/vendor data but not financial or operational records.'],
               ]}
             />
             <Alert type="warning">
@@ -258,7 +262,7 @@ export default function SystemDocumentation() {
 
         {/* ─── AUTOMATION INVENTORY ─── */}
         {isAdmin && (
-          <Section title="3. Automation Inventory (Live — Audited May 2026)" id="automations-inventory">
+          <Section title="3. Automation Inventory (Live — Audited June 2026)" id="automations-inventory">
             <Alert type="info">All data sourced from live automation configs. Run counts reflect actual execution history.</Alert>
 
             <SubSection title="3a. Connector Automations">
@@ -875,8 +879,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 2.0 · Re-audited May 14, 2026</p>
-          <p className="mt-1">7 roles · 14 automations · 38+ backend functions · 20+ database entities · 3 OAuth connectors · 2 email providers</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 3.0 · Re-audited June 12, 2026</p>
+          <p className="mt-1">8 roles · 16+ automations · 55+ backend functions · 25+ database entities · 3 OAuth connectors · 2 email providers</p>
         </div>
 
       </main>
