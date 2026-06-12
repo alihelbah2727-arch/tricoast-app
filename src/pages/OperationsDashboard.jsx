@@ -51,7 +51,7 @@ export default function OperationsDashboard() {
   const isFinance = user?.role === 'finance';
   const isDataAdmin = user?.role === 'data_admin';
 
-  const showScheduling = isAdmin || isScheduling || isFinance;
+  const showScheduling = isAdmin || isScheduling || isFinance || isDataAdmin;
   const showPurchasing = isAdmin || isPOOrderer || isFinance || isScheduling || isDataAdmin;
 
   return (
