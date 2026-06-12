@@ -145,6 +145,20 @@ export default function CompetingQuoteAnalyticsPanel() {
     filteredLogs.forEach(l => (l.gap_titles || []).forEach(t => { gapFreq[t] = (gapFreq[t] || 0) + 1; }));
     const topGaps = Object.entries(gapFreq).sort((a, b) => b[1] - a[1]).slice(0, 8);
 
+    // Top competitors by frequency
+    const compFreq = {};
+    filteredLogs.forEach(l => {
+      if (!l.competitor_name) return;
+      const key = l.competitor_name.trim();
+      if (!compFreq[key]) compFreq[key] = { name: key, total: 0, cheaper: 0 };
+      compFreq[key].total++;
+      if (l.overall_verdict === 'competitor_cheaper') compFreq[key].cheaper++;
+    });
+    const topCompetitors = Object.values(compFreq).sort((a, b) => b.total - a.total).slice(0, 8).map(c => ({
+      ...c,
+      winRate: Math.round(((c.total - c.cheaper) / c.total) * 100),
+    }));
+
     // Cost-cutting areas: permits, warranty, hidden costs aggregate
     const costCuttingAreas = [
       { label: 'Permits Not Included', count: permitsExcluded, pct: Math.round((permitsExcluded / total) * 100), color: '#ef4444', bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', icon: AlertTriangle },
@@ -153,7 +167,7 @@ export default function CompetingQuoteAnalyticsPanel() {
       { label: 'Competitor Had Warranty', count: filteredLogs.filter(l => l.warranty_stated).length, pct: Math.round((filteredLogs.filter(l => l.warranty_stated).length / total) * 100), color: '#3b82f6', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', icon: CheckCircle },
     ];
 
-    return { total, weCheaper, compCheaper, similar, permitsExcluded, avgGaps, avgPriceDiff, renoPriceData, monthlyTrend, pieData, topGaps, costCuttingAreas, withDiffCount: withDiff.length };
+    return { total, weCheaper, compCheaper, similar, permitsExcluded, avgGaps, avgPriceDiff, renoPriceData, monthlyTrend, pieData, topGaps, costCuttingAreas, topCompetitors, withDiffCount: withDiff.length };
   }, [filteredLogs]);
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -398,6 +412,48 @@ export default function CompetingQuoteAnalyticsPanel() {
           </Card>
         </div>
 
+        {/* ── Top Competitors ── */}
+        {a.topCompetitors.length > 0 && (
+          <Card className="p-5">
+            <h3 className="text-sm font-semibold text-foreground mb-4">Top Competing Contractors</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b">
+                    {['Competitor', 'Times Seen', 'They Were Cheaper', 'We Were Cheaper / Neutral', 'Our Win Rate'].map(h => (
+                      <th key={h} className="pb-2.5 text-left text-xs font-semibold text-muted-foreground pr-6">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {a.topCompetitors.map((c) => (
+                    <tr key={c.name} className="border-b last:border-0 hover:bg-muted/20">
+                      <td className="py-2.5 pr-6 font-medium text-foreground">{c.name}</td>
+                      <td className="py-2.5 pr-6 text-muted-foreground">{c.total}</td>
+                      <td className="py-2.5 pr-6">
+                        <span className="text-red-600 font-semibold">{c.cheaper}</span>
+                        <span className="text-muted-foreground text-xs ml-1">({Math.round((c.cheaper/c.total)*100)}%)</span>
+                      </td>
+                      <td className="py-2.5 pr-6">
+                        <span className="text-emerald-600 font-semibold">{c.total - c.cheaper}</span>
+                        <span className="text-muted-foreground text-xs ml-1">({Math.round(((c.total-c.cheaper)/c.total)*100)}%)</span>
+                      </td>
+                      <td className="py-2.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-24 bg-muted rounded-full h-1.5 overflow-hidden">
+                            <div className="h-1.5 rounded-full" style={{ width: `${c.winRate}%`, background: c.winRate >= 50 ? '#10b981' : '#ef4444' }} />
+                          </div>
+                          <span className={`text-xs font-bold ${c.winRate >= 50 ? 'text-emerald-600' : 'text-red-600'}`}>{c.winRate}%</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+
         {/* ── Recent Log Table ── */}
         <Card className="overflow-hidden">
           <div className="px-5 py-4 border-b flex items-center justify-between">
@@ -408,7 +464,7 @@ export default function CompetingQuoteAnalyticsPanel() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40">
-                  {['Date', 'Customer', 'Renovation Type', 'Our Total', 'Competitor Total', 'Difference', 'Verdict', 'Gaps', 'Permits'].map(h => (
+                  {['Date', 'Customer', 'Renovation Type', 'Competitor', 'Our Total', 'Competitor Total', 'Difference', 'Verdict', 'Gaps', 'Permits'].map(h => (
                     <th key={h} className="px-4 py-2.5 text-left text-xs font-semibold text-muted-foreground">{h}</th>
                   ))}
                 </tr>
@@ -424,6 +480,7 @@ export default function CompetingQuoteAnalyticsPanel() {
                       <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy') : '—'}</td>
                       <td className="px-4 py-2.5 font-medium max-w-[120px] truncate">{log.customer_name || '—'}</td>
                       <td className="px-4 py-2.5 text-muted-foreground text-xs">{log.renovation_type || '—'}</td>
+                      <td className="px-4 py-2.5 text-xs font-medium text-foreground">{log.competitor_name || <span className="text-muted-foreground">Unknown</span>}</td>
                       <td className="px-4 py-2.5 font-medium">{fmt(log.our_total)}</td>
                       <td className="px-4 py-2.5">{fmt(comp)}</td>
                       <td className="px-4 py-2.5">

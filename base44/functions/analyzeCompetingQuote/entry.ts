@@ -69,6 +69,7 @@ Deno.serve(async (req) => {
 Extract ONLY the following raw financial figures. Do not interpret or compare — just extract exactly what is written.
 
 Return a JSON object with:
+- "competitor_name": The name of the contractor or company that issued this quote (e.g. "ABC Renovations", "Smith Plumbing"). If not found, null.
 - "total_cost": The total quoted price as a number (before or after tax — note which). If not found, null.
 - "total_cost_includes_tax": true if the total includes tax, false if it excludes tax, null if unknown.
 - "material_allowances": Array of objects, each with:
@@ -89,6 +90,7 @@ If the document is not a renovation quote, return { "not_a_quote": true }`,
         type: 'object',
         properties: {
           not_a_quote: { type: 'boolean' },
+          competitor_name: { type: 'string' },
           total_cost: { type: 'number' },
           total_cost_includes_tax: { type: 'boolean' },
           material_allowances: {
@@ -265,6 +267,7 @@ Be honest — if the competitor is genuinely cheaper even after normalizing, say
         quote_number: quote_number || null,
         customer_name: customer_name || null,
         renovation_type: renovation_type || null,
+        competitor_name: pass1Result.competitor_name || null,
         our_total: ourTotal,
         competitor_stated_total: pass1Result.total_cost || null,
         competitor_normalized_total: pass2Result.normalized_competitor_total || null,

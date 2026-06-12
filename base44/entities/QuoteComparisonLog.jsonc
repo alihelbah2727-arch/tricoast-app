@@ -18,6 +18,10 @@
       "type": "string",
       "description": "Renovation type of the quote"
     },
+    "competitor_name": {
+      "type": "string",
+      "description": "Name of the competing contractor or company"
+    },
     "our_total": {
       "type": "number",
       "description": "Tri Coast's quoted total"
