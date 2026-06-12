@@ -248,7 +248,10 @@ export default function PublicQuoteView() {
             </button>
             {showCompare && (
               <div style={{ marginTop: '16px' }}>
-                <QuoteComparisonTool />
+                <QuoteComparisonTool
+                  renovationType={quote.renovation_type}
+                  ourQuote={{ total: quote.total, subtotal: quote.subtotal, material_total: quote.material_total }}
+                />
               </div>
             )}
           </div>

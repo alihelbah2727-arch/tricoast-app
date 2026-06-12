@@ -22,14 +22,13 @@ const DEFAULT_STANDARDS = {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    // Allow public access for customer quote comparison
     const base44Service = base44.asServiceRole;
 
-    const { file_url, file_base64, file_name, renovation_type, priority_categories } = await req.json();
+    const { file_url, file_base64, file_name, renovation_type, priority_categories, our_quote } = await req.json();
 
     let resolvedFileUrl = file_url;
 
-    // If base64 data sent, upload it as a real file using service role
+    // Upload base64 file if needed
     if (!resolvedFileUrl && file_base64) {
       const matches = file_base64.match(/^data:([A-Za-z0-9+/\-]+);base64,(.+)$/s);
       if (!matches) {
@@ -58,10 +57,84 @@ Deno.serve(async (req) => {
         standards = JSON.parse(settingsRecords[0].value);
       }
     } catch (e) {
-      console.error('Failed to load standards from AppSettings, using defaults:', e.message);
+      console.error('Failed to load AppSettings standards, using defaults:', e.message);
     }
 
-    // If priority categories provided, sort them first, then append the rest
+    // ─── PASS 1: Raw number extraction ───────────────────────────────────────
+    console.log('Pass 1: Extracting raw numbers from competitor quote...');
+    const pass1Result = await base44Service.integrations.Core.InvokeLLM({
+      prompt: `You are a document data-extraction specialist. Read the uploaded renovation quote document carefully.
+
+Extract ONLY the following raw financial figures. Do not interpret or compare — just extract exactly what is written.
+
+Return a JSON object with:
+- "total_cost": The total quoted price as a number (before or after tax — note which). If not found, null.
+- "total_cost_includes_tax": true if the total includes tax, false if it excludes tax, null if unknown.
+- "material_allowances": Array of objects, each with:
+  - "item": name of the material or allowance line (e.g. "Tile", "Vanity", "Fixtures")
+  - "amount": dollar amount as a number, or null if not specified
+- "payment_schedule": Array of objects, each with:
+  - "label": description of payment milestone (e.g. "Deposit", "On completion")
+  - "percentage": percentage as a number (e.g. 30 for 30%), or null if not stated
+  - "amount": dollar amount if stated instead of percentage, or null
+- "permit_cost": Dollar amount stated for permits, or null if not mentioned
+- "permits_included": true if permits are explicitly included in the price, false if excluded, null if not mentioned
+- "warranty_stated": The warranty terms as written in the document, or null if not mentioned
+- "extras_or_exclusions": Array of strings — any items explicitly listed as NOT included or as add-ons/extras
+
+If the document is not a renovation quote, return { "not_a_quote": true }`,
+      file_urls: [resolvedFileUrl],
+      response_json_schema: {
+        type: 'object',
+        properties: {
+          not_a_quote: { type: 'boolean' },
+          total_cost: { type: 'number' },
+          total_cost_includes_tax: { type: 'boolean' },
+          material_allowances: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                item: { type: 'string' },
+                amount: { type: 'number' },
+              },
+            },
+          },
+          payment_schedule: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                label: { type: 'string' },
+                percentage: { type: 'number' },
+                amount: { type: 'number' },
+              },
+            },
+          },
+          permit_cost: { type: 'number' },
+          permits_included: { type: 'boolean' },
+          warranty_stated: { type: 'string' },
+          extras_or_exclusions: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    });
+
+    if (pass1Result.not_a_quote) {
+      return Response.json({
+        raw_numbers: null,
+        summary: 'The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.',
+        comparison: [],
+        our_advantages: [],
+        gap_analysis: [],
+      });
+    }
+
+    console.log('Pass 1 complete:', JSON.stringify(pass1Result));
+
+    // ─── PASS 2: Semantic comparison using extracted numbers ──────────────────
+    console.log('Pass 2: Semantic comparison and hidden-cost analysis...');
+
+    // Sort categories by priority
     let orderedCategories = standards.comparison_categories;
     if (priority_categories && priority_categories.length > 0) {
       const prioritySet = new Set(priority_categories);
@@ -75,43 +148,64 @@ Deno.serve(async (req) => {
       .join('\n');
 
     const renoContext = renovation_type
-      ? `\nThis quote is for a **${renovation_type}** project. Focus especially on the categories most relevant to this renovation type: ${(priority_categories || []).join(', ') || 'all categories'}.`
+      ? `This analysis is for a **${renovation_type}** renovation.`
       : '';
 
-    const prompt = `You are an expert renovation contractor analyst. You have been given an uploaded competing quote document.
+    const ourQuoteContext = our_quote
+      ? `\nTri Coast's actual quoted figures for this customer:
+- Total: ${our_quote.total ? `$${our_quote.total.toFixed(2)} (includes HST)` : 'not provided'}
+- Subtotal: ${our_quote.subtotal ? `$${our_quote.subtotal.toFixed(2)}` : 'not provided'}
+- Material total: ${our_quote.material_total ? `$${our_quote.material_total.toFixed(2)}` : 'not provided'}
+Use these figures when making direct cost comparisons.`
+      : '';
 
-Your task is to:
-1. Extract key details from the competing quote (payment terms, permit handling, project timeline, cost breakdown, warranty info).
-2. Compare it against Tri Coast Renovations' typical offering: ${standards.offering_description}
-3. Provide an honest, customer-friendly analysis.${renoContext}
+    const extractedData = JSON.stringify(pass1Result, null, 2);
 
-Tri Coast's standard offerings by category (listed in priority order for this project type):
+    const pass2Prompt = `You are an expert renovation contractor analyst helping a customer evaluate a competing quote vs Tri Coast Renovations.
+
+${renoContext}${ourQuoteContext}
+
+The following raw data was extracted from the competitor's quote document in a first pass:
+${extractedData}
+
+Now perform a deep semantic analysis. Your job is to:
+1. Compare the competitor's extracted figures against Tri Coast Renovations' offering: ${standards.offering_description}
+2. Identify WHERE the competitor may be "hiding" costs — e.g., permits excluded, lower material allowances, lump-sum payments with no milestone structure, missing warranty, unlicensed trades.
+3. Normalize costs: if the competitor's total excludes tax, calculate what it would be WITH HST (13%) and flag that.
+
+Tri Coast's standard offerings by category:
 ${categoriesText}
 
 Return a JSON object with:
-- "summary": A 2-3 sentence overall summary for the customer
-- "comparison": Array of comparison rows, each with:
-  - "label": Category name matching one of the above categories
-  - "competitor": What the competing quote says (extract from document, or "Not specified" if unclear)
-  - "us": What Tri Coast offers for this category (use the values above)
-  - "verdict": One of "better" (Tri Coast is better), "worse" (competitor is better), or "neutral" (similar)
-- "our_advantages": Array of bullet-point strings highlighting Tri Coast's key advantages (use these: ${JSON.stringify(standards.key_advantages)})
-- "gap_analysis": Array of 1-3 critical gap objects, each with:
-  - "title": Short title of the gap (e.g. "Permits Not Included", "No Warranty Stated")
-  - "risk": The specific risk or hidden cost this gap poses to the customer (1-2 sentences, customer-friendly)
-  - "severity": One of "high", "medium", or "low"
-  Only include gaps where the competitor's quote is MISSING something important or where there is a meaningful risk. If no significant gaps exist, return an empty array.
+- "summary": A 2-3 sentence customer-friendly summary that references actual numbers where possible (e.g. "Their quote of $X doesn't include permits, which typically add $800–$1,500...").
+- "normalized_competitor_total": The competitor total WITH tax applied if tax was excluded (number), or null if total was not found.
+- "competitor_total_note": A short string explaining what adjustments were made (e.g. "Added 13% HST to stated pre-tax price of $18,500"), or null.
+- "comparison": Array of rows, each with:
+  - "label": Category name
+  - "competitor": What the competitor quote says — reference actual extracted numbers/terms where possible
+  - "us": What Tri Coast offers
+  - "verdict": "better" (Tri Coast is better), "worse" (competitor is better), or "neutral"
+- "hidden_costs": Array of objects identifying costs the competitor is likely hiding or omitting, each with:
+  - "item": What the hidden/omitted cost is (e.g. "Building Permits", "HST", "Material Upgrades")
+  - "estimated_range": Estimated cost range as a string (e.g. "$800 – $1,500") or null if unknown
+  - "explanation": 1-sentence customer-friendly explanation of the risk
+- "our_advantages": Array of bullet-point strings (use: ${JSON.stringify(standards.key_advantages)})
+- "gap_analysis": Array of 1–3 critical gap objects, each with:
+  - "title": Short title (e.g. "Permits Not Included")
+  - "risk": 1-2 sentence customer-friendly risk description referencing actual numbers where possible
+  - "severity": "high", "medium", or "low"
+  Only include real, meaningful gaps. If none exist, return [].
 
-Be honest — if the competitor offers something genuinely better, say so with verdict "worse".
-If the document is not a renovation quote, return { "summary": "The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.", "comparison": [], "our_advantages": [], "gap_analysis": [] }`;
+Be honest — if the competitor is genuinely cheaper even after normalizing, say so.`;
 
-    const result = await base44Service.integrations.Core.InvokeLLM({
-      prompt,
-      file_urls: [resolvedFileUrl],
+    const pass2Result = await base44Service.integrations.Core.InvokeLLM({
+      prompt: pass2Prompt,
       response_json_schema: {
         type: 'object',
         properties: {
           summary: { type: 'string' },
+          normalized_competitor_total: { type: 'number' },
+          competitor_total_note: { type: 'string' },
           comparison: {
             type: 'array',
             items: {
@@ -121,6 +215,17 @@ If the document is not a renovation quote, return { "summary": "The uploaded fil
                 competitor: { type: 'string' },
                 us: { type: 'string' },
                 verdict: { type: 'string' },
+              },
+            },
+          },
+          hidden_costs: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                item: { type: 'string' },
+                estimated_range: { type: 'string' },
+                explanation: { type: 'string' },
               },
             },
           },
@@ -140,8 +245,15 @@ If the document is not a renovation quote, return { "summary": "The uploaded fil
       },
     });
 
-    return Response.json(result);
+    console.log('Pass 2 complete.');
+
+    return Response.json({
+      raw_numbers: pass1Result,
+      ...pass2Result,
+    });
+
   } catch (error) {
+    console.error('analyzeCompetingQuote error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });
