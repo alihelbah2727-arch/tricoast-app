@@ -99,6 +99,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
   const showElectricalMinWarning = electricalTotal > 0 && electricalTotal < ELECTRICAL_MIN_AMOUNT;
 
+  const PLUMBING_MIN_AMOUNT = 795;
+  const plumbingTotal = serviceItems
+    .filter(s => s.category === 'Plumbing' && !s.is_optional)
+    .reduce((sum, s) => sum + (s.total_price || 0), 0);
+  const showPlumbingMinWarning = plumbingTotal > 0 && plumbingTotal < PLUMBING_MIN_AMOUNT;
+
   const addRow = () => {
     setServiceItems(prev => [...prev, {
       _key: Date.now(),
@@ -764,6 +770,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <span className="font-semibold">⚠ Electrical Minimum:</span>
           Electrical services total ${electricalTotal.toFixed(2)} — minimum is ${ELECTRICAL_MIN_AMOUNT}. A <strong>${(ELECTRICAL_MIN_AMOUNT - electricalTotal).toFixed(2)} minimum charge</strong> will apply.
+        </div>
+      )}
+      {showPlumbingMinWarning && (
+        <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <span className="font-semibold">⚠ Plumbing Minimum:</span>
+          Plumbing services total ${plumbingTotal.toFixed(2)} — minimum is ${PLUMBING_MIN_AMOUNT}. A <strong>${(PLUMBING_MIN_AMOUNT - plumbingTotal).toFixed(2)} minimum charge</strong> will apply.
         </div>
       )}
 
