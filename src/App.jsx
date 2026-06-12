@@ -55,6 +55,10 @@ import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 import StandaloneVisualizer from '@/pages/StandaloneVisualizer';
 import ContractorsManagement from '@/pages/ContractorsManagement';
 import HRPortal from '@/pages/HRPortal';
+import StaffDirectory from '@/pages/hr/StaffDirectory';
+import InstallerDirectoryPage from '@/pages/hr/InstallerDirectoryPage';
+import CompliancePage from '@/pages/hr/CompliancePage';
+import LegalPage from '@/pages/hr/LegalPage';
 import PurchasingVendors from '@/pages/PurchasingVendors';
 
 const AuthenticatedApp = () => {
@@ -108,6 +112,10 @@ const AuthenticatedApp = () => {
         <Route path="/visualizer/:tab" element={<StandaloneVisualizer />} />
         <Route path="/contractors" element={<ContractorsManagement />} />
         <Route path="/hr" element={<HRPortal />} />
+        <Route path="/hr/staff" element={<StaffDirectory />} />
+        <Route path="/hr/installers" element={<InstallerDirectoryPage />} />
+        <Route path="/hr/compliance" element={<CompliancePage />} />
+        <Route path="/hr/legal" element={<LegalPage />} />
         <Route path="/purchasing-vendors" element={<PurchasingVendors />} />
       </Route>
       </Route>{/* end ProtectedRoute */}

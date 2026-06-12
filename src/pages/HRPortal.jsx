@@ -1,157 +1,80 @@
-import React, { useState } from 'react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Users, HardHat, Shield, Building2, FileText, Scale, Briefcase } from 'lucide-react';
-import EmployeeDirectory from '@/components/hr/EmployeeDirectory';
-import InstallerDirectory from '@/components/hr/InstallerDirectory';
-import HRCompliancePanel from '@/components/hr/HRCompliancePanel';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
+import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2 } from 'lucide-react';
 import HRStatsPanel from '@/components/hr/HRStatsPanel';
 
-const REGIONS = ['All Regions', 'Ontario', 'British Columbia', 'Calgary', 'Edmonton', 'National'];
+const HR_CARDS = [
+  {
+    title: 'Internal Staff Directory',
+    description: 'View and manage employee records, documents, and team assignments.',
+    icon: Users,
+    path: '/hr/staff',
+    color: 'bg-blue-100 text-blue-700',
+  },
+  {
+    title: 'External Installers',
+    description: 'Browse contractor and installer profiles across all regions.',
+    icon: HardHat,
+    path: '/hr/installers',
+    color: 'bg-indigo-100 text-indigo-700',
+  },
+  {
+    title: 'Compliance Center',
+    description: 'Track contractor credentials, certifications, and compliance status.',
+    icon: Shield,
+    path: '/hr/compliance',
+    color: 'bg-emerald-100 text-emerald-700',
+  },
+  {
+    title: 'Documents & Legal',
+    description: 'Employment contracts, NDAs, policies, and legal documentation.',
+    icon: Scale,
+    path: '/hr/legal',
+    color: 'bg-purple-100 text-purple-700',
+  },
+];
+
+function NavCard({ title, description, icon: Icon, path, color }) {
+  const navigate = useNavigate();
+  return (
+    <Card
+      className="p-6 flex flex-col gap-4 cursor-pointer hover:shadow-md transition-shadow group"
+      onClick={() => navigate(path)}
+    >
+      <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${color}`}>
+        <Icon className="w-6 h-6" />
+      </div>
+      <div className="flex-1">
+        <h3 className="font-semibold text-base">{title}</h3>
+        <p className="text-sm text-muted-foreground mt-1">{description}</p>
+      </div>
+      <div className="flex items-center text-xs font-medium text-primary gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        Open <ArrowRight className="w-3.5 h-3.5" />
+      </div>
+    </Card>
+  );
+}
 
 export default function HRPortal() {
-  const [selectedRegion, setSelectedRegion] = useState('All Regions');
-  const [internalSubTab, setInternalSubTab] = useState('directory');
-  const [externalSubTab, setExternalSubTab] = useState('directory');
-  const [staffTypeFilter, setStaffTypeFilter] = useState('all');
-
   return (
-    <div className="p-6 max-w-screen-xl mx-auto space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">HR Portal</h1>
+        <h1 className="text-2xl font-bold">HR Portal</h1>
         <p className="text-sm text-muted-foreground mt-1">Manage employee records, contractor assignments, and compliance across all regions.</p>
       </div>
 
       <HRStatsPanel />
 
-      <Tabs defaultValue="internal">
-        <TabsList className="mb-4">
-          <TabsTrigger value="internal" className="gap-2">
-            <Building2 className="w-4 h-4" /> Internal Staff
-          </TabsTrigger>
-          <TabsTrigger value="external" className="gap-2">
-            <HardHat className="w-4 h-4" /> External Installers
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Region Selection (Shared) */}
-        <div className="mb-4 flex items-center gap-2 flex-wrap">
-          <span className="text-sm text-muted-foreground font-medium">Region:</span>
-          <div className="flex gap-1 flex-wrap">
-            {REGIONS.map(region => (
-              <button
-                key={region}
-                onClick={() => setSelectedRegion(region)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  selectedRegion === region
-                    ? 'bg-secondary text-secondary-foreground'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-              >
-                {region}
-              </button>
-            ))}
-          </div>
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <BarChart2 className="w-5 h-5 text-blue-600" />
+          <h2 className="text-lg font-semibold">HR Modules</h2>
         </div>
-
-        {/* Internal Staff Content */}
-        <TabsContent value="internal">
-          <Tabs value={internalSubTab} onValueChange={setInternalSubTab}>
-            <TabsList className="mb-4">
-              <TabsTrigger value="directory" className="gap-2">
-                <Users className="w-4 h-4" /> Directory
-              </TabsTrigger>
-              <TabsTrigger value="docs" className="gap-2">
-                <FileText className="w-4 h-4" /> Documents
-              </TabsTrigger>
-              <TabsTrigger value="legal" className="gap-2">
-                <Scale className="w-4 h-4" /> Legal & HR
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="directory">
-              {/* Office vs Field Toggle */}
-              <div className="mb-4 flex items-center gap-2 flex-wrap">
-                <span className="text-sm text-muted-foreground font-medium">Team Type:</span>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => setStaffTypeFilter('all')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                      staffTypeFilter === 'all'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    }`}
-                  >
-                    All Staff
-                  </button>
-                  <button
-                    onClick={() => setStaffTypeFilter('office')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${
-                      staffTypeFilter === 'office'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    }`}
-                  >
-                    <Briefcase className="w-3 h-3" /> Office
-                  </button>
-                  <button
-                    onClick={() => setStaffTypeFilter('field')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${
-                      staffTypeFilter === 'field'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    }`}
-                  >
-                    <HardHat className="w-3 h-3" /> Field
-                  </button>
-                </div>
-              </div>
-              <EmployeeDirectory regionFilter={selectedRegion} departmentFilter={staffTypeFilter === 'office' ? '' : undefined} />
-            </TabsContent>
-
-            <TabsContent value="docs">
-              <div className="bg-card border rounded-xl p-8 text-center">
-                <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Employee Documents</h3>
-                <p className="text-muted-foreground text-sm max-w-md mx-auto">
-                  Centralized document repository for {selectedRegion === 'All Regions' ? 'all regions' : selectedRegion}. Documents are managed within individual employee profiles.
-                </p>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="legal">
-              <div className="bg-card border rounded-xl p-8 text-center">
-                <Scale className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">Legal & HR Resources</h3>
-                <p className="text-muted-foreground text-sm max-w-md mx-auto">
-                  Employment contracts, NDAs, policies, and other legal documentation for {selectedRegion === 'All Regions' ? 'all regions' : selectedRegion}.
-                </p>
-              </div>
-            </TabsContent>
-          </Tabs>
-        </TabsContent>
-
-        {/* External Installers Content */}
-        <TabsContent value="external">
-          <Tabs value={externalSubTab} onValueChange={setExternalSubTab}>
-            <TabsList className="mb-4">
-              <TabsTrigger value="directory" className="gap-2">
-                <Users className="w-4 h-4" /> Contractor Directory
-              </TabsTrigger>
-              <TabsTrigger value="compliance" className="gap-2">
-                <Shield className="w-4 h-4" /> Compliance Center
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="directory">
-              <InstallerDirectory regionFilter={selectedRegion} />
-            </TabsContent>
-
-            <TabsContent value="compliance">
-              <HRCompliancePanel regionFilter={selectedRegion} />
-            </TabsContent>
-          </Tabs>
-        </TabsContent>
-      </Tabs>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {HR_CARDS.map(card => <NavCard key={card.path} {...card} />)}
+        </div>
+      </section>
     </div>
   );
 }
