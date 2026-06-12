@@ -208,19 +208,21 @@ export default function QuoteBuilder() {
 
     // Auto-promote to Sold if both signatures are present
     const bothSigned = quote.rep_signature && quote.rep_signature_date && quote.customer_signature && quote.customer_signature_date;
+    const quoteForSave = bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)
+      ? { ...quote, status: 'Sold' }
+      : quote;
     if (bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)) {
-      quote = { ...quote, status: 'Sold' };
       setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
     }
 
     // Compute documentation status — only flag if quote is Sold
     const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quote.status);
+    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
     const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
-    const prevDocStatus = quote.documentation_status;
+    const prevDocStatus = quoteForSave.documentation_status;
 
     const quoteData = {
-      ...quote,
+      ...quoteForSave,
       service_total: totals.serviceTotal,
       material_total: totals.materialTotal,
       management_fee: totals.managementFee,
