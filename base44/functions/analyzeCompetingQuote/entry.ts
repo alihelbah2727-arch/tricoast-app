@@ -77,15 +77,17 @@ ${categoriesText}
 
 Return a JSON object with:
 - "summary": A 2-3 sentence overall summary for the customer
+- "key_risk": A single sentence (max 20 words) identifying the BIGGEST red flag or risk in the competing quote — e.g. missing permits, vague warranty, no milestone payments. If no real risk, set to null.
 - "comparison": Array of comparison rows, each with:
   - "label": Category name matching one of the above categories
   - "competitor": What the competing quote says (extract from document, or "Not specified" if unclear)
   - "us": What Tri Coast offers for this category (use the values above)
   - "verdict": One of "better" (Tri Coast is better), "worse" (competitor is better), or "neutral" (similar)
 - "our_advantages": Array of bullet-point strings highlighting Tri Coast's key advantages (use these: ${JSON.stringify(standards.key_advantages)})
+- "customer_questions": Array of 3-4 specific, pointed questions the customer should ask the competitor based on what is missing, vague, or concerning in their quote. Each question should be a single sentence starting with "Ask them:". Example: "Ask them: Are building permits included in this price, or will they be an additional cost?"
 
 Be honest — if the competitor offers something genuinely better, say so with verdict "worse".
-If the document is not a renovation quote, return { "summary": "The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.", "comparison": [], "our_advantages": [] }`;
+If the document is not a renovation quote, return { "summary": "The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.", "key_risk": null, "comparison": [], "our_advantages": [], "customer_questions": [] }`;
 
     const result = await base44Service.integrations.Core.InvokeLLM({
       prompt,
@@ -94,6 +96,7 @@ If the document is not a renovation quote, return { "summary": "The uploaded fil
         type: 'object',
         properties: {
           summary: { type: 'string' },
+          key_risk: { type: 'string' },
           comparison: {
             type: 'array',
             items: {
@@ -107,6 +110,7 @@ If the document is not a renovation quote, return { "summary": "The uploaded fil
             },
           },
           our_advantages: { type: 'array', items: { type: 'string' } },
+          customer_questions: { type: 'array', items: { type: 'string' } },
         },
       },
     });
