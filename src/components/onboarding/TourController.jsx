@@ -218,7 +218,7 @@ export function TourProvider({ children }) {
       const timer = setTimeout(() => {
         setAwaitingNav(false);
         setRun(true);
-      }, 1400);
+      }, 2000);
       return () => clearTimeout(timer);
     }
   }, [awaitingNav, location.pathname]);
@@ -249,7 +249,14 @@ export function TourProvider({ children }) {
       return;
     }
 
-    if (type === EVENTS.STEP_AFTER || type === EVENTS.TARGET_NOT_FOUND) {
+    if (type === EVENTS.TARGET_NOT_FOUND) {
+      // Don't auto-skip — just advance gracefully to avoid freezing
+      const nextIndex = index + 1;
+      setStepIndex(nextIndex);
+      return;
+    }
+
+    if (type === EVENTS.STEP_AFTER) {
       const nextIndex = index + (action === ACTIONS.PREV ? -1 : 1);
 
       // When advancing from step 1 (create-quote-btn), open the new quote prompt
@@ -283,6 +290,7 @@ export function TourProvider({ children }) {
           showSkipButton
           showProgress
           scrollToFirstStep
+          disableOverlayClose
           styles={tourStyles}
           locale={{ back: 'Back', close: 'Close', last: 'Finish 🎉', next: 'Next →', skip: 'Skip tour' }}
           callback={handleCallback}
