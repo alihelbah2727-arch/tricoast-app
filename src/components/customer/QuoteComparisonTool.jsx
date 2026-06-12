@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import {
   Upload, Loader2, CheckCircle, AlertCircle, TrendingUp, TrendingDown, Minus,
-  ShieldAlert, AlertTriangle, Info, FileText, X, DollarSign, Search, Eye
+  ShieldAlert, AlertTriangle, Info, FileText, X, DollarSign, Search, Eye, ExternalLink
 } from 'lucide-react';
 
 const RENO_TYPE_FOCUS = {
@@ -223,14 +223,15 @@ export default function QuoteComparisonTool({ renovationType, ourQuote }) {
 
       {result && (
         <div className="space-y-5 mt-2">
-
           {/* View Full Report CTA */}
-          <button
-            onClick={() => navigate('/gap-analysis-report', { state: { result, ourQuote, renovationType } })}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border-2 border-primary text-primary font-semibold text-sm hover:bg-primary/5 transition-colors"
-          >
-            View Full Gap Analysis Report →
-          </button>
+          <div className="flex justify-end">
+            <Button
+              onClick={() => navigate('/gap-analysis-report', { state: { result, ourQuote, renovationType } })}
+              className="gap-2"
+            >
+              <ExternalLink className="w-4 h-4" /> View Full Gap Analysis Report
+            </Button>
+          </div>
 
           {/* Raw numbers card from Pass 1 */}
           {result.raw_numbers && (
