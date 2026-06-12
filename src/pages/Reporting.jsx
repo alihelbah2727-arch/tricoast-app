@@ -19,7 +19,7 @@ import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
 import ContractorWorkloadPanel from '@/components/reporting/ContractorWorkloadPanel';
 import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
 import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChart';
-import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel';
+import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
