@@ -4,10 +4,14 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+// QA_CONFIG kept for reference but quick actions are now rendered inline
 import {
   CalendarClock, Phone, Mail, StickyNote, CheckCircle2, AlertTriangle,
   Clock, UserX, TrendingDown, ChevronDown, ChevronUp, BellOff, X,
-  CalendarCheck, FileText, PhoneCall
+  CalendarCheck, FileText, PhoneCall, Check
 } from 'lucide-react';
 import { format, isToday, isTomorrow, isPast, differenceInDays, addHours } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
@@ -141,12 +145,7 @@ export function buildActionItems(leads) {
   return items.sort((a, b) => order[a.urgency] - order[b.urgency]).slice(0, 12);
 }
 
-// ── Quick action labels/icons ────────────────────────────────────────────────
-const QA_CONFIG = {
-  log_call:          { label: 'Log Call',         icon: PhoneCall },
-  schedule_followup: { label: 'Schedule Follow-up', icon: CalendarClock },
-  create_quote:      { label: 'Create Quote',     icon: FileText },
-};
+
 
 export default function UpcomingActivities({ currentUser, leads, isAdmin, onLeadClick, onCreateQuote }) {
   const today = new Date().toISOString().split('T')[0];
@@ -173,24 +172,57 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
     toast({ title: 'Dismissed for 30 days' });
   };
 
-  const handleQuickAction = async (action, lead, e) => {
+  // Track open popovers per action item id + action
+  const [openPopovers, setOpenPopovers] = useState({});
+  const [callNotes, setCallNotes] = useState({});
+  const [followUpData, setFollowUpData] = useState({});
+  const [saving, setSaving] = useState({});
+
+  const setPopoverOpen = (key, val) => setOpenPopovers(p => ({ ...p, [key]: val }));
+  const isPopoverOpen = (key) => !!openPopovers[key];
+
+  const handleLogCall = async (lead, notes) => {
+    const key = `log_call-${lead.id}`;
+    setSaving(p => ({ ...p, [key]: true }));
+    await base44.entities.LeadActivity.create({
+      lead_id: lead.id,
+      type: 'phone_call',
+      title: 'Phone call logged',
+      notes: notes || undefined,
+      actor_email: currentUser?.email,
+      actor_name: currentUser?.full_name,
+    });
+    setSaving(p => ({ ...p, [key]: false }));
+    setCallNotes(p => ({ ...p, [lead.id]: '' }));
+    setPopoverOpen(key, false);
+    queryClient.invalidateQueries({ queryKey: ['upcomingActivities'] });
+    toast({ title: 'Call logged', description: `Logged for ${lead.customer_name}` });
+  };
+
+  const handleScheduleFollowUp = async (lead, date, notes) => {
+    if (!date) return;
+    const key = `schedule_followup-${lead.id}`;
+    setSaving(p => ({ ...p, [key]: true }));
+    await base44.entities.LeadActivity.create({
+      lead_id: lead.id,
+      type: 'follow_up',
+      title: 'Follow-up scheduled',
+      notes: notes || undefined,
+      follow_up_date: date,
+      actor_email: currentUser?.email,
+      actor_name: currentUser?.full_name,
+    });
+    setSaving(p => ({ ...p, [key]: false }));
+    setFollowUpData(p => ({ ...p, [lead.id]: {} }));
+    setPopoverOpen(key, false);
+    queryClient.invalidateQueries({ queryKey: ['upcomingActivities'] });
+    toast({ title: 'Follow-up scheduled', description: `Set for ${format(new Date(date + 'T12:00:00'), 'MMM d, yyyy')}` });
+  };
+
+  const handleCreateQuote = (lead, e) => {
     e.stopPropagation();
-    if (action === 'log_call') {
-      await base44.entities.LeadActivity.create({
-        lead_id: lead.id,
-        type: 'phone_call',
-        title: 'Phone call logged',
-        actor_email: currentUser?.email,
-        actor_name: currentUser?.full_name,
-      });
-      queryClient.invalidateQueries({ queryKey: ['upcomingActivities'] });
-      toast({ title: 'Call logged', description: `Logged for ${lead.customer_name}` });
-    } else if (action === 'schedule_followup') {
-      onLeadClick?.(lead);
-    } else if (action === 'create_quote') {
-      onCreateQuote?.(lead);
-      if (!onCreateQuote) onLeadClick?.(lead);
-    }
+    onCreateQuote?.(lead);
+    if (!onCreateQuote) onLeadClick?.(lead);
   };
 
   const { data: activities = [], isLoading } = useQuery({
@@ -245,20 +277,79 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
           <p className="text-xs text-muted-foreground/70 mt-0.5">{item.detail}</p>
           {/* Quick actions */}
           {item.quickActions?.length > 0 && (
-            <div className="flex gap-1.5 mt-1.5 flex-wrap">
-              {item.quickActions.map(qa => {
-                const qcfg = QA_CONFIG[qa];
-                if (!qcfg) return null;
-                return (
-                  <Button key={qa} size="sm" variant="outline"
-                    className="h-6 text-xs px-2 gap-1"
-                    onClick={(e) => handleQuickAction(qa, item.lead, e)}
-                  >
-                    <qcfg.icon className="w-3 h-3" />
-                    {qcfg.label}
-                  </Button>
-                );
-              })}
+            <div className="flex gap-1.5 mt-1.5 flex-wrap" onClick={e => e.stopPropagation()}>
+              {item.quickActions.includes('log_call') && (
+                <Popover
+                  open={isPopoverOpen(`log_call-${item.lead.id}`)}
+                  onOpenChange={val => setPopoverOpen(`log_call-${item.lead.id}`, val)}
+                >
+                  <PopoverTrigger asChild>
+                    <Button size="sm" variant="outline" className="h-6 text-xs px-2 gap-1">
+                      <PhoneCall className="w-3 h-3" /> Log Call
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-72 p-3" align="start">
+                    <p className="text-xs font-semibold mb-2">Log call — {item.customer}</p>
+                    <Textarea
+                      placeholder="Notes (optional)..."
+                      className="text-xs min-h-[64px] resize-none mb-2"
+                      value={callNotes[item.lead.id] || ''}
+                      onChange={e => setCallNotes(p => ({ ...p, [item.lead.id]: e.target.value }))}
+                    />
+                    <Button
+                      size="sm" className="w-full h-7 text-xs"
+                      disabled={!!saving[`log_call-${item.lead.id}`]}
+                      onClick={() => handleLogCall(item.lead, callNotes[item.lead.id])}
+                    >
+                      <Check className="w-3 h-3 mr-1" />
+                      {saving[`log_call-${item.lead.id}`] ? 'Saving...' : 'Save Call'}
+                    </Button>
+                  </PopoverContent>
+                </Popover>
+              )}
+              {item.quickActions.includes('schedule_followup') && (
+                <Popover
+                  open={isPopoverOpen(`schedule_followup-${item.lead.id}`)}
+                  onOpenChange={val => setPopoverOpen(`schedule_followup-${item.lead.id}`, val)}
+                >
+                  <PopoverTrigger asChild>
+                    <Button size="sm" variant="outline" className="h-6 text-xs px-2 gap-1">
+                      <CalendarClock className="w-3 h-3" /> Schedule Follow-up
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-72 p-3" align="start">
+                    <p className="text-xs font-semibold mb-2">Schedule follow-up — {item.customer}</p>
+                    <label className="text-xs text-muted-foreground mb-1 block">Date</label>
+                    <Input
+                      type="date"
+                      className="text-xs h-8 mb-2"
+                      min={new Date().toISOString().split('T')[0]}
+                      value={followUpData[item.lead.id]?.date || ''}
+                      onChange={e => setFollowUpData(p => ({ ...p, [item.lead.id]: { ...p[item.lead.id], date: e.target.value } }))}
+                    />
+                    <Textarea
+                      placeholder="Notes (optional)..."
+                      className="text-xs min-h-[56px] resize-none mb-2"
+                      value={followUpData[item.lead.id]?.notes || ''}
+                      onChange={e => setFollowUpData(p => ({ ...p, [item.lead.id]: { ...p[item.lead.id], notes: e.target.value } }))}
+                    />
+                    <Button
+                      size="sm" className="w-full h-7 text-xs"
+                      disabled={!followUpData[item.lead.id]?.date || !!saving[`schedule_followup-${item.lead.id}`]}
+                      onClick={() => handleScheduleFollowUp(item.lead, followUpData[item.lead.id]?.date, followUpData[item.lead.id]?.notes)}
+                    >
+                      <Check className="w-3 h-3 mr-1" />
+                      {saving[`schedule_followup-${item.lead.id}`] ? 'Saving...' : 'Schedule'}
+                    </Button>
+                  </PopoverContent>
+                </Popover>
+              )}
+              {item.quickActions.includes('create_quote') && (
+                <Button size="sm" variant="outline" className="h-6 text-xs px-2 gap-1"
+                  onClick={(e) => handleCreateQuote(item.lead, e)}>
+                  <FileText className="w-3 h-3" /> Create Quote
+                </Button>
+              )}
             </div>
           )}
         </div>
