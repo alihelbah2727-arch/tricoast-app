@@ -150,6 +150,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     toast.success(`Status updated to ${newStatus}`);
   };
 
+  const handleClosingReasonSave = async (field, value) => {
+    await base44.entities.Lead.update(lead.id, { [field]: value });
+    onLeadUpdate();
+  };
+
   const handleTransferAttachments = async () => {
     if (!selectedTransferAttachments.length || !customerQuotes.length) return;
     setTransferring(true);
@@ -278,6 +283,42 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
               <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium">Quote Created ✓</span>
             )}
           </div>
+
+          {/* Win / Loss Reason — shown only when Sold or Lost */}
+          {(lead.status === 'Sold' || lead.status === 'Lost') && (
+            <div className={`mt-3 rounded-lg border p-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
+              <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700' : 'text-red-700'}`}>
+                {lead.status === 'Sold' ? '🏆 Reason for Win' : '📋 Reason for Loss'}
+              </p>
+              <div className="flex flex-col gap-2">
+                <Select
+                  value={lead.closing_reason_category || ''}
+                  onValueChange={v => handleClosingReasonSave('closing_reason_category', v)}
+                >
+                  <SelectTrigger className="h-8 text-xs bg-white">
+                    <SelectValue placeholder="Select a reason..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {lead.status === 'Sold'
+                      ? ['Strong Relationship', 'Best Value', 'Referral', 'Price', 'Timeline', 'Other'].map(r => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))
+                      : ['Price', 'Timeline', 'Scope / Design', 'Went with Competitor', 'No Response', 'Budget Cut', 'Project Cancelled', 'Other'].map(r => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))
+                    }
+                  </SelectContent>
+                </Select>
+                <textarea
+                  defaultValue={lead.closing_reason_notes || ''}
+                  onBlur={e => handleClosingReasonSave('closing_reason_notes', e.target.value)}
+                  placeholder="Add notes (optional)..."
+                  rows={2}
+                  className="w-full text-xs rounded-md border border-input bg-white px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Project Photo Links */}
           {lead.project_photo_urls?.length > 0 && (
