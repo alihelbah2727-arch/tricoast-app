@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const base44Service = base44.asServiceRole;
 
-    const { file_url, file_base64, file_name, renovation_type, priority_categories, our_quote } = await req.json();
+    const { file_url, file_base64, file_name, renovation_type, priority_categories, our_quote, quote_id, quote_number, customer_name } = await req.json();
 
     let resolvedFileUrl = file_url;
 
@@ -246,6 +246,40 @@ Be honest — if the competitor is genuinely cheaper even after normalizing, say
     });
 
     console.log('Pass 2 complete.');
+
+    // ─── Persist log record ───────────────────────────────────────────────────
+    try {
+      const compTotal = pass2Result.normalized_competitor_total || pass1Result.total_cost;
+      const ourTotal = our_quote?.total || null;
+      let verdict = 'unknown';
+      if (compTotal != null && ourTotal != null) {
+        const diff = ourTotal - compTotal;
+        if (diff <= -500) verdict = 'we_are_cheaper';
+        else if (diff >= 500) verdict = 'competitor_cheaper';
+        else verdict = 'similar';
+      }
+
+      await base44Service.entities.QuoteComparisonLog.create({
+        quote_id: quote_id || 'unknown',
+        quote_number: quote_number || null,
+        customer_name: customer_name || null,
+        renovation_type: renovation_type || null,
+        our_total: ourTotal,
+        competitor_stated_total: pass1Result.total_cost || null,
+        competitor_normalized_total: pass2Result.normalized_competitor_total || null,
+        competitor_total_includes_tax: pass1Result.total_cost_includes_tax ?? null,
+        permits_included: pass1Result.permits_included ?? null,
+        warranty_stated: pass1Result.warranty_stated || null,
+        gap_count: (pass2Result.gap_analysis || []).length,
+        hidden_cost_count: (pass2Result.hidden_costs || []).length,
+        overall_verdict: verdict,
+        gap_titles: (pass2Result.gap_analysis || []).map(g => g.title).filter(Boolean),
+        summary: pass2Result.summary || null,
+      });
+      console.log('QuoteComparisonLog saved.');
+    } catch (logErr) {
+      console.error('Failed to save QuoteComparisonLog:', logErr.message);
+    }
 
     return Response.json({
       raw_numbers: pass1Result,

@@ -19,6 +19,7 @@ import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
 import ContractorWorkloadPanel from '@/components/reporting/ContractorWorkloadPanel';
 import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
 import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChart';
+import QuoteComparisonAnalytics from '@/components/reporting/QuoteComparisonAnalytics';
 
 const STATUS_COLORS = {
   'Draft': '#94a3b8',
@@ -422,6 +423,7 @@ export default function Reporting() {
             <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
             <button onClick={() => setActiveTab('contractors')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'contractors' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Contractors</button>
             <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
+            <button onClick={() => setActiveTab('competitor')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'competitor' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Competitor Quotes</button>
           </div>
         </div>
       </div>
@@ -430,6 +432,7 @@ export default function Reporting() {
       {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />}
       {activeTab === 'contractors' && <ContractorWorkloadPanel soldQuotes={soldQuotes} reports={reports} allServiceLines={allServiceLines} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
+      {activeTab === 'competitor' && <QuoteComparisonAnalytics />}
 
       {activeTab === 'sales' && <>
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">

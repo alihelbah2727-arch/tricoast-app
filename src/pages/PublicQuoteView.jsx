@@ -251,6 +251,9 @@ export default function PublicQuoteView() {
                 <QuoteComparisonTool
                   renovationType={quote.renovation_type}
                   ourQuote={{ total: quote.total, subtotal: quote.subtotal, material_total: quote.material_total }}
+                  quoteId={id}
+                  quoteNumber={quote.quote_number}
+                  customerName={quote.customer_name}
                 />
               </div>
             )}

@@ -24,7 +24,7 @@ const GUIDED_CHECKLIST = [
 
 const fmt = (n) => n != null ? `$${Number(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—';
 
-export default function QuoteComparisonTool({ renovationType, ourQuote }) {
+export default function QuoteComparisonTool({ renovationType, ourQuote, quoteId, quoteNumber, customerName }) {
   const [file, setFile] = useState(null);
   const [pass, setPass] = useState(null); // null | 1 | 2 | 'done'
   const [result, setResult] = useState(null);
@@ -68,6 +68,9 @@ export default function QuoteComparisonTool({ renovationType, ourQuote }) {
         renovation_type: renovationType || null,
         priority_categories: priorityCategories,
         our_quote: ourQuote || null,
+        quote_id: quoteId || null,
+        quote_number: quoteNumber || null,
+        customer_name: customerName || null,
       });
 
       // The backend does both passes server-side; we show pass 2 state after response starts
