@@ -22,10 +22,8 @@ const DEFAULT_STANDARDS = {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Allow public access for customer quote comparison
+    const base44Service = base44.asServiceRole;
 
     const { file_url, file_name } = await req.json();
     if (!file_url) {
@@ -35,7 +33,7 @@ Deno.serve(async (req) => {
     // Load standards from AppSettings, fall back to defaults
     let standards = DEFAULT_STANDARDS;
     try {
-      const settingsRecords = await base44.asServiceRole.entities.AppSettings.filter({ key: 'tricoast_standards' });
+      const settingsRecords = await base44Service.entities.AppSettings.filter({ key: 'tricoast_standards' });
       if (settingsRecords.length > 0) {
         standards = JSON.parse(settingsRecords[0].value);
       }
