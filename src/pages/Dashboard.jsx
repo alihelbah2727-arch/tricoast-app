@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -49,6 +49,13 @@ export default function Dashboard() {
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
   const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
+
+  // Listen for tour event to open the new quote prompt
+  React.useEffect(() => {
+    const handler = () => setShowNewQuotePrompt(true);
+    window.addEventListener('tour:open-new-quote-prompt', handler);
+    return () => window.removeEventListener('tour:open-new-quote-prompt', handler);
+  }, []);
 
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
