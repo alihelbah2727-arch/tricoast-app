@@ -56,6 +56,7 @@ import StandaloneVisualizer from '@/pages/StandaloneVisualizer';
 import ContractorsManagement from '@/pages/ContractorsManagement';
 import HRPortal from '@/pages/HRPortal';
 import PurchasingVendors from '@/pages/PurchasingVendors';
+import GapAnalysisReport from '@/pages/GapAnalysisReport';
 
 const AuthenticatedApp = () => {
   return (
@@ -109,6 +110,8 @@ const AuthenticatedApp = () => {
         <Route path="/contractors" element={<ContractorsManagement />} />
         <Route path="/hr" element={<HRPortal />} />
         <Route path="/purchasing-vendors" element={<PurchasingVendors />} />
+        <Route path="/gap-analysis-report" element={<GapAnalysisReport />} />
+        <Route path="/gap-analysis-report" element={<GapAnalysisReport />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

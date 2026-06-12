@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +30,7 @@ export default function QuoteComparisonTool({ renovationType, ourQuote }) {
   const [pass, setPass] = useState(null); // null | 1 | 2 | 'done'
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   const priorityCategories = renovationType ? (RENO_TYPE_FOCUS[renovationType] || []) : [];
 
@@ -221,6 +223,14 @@ export default function QuoteComparisonTool({ renovationType, ourQuote }) {
 
       {result && (
         <div className="space-y-5 mt-2">
+
+          {/* View Full Report CTA */}
+          <button
+            onClick={() => navigate('/gap-analysis-report', { state: { result, ourQuote, renovationType } })}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border-2 border-primary text-primary font-semibold text-sm hover:bg-primary/5 transition-colors"
+          >
+            View Full Gap Analysis Report →
+          </button>
 
           {/* Raw numbers card from Pass 1 */}
           {result.raw_numbers && (
