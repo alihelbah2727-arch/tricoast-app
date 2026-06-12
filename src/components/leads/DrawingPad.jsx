@@ -796,7 +796,7 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
   return (
     <>
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl p-0 overflow-hidden max-h-[95vh] flex flex-col">
+      <DialogContent className="max-w-7xl w-[95vw] p-0 overflow-hidden max-h-[95vh] flex flex-col">
         <DialogHeader className="px-5 pt-5 pb-3 border-b">
           <DialogTitle className="flex items-center gap-2">
             <Pen className="w-4 h-4 text-primary" /> Design Sketch
@@ -992,12 +992,12 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
           {/* Canvas stack */}
           <div className="p-4 bg-slate-100">
             <div className="relative w-full">
-              <canvas ref={canvasRef} width={800} height={480}
+              <canvas ref={canvasRef} width={1200} height={640}
                 className="w-full rounded-lg shadow-inner border border-slate-200 touch-none block"
                 style={{ background: '#f8fafc' }}
               />
               {/* Overlay for snap + preview */}
-              <canvas ref={overlayRef} width={800} height={480}
+              <canvas ref={overlayRef} width={1200} height={640}
                 className="absolute inset-0 w-full h-full rounded-lg touch-none"
                 style={{ cursor: cursorStyle, pointerEvents: 'auto' }}
                 onMouseDown={handleMouseDown}
