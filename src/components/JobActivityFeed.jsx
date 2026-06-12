@@ -247,14 +247,32 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     return names.slice(0, 2).join(', ') + ` +${names.length - 2}`;
   };
 
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['job-feed-quotes', user?.email],
+  const { data: soldQuotes = [] } = useQuery({
+    queryKey: ['job-feed-quotes-sold', user?.email],
     queryFn: () => isSalesRep
       ? base44.entities.Quote.filter({ sales_rep_email: user.email, status: 'Sold' }, '-updated_date', 50)
       : base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 100),
     enabled: !!user,
     staleTime: 60000,
   });
+
+  // Sales reps also need their Sent/Pending quotes for cold-quote action items
+  const { data: repOtherQuotes = [] } = useQuery({
+    queryKey: ['job-feed-quotes-other', user?.email],
+    queryFn: () => base44.entities.Quote.filter({ sales_rep_email: user.email }, '-updated_date', 100),
+    enabled: !!user && isSalesRep,
+    staleTime: 60000,
+  });
+
+  const quotes = useMemo(() => {
+    if (isSalesRep) {
+      // Merge sold + other quotes, deduplicated by id
+      const map = {};
+      [...soldQuotes, ...repOtherQuotes].forEach(q => { map[q.id] = q; });
+      return Object.values(map);
+    }
+    return soldQuotes;
+  }, [isSalesRep, soldQuotes, repOtherQuotes]);
 
   const { data: logs = [] } = useQuery({
     queryKey: ['job-feed-logs'],
