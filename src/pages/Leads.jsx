@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Activity } from 'lucide-react';
+import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -16,7 +16,6 @@ import LeadCard from '@/components/leads/LeadCard';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
-import JobActivityFeed from '@/components/JobActivityFeed';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Referral', 'Other'];
@@ -331,11 +330,6 @@ export default function Leads() {
         onLeadClick={setSelectedLead}
         showSummary
       />
-
-      {/* Job Activity Feed */}
-      <div className="mb-6">
-        <JobActivityFeed limit={10} showActivityLog={true} />
-      </div>
 
       {/* Filters */}
       <Card className="p-4 mb-6">
