@@ -25,7 +25,7 @@ const STEPS = [
     content: (
       <div>
         <h3 className="font-bold mb-1">Create a New Quote</h3>
-        <p className="text-sm text-gray-600">Click <strong>New Quote</strong> to begin. You can start from a template or a blank quote. When ready, click <strong>Next →</strong> and we'll open the Quote Builder.</p>
+        <p className="text-sm text-gray-600">Click <strong>New Quote</strong> to start building a quote.</p>
       </div>
     ),
     placement: 'bottom',
@@ -193,7 +193,7 @@ export function TourProvider({ children }) {
       const timer = setTimeout(() => {
         setAwaitingNav(false);
         setRun(true);
-      }, 2000);
+      }, 1400);
       return () => clearTimeout(timer);
     }
   }, [awaitingNav, location.pathname]);
@@ -224,20 +224,11 @@ export function TourProvider({ children }) {
       return;
     }
 
-    // While waiting for navigation, ignore all joyride events to prevent step skipping
-    if (awaitingNav) return;
-
-    if (type === EVENTS.TARGET_NOT_FOUND) {
-      // Skip steps whose targets don't exist on this page
-      setStepIndex(index + 1);
-      return;
-    }
-
-    if (type === EVENTS.STEP_AFTER) {
+    if (type === EVENTS.STEP_AFTER || type === EVENTS.TARGET_NOT_FOUND) {
       const nextIndex = index + (action === ACTIONS.PREV ? -1 : 1);
 
       if (action === ACTIONS.NEXT && nextIndex === NAVIGATE_AT_INDEX) {
-        // Pause tour, navigate to QB, then resume after page loads
+        // Pause, navigate to QB, then resume
         setRun(false);
         setStepIndex(NAVIGATE_AT_INDEX);
         setAwaitingNav(true);
@@ -247,7 +238,7 @@ export function TourProvider({ children }) {
 
       setStepIndex(nextIndex);
     }
-  }, [navigate, completeTour, awaitingNav]);
+  }, [navigate, completeTour]);
 
   return (
     <TourContext.Provider value={{ isSalesRep, restartTour }}>
@@ -261,7 +252,6 @@ export function TourProvider({ children }) {
           showSkipButton
           showProgress
           scrollToFirstStep
-          disableOverlayClose
           styles={tourStyles}
           locale={{ back: 'Back', close: 'Close', last: 'Finish 🎉', next: 'Next →', skip: 'Skip tour' }}
           callback={handleCallback}

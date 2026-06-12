@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -49,18 +49,6 @@ export default function Dashboard() {
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
   const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
-
-  // Listen for tour events to open/close the new quote prompt
-  useEffect(() => {
-    const openHandler = () => setShowNewQuotePrompt(true);
-    const closeHandler = () => setShowNewQuotePrompt(false);
-    window.addEventListener('tour:open-new-quote-prompt', openHandler);
-    window.addEventListener('tour:close-new-quote-prompt', closeHandler);
-    return () => {
-      window.removeEventListener('tour:open-new-quote-prompt', openHandler);
-      window.removeEventListener('tour:close-new-quote-prompt', closeHandler);
-    };
-  }, []);
 
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
@@ -508,37 +496,35 @@ export default function Dashboard() {
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
       {/* New Quote Template Prompt */}
-      <AlertDialog open={showNewQuotePrompt} onOpenChange={(open) => { if (open === false && document.querySelector('.__floater')) return; setShowNewQuotePrompt(open); }}>
-        <AlertDialogContent data-tour="new-quote-prompt" onInteractOutside={(e) => { if (document.querySelector('.__floater')) e.preventDefault(); }} onEscapeKeyDown={(e) => { if (document.querySelector('.__floater')) e.preventDefault(); }}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Create New Quote</AlertDialogTitle>
-          <AlertDialogDescription>
-            Would you like to start from a saved template, or create a blank quote?
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <div className="flex flex-col sm:flex-row gap-2 pt-2">
-          <Button
-            data-tour="load-template-btn"
-            variant="outline"
-            className="flex-1 gap-2"
-            onClick={() => {
-              setShowNewQuotePrompt(false);
-              setSelectedTemplate('pick');
-            }}
-          >
-            <Upload className="w-4 h-4" /> Load from Template
-          </Button>
-          <Button
-            data-tour="blank-quote-btn"
-            className="flex-1 gap-2"
-            onClick={() => {
-              setShowNewQuotePrompt(false);
-              navigate('/quote/new');
-            }}
-          >
-            <Plus className="w-4 h-4" /> Blank Quote
-          </Button>
-        </div>
+      <AlertDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Create New Quote</AlertDialogTitle>
+            <AlertDialogDescription>
+              Would you like to start from a saved template, or create a blank quote?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <Button
+              variant="outline"
+              className="flex-1 gap-2"
+              onClick={() => {
+                setShowNewQuotePrompt(false);
+                setSelectedTemplate('pick');
+              }}
+            >
+              <Upload className="w-4 h-4" /> Load from Template
+            </Button>
+            <Button
+              className="flex-1 gap-2"
+              onClick={() => {
+                setShowNewQuotePrompt(false);
+                navigate('/quote/new');
+              }}
+            >
+              <Plus className="w-4 h-4" /> Blank Quote
+            </Button>
+          </div>
           <div className="flex justify-end pt-1">
             <button className="text-xs text-muted-foreground hover:underline" onClick={() => setShowNewQuotePrompt(false)}>Cancel</button>
           </div>
