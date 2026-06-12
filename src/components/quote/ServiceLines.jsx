@@ -503,7 +503,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       key={c.id}
                       role="option"
                       aria-selected={isFocused}
-                      className={`px-3 py-2 text-sm transition-colors cursor-pointer ${!isDepSatisfied ? 'border-l-2 border-red-400 bg-red-50/60 hover:bg-red-100' : `hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
+                      className={`px-3 py-2 text-sm transition-colors cursor-pointer ${!isDepSatisfied ? 'border-l-2 border-amber-300 bg-amber-50/60 hover:bg-amber-100' : `hover:bg-accent hover:text-accent-foreground ${item.line_item_name === (c.line_item || c.name) ? 'bg-accent/50 font-medium' : ''} ${isFocused ? 'bg-accent text-accent-foreground' : ''}`}`}
                       onMouseDown={e => {
                         e.preventDefault();
                         // If dependency unmet, auto-add the permit first then select this item
@@ -635,10 +635,10 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       onMouseEnter={() => setFocusedIndex(index)}
                     >
                       <div className="flex flex-col gap-0.5">
-                        <span className={`truncate ${!isDepSatisfied ? 'text-red-700 font-medium' : ''}`}>{c.line_item || c.name}</span>
+                        <span className={`truncate ${!isDepSatisfied ? 'text-amber-800 font-medium' : ''}`}>{c.line_item || c.name}</span>
                         {!isDepSatisfied && (
-                          <span className="text-xs text-red-600 flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                         <span className="text-xs text-amber-700 flex items-center gap-1">
+                           <AlertTriangle className="w-3 h-3 shrink-0" />
                             Click to auto-add <span className="truncate font-semibold">"{requiredItemName}"</span> &amp; select
                           </span>
                         )}
