@@ -62,6 +62,8 @@ export default function Customers() {
         customer_id: customer.id,
         status: 'New',
         source: 'Manual Entry',
+        assigned_to_email: currentUser?.email || '',
+        assigned_to_name: currentUser?.full_name || '',
       });
       return customer;
     },
