@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import {
   UserCheck, Users, FileText, FileSignature, TrendingUp, BarChart2,
-  ArrowRight, Star, Target
+  ArrowRight, Star, Target, BookOpen
 } from 'lucide-react';
 import WinLossChart from '@/components/sales/WinLossChart';
 
@@ -86,6 +86,23 @@ export default function SalesDashboard() {
           </div>
         </section>
       )}
+
+      {/* SOPs & Training */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-5 h-5 text-orange-500" />
+          <h2 className="text-lg font-semibold">SOPs &amp; Training</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <NavCard
+            title="Standard Operating Procedures"
+            description="View your role-specific SOPs, workflows, and training guides."
+            icon={BookOpen}
+            path="/system-docs"
+            color="bg-orange-100 text-orange-700"
+          />
+        </div>
+      </section>
 
       {/* Win / Loss Analysis */}
       {showPerformance && (

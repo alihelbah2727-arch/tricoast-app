@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, ShieldAlert } from 'lucide-react';
+import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, ShieldAlert, BookOpen } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { base44 } from '@/api/base44Client';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
@@ -54,7 +54,14 @@ const FINANCE_CARDS = [
     color: 'text-teal-600',
     bg: 'bg-teal-50',
   },
-
+  {
+    label: 'SOPs & Training',
+    description: 'View your role-specific standard operating procedures and guides.',
+    icon: BookOpen,
+    path: '/system-docs',
+    color: 'text-orange-600',
+    bg: 'bg-orange-50',
+  },
 ];
 
 export default function FinanceDashboard() {
