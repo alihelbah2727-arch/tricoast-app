@@ -108,14 +108,14 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
              ) : (
                <>
                 <Combobox
-                  className="flex-1"
-                  options={allCustomers.map(c => ({ value: c.id, label: c.name }))}
-                  value={quote.customer_id || ''}
-                  onValueChange={selectCustomer}
-                  placeholder="Select customer"
-                  searchPlaceholder="Search customers..."
-                  emptyText="No customers found."
-                />
+                    className="flex-1"
+                    options={allCustomers.map(c => ({ value: c.id, label: c.name }))}
+                    value={quote.customer_id || ''}
+                    onValueChange={selectCustomer}
+                    placeholder={quote.customer_name || "Select customer"}
+                    searchPlaceholder="Search customers..."
+                    emptyText="No customers found."
+                  />
                 <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
                   <UserPlus className="w-4 h-4" />
                 </Button>

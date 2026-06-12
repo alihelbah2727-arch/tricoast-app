@@ -135,8 +135,12 @@ export default function QuoteBuilder() {
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote } = useQuery({
     queryKey: ['quote', id],
-    queryFn: () => base44.entities.Quote.filter({ id }),
+    queryFn: async () => {
+      const results = await base44.entities.Quote.filter({ id });
+      return results.length > 0 ? results : null;
+    },
     enabled: !isNew,
+    staleTime: 0,
   });
 
   const { data: existingServices = [] } = useQuery({
@@ -372,12 +376,33 @@ export default function QuoteBuilder() {
     enabled: mergedFromIds.length > 0,
   });
 
+  const quoteLoaded = useRef(false);
   useEffect(() => {
-    if (existingQuote && existingQuote.length > 0) {
+    if (existingQuote && existingQuote.length > 0 && !quoteLoaded.current) {
+      quoteLoaded.current = true;
       const q = existingQuote[0];
-      setQuote_raw(prev => ({ ...prev, ...q }));
+      // Ensure customer_name is always populated — fall back to whatever is stored
+      setQuote_raw({
+        quote_number: generateQuoteNumber(),
+        customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
+        store_number: '', store_name: '', district: '',
+        renovation_type: '', sales_rep_name: '', sales_rep_email: '',
+        quote_date: formatDateISO(new Date()),
+        status: 'New', notes: '', optional_line_items: '',
+        management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
+        ...q,
+        customer_name: q.customer_name || '',
+      });
+      setHasUnsavedChanges(false);
     }
   }, [existingQuote]);
+
+  // Reset load guards when quote id changes
+  useEffect(() => {
+    quoteLoaded.current = false;
+    initialServicesLoaded.current = false;
+    initialMaterialsLoaded.current = false;
+  }, [id]);
 
   const initialServicesLoaded = useRef(false);
   useEffect(() => {
