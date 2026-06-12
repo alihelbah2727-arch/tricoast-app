@@ -335,7 +335,7 @@ export default function SystemDocumentation() {
                 ['Admin', 'Weekly missing materials report', 'Email (Resend)', 'Every Monday', '✅'],
                 ['Admin', 'Trade scheduled — materials reminder', 'In-app only', 'Admin sets trade start date', '✅ (in-app only)'],
                 ['Admin', 'Trade scheduled — verify 2nd payment', 'In-app only', 'Admin sets trade start date', '✅ (in-app only)'],
-                ['Sales Rep', 'Commission update', 'Email (Core)', 'Admin verifies payment', '✅'],
+
                 ['Sales Rep', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
                 ['Sales Rep', 'Custom item approved/rejected', 'In-app', 'Admin changes approval_status', '✅'],
                 ['Sales Rep', 'Stale lead reminder (3+ days)', 'Email (Core)', 'Daily cron', '✅'],
@@ -484,7 +484,6 @@ export default function SystemDocumentation() {
                 <li>📧 <strong>Daily stale lead reminder</strong> — if any of your leads haven't been updated in 3+ days</li>
                 <li>📧 <strong>Weekly pipeline summary</strong> — every Monday with pending quotes and alerts (new)</li>
                 <li>🔔 <strong>Custom item approved/rejected</strong> — in-app when admin reviews your item</li>
-                <li>📧 <strong>Commission update</strong> — email when a payment is verified on your quote</li>
                 <li>🔔 + 📧 <strong>Documentation flagged</strong> — if your quote is missing drawings/photos</li>
                 <li>📧 <strong>Signed contract copy</strong> — emailed automatically when customer signs (as .html file)</li>
               </ul>
