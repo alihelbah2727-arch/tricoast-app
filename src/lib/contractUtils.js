@@ -55,20 +55,18 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       `</ul>`
     ).join('');
   } else {
-    // Group by service type/category with navy header (matches QuotePreview)
+    // Group by service type/category with bullet points (matches QuotePreview)
     serviceDescHtml = Object.keys(grouped).map(scope => {
       const items = grouped[scope];
       return `
-        <div style="background:#1B2A4A; color:white; padding:8px 12px; font-weight:700; font-size:12px; margin-top:12px; text-transform:uppercase;">
-          ${scope}
-        </div>
-        <div style="border:1px solid #e5e7eb; border-top:none; background:#f9f9f9; padding:0;">
+        <div style="font-weight:700; font-size:13px; margin:14px 0 6px 0; text-transform:uppercase;">${scope}</div>
+        <ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">
           ${items.map(s => `
-            <div style="padding:8px 12px; border-bottom:1px solid #eee; font-size:12px; color:#555;">
+            <li style="margin-bottom:6px; font-size:12px; color:#333;">
               ${getDesc(s)}
-            </div>
+            </li>
           `).join('')}
-        </div>
+        </ul>
       `;
     }).join('');
   }
