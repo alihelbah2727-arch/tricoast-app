@@ -229,6 +229,29 @@ export default function QuotePreview() {
   // Returns the best available description for a service line item
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
+  // Format description text with bullet points (converts lines starting with - or • to proper bullets)
+  const formatDescription = (desc) => {
+    if (!desc) return null;
+    const lines = desc.split('\n');
+    const hasBullets = lines.some(line => line.trim().startsWith('-') || line.trim().startsWith('•'));
+    
+    if (hasBullets) {
+      const bulletItems = lines
+        .filter(line => line.trim().startsWith('-') || line.trim().startsWith('•'))
+        .map(line => line.replace(/^[-•]\s*/, '').trim());
+      
+      return (
+        <ul className="list-disc ml-4 space-y-1">
+          {bulletItems.map((item, idx) => (
+            <li key={idx} className="text-[11px] text-gray-600 leading-relaxed">{item}</li>
+          ))}
+        </ul>
+      );
+    }
+    
+    return <div className="text-[11px] text-gray-600 leading-relaxed whitespace-pre-wrap">{desc}</div>;
+  };
+
   const buildScopeHTML = (sourceQuotesOverride) => {
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const hiddenLineItemNames = getDependentLineItemNames(services);
@@ -712,8 +735,8 @@ export default function QuotePreview() {
                               {renoGrouped[scope].map((s, i) => (
                                 <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
                                   {s.is_custom
-                                    ? <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description || s.line_item_name}</div>
-                                    : getDesc(s) && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
+                                    ? formatDescription(s.description || s.line_item_name)
+                                    : getDesc(s) && formatDescription(getDesc(s))}
                                 </div>
                               ))}
                             </div>
@@ -732,9 +755,9 @@ export default function QuotePreview() {
                   <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                   {groupedServices[scope].map((s, i) => (
                   <div key={i} style={{ padding: '8px 12px', borderBottom: i < groupedServices[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                   {s.is_custom
-                     ? <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{s.description || s.line_item_name}</div>
-                     : getDesc(s) && <div style={{ fontSize: '11px', color: '#555', lineHeight: '1.5' }}>{getDesc(s)}</div>}
+                    {s.is_custom
+                      ? formatDescription(s.description || s.line_item_name)
+                      : getDesc(s) && formatDescription(getDesc(s))}
                   </div>
                   ))}
                   </div>

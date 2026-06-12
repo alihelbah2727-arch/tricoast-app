@@ -16,6 +16,23 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const address = quote.customer_address || '';
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
+  // Format description with bullet points for HTML output
+  const formatDescForHTML = (desc) => {
+    if (!desc) return '';
+    const lines = desc.split('\n');
+    const hasBullets = lines.some(line => line.trim().startsWith('-') || line.trim().startsWith('•'));
+    
+    if (hasBullets) {
+      const bulletItems = lines
+        .filter(line => line.trim().startsWith('-') || line.trim().startsWith('•'))
+        .map(line => line.replace(/^[-•]\s*/, '').trim());
+      
+      return `<ul style="margin:4px 0 4px 16px; padding:0; list-style-type: disc;">${bulletItems.map(item => `<li style="margin-bottom:2px; font-size:11px; color:#333;">${item}</li>`).join('')}</ul>`;
+    }
+    
+    return desc.replace(/\n/g, '<br/>');
+  };
+
   // Group services by service_type/category in construction order (matches QuotePreview)
   const isMerged = sourceQuotes && sourceQuotes.length > 0;
   
@@ -47,9 +64,10 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       `<ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">` +
       items.map(s => { 
         const d = getDesc(s);
+        const formattedDesc = formatDescForHTML(d);
         return `<li style="margin-bottom:6px; font-size:12px; color:#333;">
                   <strong>${s.line_item_name}</strong>
-                  ${d !== s.line_item_name ? `<br/><span style="color:#666; font-size:11px;">${d}</span>` : ''}
+                  ${d !== s.line_item_name && formattedDesc ? `<br/>${formattedDesc}` : ''}
                 </li>`; 
       }).join('') +
       `</ul>`
@@ -63,7 +81,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
           ${items.map(s => `
             <li style="margin-bottom:3px; font-size:11px; color:#333;">
-              ${getDesc(s)}
+              ${formatDescForHTML(getDesc(s))}
             </li>
           `).join('')}
         </ul>
