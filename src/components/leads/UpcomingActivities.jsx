@@ -215,7 +215,8 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
   const leadMap = Object.fromEntries(leads.map(l => [l.id, l]));
 
   if (isLoading) return null;
-  if (actionItems.length === 0 && scheduledUpcoming.length === 0 && overdueActivities.length === 0) return null;
+  // Still show the summary card if there are leads, even if no action items yet
+  if (actionItems.length === 0 && scheduledUpcoming.length === 0 && overdueActivities.length === 0 && leads.length === 0) return null;
 
   const hiddenCount = Object.keys(snoozed).length + Object.keys(dismissed).length;
 
@@ -294,7 +295,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
   );
 
   return (
-    <Card className="p-5 mb-6">
+    <div className="space-y-4 mb-6">
       {/* Smart Summary */}
       <LeadsSummaryCard 
         actionItems={summaryActionItems} 
@@ -303,108 +304,111 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
         currentUserEmail={currentUser.email}
       />
 
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <CalendarClock className="w-4 h-4 text-primary" />
-          <h3 className="text-sm font-semibold">Action Items &amp; Activities</h3>
-        </div>
-        <div className="flex gap-1.5 flex-wrap">
-          {actionItems.filter(i => i.urgency === 'high').length > 0 && (
-            <Badge className="bg-red-50 text-red-700 text-xs">
-              {actionItems.filter(i => i.urgency === 'high').length} urgent
-            </Badge>
-          )}
-          {overdueActivities.length > 0 && (
-            <Badge className="bg-orange-50 text-orange-700 text-xs">{overdueActivities.length} overdue</Badge>
-          )}
-          {hiddenCount > 0 && (
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <BellOff className="w-3 h-3" />{hiddenCount} hidden
-            </span>
-          )}
-        </div>
-      </div>
+      {/* Action Items & Activities Card — only if there's content */}
+      {(actionItems.length > 0 || scheduledUpcoming.length > 0 || overdueActivities.length > 0) && (
+        <Card className="p-5">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold">Action Items &amp; Activities</h3>
+            </div>
+            <div className="flex gap-1.5 flex-wrap">
+              {actionItems.filter(i => i.urgency === 'high').length > 0 && (
+                <Badge className="bg-red-50 text-red-700 text-xs">
+                  {actionItems.filter(i => i.urgency === 'high').length} urgent
+                </Badge>
+              )}
+              {overdueActivities.length > 0 && (
+                <Badge className="bg-orange-50 text-orange-700 text-xs">{overdueActivities.length} overdue</Badge>
+              )}
+              {hiddenCount > 0 && (
+                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                  <BellOff className="w-3 h-3" />{hiddenCount} hidden
+                </span>
+              )}
+            </div>
+          </div>
 
-      <div className="space-y-0 max-h-[60vh] overflow-y-auto pr-2">
-
-
-        {/* ── Action Items section ── */}
-        {actionItems.length > 0 && (
-          <div className="border-t pt-1">
-            <SectionHeader sectionKey="actions" label="Action Items" count={actionItems.length} badgeClass="bg-amber-50 text-amber-700" />
-            {openSections.actions && (
-              <div className="divide-y divide-border">
-                {actionItems.map(item => <ActionRow key={item.id} item={item} />)}
+          <div className="space-y-0 max-h-[60vh] overflow-y-auto pr-2">
+            {/* ── Action Items section ── */}
+            {actionItems.length > 0 && (
+              <div className="border-t pt-1">
+                <SectionHeader sectionKey="actions" label="Action Items" count={actionItems.length} badgeClass="bg-amber-50 text-amber-700" />
+                {openSections.actions && (
+                  <div className="divide-y divide-border">
+                    {actionItems.map(item => <ActionRow key={item.id} item={item} />)}
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
 
-        {/* ── Overdue follow-ups ── */}
-        {overdueActivities.length > 0 && (
-          <div className="border-t pt-1">
-            <SectionHeader sectionKey="overdue" label="Overdue Follow-ups" count={overdueActivities.length} badgeClass="bg-red-50 text-red-700" />
-            {openSections.overdue && (
-              <div className="divide-y divide-border">
-                {overdueActivities.map(a => {
-                  const lead = leadMap[a.lead_id];
-                  const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
-                  const Icon = cfg.icon;
-                  return (
-                    <div key={`overdue-${a.id}`} className="flex items-start gap-3 py-3">
-                      <div className="p-1.5 rounded-md bg-red-50 text-red-600 shrink-0 mt-0.5">
-                        <Icon className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
-                        {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
-                        {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
-                      </div>
-                      <span className="text-xs shrink-0 text-red-500 font-medium">{format(new Date(a.follow_up_date), 'MMM d')}</span>
-                    </div>
-                  );
-                })}
+            {/* ── Overdue follow-ups ── */}
+            {overdueActivities.length > 0 && (
+              <div className="border-t pt-1">
+                <SectionHeader sectionKey="overdue" label="Overdue Follow-ups" count={overdueActivities.length} badgeClass="bg-red-50 text-red-700" />
+                {openSections.overdue && (
+                  <div className="divide-y divide-border">
+                    {overdueActivities.map(a => {
+                      const lead = leadMap[a.lead_id];
+                      const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
+                      const Icon = cfg.icon;
+                      return (
+                        <div key={`overdue-${a.id}`} className="flex items-start gap-3 py-3">
+                          <div className="p-1.5 rounded-md bg-red-50 text-red-600 shrink-0 mt-0.5">
+                            <Icon className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
+                            {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
+                            {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
+                          </div>
+                          <span className="text-xs shrink-0 text-red-500 font-medium">{format(new Date(a.follow_up_date), 'MMM d')}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
 
-        {/* ── Upcoming scheduled ── */}
-        <div className="border-t pt-1">
-          <SectionHeader sectionKey="upcoming" label="Upcoming Follow-ups" count={scheduledUpcoming.length} badgeClass="bg-blue-50 text-blue-700" />
-          {openSections.upcoming && (
-            scheduledUpcoming.length === 0 ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-3">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                No upcoming follow-ups scheduled.
-              </div>
-            ) : (
-              <div className="divide-y divide-border">
-                {scheduledUpcoming.map(a => {
-                  const lead = leadMap[a.lead_id];
-                  const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
-                  const Icon = cfg.icon;
-                  const dateInfo = getDateLabel(a.follow_up_date);
-                  return (
-                    <div key={a.id} className="flex items-start gap-3 py-3">
-                      <div className={`p-1.5 rounded-md ${cfg.color} shrink-0 mt-0.5`}>
-                        <Icon className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
-                        {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
-                        {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
-                      </div>
-                      <span className={`text-xs shrink-0 ${dateInfo.cls}`}>{dateInfo.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )
-          )}
-        </div>
-        </div>
-    </Card>
+            {/* ── Upcoming scheduled ── */}
+            <div className="border-t pt-1">
+              <SectionHeader sectionKey="upcoming" label="Upcoming Follow-ups" count={scheduledUpcoming.length} badgeClass="bg-blue-50 text-blue-700" />
+              {openSections.upcoming && (
+                scheduledUpcoming.length === 0 ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground py-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    No upcoming follow-ups scheduled.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {scheduledUpcoming.map(a => {
+                      const lead = leadMap[a.lead_id];
+                      const cfg = TYPE_CONFIG[a.type] || TYPE_CONFIG.follow_up;
+                      const Icon = cfg.icon;
+                      const dateInfo = getDateLabel(a.follow_up_date);
+                      return (
+                        <div key={a.id} className="flex items-start gap-3 py-3">
+                          <div className={`p-1.5 rounded-md ${cfg.color} shrink-0 mt-0.5`}>
+                            <Icon className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
+                            {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
+                            {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
+                          </div>
+                          <span className={`text-xs shrink-0 ${dateInfo.cls}`}>{dateInfo.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, AlertTriangle, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload } from 'lucide-react';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
@@ -23,8 +23,7 @@ import { useTour } from '@/components/onboarding/TourController';
 import JobActivityFeed from '@/components/JobActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
-import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
-import { buildActionItems } from '@/components/leads/UpcomingActivities';
+
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged'];
 
@@ -149,21 +148,6 @@ export default function Dashboard() {
     enabled: !!user && (isAdmin || isEstimator || isFinance),
   });
 
-  // Fetch leads for summary (sales reps see only their assigned leads)
-  const { data: leads = [] } = useQuery({
-    queryKey: ['dashboard-leads', user?.email],
-    queryFn: () => {
-      if (!user) return [];
-      if (isAdmin || isSalesManager) return base44.entities.Lead.list('-created_date', 100);
-      // Sales rep: only their assigned leads
-      return base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 100);
-    },
-    enabled: !!user,
-  });
-
-  // Build action items for the summary
-  const actionItems = useMemo(() => buildActionItems(leads), [leads]);
-
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
 
   const filtered = quotes.filter(q => {
@@ -285,57 +269,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Leads Smart Summary */}
-      {isSalesRep && leads.length > 0 && (
-        <div className="mb-6">
-          <LeadsSummaryCard
-            actionItems={actionItems}
-            leads={leads}
-            role="user"
-            currentUserEmail={user?.email}
-          />
-        </div>
-      )}
 
-      {/* Action Items for Sales Reps */}
-      {isSalesRep && actionItems.length > 0 && (
-        <div className="mb-6">
-          <Card className="p-5 border-l-4 border-l-amber-500">
-            <div className="flex items-center gap-2 mb-3">
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <h3 className="text-sm font-semibold">Your Lead Action Items</h3>
-              <span className="text-xs text-muted-foreground ml-auto">{actionItems.length} items</span>
-            </div>
-            <div className="space-y-2">
-              {actionItems.slice(0, 5).map(item => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors">
-                    <div className={`p-1.5 rounded-md ${item.color} shrink-0`}>
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{item.title}</p>
-                      <p className="text-xs text-muted-foreground">{item.customer}</p>
-                      <p className="text-xs text-muted-foreground/70 mt-0.5">{item.detail}</p>
-                    </div>
-                    <Badge className={`text-xs ${
-                      item.urgency === 'high' ? 'bg-red-50 text-red-700' :
-                      item.urgency === 'medium' ? 'bg-amber-50 text-amber-700' :
-                      'bg-slate-100 text-slate-600'
-                    }`}>{item.urgency}</Badge>
-                  </div>
-                );
-              })}
-              {actionItems.length > 5 && (
-                <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => navigate('/leads')}>
-                  View all {actionItems.length} action items →
-                </Button>
-              )}
-            </div>
-          </Card>
-        </div>
-      )}
 
       {/* Job Activity Feed */}
       {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
