@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import {
   Upload, Loader2, CheckCircle, AlertCircle, TrendingUp, TrendingDown, Minus,
-  ShieldAlert, AlertTriangle, Info, FileText, X, DollarSign, Search, Eye, ExternalLink
+  ShieldAlert, AlertTriangle, Info, FileText, X, DollarSign, Search, Eye
 } from 'lucide-react';
 
 const RENO_TYPE_FOCUS = {
@@ -30,7 +29,6 @@ export default function QuoteComparisonTool({ renovationType, ourQuote }) {
   const [pass, setPass] = useState(null); // null | 1 | 2 | 'done'
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
-  const navigate = useNavigate();
 
   const priorityCategories = renovationType ? (RENO_TYPE_FOCUS[renovationType] || []) : [];
 
@@ -223,15 +221,6 @@ export default function QuoteComparisonTool({ renovationType, ourQuote }) {
 
       {result && (
         <div className="space-y-5 mt-2">
-          {/* View Full Report CTA */}
-          <div className="flex justify-end">
-            <Button
-              onClick={() => navigate('/gap-analysis-report', { state: { result, ourQuote, renovationType } })}
-              className="gap-2"
-            >
-              <ExternalLink className="w-4 h-4" /> View Full Gap Analysis Report
-            </Button>
-          </div>
 
           {/* Raw numbers card from Pass 1 */}
           {result.raw_numbers && (
