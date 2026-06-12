@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const DEFAULT_STANDARDS = {
   offering_description: 'Home Depot authorized contractor, licensed trades, HST included, 2-year workmanship warranty, permits pulled and managed, structured payment milestones.',
@@ -21,8 +21,9 @@ const DEFAULT_STANDARDS = {
 
 Deno.serve(async (req) => {
   try {
-    const base44 = createClientFromRequest(req);
-    const base44Service = base44.asServiceRole;
+    // This function is called from the public quote view (unauthenticated).
+    // We skip user auth and go straight to service role for all operations.
+    const base44Service = createClientFromRequest(req).asServiceRole;
 
     const { file_url, file_base64, file_name, renovation_type, priority_categories, our_quote, quote_id, quote_number, customer_name } = await req.json();
 
