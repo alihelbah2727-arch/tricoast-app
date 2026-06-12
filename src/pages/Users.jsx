@@ -13,7 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
-const REGIONS = ['GTA', 'Ontario', 'Alberta', 'British Columbia', 'Manitoba', 'Saskatchewan', 'Quebec', 'Atlantic'];
+const REGIONS = ['GTA', 'Ontario', 'Calgary', 'Edmonton', 'British Columbia', 'Manitoba', 'Saskatchewan', 'Quebec', 'Atlantic'];
 
 export default function UsersPage() {
   const navigate = useNavigate();
