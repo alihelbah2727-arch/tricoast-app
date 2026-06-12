@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Upload, Loader2, CheckCircle, AlertCircle, TrendingUp, TrendingDown, Minus, HelpCircle, ShieldAlert } from 'lucide-react';
+import { Upload, Loader2, CheckCircle, AlertCircle, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 export default function QuoteComparisonTool() {
   const [file, setFile] = useState(null);
@@ -90,17 +90,6 @@ export default function QuoteComparisonTool() {
 
       {result && (
         <div className="space-y-5 mt-4">
-          {/* Key Risk Banner */}
-          {result.key_risk && (
-            <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-              <ShieldAlert className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-bold text-red-700 mb-0.5">⚠ Key Risk Identified</p>
-                <p className="text-sm text-red-700">{result.key_risk}</p>
-              </div>
-            </div>
-          )}
-
           {/* Summary */}
           {result.summary && (
             <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-3 text-sm text-foreground">
@@ -144,24 +133,6 @@ export default function QuoteComparisonTool() {
                   <li key={i} className="flex items-start gap-2 text-sm text-foreground">
                     <CheckCircle className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
                     {adv}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Customer Questions */}
-          {result.customer_questions && result.customer_questions.length > 0 && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-4">
-              <p className="text-sm font-bold text-amber-800 mb-2 flex items-center gap-1.5">
-                <HelpCircle className="w-4 h-4" /> Questions to Ask the Other Contractor
-              </p>
-              <p className="text-xs text-amber-700 mb-3">Before you decide, make sure you get clear answers to these:</p>
-              <ul className="space-y-2">
-                {result.customer_questions.map((q, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-amber-900">
-                    <span className="font-bold shrink-0">{i + 1}.</span>
-                    {q.replace(/^Ask them:\s*/i, '')}
                   </li>
                 ))}
               </ul>
