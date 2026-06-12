@@ -72,7 +72,7 @@
         "Edmonton",
         "National"
       ],
-      "description": "Primary region"
+      "description": "Primary region. Calgary and Edmonton use Alberta pricing."
     },
     "store_number": {
       "type": "string",
