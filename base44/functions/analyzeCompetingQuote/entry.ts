@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     // Allow public access for customer quote comparison
     const base44Service = base44.asServiceRole;
 
-    const { file_url, file_base64, file_name } = await req.json();
+    const { file_url, file_base64, file_name, renovation_type, priority_categories } = await req.json();
 
     let resolvedFileUrl = file_url;
 
@@ -61,18 +61,31 @@ Deno.serve(async (req) => {
       console.error('Failed to load standards from AppSettings, using defaults:', e.message);
     }
 
-    const categoriesText = standards.comparison_categories
+    // If priority categories provided, sort them first, then append the rest
+    let orderedCategories = standards.comparison_categories;
+    if (priority_categories && priority_categories.length > 0) {
+      const prioritySet = new Set(priority_categories);
+      const priority = orderedCategories.filter(c => prioritySet.has(c.label));
+      const rest = orderedCategories.filter(c => !prioritySet.has(c.label));
+      orderedCategories = [...priority, ...rest];
+    }
+
+    const categoriesText = orderedCategories
       .map(c => `- ${c.label}: ${c.our_value}`)
       .join('\n');
+
+    const renoContext = renovation_type
+      ? `\nThis quote is for a **${renovation_type}** project. Focus especially on the categories most relevant to this renovation type: ${(priority_categories || []).join(', ') || 'all categories'}.`
+      : '';
 
     const prompt = `You are an expert renovation contractor analyst. You have been given an uploaded competing quote document.
 
 Your task is to:
 1. Extract key details from the competing quote (payment terms, permit handling, project timeline, cost breakdown, warranty info).
 2. Compare it against Tri Coast Renovations' typical offering: ${standards.offering_description}
-3. Provide an honest, customer-friendly analysis.
+3. Provide an honest, customer-friendly analysis.${renoContext}
 
-Tri Coast's standard offerings by category:
+Tri Coast's standard offerings by category (listed in priority order for this project type):
 ${categoriesText}
 
 Return a JSON object with:
