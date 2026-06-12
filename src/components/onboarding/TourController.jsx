@@ -249,10 +249,12 @@ export function TourProvider({ children }) {
       return;
     }
 
+    // While waiting for navigation, ignore all joyride events to prevent step skipping
+    if (awaitingNav) return;
+
     if (type === EVENTS.TARGET_NOT_FOUND) {
-      // Don't auto-skip — just advance gracefully to avoid freezing
-      const nextIndex = index + 1;
-      setStepIndex(nextIndex);
+      // Skip steps whose targets don't exist on this page
+      setStepIndex(index + 1);
       return;
     }
 
@@ -276,7 +278,7 @@ export function TourProvider({ children }) {
 
       setStepIndex(nextIndex);
     }
-  }, [navigate, completeTour]);
+  }, [navigate, completeTour, awaitingNav]);
 
   return (
     <TourContext.Provider value={{ isSalesRep, restartTour }}>
