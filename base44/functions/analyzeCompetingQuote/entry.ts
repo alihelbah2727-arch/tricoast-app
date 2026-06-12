@@ -25,9 +25,26 @@ Deno.serve(async (req) => {
     // Allow public access for customer quote comparison
     const base44Service = base44.asServiceRole;
 
-    const { file_url, file_name } = await req.json();
-    if (!file_url) {
-      return Response.json({ error: 'file_url is required' }, { status: 400 });
+    const { file_url, file_base64, file_name } = await req.json();
+
+    let resolvedFileUrl = file_url;
+
+    // If a base64 file was sent (from public/unauthenticated users), upload it via service role
+    if (!resolvedFileUrl && file_base64) {
+      const matches = file_base64.match(/^data:([A-Za-z-+/]+);base64,(.+)$/);
+      if (!matches) {
+        return Response.json({ error: 'Invalid base64 file data' }, { status: 400 });
+      }
+      const mimeType = matches[1];
+      const base64Data = matches[2];
+      const binaryData = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+      const blob = new Blob([binaryData], { type: mimeType });
+      const uploadResult = await base44Service.integrations.Core.UploadFile({ file: blob });
+      resolvedFileUrl = uploadResult.file_url;
+    }
+
+    if (!resolvedFileUrl) {
+      return Response.json({ error: 'file_url or file_base64 is required' }, { status: 400 });
     }
 
     // Load standards from AppSettings, fall back to defaults
@@ -69,7 +86,7 @@ If the document is not a renovation quote, return { "summary": "The uploaded fil
 
     const result = await base44.integrations.Core.InvokeLLM({
       prompt,
-      file_urls: [file_url],
+      file_urls: [resolvedFileUrl],
       response_json_schema: {
         type: 'object',
         properties: {

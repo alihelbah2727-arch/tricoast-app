@@ -21,8 +21,14 @@ export default function QuoteComparisonTool() {
     setError(null);
     setResult(null);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const res = await base44.functions.invoke('analyzeCompetingQuote', { file_url, file_name: file.name });
+      // Convert file to base64 to send without requiring auth
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const res = await base44.functions.invoke('analyzeCompetingQuote', { file_base64: base64, file_name: file.name });
       setResult(res.data);
     } catch (err) {
       setError(err.message || 'Analysis failed. Please try again.');
