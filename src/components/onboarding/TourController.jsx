@@ -6,7 +6,7 @@ import { base44 } from '@/api/base44Client';
 const TOUR_KEY = 'salesrep_tour_completed';
 
 // Index at which we need to navigate to /quote/new before showing the step
-const NAVIGATE_AT_INDEX = 4;
+const NAVIGATE_AT_INDEX = 2;
 
 const STEPS = [
   {
@@ -25,38 +25,13 @@ const STEPS = [
     content: (
       <div>
         <h3 className="font-bold mb-1">Create a New Quote</h3>
-        <p className="text-sm text-gray-600">Click <strong>New Quote</strong> to begin. You'll be asked whether to start from a template or a blank quote.</p>
+        <p className="text-sm text-gray-600">Click <strong>New Quote</strong> to begin. You can start from a template or a blank quote. When ready, click <strong>Next →</strong> and we'll open the Quote Builder.</p>
       </div>
     ),
     placement: 'bottom',
     disableBeacon: true,
   },
-  {
-    target: '[data-tour="new-quote-prompt"]',
-    content: (
-      <div>
-        <h3 className="font-bold mb-1">Template or Blank?</h3>
-        <p className="text-sm text-gray-600">
-          Choose <strong>Load from Template</strong> to pre-fill with saved service and material lines — great for common renovation types.<br /><br />
-          Choose <strong>Blank Quote</strong> to start fresh and add everything manually.
-        </p>
-      </div>
-    ),
-    placement: 'center',
-    disableBeacon: true,
-  },
-  {
-    target: '[data-tour="load-template-btn"]',
-    content: (
-      <div>
-        <h3 className="font-bold mb-1">Load from Template</h3>
-        <p className="text-sm text-gray-600">Select a pre-built template to auto-populate service lines and materials, saving you time on common renovation types.</p>
-      </div>
-    ),
-    placement: 'top',
-    disableBeacon: true,
-  },
-  // Steps 4+ are in the Quote Builder — we navigate there before showing them
+  // Steps 2+ are in the Quote Builder — we navigate there before showing them
   {
     target: 'body',
     content: (
@@ -261,14 +236,8 @@ export function TourProvider({ children }) {
     if (type === EVENTS.STEP_AFTER) {
       const nextIndex = index + (action === ACTIONS.PREV ? -1 : 1);
 
-      // When advancing from step 1 (create-quote-btn), open the new quote prompt
-      if (action === ACTIONS.NEXT && index === 1) {
-        window.dispatchEvent(new CustomEvent('tour:open-new-quote-prompt'));
-      }
-
       if (action === ACTIONS.NEXT && nextIndex === NAVIGATE_AT_INDEX) {
-        // Close the prompt dialog, pause tour, navigate to QB, then resume
-        window.dispatchEvent(new CustomEvent('tour:close-new-quote-prompt'));
+        // Pause tour, navigate to QB, then resume after page loads
         setRun(false);
         setStepIndex(NAVIGATE_AT_INDEX);
         setAwaitingNav(true);
