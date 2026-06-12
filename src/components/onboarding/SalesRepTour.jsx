@@ -7,7 +7,7 @@ const DASHBOARD_STEPS = [
     content: (
       <div>
         <h3 className="font-bold text-lg mb-2">👋 Welcome to Tri Coast OS!</h3>
-        <p className="text-sm text-gray-600">This quick tour will walk you through creating your first quote. Let's get started!</p>
+        <p className="text-sm text-gray-600">This quick tour will walk you through the key features you'll use every day as a Sales Rep. Let's get started!</p>
       </div>
     ),
     placement: 'center',
@@ -18,10 +18,46 @@ const DASHBOARD_STEPS = [
     content: (
       <div>
         <h3 className="font-bold mb-1">Create a New Quote</h3>
-        <p className="text-sm text-gray-600">Click <strong>New Quote</strong> to start building a quote. The tour will continue inside the quote builder.</p>
+        <p className="text-sm text-gray-600">Click <strong>New Quote</strong> to begin. You'll be asked whether to start from a template or a blank quote.</p>
       </div>
     ),
     placement: 'bottom',
+    disableBeacon: true,
+  },
+  {
+    target: '[data-tour="new-quote-prompt"]',
+    content: (
+      <div>
+        <h3 className="font-bold mb-1">Template or Blank?</h3>
+        <p className="text-sm text-gray-600">
+          Choose <strong>Load from Template</strong> to pre-fill a quote with saved service and material lines — great for common renovation types.<br /><br />
+          Choose <strong>Blank Quote</strong> to start fresh and add everything manually.
+        </p>
+      </div>
+    ),
+    placement: 'center',
+    disableBeacon: true,
+  },
+  {
+    target: '[data-tour="load-template-btn"]',
+    content: (
+      <div>
+        <h3 className="font-bold mb-1">Load from Template</h3>
+        <p className="text-sm text-gray-600">Templates are pre-built quote structures for common renovation types. Select one to auto-populate service lines and materials, saving you time.</p>
+      </div>
+    ),
+    placement: 'top',
+    disableBeacon: true,
+  },
+  {
+    target: '[data-tour="blank-quote-btn"]',
+    content: (
+      <div>
+        <h3 className="font-bold mb-1">Blank Quote</h3>
+        <p className="text-sm text-gray-600">Start with a clean slate. You'll be taken to the Quote Builder where you can add all customer details, services, and materials manually.</p>
+      </div>
+    ),
+    placement: 'top',
     disableBeacon: true,
   },
 ];
@@ -53,7 +89,7 @@ const tourStyles = {
 export default function SalesRepTour({ run, onComplete, onContinueToQuoteBuilder }) {
   const handleCallback = (data) => {
     const { status, index, type } = data;
-    // When user clicks Next on the last step (Create Quote button), mark to continue in QB
+    // When user clicks Next on the "Create Quote" step, trigger the new quote prompt
     if (type === 'step:after' && index === 1) {
       onContinueToQuoteBuilder();
       return;
@@ -72,7 +108,7 @@ export default function SalesRepTour({ run, onComplete, onContinueToQuoteBuilder
       showProgress
       scrollToFirstStep
       styles={tourStyles}
-      locale={{ back: 'Back', close: 'Close', last: 'Next →', next: 'Next →', skip: 'Skip tour' }}
+      locale={{ back: 'Back', close: 'Close', last: 'Finish Tour', next: 'Next →', skip: 'Skip tour' }}
       callback={handleCallback}
     />
   );

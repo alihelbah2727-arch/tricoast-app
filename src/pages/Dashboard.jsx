@@ -497,34 +497,36 @@ export default function Dashboard() {
 
       {/* New Quote Template Prompt */}
       <AlertDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Create New Quote</AlertDialogTitle>
-            <AlertDialogDescription>
-              Would you like to start from a saved template, or create a blank quote?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <Button
-              variant="outline"
-              className="flex-1 gap-2"
-              onClick={() => {
-                setShowNewQuotePrompt(false);
-                setSelectedTemplate('pick');
-              }}
-            >
-              <Upload className="w-4 h-4" /> Load from Template
-            </Button>
-            <Button
-              className="flex-1 gap-2"
-              onClick={() => {
-                setShowNewQuotePrompt(false);
-                navigate('/quote/new');
-              }}
-            >
-              <Plus className="w-4 h-4" /> Blank Quote
-            </Button>
-          </div>
+        <AlertDialogContent data-tour="new-quote-prompt">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Create New Quote</AlertDialogTitle>
+          <AlertDialogDescription>
+            Would you like to start from a saved template, or create a blank quote?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="flex flex-col sm:flex-row gap-2 pt-2">
+          <Button
+            data-tour="load-template-btn"
+            variant="outline"
+            className="flex-1 gap-2"
+            onClick={() => {
+              setShowNewQuotePrompt(false);
+              setSelectedTemplate('pick');
+            }}
+          >
+            <Upload className="w-4 h-4" /> Load from Template
+          </Button>
+          <Button
+            data-tour="blank-quote-btn"
+            className="flex-1 gap-2"
+            onClick={() => {
+              setShowNewQuotePrompt(false);
+              navigate('/quote/new');
+            }}
+          >
+            <Plus className="w-4 h-4" /> Blank Quote
+          </Button>
+        </div>
           <div className="flex justify-end pt-1">
             <button className="text-xs text-muted-foreground hover:underline" onClick={() => setShowNewQuotePrompt(false)}>Cancel</button>
           </div>
