@@ -244,7 +244,7 @@ export default function PublicQuoteView() {
               style={{ display: 'flex', alignItems: 'center', gap: '8px', background: showCompare ? '#1B2A4A' : 'white', color: showCompare ? 'white' : '#1B2A4A', border: '2px solid #1B2A4A', borderRadius: '8px', padding: '10px 18px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', transition: 'all 0.2s' }}
             >
               <GitCompare size={16} />
-              {showCompare ? 'Hide Comparison Tool' : 'Got a Competing Quote? Compare It Here'}
+              {showCompare ? 'Hide Comparison Tool' : 'Got Another Quote? Compare It Here'}
             </button>
             {showCompare && (
               <div style={{ marginTop: '16px' }}>
