@@ -58,27 +58,30 @@ export default function QuoteComparisonTool() {
     );
   };
 
+  const verdictConfig = {
+    better: { icon: TrendingUp, rowBg: 'bg-emerald-50/60', labelColor: 'text-emerald-700', badgeBg: 'bg-emerald-100 text-emerald-700 border-emerald-200', iconColor: 'text-emerald-500', label: 'We offer better' },
+    worse:  { icon: TrendingDown, rowBg: 'bg-red-50/60', labelColor: 'text-red-700', badgeBg: 'bg-red-100 text-red-700 border-red-200', iconColor: 'text-red-500', label: 'Competitor better' },
+    neutral:{ icon: Minus, rowBg: '', labelColor: 'text-muted-foreground', badgeBg: 'bg-muted/40 text-muted-foreground border-border', iconColor: 'text-muted-foreground', label: 'Similar' },
+  };
+
   const ComparisonRow = ({ label, competitor, us, verdict }) => {
-    const icons = {
-      better: <TrendingUp className="w-4 h-4 text-emerald-500" />,
-      worse: <TrendingDown className="w-4 h-4 text-red-500" />,
-      neutral: <Minus className="w-4 h-4 text-muted-foreground" />,
-    };
-    const colors = {
-      better: 'text-emerald-700 bg-emerald-50',
-      worse: 'text-red-700 bg-red-50',
-      neutral: 'text-muted-foreground bg-muted/30',
-    };
+    const cfg = verdictConfig[verdict] || verdictConfig.neutral;
+    const Icon = cfg.icon;
     return (
-      <tr className="border-b last:border-0">
-        <td className="py-3 px-4 text-sm font-medium text-foreground">{label}</td>
+      <tr className={`border-b last:border-0 transition-colors ${cfg.rowBg}`}>
+        <td className="py-3 px-4">
+          <div className="flex items-center gap-2">
+            <Icon className={`w-4 h-4 shrink-0 ${cfg.iconColor}`} />
+            <span className="text-sm font-semibold text-foreground">{label}</span>
+          </div>
+        </td>
         <td className="py-3 px-4 text-sm text-muted-foreground">{competitor || '—'}</td>
         <td className="py-3 px-4 text-sm text-foreground font-medium">{us || '—'}</td>
         <td className="py-3 px-4">
           {verdict && (
-            <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full font-medium ${colors[verdict]}`}>
-              {icons[verdict]}
-              {verdict === 'better' ? 'We offer better' : verdict === 'worse' ? 'Competitor better' : 'Similar'}
+            <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full font-medium border ${cfg.badgeBg}`}>
+              <Icon className="w-3 h-3" />
+              {cfg.label}
             </span>
           )}
         </td>
