@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Upload, Loader2, CheckCircle, AlertCircle, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Upload, Loader2, CheckCircle, AlertCircle, TrendingUp, TrendingDown, Minus, ShieldAlert, AlertTriangle, Info } from 'lucide-react';
 
 export default function QuoteComparisonTool() {
   const [file, setFile] = useState(null);
@@ -35,6 +35,27 @@ export default function QuoteComparisonTool() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const GapCard = ({ title, risk, severity }) => {
+    const config = {
+      high: { icon: ShieldAlert, bg: 'bg-red-50', border: 'border-red-200', iconColor: 'text-red-500', titleColor: 'text-red-700', label: 'High Risk' },
+      medium: { icon: AlertTriangle, bg: 'bg-amber-50', border: 'border-amber-200', iconColor: 'text-amber-500', titleColor: 'text-amber-700', label: 'Medium Risk' },
+      low: { icon: Info, bg: 'bg-blue-50', border: 'border-blue-200', iconColor: 'text-blue-500', titleColor: 'text-blue-700', label: 'Low Risk' },
+    }[severity] || { icon: Info, bg: 'bg-muted/30', border: 'border-border', iconColor: 'text-muted-foreground', titleColor: 'text-foreground', label: '' };
+    const Icon = config.icon;
+    return (
+      <div className={`flex gap-3 rounded-lg border p-3.5 ${config.bg} ${config.border}`}>
+        <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${config.iconColor}`} />
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className={`text-sm font-semibold ${config.titleColor}`}>{title}</span>
+            <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${config.bg} ${config.titleColor} border ${config.border}`}>{config.label}</span>
+          </div>
+          <p className="text-sm text-foreground/80 leading-relaxed">{risk}</p>
+        </div>
+      </div>
+    );
   };
 
   const ComparisonRow = ({ label, competitor, us, verdict }) => {
@@ -90,6 +111,20 @@ export default function QuoteComparisonTool() {
 
       {result && (
         <div className="space-y-5 mt-4">
+          {/* Gap Analysis */}
+          {result.gap_analysis && result.gap_analysis.length > 0 && (
+            <div>
+              <p className="text-sm font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-red-500" /> Critical Gaps in the Competitor Quote
+              </p>
+              <div className="space-y-2">
+                {result.gap_analysis.map((gap, i) => (
+                  <GapCard key={i} {...gap} />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Summary */}
           {result.summary && (
             <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-3 text-sm text-foreground">

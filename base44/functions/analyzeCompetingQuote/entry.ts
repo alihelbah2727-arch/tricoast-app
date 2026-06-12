@@ -83,9 +83,14 @@ Return a JSON object with:
   - "us": What Tri Coast offers for this category (use the values above)
   - "verdict": One of "better" (Tri Coast is better), "worse" (competitor is better), or "neutral" (similar)
 - "our_advantages": Array of bullet-point strings highlighting Tri Coast's key advantages (use these: ${JSON.stringify(standards.key_advantages)})
+- "gap_analysis": Array of 1-3 critical gap objects, each with:
+  - "title": Short title of the gap (e.g. "Permits Not Included", "No Warranty Stated")
+  - "risk": The specific risk or hidden cost this gap poses to the customer (1-2 sentences, customer-friendly)
+  - "severity": One of "high", "medium", or "low"
+  Only include gaps where the competitor's quote is MISSING something important or where there is a meaningful risk. If no significant gaps exist, return an empty array.
 
 Be honest — if the competitor offers something genuinely better, say so with verdict "worse".
-If the document is not a renovation quote, return { "summary": "The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.", "comparison": [], "our_advantages": [] }`;
+If the document is not a renovation quote, return { "summary": "The uploaded file does not appear to be a renovation quote. Please upload a valid competitor quote.", "comparison": [], "our_advantages": [], "gap_analysis": [] }`;
 
     const result = await base44Service.integrations.Core.InvokeLLM({
       prompt,
@@ -107,6 +112,17 @@ If the document is not a renovation quote, return { "summary": "The uploaded fil
             },
           },
           our_advantages: { type: 'array', items: { type: 'string' } },
+          gap_analysis: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                risk: { type: 'string' },
+                severity: { type: 'string' },
+              },
+            },
+          },
         },
       },
     });
