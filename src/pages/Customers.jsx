@@ -50,9 +50,24 @@ export default function Customers() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Customer.create(data),
+    mutationFn: async (data) => {
+      const customer = await base44.entities.Customer.create(data);
+      // Auto-create a linked Lead record
+      await base44.entities.Lead.create({
+        customer_name: data.name,
+        email: data.email || '',
+        phone: data.phone || '',
+        address: data.address || '',
+        region: data.region || '',
+        customer_id: customer.id,
+        status: 'New',
+        source: 'Manual Entry',
+      });
+      return customer;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
       closeForm();
     },
   });
