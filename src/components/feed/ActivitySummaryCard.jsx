@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { Sparkles, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 
-export default function ActivitySummaryCard({ actionItems, logs, role, leads = [] }) {
+export default function ActivitySummaryCard({ actionItems, logs, role }) {
   const [summary, setSummary]   = useState('');
   const [loading, setLoading]   = useState(false);
   const [expanded, setExpanded] = useState(true);
@@ -34,20 +34,13 @@ export default function ActivitySummaryCard({ actionItems, logs, role, leads = [
       }));
       const recentLogs = logs.slice(0, 10).map(l => l.description);
 
-      const leadSummary = leads.slice(0, 20).map(l =>
-        `${l.customer_name} (${l.status}${l.assigned_to_name ? `, rep: ${l.assigned_to_name}` : ''}${l.renovation_type ? `, ${l.renovation_type}` : ''})`
-      );
-
       const prompt = `You are an operations assistant for a renovation company. 
 Summarize the current job activity in 2-3 concise sentences for a ${role} user.
-Focus on: urgency, what needs immediate attention, and any patterns across both leads and active jobs.
+Focus on: urgency, what needs immediate attention, and any patterns.
 Be direct and helpful. No bullet points, just prose.
 
 Action items (${topItems.length}):
 ${topItems.map(i => `- ${i.customer}: ${i.message}`).join('\n')}
-
-Active leads pipeline (${leadSummary.length}):
-${leadSummary.map(l => `- ${l}`).join('\n')}
 
 Recent activity (${recentLogs.length}):
 ${recentLogs.map(l => `- ${l}`).join('\n')}`;

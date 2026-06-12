@@ -93,7 +93,6 @@ const STAGE_CONFIG = {
   'Sold':              { label: 'Sold — In Progress', color: 'bg-emerald-100 text-emerald-700', icon: Wrench },
   'Sold Paid in Full': { label: 'Sold & Paid',        color: 'bg-green-100 text-green-700',   icon: CheckCircle2 },
   'Merged':            { label: 'Merged',             color: 'bg-slate-100 text-slate-600',   icon: FileText },
-  'Lead':              { label: 'Lead',               color: 'bg-indigo-100 text-indigo-700', icon: Bell },
 };
 
 const ACTION_CONFIG = {
@@ -275,15 +274,6 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     return soldQuotes;
   }, [isSalesRep, soldQuotes, repOtherQuotes]);
 
-  const { data: leads = [] } = useQuery({
-    queryKey: ['job-feed-leads', user?.email],
-    queryFn: () => isSalesRep
-      ? base44.entities.Lead.filter({ assigned_to_email: user.email }, '-updated_date', 100)
-      : base44.entities.Lead.list('-updated_date', 200),
-    enabled: !!user,
-    staleTime: 60000,
-  });
-
   const { data: logs = [] } = useQuery({
     queryKey: ['job-feed-logs'],
     queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 30),
@@ -317,8 +307,6 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
         }
       } else if (actionType === 'open_quote') {
         navigate(`/quote-preview/${quote.id}`);
-      } else if (actionType === 'open_lead') {
-        navigate('/leads');
       } else if (actionType === 'go_scheduling') {
         navigate('/scheduling');
       }
@@ -345,61 +333,6 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
   const allActionItems = useMemo(() => {
     const items = [];
     const now = new Date();
-
-    // Lead-based action items
-    leads.forEach(lead => {
-      // New leads unworked for 24+ hours
-      if (lead.status === 'New' && lead.date_lead_captured) {
-        const hrs = (now - new Date(lead.date_lead_captured)) / 3600000;
-        if (hrs > 24 && (role === 'admin' || isSalesRep || role === 'sales_manager')) {
-          const assignee = lead.assigned_to_name || lead.assigned_to_email || 'Unassigned';
-          items.push({
-            id: `lead-new-${lead.id}`,
-            type: 'alert',
-            quote: { id: lead.id, customer_name: lead.customer_name, status: 'Lead', updated_date: lead.date_lead_captured },
-            message: `${assignee} — new lead uncontacted for ${Math.floor(hrs / 24)}d`,
-            icon: Bell,
-            actionType: 'open_lead',
-            actionLabel: 'View Lead',
-            actionIcon: ExternalLink,
-            isLead: true,
-          });
-        }
-      }
-      // In Progress leads with no site visit date
-      if (lead.status === 'In Progress' && !lead.site_visit_date && (role === 'admin' || isSalesRep || role === 'sales_manager')) {
-        const assignee = lead.assigned_to_name || lead.assigned_to_email || 'Unassigned';
-        items.push({
-          id: `lead-visit-${lead.id}`,
-          type: 'warning',
-          quote: { id: lead.id, customer_name: lead.customer_name, status: 'Lead', updated_date: lead.updated_date },
-          message: `${assignee} — in progress, no site visit scheduled`,
-          icon: CalendarDays,
-          actionType: 'open_lead',
-          actionLabel: 'View Lead',
-          actionIcon: ExternalLink,
-          isLead: true,
-        });
-      }
-      // Stale In Progress leads (7+ days)
-      if (lead.status === 'In Progress' && lead.updated_date) {
-        const hrs = (now - new Date(lead.updated_date)) / 3600000;
-        if (hrs > 168 && (role === 'admin' || isSalesRep || role === 'sales_manager')) {
-          const assignee = lead.assigned_to_name || lead.assigned_to_email || 'Unassigned';
-          items.push({
-            id: `lead-stale-${lead.id}`,
-            type: 'warning',
-            quote: { id: lead.id, customer_name: lead.customer_name, status: 'Lead', updated_date: lead.updated_date },
-            message: `${assignee} — stale lead, no update in ${Math.floor(hrs / 24)}d`,
-            icon: AlertTriangle,
-            actionType: 'open_lead',
-            actionLabel: 'View Lead',
-            actionIcon: ExternalLink,
-            isLead: true,
-          });
-        }
-      }
-    });
 
     quotes.forEach(q => {
       if (q.customer_signature && !q.rep_signature && !q.signed_contract_url && (role === 'admin' || role === 'sales_manager' || isSalesRep)) {
@@ -514,7 +447,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
       <div
         key={item.id}
         className={`flex items-center gap-2 px-4 py-3 hover:bg-muted/20 cursor-pointer transition-colors ${uStyle.row} ${isSelected ? 'bg-primary/5' : ''} ${isPinned ? 'border-l-4 border-l-primary' : ''}`}
-        onClick={() => bulkMode ? toggleSelect(item.id) : (item.isLead ? navigate('/leads') : navigate(`/quote/${item.quote.id}`))}
+        onClick={() => bulkMode ? toggleSelect(item.id) : navigate(`/quote/${item.quote.id}`)}
       >
         {/* Bulk checkbox */}
         {bulkMode && (
@@ -614,7 +547,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
   return (
     <div className="space-y-6">
       {/* Smart Activity Summary */}
-      <ActivitySummaryCard actionItems={allActionItems} logs={logs} role={role} leads={leads} />
+      <ActivitySummaryCard actionItems={allActionItems} logs={logs} role={role} />
 
       {/* Action Items */}
       {visibleItems.length > 0 && (
