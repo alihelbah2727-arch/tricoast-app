@@ -312,7 +312,7 @@ export default function Customers() {
             </div>
             <div>
               <Label>Lead ID</Label>
-              <Input value={form.lead_id} onChange={e => setForm(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID (optional)" />
+              <Input value={form.lead_id} onChange={e => setForm(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
             </div>
           </div>
           <DialogFooter>
