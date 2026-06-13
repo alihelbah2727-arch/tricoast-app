@@ -206,7 +206,7 @@ export default function SignedContracts() {
       {/* Signed Contracts Tab */}
       {activeTab === 'signed' && <>
         {/* Summary cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
           <Card className="p-4 flex items-center gap-4">
             <div className="p-2 rounded-lg bg-emerald-100">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -241,6 +241,15 @@ export default function SignedContracts() {
             <div>
               <p className="text-2xl font-bold">{formatCurrency(totalValue)}</p>
               <p className="text-xs text-muted-foreground">Total contract value</p>
+            </div>
+          </Card>
+          <Card className="p-4 flex items-center gap-4 cursor-pointer hover:bg-amber-50 transition-colors border-amber-200" onClick={() => setActiveTab('unsigned')}>
+            <div className="p-2 rounded-lg bg-amber-100">
+              <AlertTriangle className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-amber-700">{unsignedSoldQuotes.length}</p>
+              <p className="text-xs text-muted-foreground">Unsigned sold jobs</p>
             </div>
           </Card>
         </div>
