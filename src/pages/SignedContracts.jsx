@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X, AlertTriangle } from 'lucide-react';
+import { Search, FileSignature, Download, User, CheckCircle2, Clock, ExternalLink, DollarSign, History, FileText, X, AlertTriangle, TrendingUp, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -29,6 +29,10 @@ export default function SignedContracts() {
   const [dateTo, setDateTo] = useState('');
   const [viewingLog, setViewingLog] = useState(null);
   const [uploadLogs, setUploadLogs] = useState([]);
+  const [unsignedSearch, setUnsignedSearch] = useState('');
+  const [unsignedRegionFilter, setUnsignedRegionFilter] = useState('all');
+  const [unsignedRepFilter, setUnsignedRepFilter] = useState('all');
+  const [unsignedSortBy, setUnsignedSortBy] = useState('days_desc');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
@@ -110,6 +114,65 @@ export default function SignedContracts() {
 
   const bothSigned = (q) => q.customer_signature && q.rep_signature;
 
+  const getDaysSinceSold = (q) => {
+    const dateStr = q.updated_date || q.quote_date;
+    if (!dateStr) return null;
+    const diff = Math.floor((new Date() - new Date(dateStr)) / (1000 * 60 * 60 * 24));
+    return diff;
+  };
+
+  const urgencyLevel = (days) => {
+    if (days === null) return 'unknown';
+    if (days >= 14) return 'critical';
+    if (days >= 7) return 'high';
+    if (days >= 3) return 'medium';
+    return 'low';
+  };
+
+  const urgencyConfig = {
+    critical: { label: '14+ days', className: 'bg-red-100 text-red-700 border-red-200' },
+    high: { label: '7–13 days', className: 'bg-orange-100 text-orange-700 border-orange-200' },
+    medium: { label: '3–6 days', className: 'bg-amber-100 text-amber-700 border-amber-200' },
+    low: { label: '< 3 days', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+    unknown: { label: 'Unknown', className: 'bg-muted text-muted-foreground' },
+  };
+
+  const unsignedRegions = useMemo(() =>
+    [...new Set(unsignedSoldQuotes.map(q => q.region).filter(Boolean))].sort(),
+    [unsignedSoldQuotes]
+  );
+
+  const unsignedReps = useMemo(() =>
+    [...new Set(unsignedSoldQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(),
+    [unsignedSoldQuotes]
+  );
+
+  const filteredUnsigned = useMemo(() => {
+    let list = unsignedSoldQuotes.filter(q => {
+      const matchSearch = !unsignedSearch ||
+        q.customer_name?.toLowerCase().includes(unsignedSearch.toLowerCase()) ||
+        q.quote_number?.toLowerCase().includes(unsignedSearch.toLowerCase()) ||
+        q.sales_rep_name?.toLowerCase().includes(unsignedSearch.toLowerCase());
+      const matchRegion = unsignedRegionFilter === 'all' || q.region === unsignedRegionFilter;
+      const matchRep = unsignedRepFilter === 'all' || q.sales_rep_name === unsignedRepFilter;
+      return matchSearch && matchRegion && matchRep;
+    });
+    if (unsignedSortBy === 'days_desc') list = [...list].sort((a, b) => (getDaysSinceSold(b) || 0) - (getDaysSinceSold(a) || 0));
+    else if (unsignedSortBy === 'days_asc') list = [...list].sort((a, b) => (getDaysSinceSold(a) || 0) - (getDaysSinceSold(b) || 0));
+    else if (unsignedSortBy === 'total_desc') list = [...list].sort((a, b) => (b.total || 0) - (a.total || 0));
+    return list;
+  }, [unsignedSoldQuotes, unsignedSearch, unsignedRegionFilter, unsignedRepFilter, unsignedSortBy]);
+
+  const unsignedTotalValue = useMemo(() =>
+    unsignedSoldQuotes.reduce((sum, q) => sum + (q.total || 0), 0),
+    [unsignedSoldQuotes]
+  );
+
+  const criticalCount = useMemo(() =>
+    unsignedSoldQuotes.filter(q => urgencyLevel(getDaysSinceSold(q)) === 'critical').length,
+    [unsignedSoldQuotes]
+  );
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -155,51 +218,169 @@ export default function SignedContracts() {
             <p className="text-sm text-muted-foreground mt-1">No unsigned contracts outstanding.</p>
           </Card>
         ) : (
-          <Card className="overflow-hidden">
-            <div className="px-4 py-3 bg-amber-50 border-b border-amber-200 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <p className="text-sm text-amber-800 font-medium">
-                {unsignedSoldQuotes.length} sold job{unsignedSoldQuotes.length !== 1 ? 's' : ''} missing a signed contract
-              </p>
+          <div className="space-y-4">
+            {/* Summary metrics */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <Card className="p-4 flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-amber-100">
+                  <AlertTriangle className="w-5 h-5 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-amber-700">{unsignedSoldQuotes.length}</p>
+                  <p className="text-xs text-muted-foreground">Total outstanding</p>
+                </div>
+              </Card>
+              <Card className="p-4 flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-red-100">
+                  <Clock className="w-5 h-5 text-red-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-red-700">{criticalCount}</p>
+                  <p className="text-xs text-muted-foreground">Critical (14+ days)</p>
+                </div>
+              </Card>
+              <Card className="p-4 flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-purple-100">
+                  <TrendingUp className="w-5 h-5 text-purple-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{formatCurrency(unsignedTotalValue)}</p>
+                  <p className="text-xs text-muted-foreground">Value at risk</p>
+                </div>
+              </Card>
+              <Card className="p-4 flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-blue-100">
+                  <Calendar className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">
+                    {unsignedSoldQuotes.length > 0
+                      ? Math.round(unsignedSoldQuotes.reduce((sum, q) => sum + (getDaysSinceSold(q) || 0), 0) / unsignedSoldQuotes.length)
+                      : 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Avg days outstanding</p>
+                </div>
+              </Card>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
-                    {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>}
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation</th>
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
-                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
-                    <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {unsignedSoldQuotes.map(q => (
-                    <tr key={q.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
-                      <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
-                      <td className="px-4 py-3">
-                        <div>
-                          <p className="text-sm font-medium">{q.customer_name}</p>
-                          {q.customer_email && <p className="text-xs text-muted-foreground">{q.customer_email}</p>}
-                        </div>
-                      </td>
-                      {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>}
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{q.region || '—'}</td>
-                      <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
-                          <ExternalLink className="w-3.5 h-3.5" /> Open Quote
-                        </Button>
-                      </td>
-                    </tr>
+
+            {/* Filters */}
+            <Card className="p-4">
+              <div className="flex gap-3 flex-wrap">
+                <div className="relative flex-1 min-w-48">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by customer, quote #, or rep..."
+                    value={unsignedSearch}
+                    onChange={e => setUnsignedSearch(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+                {unsignedRegions.length > 0 && (
+                  <Select value={unsignedRegionFilter} onValueChange={setUnsignedRegionFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue placeholder="All regions" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All regions</SelectItem>
+                      {unsignedRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
+                {isAdmin && unsignedReps.length > 0 && (
+                  <Select value={unsignedRepFilter} onValueChange={setUnsignedRepFilter}>
+                    <SelectTrigger className="w-44">
+                      <SelectValue placeholder="All reps" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All reps</SelectItem>
+                      {unsignedReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
+                <Select value={unsignedSortBy} onValueChange={setUnsignedSortBy}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="days_desc">Oldest first</SelectItem>
+                    <SelectItem value="days_asc">Newest first</SelectItem>
+                    <SelectItem value="total_desc">Highest value first</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </Card>
+
+            {/* Table */}
+            <Card className="overflow-hidden">
+              <div className="px-4 py-3 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  <p className="text-sm text-amber-800 font-medium">
+                    {filteredUnsigned.length} of {unsignedSoldQuotes.length} job{unsignedSoldQuotes.length !== 1 ? 's' : ''} missing a signed contract
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-amber-700">
+                  {Object.entries(urgencyConfig).filter(([k]) => k !== 'unknown').map(([k, v]) => (
+                    <span key={k} className={`px-2 py-0.5 rounded border text-xs font-medium ${v.className}`}>{v.label}</span>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b bg-muted/50">
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
+                      {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>}
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Urgency</th>
+                      <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredUnsigned.map(q => {
+                      const days = getDaysSinceSold(q);
+                      const level = urgencyLevel(days);
+                      const cfg = urgencyConfig[level];
+                      return (
+                        <tr key={q.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
+                          <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                                <User className="w-3.5 h-3.5 text-primary" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium">{q.customer_name}</p>
+                                {q.customer_email && <p className="text-xs text-muted-foreground">{q.customer_email}</p>}
+                              </div>
+                            </div>
+                          </td>
+                          {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>}
+                          <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
+                          <td className="px-4 py-3 text-sm text-muted-foreground">{q.region || '—'}</td>
+                          <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-medium ${cfg.className}`}>
+                              <Clock className="w-3 h-3" />
+                              {days !== null ? `${days}d` : '—'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
+                              <ExternalLink className="w-3.5 h-3.5" /> Open Quote
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
         )
       )}
 
