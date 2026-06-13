@@ -101,6 +101,18 @@ export default function QuoteBuilder() {
   const [servicesOpen, setServicesOpen] = useState(true);
   const [materialsOpen, setMaterialsOpen] = useState(true);
   const [reportingOpen, setReportingOpen] = useState(true);
+  const [activeSection, setActiveSection] = useState('details');
+
+  const scrollToSection = (sectionId) => {
+    setActiveSection(sectionId);
+    const el = document.getElementById(`section-${sectionId}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Expand relevant collapsibles
+    if (sectionId === 'details') setDetailsOpen(true);
+    if (sectionId === 'services') setServicesOpen(true);
+    if (sectionId === 'materials') setMaterialsOpen(true);
+    if (sectionId === 'reporting') setReportingOpen(true);
+  };
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
@@ -800,6 +812,32 @@ export default function QuoteBuilder() {
         </div>
       </div>
 
+      {/* Section Tab Bar */}
+      {!isNew && (
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b -mx-6 px-6 pb-0 pt-1 flex gap-1 overflow-x-auto">
+          {[
+            { id: 'details', label: 'Details' },
+            { id: 'services', label: 'Services' },
+            { id: 'materials', label: 'Materials' },
+            { id: 'attachments', label: '📎 Drawings & Photos' },
+            ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting' }] : []),
+            { id: 'notes', label: 'Notes' },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => scrollToSection(tab.id)}
+              className={`shrink-0 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                activeSection === tab.id
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Validation Banner */}
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 
@@ -870,6 +908,7 @@ export default function QuoteBuilder() {
       )}
 
       {/* Quote Details */}
+      <div id="section-details" className="scroll-mt-16" />
       <Card className="overflow-hidden" data-tour="quote-details">
         <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
@@ -976,6 +1015,7 @@ export default function QuoteBuilder() {
         </div>
       </Card>
 
+      <div id="section-services" className="scroll-mt-16" />
       {/* Services Section */}
       <Card className="overflow-hidden" data-tour="services-section">
         <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
@@ -1014,6 +1054,7 @@ export default function QuoteBuilder() {
         </Collapsible>
       </Card>
 
+      <div id="section-materials" className="scroll-mt-16" />
       {/* Materials Section */}
       <Card className="overflow-hidden" data-tour="materials-section">
         <Collapsible open={materialsOpen} onOpenChange={setMaterialsOpen}>
@@ -1037,6 +1078,7 @@ export default function QuoteBuilder() {
         </Collapsible>
       </Card>
 
+      <div id="section-reporting" className="scroll-mt-16" />
       {/* Reporting Section — hidden from estimators, sales reps, and po orderers */}
       {!isEstimator && !isSalesRep && !isPOOrderer && <Card className="overflow-hidden">
         <Collapsible open={reportingOpen} onOpenChange={setReportingOpen}>
@@ -1060,6 +1102,7 @@ export default function QuoteBuilder() {
         </Collapsible>
       </Card>}
 
+      <div id="section-attachments" className="scroll-mt-16" />
       {/* Attachments */}
       <Card className="p-6">
         <div className="flex items-center gap-3 mb-4">
@@ -1122,6 +1165,7 @@ export default function QuoteBuilder() {
         </Card>
       )}
 
+      <div id="section-notes" className="scroll-mt-16" />
       {/* Notes */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
