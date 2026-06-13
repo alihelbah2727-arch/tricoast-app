@@ -60,6 +60,14 @@ export default function SignedContracts() {
     [quotes]
   );
 
+  const unassignedQuotes = useMemo(() =>
+    quotes.filter(q =>
+      q.is_active !== false &&
+      (!q.sales_rep_email || !q.sales_rep_name)
+    ),
+    [quotes]
+  );
+
   const renovationTypes = useMemo(() =>
     [...new Set(signedQuotes.map(q => q.renovation_type).filter(Boolean))].sort(),
     [signedQuotes]
@@ -140,6 +148,20 @@ export default function SignedContracts() {
             </span>
           )}
         </button>
+        {isAdmin && (
+          <button
+            onClick={() => setActiveTab('unassigned')}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'unassigned' ? 'border-slate-500 text-slate-700' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            <User className="w-3.5 h-3.5" />
+            Unassigned Quotes
+            {unassignedQuotes.length > 0 && (
+              <span className="ml-1 inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
+                {unassignedQuotes.length}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Unsigned Sold Jobs Tab */}
@@ -189,6 +211,73 @@ export default function SignedContracts() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{q.region || '—'}</td>
                       <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
+                          <ExternalLink className="w-3.5 h-3.5" /> Open Quote
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )
+      )}
+
+      {/* Unassigned Quotes Tab */}
+      {activeTab === 'unassigned' && isAdmin && (
+        loadingQuotes ? (
+          <div className="flex justify-center py-20">
+            <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+          </div>
+        ) : unassignedQuotes.length === 0 ? (
+          <Card className="p-12 text-center">
+            <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
+            <p className="font-medium text-foreground">All quotes have a sales rep assigned!</p>
+            <p className="text-sm text-muted-foreground mt-1">No unassigned quotes found.</p>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden">
+            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+              <User className="w-4 h-4 text-slate-500" />
+              <p className="text-sm text-slate-700 font-medium">
+                {unassignedQuotes.length} quote{unassignedQuotes.length !== 1 ? 's' : ''} with no assigned sales rep
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Created</th>
+                    <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unassignedQuotes.map(q => (
+                    <tr key={q.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
+                      <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number || '—'}</td>
+                      <td className="px-4 py-3">
+                        <div>
+                          <p className="text-sm font-medium">{q.customer_name}</p>
+                          {q.customer_email && <p className="text-xs text-muted-foreground">{q.customer_email}</p>}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-muted font-medium">{q.status || '—'}</span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{q.region || '—'}</td>
+                      <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
+                        {q.quote_date || (q.created_date ? new Date(q.created_date).toLocaleDateString('en-CA') : '—')}
+                      </td>
                       <td className="px-4 py-3 text-right">
                         <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
                           <ExternalLink className="w-3.5 h-3.5" /> Open Quote
