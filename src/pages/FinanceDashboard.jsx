@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, ShieldAlert, BookOpen } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 
 const FINANCE_CARDS = [
@@ -68,6 +69,14 @@ export default function FinanceDashboard() {
   const navigate = useNavigate();
   const [nonCompliantCount, setNonCompliantCount] = useState(0);
 
+  const { data: unsignedSoldCount = 0 } = useQuery({
+    queryKey: ['unsigned-sold-contracts'],
+    queryFn: async () => {
+      const soldQuotes = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500);
+      return soldQuotes.filter(q => q.is_active !== false && !q.signed_contract_url && !q.customer_signature).length;
+    },
+  });
+
   useEffect(() => {
     // Fetch restricted installers and expired credentials
     const fetchNonCompliant = async () => {
@@ -112,13 +121,23 @@ export default function FinanceDashboard() {
             onClick={() => navigate(card.path)}
             className="p-6 cursor-pointer hover:shadow-md transition-shadow group"
           >
-            <div className={`w-12 h-12 rounded-xl ${card.bg} flex items-center justify-center mb-4`}>
-              <card.icon className={`w-6 h-6 ${card.color}`} />
+            <div className="flex items-start justify-between mb-4">
+              <div className={`w-12 h-12 rounded-xl ${card.bg} flex items-center justify-center`}>
+                <card.icon className={`w-6 h-6 ${card.color}`} />
+              </div>
+              {card.label === 'Signed Contracts' && unsignedSoldCount > 0 && (
+                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                  {unsignedSoldCount} unsigned
+                </span>
+              )}
             </div>
             <h2 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
               {card.label}
             </h2>
             <p className="text-sm text-muted-foreground mt-1">{card.description}</p>
+            {card.label === 'Signed Contracts' && unsignedSoldCount > 0 && (
+              <p className="text-xs text-amber-700 mt-2 font-medium">⚠ {unsignedSoldCount} sold job{unsignedSoldCount !== 1 ? 's' : ''} missing a signed contract</p>
+            )}
           </Card>
         ))}
       </div>
