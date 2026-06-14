@@ -299,7 +299,7 @@ export default function Dashboard() {
       {/* Activity Tab */}
       {activeTab === 'activity' && (
         <div>
-          <PendingCustomLinesReport />
+          {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
           <JobActivityFeed limit={10} showActivityLog={true} />
         </div>
       )}
