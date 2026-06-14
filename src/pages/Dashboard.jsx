@@ -445,7 +445,10 @@ export default function Dashboard() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/quote/${q.id}`)}>
-                            <FileText className="w-4 h-4 mr-2" /> Open
+                                <FileText className="w-4 h-4 mr-2" /> Open
+                              </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/quote-preview/${q.id}`); }}>
+                            <Eye className="w-4 h-4 mr-2" /> Preview
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}>
                             <Copy className="w-4 h-4 mr-2" /> Duplicate
