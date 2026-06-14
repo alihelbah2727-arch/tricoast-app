@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload, LayoutDashboard, ListChecks, TrendingUp } from 'lucide-react';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
@@ -36,9 +36,8 @@ export default function Dashboard() {
   const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [showInactive, setShowInactive] = useState(false);
-  const [sectionsOpen, setSectionsOpen] = useState({ pipeline: true, quotes: true, activity: true, engagement: true });
+  const [activeTab, setActiveTab] = useState('quotes');
   const [showAllQuotes, setShowAllQuotes] = useState(false);
-  const toggleSection = (key) => setSectionsOpen(prev => ({ ...prev, [key]: !prev[key] }));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -271,41 +270,47 @@ export default function Dashboard() {
 
 
 
-      {/* Job Activity Feed */}
-      {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
-        <div className="mb-6">
-          <button onClick={() => toggleSection('activity')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
-            {sectionsOpen.activity ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            Job Activity & Action Items
-          </button>
-          {sectionsOpen.activity && <JobActivityFeed limit={10} showActivityLog={true} />}
-        </div>
-      )}
-
-      {/* Pending Custom Lines Report */}
-      {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
-
-      {/* Unified Pipeline Summary */}
-      {!isLoading && quotes.length > 0 && (
-        <div className="mb-6">
-          <button onClick={() => toggleSection('pipeline')} className="flex items-center gap-2 text-sm font-semibold text-foreground mb-3 hover:text-primary transition-colors">
-            {sectionsOpen.pipeline ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            Pipeline Summary
-          </button>
-          {sectionsOpen.pipeline && <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />}
-        </div>
-      )}
-
-
-
-      {/* Filters */}
-      <div className="mb-3">
-        <button onClick={() => toggleSection('quotes')} className="flex items-center gap-2 text-sm font-semibold text-foreground hover:text-primary transition-colors">
-          {sectionsOpen.quotes ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          Quotes ({filtered.length})
+      {/* Tab Bar */}
+      <div className="flex gap-1 border-b mb-6 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('quotes')}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'quotes' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+        >
+          <FileText className="w-3.5 h-3.5" /> Quotes ({filtered.length})
         </button>
+        {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
+          <button
+            onClick={() => setActiveTab('activity')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'activity' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            <ListChecks className="w-3.5 h-3.5" /> Activity & Action Items
+          </button>
+        )}
+        {!isLoading && quotes.length > 0 && (
+          <button
+            onClick={() => setActiveTab('pipeline')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'pipeline' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            <TrendingUp className="w-3.5 h-3.5" /> Pipeline Summary
+          </button>
+        )}
       </div>
-      {sectionsOpen.quotes && <>
+
+      {/* Activity Tab */}
+      {activeTab === 'activity' && (
+        <div>
+          {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
+          <JobActivityFeed limit={10} showActivityLog={true} />
+        </div>
+      )}
+
+      {/* Pipeline Tab */}
+      {activeTab === 'pipeline' && (
+        <PipelineSummary quotes={quotes} showDetails={!isSalesRep} />
+      )}
+
+      {/* Quotes Tab */}
+      {activeTab === 'quotes' && <>
       <Card className="p-4 mb-6">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row gap-3">
