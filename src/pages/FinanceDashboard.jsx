@@ -1,28 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, ShieldAlert, BookOpen } from 'lucide-react';
+import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, ShieldAlert, BookOpen, TrendingUp, Layers, ClipboardList } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
+import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 
-const FINANCE_CARDS = [
-  {
-    label: 'Payment Holds',
-    description: 'Non-compliant contractors/vendors on payment hold.',
-    icon: ShieldAlert,
-    path: '/payment-holds',
-    color: 'text-rose-600',
-    bg: 'bg-rose-50',
-  },
-  {
-    label: 'Reporting',
-    description: 'View financial reports and commission breakdowns.',
-    icon: BarChart2,
-    path: '/reporting',
-    color: 'text-blue-600',
-    bg: 'bg-blue-50',
-  },
+const PAYMENT_OPS_CARDS = [
   {
     label: 'Overdue Payments',
     description: 'Track quotes with outstanding or overdue payments.',
@@ -40,20 +25,40 @@ const FINANCE_CARDS = [
     bg: 'bg-emerald-50',
   },
   {
-    label: 'Receipt Breakdown',
-    description: 'Browse and manage uploaded receipts by category.',
-    icon: FileText,
-    path: '/receipts',
-    color: 'text-purple-600',
-    bg: 'bg-purple-50',
-  },
-  {
     label: 'Signed Contracts',
     description: 'View and manage all signed customer contracts.',
     icon: PenLine,
     path: '/signed-contracts',
     color: 'text-teal-600',
     bg: 'bg-teal-50',
+    badge: true,
+  },
+  {
+    label: 'Payment Holds',
+    description: 'Non-compliant contractors/vendors on payment hold.',
+    icon: ShieldAlert,
+    path: '/payment-holds',
+    color: 'text-rose-600',
+    bg: 'bg-rose-50',
+  },
+];
+
+const REPORTING_CARDS = [
+  {
+    label: 'Reporting',
+    description: 'View financial reports and commission breakdowns.',
+    icon: BarChart2,
+    path: '/reporting',
+    color: 'text-blue-600',
+    bg: 'bg-blue-50',
+  },
+  {
+    label: 'Receipt Breakdown',
+    description: 'Browse and manage uploaded receipts by category.',
+    icon: FileText,
+    path: '/receipts',
+    color: 'text-purple-600',
+    bg: 'bg-purple-50',
   },
   {
     label: 'SOPs & Training',
@@ -65,9 +70,36 @@ const FINANCE_CARDS = [
   },
 ];
 
-export default function FinanceDashboard() {
+function NavCard({ card, badge }) {
   const navigate = useNavigate();
-  const [nonCompliantCount, setNonCompliantCount] = useState(0);
+  return (
+    <Card
+      onClick={() => navigate(card.path)}
+      className="p-6 cursor-pointer hover:shadow-md transition-shadow group"
+    >
+      <div className="flex items-start justify-between mb-4">
+        <div className={`w-12 h-12 rounded-xl ${card.bg} flex items-center justify-center`}>
+          <card.icon className={`w-6 h-6 ${card.color}`} />
+        </div>
+        {badge > 0 && (
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+            {badge} unsigned
+          </span>
+        )}
+      </div>
+      <h2 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
+        {card.label}
+      </h2>
+      <p className="text-sm text-muted-foreground mt-1">{card.description}</p>
+      {badge > 0 && (
+        <p className="text-xs text-amber-700 mt-2 font-medium">⚠ {badge} sold job{badge !== 1 ? 's' : ''} missing a signed contract</p>
+      )}
+    </Card>
+  );
+}
+
+export default function FinanceDashboard() {
+  const [activeTab, setActiveTab] = useState('operations');
 
   const { data: unsignedSoldCount = 0 } = useQuery({
     queryKey: ['unsigned-sold-contracts'],
@@ -77,72 +109,58 @@ export default function FinanceDashboard() {
     },
   });
 
-  useEffect(() => {
-    // Fetch restricted installers and expired credentials
-    const fetchNonCompliant = async () => {
-      try {
-        const [restrictedInstallers, expiredCredentials] = await Promise.all([
-          base44.entities.Installer.filter({ is_restricted: true }),
-          base44.entities.VendorCredential.filter({ status: 'Expired' }),
-        ]);
-        setNonCompliantCount(restrictedInstallers.length + expiredCredentials.length);
-      } catch (err) {
-        console.error('Failed to fetch non-compliant contractors:', err);
-      }
-    };
-    fetchNonCompliant();
-  }, []);
+  const tabs = [
+    { id: 'operations', label: 'Payment Operations', icon: Layers },
+    { id: 'reporting', label: 'Reporting & Audits', icon: ClipboardList },
+  ];
 
   return (
     <div>
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">Finance Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">Access all financial tools and reports in one place.</p>
+        <p className="text-sm text-muted-foreground mt-1">Financial pulse, payment operations, and reporting in one place.</p>
       </div>
 
-      {nonCompliantCount > 0 && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
-          <ShieldAlert className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <h3 className="font-semibold text-red-900">Payment Hold Alert</h3>
-            <p className="text-sm text-red-700 mt-1">
-              <strong>{nonCompliantCount} contractor{nonCompliantCount > 1 ? 's' : ''}</strong> 
-              {nonCompliantCount > 1 ? ' are' : ' is'} non-compliant and should not receive payments. 
-              Review in Operations dashboard.
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Pulse Metrics */}
+      <FinancePulseMetrics />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {FINANCE_CARDS.map((card) => (
-          <Card
-            key={card.path}
-            onClick={() => navigate(card.path)}
-            className="p-6 cursor-pointer hover:shadow-md transition-shadow group"
+      {/* Tab Bar */}
+      <div className="flex gap-1 border-b mb-6 overflow-x-auto">
+        {tabs.map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === tab.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
           >
-            <div className="flex items-start justify-between mb-4">
-              <div className={`w-12 h-12 rounded-xl ${card.bg} flex items-center justify-center`}>
-                <card.icon className={`w-6 h-6 ${card.color}`} />
-              </div>
-              {card.label === 'Signed Contracts' && unsignedSoldCount > 0 && (
-                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-                  {unsignedSoldCount} unsigned
-                </span>
-              )}
-            </div>
-            <h2 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
-              {card.label}
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">{card.description}</p>
-            {card.label === 'Signed Contracts' && unsignedSoldCount > 0 && (
-              <p className="text-xs text-amber-700 mt-2 font-medium">⚠ {unsignedSoldCount} sold job{unsignedSoldCount !== 1 ? 's' : ''} missing a signed contract</p>
+            <tab.icon className="w-3.5 h-3.5" />
+            {tab.label}
+            {tab.id === 'operations' && unsignedSoldCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-white">{unsignedSoldCount}</span>
             )}
-          </Card>
+          </button>
         ))}
       </div>
 
-      <SecondPaymentReminders />
+      {activeTab === 'operations' && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+            {PAYMENT_OPS_CARDS.map(card => (
+              <NavCard key={card.path} card={card} badge={card.badge ? unsignedSoldCount : 0} />
+            ))}
+          </div>
+          <SecondPaymentReminders />
+        </>
+      )}
+
+      {activeTab === 'reporting' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {REPORTING_CARDS.map(card => (
+            <NavCard key={card.path} card={card} badge={0} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
