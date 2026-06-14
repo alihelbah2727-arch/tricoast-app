@@ -392,7 +392,10 @@ export default function Dashboard() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
-                    <td className="px-4 py-3 text-sm font-medium">{q.customer_name}</td>
+                    <td className="px-4 py-3 text-sm">
+                      <div className="font-medium">{q.customer_name}</div>
+                      {q.customer_address && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{q.customer_address}</div>}
+                    </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground max-w-[200px] truncate" title={q.notes}>{q.notes || '—'}</td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
