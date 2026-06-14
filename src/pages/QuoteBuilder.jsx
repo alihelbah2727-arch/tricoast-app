@@ -41,6 +41,7 @@ import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
 import TemplatesPanel from '@/components/quote/TemplatesPanel';
+import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -112,6 +113,7 @@ export default function QuoteBuilder() {
     if (sectionId === 'services') setServicesOpen(true);
     if (sectionId === 'materials') setMaterialsOpen(true);
     if (sectionId === 'reporting') setReportingOpen(true);
+    // approvals, attachments, notes have no collapsible to open
   };
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
@@ -822,6 +824,7 @@ export default function QuoteBuilder() {
             { id: 'attachments', label: '📎 Drawings & Photos' },
             ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting' }] : []),
             { id: 'notes', label: 'Notes' },
+            { id: 'approvals', label: '✅ Approvals & Dependencies' },
           ].map(tab => (
             <button
               key={tab.id}
@@ -1171,6 +1174,30 @@ export default function QuoteBuilder() {
         <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
         <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold} disabled={isSold} />
       </Card>
+
+      {/* Approvals & Dependencies */}
+      {!isNew && (
+        <>
+          <div id="section-approvals" className="scroll-mt-16" />
+          <Card className="p-6">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="p-2 rounded-lg bg-emerald-500/10">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold">Approvals & Dependencies</h3>
+                <p className="text-xs text-muted-foreground">Checklist of what's needed before this quote can be scheduled</p>
+              </div>
+            </div>
+            <ApprovalsPanel
+              quote={quote}
+              serviceItems={serviceItems}
+              existingAttachments={existingAttachments}
+              isAdmin={isAdmin}
+            />
+          </Card>
+        </>
+      )}
 
       {/* After Sold Notes — only visible once quote is Sold */}
       {isSold && (
