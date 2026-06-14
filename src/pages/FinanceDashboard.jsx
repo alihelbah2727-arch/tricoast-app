@@ -7,7 +7,6 @@ import { useQuery } from '@tanstack/react-query';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
-import ProactiveFinancialHealth from '@/components/finance/ProactiveFinancialHealth';
 
 const PAYMENT_OPS_CARDS = [
   {
@@ -145,9 +144,6 @@ export default function FinanceDashboard() {
 
       {/* Smart Summary */}
       <FinanceSmartSummary />
-
-      {/* Proactive Financial Health */}
-      <ProactiveFinancialHealth />
 
       {/* Pulse Metrics */}
       <FinancePulseMetrics />
