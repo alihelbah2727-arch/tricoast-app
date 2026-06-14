@@ -818,23 +818,24 @@ export default function QuoteBuilder() {
       {!isNew && (
         <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b -mx-6 px-6 pb-0 pt-1 flex gap-1 overflow-x-auto">
           {[
-            { id: 'details', label: 'Details' },
-            { id: 'services', label: 'Services' },
-            { id: 'materials', label: 'Materials' },
-            { id: 'attachments', label: '📎 Drawings & Photos' },
-            ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting' }] : []),
-            { id: 'notes', label: 'Notes' },
-            { id: 'approvals', label: '✅ Approvals & Dependencies' },
+            { id: 'details', label: 'Details', icon: <FileText className="w-3.5 h-3.5" /> },
+            { id: 'services', label: 'Services', icon: <Wrench className="w-3.5 h-3.5" /> },
+            { id: 'materials', label: 'Materials', icon: <Hammer className="w-3.5 h-3.5" /> },
+            { id: 'attachments', label: 'Drawings & Photos', icon: <Paperclip className="w-3.5 h-3.5" /> },
+            ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting', icon: <ClipboardList className="w-3.5 h-3.5" /> }] : []),
+            { id: 'notes', label: 'Notes', icon: <MessageSquare className="w-3.5 h-3.5" /> },
+            { id: 'approvals', label: 'Approvals & Dependencies', icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => scrollToSection(tab.id)}
-              className={`shrink-0 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+              className={`shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeSection === tab.id
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
+              {tab.icon}
               {tab.label}
             </button>
           ))}
