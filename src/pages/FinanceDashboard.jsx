@@ -6,6 +6,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
+import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 
 const PAYMENT_OPS_CARDS = [
   {
@@ -140,6 +141,9 @@ export default function FinanceDashboard() {
         <h1 className="text-2xl font-bold text-foreground">Finance Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">Financial tools, reports, and weekly pulse metrics.</p>
       </div>
+
+      {/* Smart Summary */}
+      <FinanceSmartSummary />
 
       {/* Pulse Metrics */}
       <FinancePulseMetrics />
