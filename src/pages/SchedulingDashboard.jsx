@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
+import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSummary';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -274,6 +275,11 @@ export default function SchedulingDashboard() {
           {`${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''}`}
         </p>
       </div>
+
+      {/* Smart Summary */}
+      {!loadingQuotes && quotes.length > 0 && (
+        <SchedulingSmartSummary quotes={quotes} servicesByQuote={servicesByQuote} />
+      )}
 
       {/* Master Calendar */}
       <div className="mb-8">

@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
+import MaterialOrderSmartSummary from '@/components/materialorders/MaterialOrderSmartSummary';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -904,6 +905,16 @@ export default function MaterialOrders() {
             <div className="text-xs text-muted-foreground mt-0.5">past ETA, not complete</div>
           </Card>
         </div>
+      )}
+
+      {/* Smart Summary */}
+      {!isLoading && filteredQuotes.length > 0 && (
+        <MaterialOrderSmartSummary
+          quotes={filteredQuotes}
+          materials={materials}
+          materialOrders={materialOrders}
+          groupedMaterials={groupedMaterials}
+        />
       )}
 
       {/* Activity Summary */}
