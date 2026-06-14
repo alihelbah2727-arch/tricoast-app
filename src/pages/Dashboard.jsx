@@ -23,6 +23,7 @@ import { useTour } from '@/components/onboarding/TourController';
 import JobActivityFeed from '@/components/JobActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
+import AdminSmartSummary from '@/components/admin/AdminSmartSummary';
 
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged'];
@@ -299,6 +300,7 @@ export default function Dashboard() {
       {/* Activity Tab */}
       {activeTab === 'activity' && (
         <div>
+          {isAdmin && <AdminSmartSummary quotes={quotes} />}
           {(isAdmin || isEstimator) && <PendingCustomLinesReport />}
           <JobActivityFeed limit={10} showActivityLog={true} />
         </div>
