@@ -36,7 +36,7 @@ export default function Dashboard() {
   const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [showInactive, setShowInactive] = useState(false);
-  const [activeTab, setActiveTab] = useState('quotes');
+  const [activeTab, setActiveTab] = useState('activity');
   const [showAllQuotes, setShowAllQuotes] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -272,12 +272,6 @@ export default function Dashboard() {
 
       {/* Tab Bar */}
       <div className="flex gap-1 border-b mb-6 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('quotes')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'quotes' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-        >
-          <FileText className="w-3.5 h-3.5" /> Quotes ({filtered.length})
-        </button>
         {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
           <button
             onClick={() => setActiveTab('activity')}
@@ -286,6 +280,12 @@ export default function Dashboard() {
             <ListChecks className="w-3.5 h-3.5" /> Activity & Action Items
           </button>
         )}
+        <button
+          onClick={() => setActiveTab('quotes')}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'quotes' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+        >
+          <FileText className="w-3.5 h-3.5" /> Quotes ({filtered.length})
+        </button>
         {!isLoading && quotes.length > 0 && (
           <button
             onClick={() => setActiveTab('pipeline')}
