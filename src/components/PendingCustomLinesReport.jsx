@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom';
 
 export default function PendingCustomLinesReport() {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
   const { data: pendingLines = [], isLoading } = useQuery({
     queryKey: ['pendingCustomLines'],
