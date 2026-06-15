@@ -52,14 +52,22 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
         json_schema: {
           type: 'object',
           properties: {
-            name: { type: 'string' },
-            trade: { type: 'string' },
-            contact_person: { type: 'string' },
-            email: { type: 'string' },
-            phone: { type: 'string' },
-            address: { type: 'string' },
-            region: { type: 'string' },
-            notes: { type: 'string' },
+            rows: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  trade: { type: 'string' },
+                  contact_person: { type: 'string' },
+                  email: { type: 'string' },
+                  phone: { type: 'string' },
+                  address: { type: 'string' },
+                  region: { type: 'string' },
+                  notes: { type: 'string' },
+                }
+              }
+            }
           }
         }
       });
@@ -67,7 +75,7 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
       let rows = [];
       if (result.status === 'success') {
         const output = result.output;
-        rows = Array.isArray(output) ? output : (output ? [output] : []);
+        rows = Array.isArray(output) ? output : (output?.rows || []);
       }
 
       const data = rows
@@ -241,20 +249,22 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
               </div>
 
               <div className="border rounded-lg overflow-hidden">
-                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-5 gap-3">
+                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-6 gap-3">
                   <span>Vendor Name</span>
                   <span>Trade</span>
                   <span>Contact Person</span>
                   <span>Phone</span>
+                  <span>Address</span>
                   <span>Email</span>
                 </div>
                 <div className="max-h-64 overflow-y-auto divide-y">
                   {preview.slice(0, 10).map((vendor, idx) => (
-                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-5 gap-3">
+                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-6 gap-3">
                       <span className="font-medium truncate">{vendor.name}</span>
                       <span>{vendor.trade}</span>
                       <span className="truncate">{vendor.contact_person}</span>
                       <span className="truncate">{vendor.phone}</span>
+                      <span className="truncate">{vendor.address}</span>
                       <span className="truncate">{vendor.email}</span>
                     </div>
                   ))}
