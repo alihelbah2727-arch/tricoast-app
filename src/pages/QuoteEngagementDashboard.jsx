@@ -140,7 +140,7 @@ export default function QuoteEngagementDashboard() {
       ) : (
         <>
           {/* KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
             <Card className="p-4">
               <p className="text-xs text-muted-foreground mb-1">Active Quotes</p>
               <p className="text-3xl font-bold">{quoteStats.length}</p>
@@ -156,10 +156,6 @@ export default function QuoteEngagementDashboard() {
             <Card className="p-4 border-orange-200 bg-orange-50">
               <p className="text-xs text-orange-700 mb-1 font-medium">🔥 Hot (&gt;2m)</p>
               <p className="text-3xl font-bold text-orange-600">{hotCount}</p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-xs text-muted-foreground mb-1">Total View Time</p>
-              <p className="text-3xl font-bold text-primary">{formatDuration(totalViewTime)}</p>
             </Card>
           </div>
 
