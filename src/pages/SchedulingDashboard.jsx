@@ -259,7 +259,7 @@ export default function SchedulingDashboard() {
   const isLoading = loadingQuotes || loadingServices;
 
   const [calendarExpanded, setCalendarExpanded] = useState(false);
-  const [capacityExpanded, setCapacityExpanded] = useState(true);
+  const [capacityExpanded, setCapacityExpanded] = useState(false);
 
   return (
     <div>
