@@ -24,8 +24,6 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
       contact_person: r.contact_person || r.contact || r.contact_name || '',
       email: r.email || r.email_address || '',
       phone: r.phone || r.phone_number || r.telephone || '',
-      city: r.city || '',
-      postal_code: r.postal_code || r.postal || r.zip || r.zip_code || '',
       address: r.address || r.street_address || '',
       region: r.region || r.province || r.state || '',
       notes: r.notes || r.note || r.comments || '',
@@ -54,10 +52,14 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
         json_schema: {
           type: 'object',
           properties: {
-            rows: {
-              type: 'array',
-              items: { type: 'object', additionalProperties: true }
-            }
+            name: { type: 'string' },
+            trade: { type: 'string' },
+            contact_person: { type: 'string' },
+            email: { type: 'string' },
+            phone: { type: 'string' },
+            address: { type: 'string' },
+            region: { type: 'string' },
+            notes: { type: 'string' },
           }
         }
       });
@@ -65,7 +67,7 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
       let rows = [];
       if (result.status === 'success') {
         const output = result.output;
-        rows = Array.isArray(output) ? output : (output?.rows || []);
+        rows = Array.isArray(output) ? output : (output ? [output] : []);
       }
 
       const data = rows
@@ -99,8 +101,6 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
           contact_person: vendor.contact_person,
           email: vendor.email,
           phone: vendor.phone,
-          city: vendor.city,
-          postal_code: vendor.postal_code,
           address: vendor.address,
           region: vendor.region,
           notes: vendor.notes,
@@ -241,24 +241,20 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
               </div>
 
               <div className="border rounded-lg overflow-hidden">
-                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-7 gap-3">
+                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-5 gap-3">
                   <span>Vendor Name</span>
                   <span>Trade</span>
                   <span>Contact Person</span>
                   <span>Phone</span>
-                  <span>City</span>
-                  <span>Postal Code</span>
                   <span>Email</span>
                 </div>
                 <div className="max-h-64 overflow-y-auto divide-y">
                   {preview.slice(0, 10).map((vendor, idx) => (
-                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-7 gap-3">
+                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-5 gap-3">
                       <span className="font-medium truncate">{vendor.name}</span>
                       <span>{vendor.trade}</span>
                       <span className="truncate">{vendor.contact_person}</span>
                       <span className="truncate">{vendor.phone}</span>
-                      <span className="truncate">{vendor.city}</span>
-                      <span className="truncate">{vendor.postal_code}</span>
                       <span className="truncate">{vendor.email}</span>
                     </div>
                   ))}
