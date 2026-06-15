@@ -219,25 +219,26 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
               </div>
 
               <div className="border rounded-lg overflow-hidden">
-                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-7 gap-3">
-                  <span>Vendor Name</span>
-                  <span>Trade</span>
-                  <span>Contact Person</span>
-                  <span>Phone</span>
-                  <span>City</span>
-                  <span>Postal Code</span>
-                  <span>Email</span>
+                <div className="overflow-x-auto">
+                <div className="bg-muted px-4 py-2 text-xs font-medium flex gap-4 min-w-max">
+                  <span className="w-36 shrink-0">Vendor Name</span>
+                  <span className="w-24 shrink-0">Trade</span>
+                  <span className="w-32 shrink-0">Contact Person</span>
+                  <span className="w-28 shrink-0">Phone</span>
+                  <span className="w-24 shrink-0">City</span>
+                  <span className="w-24 shrink-0">Postal Code</span>
+                  <span className="w-40 shrink-0">Email</span>
                 </div>
                 <div className="max-h-64 overflow-y-auto divide-y">
                   {preview.slice(0, 10).map((vendor, idx) => (
-                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-7 gap-3">
-                      <span className="font-medium truncate">{vendor.name}</span>
-                      <span>{vendor.trade}</span>
-                      <span className="truncate">{vendor.contact_person}</span>
-                      <span className="truncate">{vendor.phone}</span>
-                      <span className="truncate">{vendor.city}</span>
-                      <span className="truncate">{vendor.postal_code}</span>
-                      <span className="truncate">{vendor.email}</span>
+                    <div key={idx} className="px-4 py-2 text-sm flex gap-4 min-w-max">
+                      <span className="w-36 shrink-0 font-medium truncate">{vendor.name}</span>
+                      <span className="w-24 shrink-0 truncate">{vendor.trade}</span>
+                      <span className="w-32 shrink-0 truncate">{vendor.contact_person}</span>
+                      <span className="w-28 shrink-0 truncate">{vendor.phone}</span>
+                      <span className="w-24 shrink-0 truncate">{vendor.city}</span>
+                      <span className="w-24 shrink-0 truncate">{vendor.postal_code}</span>
+                      <span className="w-40 shrink-0 truncate">{vendor.email}</span>
                     </div>
                   ))}
                   {preview.length > 10 && (
@@ -245,6 +246,7 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
                       ...and {preview.length - 10} more vendors
                     </div>
                   )}
+                </div>
                 </div>
               </div>
 
