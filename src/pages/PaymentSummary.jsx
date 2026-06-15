@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock } from 'lucide-react';
+import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
+import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
@@ -28,6 +30,7 @@ export default function PaymentSummary() {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
+  const [filterAging, setFilterAging] = useState(null);
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -139,6 +142,18 @@ export default function PaymentSummary() {
         outstanding,
         totalDefined,
         paymentStatus: allInstallmentsPaid || outstanding <= 0 ? 'paid' : collected > 0 ? 'partial' : 'unpaid',
+        agingBucket: (() => {
+          // Only applies to projects with outstanding balance
+          if (outstanding <= 0) return 'current';
+          // Find the oldest unpaid installment date anchor: use quote_date as proxy
+          const soldDate = q.quote_date ? new Date(q.quote_date) : null;
+          if (!soldDate) return 'current';
+          const days = differenceInDays(new Date(), soldDate);
+          if (days <= 30) return 'current';
+          if (days <= 60) return '1-30';
+          if (days <= 90) return '31-60';
+          return '60+';
+        })(),
       };
     });
   }, [quotes, reportMap]);
@@ -149,13 +164,14 @@ export default function PaymentSummary() {
     return rows.filter(r => {
       if (filterStatus !== 'all' && r.paymentStatus !== filterStatus) return false;
       if (filterRep !== 'all' && r.salesRepName !== filterRep) return false;
+      if (filterAging && r.agingBucket !== filterAging) return false;
       if (search) {
         const s = search.toLowerCase();
         if (!r.customerName?.toLowerCase().includes(s) && !r.quoteNumber?.toLowerCase().includes(s) && !r.salesRepName?.toLowerCase().includes(s)) return false;
       }
       return true;
     });
-  }, [rows, filterStatus, filterRep, search]);
+  }, [rows, filterStatus, filterRep, filterAging, search]);
 
   const kpis = useMemo(() => {
     const totalProjected = filtered.reduce((s, r) => s + r.total, 0);
@@ -307,6 +323,9 @@ export default function PaymentSummary() {
           <p className="text-xs text-muted-foreground mt-1">of {filtered.length} projects</p>
         </Card>
       </div>
+
+      {/* Aging Breakdown */}
+      <PaymentAgingBreakdown rows={rows} activeAging={filterAging} onAgingFilter={setFilterAging} />
 
       {/* Chart */}
       {chartData.length > 0 && (
