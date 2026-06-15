@@ -18,14 +18,6 @@ const PAYMENT_OPS_CARDS = [
     bg: 'bg-rose-50',
   },
   {
-    label: 'Overdue Payments',
-    description: 'Track quotes with outstanding or overdue payments.',
-    icon: AlertTriangle,
-    path: '/overdue-payments',
-    color: 'text-red-600',
-    bg: 'bg-red-50',
-  },
-  {
     label: 'Payment Summary',
     description: 'Overview of all payment milestones across sold quotes.',
     icon: DollarSign,
