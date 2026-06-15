@@ -219,9 +219,10 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
               </div>
 
               <div className="border rounded-lg overflow-hidden">
-                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-6 gap-3">
+                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-7 gap-3">
                   <span>Vendor Name</span>
                   <span>Trade</span>
+                  <span>Contact Person</span>
                   <span>Phone</span>
                   <span>City</span>
                   <span>Postal Code</span>
@@ -229,9 +230,10 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
                 </div>
                 <div className="max-h-64 overflow-y-auto divide-y">
                   {preview.slice(0, 10).map((vendor, idx) => (
-                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-6 gap-3">
+                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-7 gap-3">
                       <span className="font-medium truncate">{vendor.name}</span>
                       <span>{vendor.trade}</span>
+                      <span className="truncate">{vendor.contact_person}</span>
                       <span className="truncate">{vendor.phone}</span>
                       <span className="truncate">{vendor.city}</span>
                       <span className="truncate">{vendor.postal_code}</span>
