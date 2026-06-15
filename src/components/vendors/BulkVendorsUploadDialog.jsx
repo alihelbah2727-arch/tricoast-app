@@ -3,72 +3,85 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Upload as UploadIcon, X, CheckCircle, AlertCircle, FileText, Download } from 'lucide-react';
+import { Upload as UploadIcon, X, CheckCircle, AlertCircle, FileText, Download, Loader2 as Loader } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function BulkVendorsUploadDialog({ open, onClose }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState([]);
   const [processing, setProcessing] = useState(false);
+  const [parsing, setParsing] = useState(false);
   const [results, setResults] = useState(null);
   const [defaultTrade, setDefaultTrade] = useState('General');
 
-  const handleFileSelect = (e) => {
+  const mapRow = (row, defTrade) => {
+    // Normalize keys to lowercase with underscores
+    const r = {};
+    Object.keys(row).forEach(k => { r[k.toLowerCase().replace(/\s+/g, '_')] = row[k]; });
+    return {
+      name: r.name || r.vendor || r.company || r.company_name || '',
+      trade: r.trade || r.primary_trade || defTrade,
+      contact_person: r.contact_person || r.contact || r.contact_name || '',
+      email: r.email || r.email_address || '',
+      phone: r.phone || r.phone_number || r.telephone || '',
+      city: r.city || '',
+      postal_code: r.postal_code || r.postal || r.zip || r.zip_code || '',
+      address: r.address || r.street_address || '',
+      region: r.region || r.province || r.state || '',
+      notes: r.notes || r.note || r.comments || '',
+    };
+  };
+
+  const handleFileSelect = async (e) => {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
 
-    if (!selectedFile.name.endsWith('.csv')) {
-      toast.error('Please upload a CSV file');
+    const isCSV = selectedFile.name.endsWith('.csv');
+    const isXLSX = selectedFile.name.endsWith('.xlsx') || selectedFile.name.endsWith('.xls');
+
+    if (!isCSV && !isXLSX) {
+      toast.error('Please upload a CSV or Excel (.xlsx) file');
       return;
     }
 
     setFile(selectedFile);
-    parseCSV(selectedFile);
-  };
+    setParsing(true);
 
-  const parseCSV = (file) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target?.result;
-      if (!text) return;
-
-      const lines = text.split('\n').filter(line => line.trim());
-      if (lines.length < 2) {
-        toast.error('CSV file must have a header row and at least one data row');
-        return;
-      }
-
-      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-      const data = [];
-      
-      for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(',').map(v => v.trim());
-        if (values.length < 2) continue;
-
-        const row = {};
-        headers.forEach((header, idx) => {
-          row[header] = values[idx] || '';
-        });
-
-        if (row.name || row.vendor) {
-          data.push({
-            name: row.name || row.vendor || '',
-            trade: row.trade || defaultTrade,
-            contact_person: row.contact_person || row.contact || '',
-            email: row.email || '',
-            phone: row.phone || '',
-            city: row.city || '',
-            postal_code: row.postal_code || row['postal code'] || '',
-            address: row.address || '',
-            region: row.region || '',
-            notes: row.notes || '',
-          });
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file: selectedFile });
+      const result = await base44.integrations.Core.ExtractDataFromUploadedFile({
+        file_url,
+        json_schema: {
+          type: 'object',
+          properties: {
+            rows: {
+              type: 'array',
+              items: { type: 'object', additionalProperties: true }
+            }
+          }
         }
+      });
+
+      let rows = [];
+      if (result.status === 'success') {
+        const output = result.output;
+        rows = Array.isArray(output) ? output : (output?.rows || []);
       }
 
+      const data = rows
+        .map(r => mapRow(r, defaultTrade))
+        .filter(r => r.name);
+
+      if (data.length === 0) {
+        toast.error('No valid rows found. Make sure the file has a "name" or "vendor" column.');
+      }
       setPreview(data);
-    };
-    reader.readAsText(file);
+    } catch (err) {
+      toast.error('Failed to parse file: ' + err.message);
+      setFile(null);
+    } finally {
+      setParsing(false);
+    }
   };
 
   const handleUpload = async () => {
@@ -160,21 +173,30 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
             /* Upload Step */
             <div className="space-y-4">
               <div className="border-2 border-dashed rounded-xl p-8 text-center hover:bg-muted/50 transition-colors">
-                <UploadIcon className="w-12 h-12 text-muted-foreground/50 mx-auto mb-3" />
-                <p className="text-sm font-medium mb-1">Drop your CSV file here or click to browse</p>
-                <p className="text-xs text-muted-foreground">Required columns: name (or vendor)</p>
-                <input
-                  type="file"
-                  accept=".csv"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                  id="file-upload"
-                />
-                <label htmlFor="file-upload">
-                  <Button variant="outline" className="mt-3 gap-2" asChild>
-                    <span>Choose CSV File</span>
-                  </Button>
-                </label>
+                {parsing ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <Loader className="w-10 h-10 text-primary animate-spin" />
+                    <p className="text-sm text-muted-foreground">Parsing file...</p>
+                  </div>
+                ) : (
+                  <>
+                    <UploadIcon className="w-12 h-12 text-muted-foreground/50 mx-auto mb-3" />
+                    <p className="text-sm font-medium mb-1">Drop your CSV or Excel file here or click to browse</p>
+                    <p className="text-xs text-muted-foreground">Required columns: name (or vendor). Supports .csv and .xlsx</p>
+                    <input
+                      type="file"
+                      accept=".csv,.xlsx,.xls"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                      id="file-upload"
+                    />
+                    <label htmlFor="file-upload">
+                      <Button variant="outline" className="mt-3 gap-2" asChild>
+                        <span>Choose File</span>
+                      </Button>
+                    </label>
+                  </>
+                )}
               </div>
 
               <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
@@ -212,7 +234,7 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
                     <option value="Carpentry">Carpentry</option>
                     <option value="Multiple">Multiple</option>
                   </select>
-                  <Button variant="outline" size="sm" onClick={() => { setFile(null); setPreview([]); }}>
+                  <Button variant="outline" size="sm" onClick={() => { setFile(null); setPreview([]); setParsing(false); }}>
                     Change File
                   </Button>
                 </div>
