@@ -892,8 +892,22 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 ) : item.is_custom ? (
                   <textarea
                     className="w-full min-h-[4rem] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y whitespace-pre-wrap"
-                    value={item.line_item_name}
-                    onChange={e => updateRow(idx, 'line_item_name', e.target.value)}
+                    defaultValue={item.line_item_name}
+                    key={`name-${item._key || item.id}`}
+                    onBlur={e => updateRow(idx, 'line_item_name', e.target.value)}
+                    onChange={e => {
+                      const el = e.target;
+                      const val = el.value;
+                      const start = el.selectionStart;
+                      const end = el.selectionEnd;
+                      updateRow(idx, 'line_item_name', val);
+                      requestAnimationFrame(() => {
+                        if (el) {
+                          el.selectionStart = start;
+                          el.selectionEnd = end;
+                        }
+                      });
+                    }}
                     placeholder="Custom service name"
                   />
                 ) : (
@@ -958,8 +972,24 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
               <label className="text-xs text-muted-foreground mb-1 block">Description</label>
               <textarea
                 className="w-full min-h-[4rem] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y whitespace-pre-wrap"
-                value={item.description}
-                onChange={e => updateRow(idx, 'description', e.target.value)}
+                defaultValue={item.description}
+                key={item._key || item.id}
+                onBlur={e => updateRow(idx, 'description', e.target.value)}
+                onChange={e => {
+                  // Update without re-render to preserve cursor position
+                  const el = e.target;
+                  const val = el.value;
+                  const start = el.selectionStart;
+                  const end = el.selectionEnd;
+                  updateRow(idx, 'description', val);
+                  // Restore cursor after React re-render
+                  requestAnimationFrame(() => {
+                    if (el) {
+                      el.selectionStart = start;
+                      el.selectionEnd = end;
+                    }
+                  });
+                }}
                 placeholder="Description"
                 readOnly={readOnly}
                 disabled={readOnly}
