@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import * as XLSX from 'xlsx';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Upload as UploadIcon, X, CheckCircle, AlertCircle, FileText, Download, Loader2 as Loader } from 'lucide-react';
 import { toast } from 'sonner';
@@ -30,7 +30,7 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
     };
   };
 
-  const handleFileSelect = async (e) => {
+  const handleFileSelect = (e) => {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
 
@@ -45,53 +45,30 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
     setFile(selectedFile);
     setParsing(true);
 
-    try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: selectedFile });
-      const result = await base44.integrations.Core.ExtractDataFromUploadedFile({
-        file_url,
-        json_schema: {
-          type: 'object',
-          properties: {
-            rows: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  name: { type: 'string' },
-                  trade: { type: 'string' },
-                  contact_person: { type: 'string' },
-                  email: { type: 'string' },
-                  phone: { type: 'string' },
-                  address: { type: 'string' },
-                  region: { type: 'string' },
-                  notes: { type: 'string' },
-                }
-              }
-            }
-          }
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+        const mapped = rows
+          .map(r => mapRow(r, defaultTrade))
+          .filter(r => r.name);
+
+        if (mapped.length === 0) {
+          toast.error('No valid rows found. Make sure the file has a "name" or "vendor" column.');
         }
-      });
-
-      let rows = [];
-      if (result.status === 'success') {
-        const output = result.output;
-        rows = Array.isArray(output) ? output : (output?.rows || []);
+        setPreview(mapped);
+      } catch (err) {
+        toast.error('Failed to parse file: ' + err.message);
+        setFile(null);
+      } finally {
+        setParsing(false);
       }
-
-      const data = rows
-        .map(r => mapRow(r, defaultTrade))
-        .filter(r => r.name);
-
-      if (data.length === 0) {
-        toast.error('No valid rows found. Make sure the file has a "name" or "vendor" column.');
-      }
-      setPreview(data);
-    } catch (err) {
-      toast.error('Failed to parse file: ' + err.message);
-      setFile(null);
-    } finally {
-      setParsing(false);
-    }
+    };
+    reader.readAsArrayBuffer(selectedFile);
   };
 
   const handleUpload = async () => {
