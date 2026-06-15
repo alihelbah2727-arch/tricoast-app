@@ -1,8 +1,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2 } from 'lucide-react';
+import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList } from 'lucide-react';
 import HRStatsPanel from '@/components/hr/HRStatsPanel';
+import OnboardingStatusWidget from '@/components/hr/OnboardingStatusWidget';
 
 const HR_CARDS = [
   {
@@ -65,6 +66,8 @@ export default function HRPortal() {
       </div>
 
       <HRStatsPanel />
+
+      <OnboardingStatusWidget />
 
       <section className="space-y-4">
         <div className="flex items-center gap-2">

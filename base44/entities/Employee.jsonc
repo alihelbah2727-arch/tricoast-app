@@ -140,6 +140,18 @@
           }
         }
       }
+    },
+    "onboarding_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Map of onboarding step keys to boolean completion status",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "onboarding_notes": {
+      "type": "string",
+      "description": "HR notes specific to the onboarding process"
     }
   },
   "required": [

@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X, FileText } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X, FileText, ClipboardList } from 'lucide-react';
 import EmployeeFormDialog from './EmployeeFormDialog';
 import EmployeeProjectsPanel from './EmployeeProjectsPanel';
 import EmployeeDocumentsPanel from './EmployeeDocumentsPanel';
+import OnboardingTrackerPanel, { OnboardingProgressMini } from './OnboardingTrackerPanel';
 
 const STATUS_COLORS = {
   'Active': 'bg-emerald-50 text-emerald-700',
@@ -56,6 +57,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   const [filterStatus, setFilterStatus] = useState('');
   const [projectsEmployee, setProjectsEmployee] = useState(null);
   const [docsEmployee, setDocsEmployee] = useState(null);
+  const [onboardingEmployee, setOnboardingEmployee] = useState(null);
   const queryClient = useQueryClient();
   const dialogRef = useRef({});
 
@@ -148,6 +150,12 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                 </div>
               )}
 
+              {(emp.status === 'Pending Onboarding' || emp.onboarding_checklist) && Object.keys(emp.onboarding_checklist || {}).length > 0 && (
+                <div className="border-t border-border pt-2">
+                  <OnboardingProgressMini checklist={emp.onboarding_checklist} />
+                </div>
+              )}
+
               <div className="border-t border-border pt-2 flex gap-1">
                 <Button
                   variant="ghost"
@@ -176,6 +184,15 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                       {emp.documents.length}
                     </span>
                   )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={`flex-1 h-7 text-xs gap-1.5 justify-start ${emp.status === 'Pending Onboarding' ? 'text-amber-600 hover:text-amber-700' : 'text-muted-foreground hover:text-amber-600'}`}
+                  onClick={() => setOnboardingEmployee(emp)}
+                >
+                  <ClipboardList className="w-3.5 h-3.5" />
+                  Onboarding
                 </Button>
               </div>
             </div>
@@ -206,6 +223,35 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                   queryClient.invalidateQueries({ queryKey: ['employees'] });
                   base44.entities.Employee.filter({ id: docsEmployee.id }).then(res => {
                     if (res?.[0]) setDocsEmployee(res[0]);
+                  }).catch(() => {});
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Onboarding Side Panel */}
+      {onboardingEmployee && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setOnboardingEmployee(null)} />
+          <div className="relative z-10 w-full max-w-lg bg-background shadow-2xl flex flex-col h-full">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+              <div>
+                <p className="font-semibold text-foreground">{onboardingEmployee.full_name}</p>
+                <p className="text-xs text-muted-foreground">{onboardingEmployee.job_title || 'Employee'} · Onboarding Tracker</p>
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setOnboardingEmployee(null)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <OnboardingTrackerPanel
+                employee={onboardingEmployee}
+                onUpdated={() => {
+                  queryClient.invalidateQueries({ queryKey: ['employees'] });
+                  base44.entities.Employee.filter({ id: onboardingEmployee.id }).then(res => {
+                    if (res?.[0]) setOnboardingEmployee(res[0]);
                   }).catch(() => {});
                 }}
               />
