@@ -534,30 +534,82 @@ export default function SystemDocumentation() {
         {/* ─── SOP: SCHEDULING ─── */}
         {canViewSection('scheduling') && (
           <Section title="9. SOP: Scheduling" id="role-scheduling">
-            <SubSection title="Purpose">
-              <p className="text-sm text-slate-600">Manages the post-sale operational workflow — assigning trades, setting start dates, coordinating contractors, and ensuring materials are ordered before project start.</p>
-            </SubSection>
-            <SubSection title="Access">
-              <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                <li>Dashboard, Operations, Scheduling Dashboard, Approvals, Contractor Report</li>
-                <li>Material Orders (read), Materials Status, Sales Reps view, Customers (read), SOPs, My Profile</li>
-                <li><strong>Cannot access:</strong> Finance, Admin settings, Reporting, Quote Builder, Leads</li>
-              </ul>
-            </SubSection>
-            <SubSection title="Core Workflow">
+            <div className="grid md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <SubSection title="Purpose">
+                  <p className="text-sm text-slate-600">Manages the post-sale operational workflow — assigning trades, setting start dates, coordinating contractors, and ensuring materials are ordered before project start.</p>
+                </SubSection>
+                <SubSection title="Access">
+                  <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
+                    <li>Dashboard, Operations, Scheduling Dashboard, Approvals, Contractor Report</li>
+                    <li>Material Orders (read), Materials Status, Sales Reps view, Customers (read), SOPs, My Profile</li>
+                    <li><strong>Cannot access:</strong> Finance, Admin settings, Reporting, Quote Builder, Leads</li>
+                  </ul>
+                </SubSection>
+              </div>
+              <div>
+                <SubSection title="Daily Responsibilities">
+                  <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
+                    <li>Check notification bell for new "Ready for Scheduling" quotes</li>
+                    <li>Review Capacity Planning dashboard for trade overload warnings before booking</li>
+                    <li>Confirm upcoming trade start dates are still on track</li>
+                    <li>Follow up on quotes in "Needs Action" tab that have not been actioned</li>
+                    <li>Coordinate with PO Orderer on material delivery timelines</li>
+                  </ul>
+                </SubSection>
+              </div>
+            </div>
+
+            <SubSection title="Core Workflow: Quote → Scheduled">
               <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p><strong>1.</strong> Receive in-app + email notification: "Quote #XXXX is Ready for Scheduling" (all materials complete)</p>
-                <p><strong>2.</strong> Go to <strong>Scheduling Dashboard</strong> → find the quote → review scope of work</p>
-                <p><strong>3.</strong> Assign contractors to each trade scope (Labour, Plumbing, Electrical, HVAC)</p>
-                <p><strong>4.</strong> Set the trade start date → System sends in-app notifications to PO Orderer (order by date -2) and Admin (verify 2nd payment)</p>
-                <p><strong>5.</strong> Monitor Trade Calendar View for upcoming work</p>
-                <p><strong>6.</strong> Confirm materials received on-site via Materials Status page</p>
+                <p><strong>1.</strong> Receive in-app + email notification: "Quote #XXXX is Ready for Scheduling" (triggered when all materials are complete on a Sold quote)</p>
+                <p><strong>2.</strong> Go to <strong>Scheduling Dashboard</strong> → quote appears in the <strong>"Needs Action"</strong> tab</p>
+                <p><strong>3.</strong> Review the <strong>Scheduling Readiness Badge</strong> on each quote card — it shows whether the contract is signed, scopes are defined, and drawings are attached. Click the badge to re-run the audit if needed.</p>
+                <p><strong>4.</strong> Open the quote and review scope details. Expand <strong>"Scope Documents"</strong> for full trade breakdown.</p>
+                <p><strong>5.</strong> Check the <strong>Capacity Planning Dashboard</strong> (collapsible section at the top) to verify trade availability in the target week before booking.</p>
+                <p><strong>6.</strong> Assign contractors to each trade scope (Labour, Plumbing, Electrical, HVAC) via the Scope Documents panel</p>
+                <p><strong>7.</strong> Set the trade start date(s) → System automatically sends in-app notifications to PO Orderer ("order by start date -2 days") and Admin ("verify 2nd payment")</p>
+                <p><strong>8.</strong> Click <strong>"Mark Actioned"</strong> to move the quote to the Actioned tab — this confirms scheduling has been handled</p>
+                <p><strong>9.</strong> Monitor the <strong>Job Start Date Calendar</strong> (collapsible section) for a monthly view of all scheduled trades</p>
+                <p><strong>10.</strong> Confirm materials received on-site via <strong>Materials Status</strong> page once the project starts</p>
               </div>
             </SubSection>
+
+            <SubSection title="Capacity Planning Dashboard">
+              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
+                <p>The Capacity Planning section (collapsible, at the top of the Scheduling Dashboard) provides a 6-week utilization overview across all four trades.</p>
+                <p className="mt-2"><strong>Trade Summary Cards:</strong> Show total jobs scheduled per trade across the visible window and the peak jobs/week. An amber ⚠️ alert appears when a trade hits 3+ jobs in one week.</p>
+                <p className="mt-2"><strong>Trade Utilization Heat-Map:</strong> A table with trades as rows and weeks as columns. Each cell shows the job count with a proportional fill bar. High-load cells (≥3 jobs) are highlighted amber.</p>
+                <p className="mt-2"><strong>Drill-Down:</strong> Click any cell to see exactly which jobs are scheduled for that trade + week, including tentative vs confirmed dates.</p>
+                <p className="mt-2"><strong>Navigation:</strong> Use the ← → arrows to scroll through future or past weeks. "This Week" resets the view.</p>
+                <Alert type="warning">
+                  Before setting a trade start date, always check Capacity Planning to avoid stacking too many jobs in the same week. Three or more jobs per trade per week is the warning threshold — coordinate with the team before proceeding.
+                </Alert>
+              </div>
+            </SubSection>
+
+            <SubSection title="Scheduling Readiness Badge">
+              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
+                <p>Each quote card in the Scheduling Dashboard shows a <strong>Readiness Badge</strong> that reflects whether the job is fully prepared for scheduling. The badge is set automatically when a quote becomes "Sold" via a backend audit.</p>
+                <p className="mt-2"><strong>✅ Ready:</strong> Signed contract present, at least one scope line item defined, at least one drawing/photo attached.</p>
+                <p className="mt-2"><strong>⚠️ Missing Items:</strong> Badge shows an amber list of what's incomplete (e.g., "Missing: signed contract, drawings"). Click <strong>"Re-check"</strong> to re-run the audit after the sales rep uploads missing documents.</p>
+                <p className="mt-2"><strong>🔄 Pending:</strong> Badge has not yet been evaluated — click to trigger the readiness check.</p>
+              </div>
+            </SubSection>
+
             <SubSection title="Notifications Received">
               <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                <li>🔔 + 📧 Quote ready for scheduling (all materials complete) — Resend email</li>
+                <li>🔔 + 📧 Quote ready for scheduling (all materials complete on a Sold quote) — Resend email</li>
                 <li>🔔 + 📧 Payment verified — in-app + Core.SendEmail</li>
+              </ul>
+            </SubSection>
+
+            <SubSection title="What Scheduling Should NOT Do">
+              <ul className="text-sm text-red-700 list-disc list-inside bg-red-50 p-3 rounded border border-red-200 space-y-1">
+                <li>Do not schedule a trade start date without first confirming the Scheduling Readiness Badge is green</li>
+                <li>Do not book a trade in a week where that trade is already at or above 3 active jobs without confirming capacity</li>
+                <li>Do not mark a quote as "Actioned" unless trade dates and contractors have actually been assigned</li>
+                <li>Do not skip the Capacity Planning check — overbooking trades causes project delays and contractor conflicts</li>
               </ul>
             </SubSection>
           </Section>
