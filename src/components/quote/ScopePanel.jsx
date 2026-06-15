@@ -804,8 +804,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           trade={sendScopeTrade}
           quoteId={quote.id}
           contractors={contractors}
-          getScopeHtml={({ showPrices, showMgmtFee }) => buildTradeScopeHtml(quote, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems, sendScopeTrade, {
+          getScopeHtml={({ showPrices, showMgmtFeeOnly, showMgmtFee }) => buildTradeScopeHtml(quote, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems, sendScopeTrade, {
             showPrices,
+            showMgmtFeeOnly,
             mgmtFeeEnabled: showMgmtFee && quote.management_fee_enabled,
             contractor: selectedContractors[sendScopeTrade] || null,
             contractorAssignedAt: contractorAssignedAt[sendScopeTrade] || null,

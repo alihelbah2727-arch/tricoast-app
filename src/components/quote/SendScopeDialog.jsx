@@ -15,8 +15,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [recipientType, setRecipientType] = useState('contractor'); // 'contractor' or 'manual'
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
-  const [showPrices, setShowPrices] = useState(true);
-  const [showMgmtFee, setShowMgmtFee] = useState(true);
+  const [priceMode, setPriceMode] = useState('full'); // 'full' | 'mgmt_only' | 'none'
   const [attachQuotePdf, setAttachQuotePdf] = useState(false);
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
 
@@ -53,7 +52,11 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         .filter(a => selectedAttachmentIds.has(a.id))
         .map(a => ({ url: a.file_url, name: a.file_name, type: a.file_type || 'image/jpeg' }));
 
-      const htmlContent = getScopeHtml({ showPrices, showMgmtFee });
+      const htmlContent = getScopeHtml({
+        showPrices: priceMode === 'full',
+        showMgmtFeeOnly: priceMode === 'mgmt_only',
+        showMgmtFee: priceMode !== 'none',
+      });
 
       const response = await base44.functions.invoke('sendScopePDF', {
         quoteId,
@@ -83,8 +86,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setRecipientType('contractor');
       setSelectedContractorId('');
       setManualEmail('');
-      setShowPrices(true);
-      setShowMgmtFee(true);
+      setPriceMode('full');
       setAttachQuotePdf(false);
       setSelectedAttachmentIds(new Set());
     }
@@ -186,30 +188,25 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
           )}
 
           {/* Financial Visibility Options */}
-          <div className="bg-muted/30 rounded-lg p-3 space-y-2.5 border border-border/50">
+          <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
             <p className="text-xs font-semibold text-foreground">Financial Details</p>
-
-            <div className="flex items-center gap-2.5">
-              <Checkbox
-                id="showPrices"
-                checked={showPrices}
-                onCheckedChange={setShowPrices}
-              />
-              <Label htmlFor="showPrices" className="text-xs text-muted-foreground cursor-pointer">
-                Show unit prices & totals
-              </Label>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <Checkbox
-                id="showMgmtFee"
-                checked={showMgmtFee}
-                onCheckedChange={setShowMgmtFee}
-              />
-              <Label htmlFor="showMgmtFee" className="text-xs text-muted-foreground cursor-pointer">
-                Show management fee
-              </Label>
-            </div>
+            {[
+              { value: 'full', label: 'Show all prices & totals' },
+              { value: 'mgmt_only', label: 'Show management fee only' },
+              { value: 'none', label: 'Hide all financial details' },
+            ].map(opt => (
+              <label key={opt.value} className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="priceMode"
+                  value={opt.value}
+                  checked={priceMode === opt.value}
+                  onChange={() => setPriceMode(opt.value)}
+                  className="accent-primary"
+                />
+                <span className="text-xs text-muted-foreground">{opt.label}</span>
+              </label>
+            ))}
           </div>
 
           {/* Attach Quote PDF */}

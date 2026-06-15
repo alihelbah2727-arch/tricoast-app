@@ -29,12 +29,13 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     showPrices = true,
     showLineAmounts = true,
     showTotals = true,
+    showMgmtFeeOnly = false, // hide line prices but show mgmt fee total only
     mgmtFeeEnabled = false,
     contractor = null,
     contractorAssignedAt = null,
   } = opts;
-  const showFinancials = showPrices;
-  const showLineAmountsEffective = showPrices && showLineAmounts;
+  const showFinancials = showPrices && !showMgmtFeeOnly;
+  const showLineAmountsEffective = showFinancials && showLineAmounts;
   const showTotalsEffective = showPrices && showTotals;
 
   const color = TRADE_COLORS[trade] || '#1B2A4A';
@@ -104,11 +105,14 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   const totalsHtml = showTotalsEffective ? `
     <div class="totals-box">
-      <div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>
+      ${!showMgmtFeeOnly ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
       ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
-      ${condoCharge > 0 ? `<div class="totals-row"><span>Condo Surcharge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
-      <div class="totals-row"><span>HST (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
-      <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>
+      ${!showMgmtFeeOnly && condoCharge > 0 ? `<div class="totals-row"><span>Condo Surcharge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
+      ${!showMgmtFeeOnly ? `<div class="totals-row"><span>HST (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>` : ''}
+      ${!showMgmtFeeOnly ? `<div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>` : ''}
+    </div>` : showMgmtFeeOnly && mgmtFeeTotal > 0 ? `
+    <div class="totals-box">
+      <div class="totals-row grand"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>
     </div>` : '';
 
   return `<!DOCTYPE html>
