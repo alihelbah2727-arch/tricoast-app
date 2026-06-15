@@ -151,7 +151,7 @@ export default function Dashboard() {
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
 
   const filtered = quotes.filter(q => {
-    const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase()) || q.quote_number?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || q.status === statusFilter;
     const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
     const matchActive = showInactive ? q.is_active === false : q.is_active !== false;
@@ -319,7 +319,7 @@ export default function Dashboard() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search by customer name..."
+                placeholder="Search by customer name or quote #..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="pl-9"
