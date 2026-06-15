@@ -18,6 +18,7 @@ import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSummary';
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
+import GanttChart from '@/components/scheduling/GanttChart';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -260,6 +261,7 @@ export default function SchedulingDashboard() {
 
   const [calendarExpanded, setCalendarExpanded] = useState(false);
   const [capacityExpanded, setCapacityExpanded] = useState(false);
+  const [ganttExpanded, setGanttExpanded] = useState(false);
 
   return (
     <div>
@@ -296,6 +298,25 @@ export default function SchedulingDashboard() {
             {capacityExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
           </button>
           {capacityExpanded && <CapacityPlanningDashboard quotes={quotes} />}
+        </div>
+      )}
+
+      {/* Gantt Chart */}
+      {!loadingQuotes && quotes.length > 0 && (
+        <div className="mb-8">
+          <button
+            onClick={() => setGanttExpanded(e => !e)}
+            className="flex items-center gap-2 mb-3 w-full text-left group"
+          >
+            <CalendarDays className="w-4 h-4 text-blue-500" />
+            <h2 className="text-sm font-bold text-foreground">Gantt Chart</h2>
+            {ganttExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
+          </button>
+          {ganttExpanded && (
+            <div className="bg-card border rounded-xl p-4">
+              <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)} />
+            </div>
+          )}
         </div>
       )}
 

@@ -1,0 +1,248 @@
+import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
+import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+const TRADE_COLORS = {
+  Plumbing:   { bar: 'bg-blue-400',   label: 'text-blue-700',  light: 'bg-blue-50'   },
+  Electrical: { bar: 'bg-amber-400',  label: 'text-amber-700', light: 'bg-amber-50'  },
+  HVAC:       { bar: 'bg-purple-400', label: 'text-purple-700',light: 'bg-purple-50' },
+  General:    { bar: 'bg-emerald-400',label: 'text-emerald-700',light: 'bg-emerald-50'},
+  Tile:       { bar: 'bg-rose-400',   label: 'text-rose-700',  light: 'bg-rose-50'   },
+  Carpentry:  { bar: 'bg-orange-400', label: 'text-orange-700',light: 'bg-orange-50' },
+};
+
+const DEFAULT_DURATION_DAYS = 3; // assumed job length when no end date
+const DAYS_VISIBLE = 28; // 4 weeks visible at once
+
+function parseDate(val) {
+  if (!val) return null;
+  const s = typeof val === 'object' ? (val.date || val.confirmed) : val;
+  if (!s) return null;
+  try { return startOfDay(parseISO(s.slice(0, 10))); } catch { return null; }
+}
+
+function buildRows(quotes) {
+  const rows = [];
+  quotes.forEach(q => {
+    const trades = q.trade_start_dates && typeof q.trade_start_dates === 'object'
+      ? Object.entries(q.trade_start_dates)
+      : [];
+
+    if (trades.length === 0) return; // skip quotes with no trade dates
+
+    const projectRows = trades.map(([trade, dateVal]) => {
+      const start = parseDate(dateVal);
+      if (!start) return null;
+      return {
+        id: `${q.id}-${trade}`,
+        quoteId: q.id,
+        quoteNumber: q.quote_number,
+        customer: q.customer_name,
+        address: q.customer_address,
+        trade,
+        start,
+        end: addDays(start, DEFAULT_DURATION_DAYS - 1),
+      };
+    }).filter(Boolean);
+
+    if (projectRows.length > 0) {
+      rows.push({ quote: q, trades: projectRows });
+    }
+  });
+
+  // Sort by earliest trade start date
+  rows.sort((a, b) => {
+    const aMin = Math.min(...a.trades.map(t => t.start.getTime()));
+    const bMin = Math.min(...b.trades.map(t => t.start.getTime()));
+    return aMin - bMin;
+  });
+
+  return rows;
+}
+
+export default function GanttChart({ quotes }) {
+  const navigate = useNavigate();
+  const [windowStart, setWindowStart] = useState(() => {
+    // Start 1 week back from today so recent jobs are visible
+    return startOfDay(subWeeks(new Date(), 1));
+  });
+
+  const windowEnd = addDays(windowStart, DAYS_VISIBLE - 1);
+  const days = Array.from({ length: DAYS_VISIBLE }, (_, i) => addDays(windowStart, i));
+
+  const rows = useMemo(() => buildRows(quotes), [quotes]);
+
+  if (rows.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+        <p className="text-sm font-medium">No projects with scheduled trade dates found.</p>
+        <p className="text-xs mt-1">Set trade start dates on Sold quotes to see them here.</p>
+      </div>
+    );
+  }
+
+  const getBarStyle = (start, end) => {
+    const startOffset = differenceInDays(start, windowStart);
+    const endOffset = differenceInDays(end, windowStart);
+
+    // Clamp to visible window
+    const clampedStart = Math.max(0, startOffset);
+    const clampedEnd = Math.min(DAYS_VISIBLE - 1, endOffset);
+
+    if (clampedEnd < 0 || clampedStart >= DAYS_VISIBLE) return null; // fully outside window
+
+    const left = (clampedStart / DAYS_VISIBLE) * 100;
+    const width = ((clampedEnd - clampedStart + 1) / DAYS_VISIBLE) * 100;
+
+    return { left: `${left}%`, width: `${width}%` };
+  };
+
+  const todayOffset = differenceInDays(startOfDay(new Date()), windowStart);
+  const todayVisible = todayOffset >= 0 && todayOffset < DAYS_VISIBLE;
+  const todayLeft = (todayOffset / DAYS_VISIBLE) * 100;
+
+  // Group days by week for header
+  const weeks = [];
+  for (let i = 0; i < DAYS_VISIBLE; i += 7) {
+    weeks.push({ label: format(days[i], 'MMM d'), span: Math.min(7, DAYS_VISIBLE - i) });
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <div style={{ minWidth: 700 }}>
+        {/* Navigation */}
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setWindowStart(d => subWeeks(d, 1))}>
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <span className="text-sm font-medium px-2">
+              {format(windowStart, 'MMM d')} – {format(windowEnd, 'MMM d, yyyy')}
+            </span>
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setWindowStart(d => addWeeks(d, 1))}>
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setWindowStart(startOfDay(subWeeks(new Date(), 1)))}>
+            Today
+          </Button>
+        </div>
+
+        {/* Legend */}
+        <div className="flex flex-wrap gap-3 mb-3 text-xs">
+          {Object.entries(TRADE_COLORS).map(([trade, c]) => (
+            <span key={trade} className="flex items-center gap-1.5">
+              <span className={`w-3 h-3 rounded ${c.bar}`} />
+              <span className="text-muted-foreground">{trade}</span>
+            </span>
+          ))}
+        </div>
+
+        {/* Table */}
+        <div className="border rounded-lg overflow-hidden">
+          {/* Header — row labels + day grid */}
+          <div className="flex bg-muted/60 border-b">
+            {/* Project label column */}
+            <div className="w-56 shrink-0 border-r px-3 py-2 text-xs font-semibold text-muted-foreground">Project</div>
+            {/* Week headers */}
+            <div className="flex-1 relative">
+              <div className="flex">
+                {weeks.map((wk, i) => (
+                  <div
+                    key={i}
+                    className="border-r last:border-r-0 py-1 px-2 text-xs font-semibold text-muted-foreground"
+                    style={{ width: `${(wk.span / DAYS_VISIBLE) * 100}%` }}
+                  >
+                    {wk.label}
+                  </div>
+                ))}
+              </div>
+              {/* Day sub-header */}
+              <div className="flex border-t">
+                {days.map((d, i) => (
+                  <div
+                    key={i}
+                    className={`flex-1 text-center text-[9px] py-0.5 border-r last:border-r-0 font-medium
+                      ${isToday(d) ? 'bg-primary/10 text-primary' : 'text-muted-foreground/60'}
+                    `}
+                  >
+                    {format(d, 'd')}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Rows */}
+          <div className="divide-y">
+            {rows.map(({ quote, trades }) => (
+              <div key={quote.id} className="flex hover:bg-muted/20 transition-colors group">
+                {/* Project label */}
+                <div className="w-56 shrink-0 border-r px-3 py-2 flex flex-col justify-center gap-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-semibold truncate">{quote.customer_name}</span>
+                    <button
+                      onClick={() => navigate(`/quote/${quote.id}`)}
+                      className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                    </button>
+                  </div>
+                  {quote.quote_number && (
+                    <span className="text-[10px] text-muted-foreground font-mono">#{quote.quote_number}</span>
+                  )}
+                  {quote.renovation_type && (
+                    <span className="text-[10px] text-muted-foreground truncate">{quote.renovation_type}</span>
+                  )}
+                </div>
+
+                {/* Gantt bars area */}
+                <div className="flex-1 relative py-2" style={{ minHeight: 52 }}>
+                  {/* Vertical day gridlines */}
+                  <div className="absolute inset-0 flex pointer-events-none">
+                    {days.map((d, i) => (
+                      <div
+                        key={i}
+                        className={`flex-1 border-r last:border-r-0 ${isToday(d) ? 'bg-primary/5' : ''}`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Today marker */}
+                  {todayVisible && (
+                    <div
+                      className="absolute top-0 bottom-0 w-px bg-primary/50 z-10 pointer-events-none"
+                      style={{ left: `${todayLeft}%` }}
+                    />
+                  )}
+
+                  {/* Trade bars */}
+                  <div className="relative space-y-1 px-0.5">
+                    {trades.map(tr => {
+                      const style = getBarStyle(tr.start, tr.end);
+                      if (!style) return null;
+                      const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
+                      return (
+                        <div key={tr.id} className="relative h-5">
+                          <div
+                            className={`absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm ${colors.bar}`}
+                            style={style}
+                            title={`${tr.trade}: ${format(tr.start, 'MMM d')} – ${format(tr.end, 'MMM d')}`}
+                          >
+                            {tr.trade}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
