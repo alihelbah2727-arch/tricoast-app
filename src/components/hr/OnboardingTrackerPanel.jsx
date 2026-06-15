@@ -4,28 +4,85 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
   UserCheck, FileSignature, CreditCard, Receipt, ShieldCheck,
-  BookOpen, Monitor, GraduationCap, CheckCircle2, Circle, Save
+  BookOpen, Monitor, GraduationCap, CheckCircle2, Circle, Save,
+  Smartphone, Laptop, BadgeCheck, Camera, Mail, HardDrive, Network,
+  BriefcaseBusiness, Shirt, DollarSign, Settings, Users, FileText
 } from 'lucide-react';
 
-export const ONBOARDING_STEPS = [
-  { key: 'system_account',    label: 'System Account Created',   icon: Monitor,       description: 'App login credentials issued and confirmed.' },
-  { key: 'offer_letter',      label: 'Offer Letter Signed',      icon: FileSignature, description: 'Signed offer letter received and filed.' },
-  { key: 'id_verified',       label: 'ID Verified',              icon: CreditCard,    description: 'Government-issued ID reviewed and recorded.' },
-  { key: 'tax_forms',         label: 'Tax Forms Submitted',      icon: Receipt,       description: 'TD1 and relevant tax documents completed.' },
-  { key: 'background_check',  label: 'Background Check Done',    icon: ShieldCheck,   description: 'Background check request submitted and cleared.' },
-  { key: 'orientation',       label: 'Orientation Completed',    icon: BookOpen,      description: 'Company orientation session attended.' },
-  { key: 'equipment_issued',  label: 'Equipment Issued',         icon: Monitor,       description: 'Laptop, phone, or tools provided and signed off.' },
-  { key: 'training',          label: 'Training Completed',       icon: GraduationCap, description: 'Role-specific training or shadowing done.' },
-  { key: 'manager_intro',     label: 'Manager Introduction',     icon: UserCheck,     description: 'Formal introduction to team and direct manager.' },
+// ── Sales Consultant Checklist (from SalesConsultantOnboardingChecklist.docx) ──
+export const SALES_ONBOARDING_STEPS = [
+  // Pre-Start
+  { key: 'sc_contract_received',       label: 'Signed Employment Contract Received',        icon: FileSignature,    section: 'Pre-Start',              description: 'Signed employment contract received (Tamara)' },
+  { key: 'sc_backcheck_requested',     label: 'BackCheck Requested',                        icon: ShieldCheck,      section: 'Pre-Start',              description: 'BackCheck requested (Tamara)' },
+  { key: 'sc_contact_details',         label: 'Candidate Contact Details Confirmed',         icon: UserCheck,        section: 'Pre-Start',              description: 'Mailing address, phone, email collected (Aaishah)' },
+  { key: 'sc_backcheck_completed',     label: 'BackCheck Completed & Confirmed',             icon: ShieldCheck,      section: 'Pre-Start',              description: 'Result confirmed to Tamara (Aaishah)' },
+  { key: 'sc_headshot_obtained',       label: 'Headshot Obtained',                          icon: Camera,           section: 'Pre-Start',              description: 'Headshot obtained (Aaishah)' },
+  { key: 'sc_badge_sent_marketing',    label: 'Photo & Details Sent to Marketing',          icon: BadgeCheck,       section: 'Pre-Start',              description: 'Photo + details sent for badge creation (Aaishah)' },
+  // Systems & Access
+  { key: 'sc_email_account',           label: 'Email Account Created',                      icon: Mail,             section: 'Systems & Access',       description: 'Help Desk ticket submitted for email account (Tamara)' },
+  { key: 'sc_onedrive_access',         label: 'OneDrive Access Granted',                    icon: HardDrive,        section: 'Systems & Access',       description: 'Help Desk ticket submitted for OneDrive (Tamara)' },
+  { key: 'sc_network_access',          label: 'Network Access Granted',                     icon: Network,          section: 'Systems & Access',       description: 'Help Desk ticket submitted for network access (Tamara)' },
+  // Equipment
+  { key: 'sc_equipment_confirmed',     label: 'Required Equipment Confirmed',               icon: Laptop,           section: 'Equipment / Assets',     description: 'Confirmed required items with National Operations Manager (Tamara)' },
+  { key: 'sc_finance_request_sent',    label: 'Purchase Requests Sent to Finance',          icon: DollarSign,       section: 'Equipment / Assets',     description: 'Fulfillment requests sent to Finance (Tamara → Manager of Finance)' },
+  { key: 'sc_laptop_to_it',           label: 'Laptop Delivered to IT',                     icon: Settings,         section: 'Equipment / Assets',     description: 'Laptop delivered to IT for setup/configuration' },
+  // Training
+  { key: 'sc_training_plan_created',   label: 'Onboarding/Training Plan Created',           icon: BookOpen,         section: 'Training',               description: 'Plan created (RSM / Training Host) including BuilderTrend & Pricing Program' },
+  { key: 'sc_store_visits',           label: 'Store Visits Completed',                     icon: BriefcaseBusiness, section: 'Training',              description: 'Store visits with RSM' },
+  { key: 'sc_buddy_assigned',         label: 'Buddy/Shadow Assigned',                      icon: Users,            section: 'Training',               description: 'Buddy or shadowing program assigned' },
+  { key: 'sc_product_training',       label: 'Product & Pricing Training Completed',        icon: GraduationCap,    section: 'Training',               description: 'Product knowledge and pricing program training done' },
+  // Admin & Compliance
+  { key: 'sc_tax_forms',              label: 'Tax Forms Submitted',                        icon: Receipt,          section: 'Admin & Compliance',     description: 'TD1 and relevant tax documents completed' },
+  { key: 'sc_id_verified',            label: 'ID Verified',                               icon: CreditCard,       section: 'Admin & Compliance',     description: 'Government-issued ID reviewed and recorded' },
+  { key: 'sc_branded_apparel',        label: 'Branded Apparel Ordered',                    icon: Shirt,            section: 'Admin & Compliance',     description: 'Branded apparel ordered or issued' },
+  { key: 'sc_business_cards',         label: 'Business Cards Ordered',                     icon: FileText,         section: 'Admin & Compliance',     description: 'Business cards ordered' },
 ];
 
-function getProgress(checklist) {
-  const done = ONBOARDING_STEPS.filter(s => checklist?.[s.key]).length;
-  return { done, total: ONBOARDING_STEPS.length, pct: Math.round((done / ONBOARDING_STEPS.length) * 100) };
+// ── Office Staff & Management Checklist (from OfficeStaffManagementOnboardingChecklist.docx) ──
+export const OFFICE_ONBOARDING_STEPS = [
+  // Pre-Start
+  { key: 'os_contract_received',       label: 'Signed Employment Contract Received',        icon: FileSignature,    section: 'Pre-Start',              description: 'Signed employment contract received (Tamara)' },
+  { key: 'os_backcheck_requested',     label: 'BackCheck Requested',                        icon: ShieldCheck,      section: 'Pre-Start',              description: 'BackCheck requested (Tamara)' },
+  { key: 'os_contact_details',         label: 'Candidate Contact Details Confirmed',         icon: UserCheck,        section: 'Pre-Start',              description: 'Mailing address, phone, email collected (Aaishah)' },
+  { key: 'os_backcheck_completed',     label: 'BackCheck Completed & Confirmed',             icon: ShieldCheck,      section: 'Pre-Start',              description: 'Result confirmed to Tamara (Aaishah)' },
+  { key: 'os_headshot_obtained',       label: 'Headshot Obtained',                          icon: Camera,           section: 'Pre-Start',              description: 'Headshot obtained (Aaishah)' },
+  { key: 'os_badge_sent_marketing',    label: 'Photo & Details Sent to Marketing',          icon: BadgeCheck,       section: 'Pre-Start',              description: 'Photo + details sent for badge creation (Aaishah)' },
+  // Systems & Access
+  { key: 'os_email_account',           label: 'Email Account Created',                      icon: Mail,             section: 'Systems & Access',       description: 'Help Desk ticket submitted for email account (Tamara)' },
+  { key: 'os_onedrive_access',         label: 'OneDrive Access Granted',                    icon: HardDrive,        section: 'Systems & Access',       description: 'Help Desk ticket submitted for OneDrive (Tamara)' },
+  { key: 'os_network_access',          label: 'Network Access Granted',                     icon: Network,          section: 'Systems & Access',       description: 'Help Desk ticket submitted for network access (Tamara)' },
+  // Equipment
+  { key: 'os_equipment_confirmed',     label: 'Required Equipment Confirmed',               icon: Laptop,           section: 'Equipment / Assets',     description: 'Confirmed required items with National Operations Manager (Tamara)' },
+  { key: 'os_finance_request_sent',    label: 'Purchase Requests Sent to Finance',          icon: DollarSign,       section: 'Equipment / Assets',     description: 'Fulfillment requests sent to Finance (Tamara → Manager of Finance)' },
+  { key: 'os_laptop_to_it',           label: 'Laptop Delivered to IT',                     icon: Settings,         section: 'Equipment / Assets',     description: 'Laptop delivered to IT for setup/configuration' },
+  // Training
+  { key: 'os_training_plan_created',   label: 'Onboarding/Training Plan Created',           icon: BookOpen,         section: 'Training',               description: 'Plan created by Training Host / National Operations Manager' },
+  { key: 'os_training_sessions',      label: 'Training Sessions Completed',                icon: GraduationCap,    section: 'Training',               description: 'All role-specific training sessions attended' },
+  { key: 'os_systems_training',       label: 'Systems & Software Training Done',           icon: Monitor,          section: 'Training',               description: 'Training on internal tools and software completed' },
+  { key: 'os_team_intro',             label: 'Team Introduction Completed',                icon: Users,            section: 'Training',               description: 'Formal introduction to team and manager done' },
+  // Admin & Compliance
+  { key: 'os_tax_forms',              label: 'Tax Forms Submitted',                        icon: Receipt,          section: 'Admin & Compliance',     description: 'TD1 and relevant tax documents completed' },
+  { key: 'os_id_verified',            label: 'ID Verified',                               icon: CreditCard,       section: 'Admin & Compliance',     description: 'Government-issued ID reviewed and recorded' },
+  { key: 'os_policies_acknowledged',  label: 'Company Policies Acknowledged',              icon: FileText,         section: 'Admin & Compliance',     description: 'Employee has read and signed off on company policies' },
+  { key: 'os_branded_apparel',        label: 'Branded Apparel Ordered',                    icon: Shirt,            section: 'Admin & Compliance',     description: 'Branded apparel ordered or issued (if applicable)' },
+];
+
+// Legacy fallback (used by OnboardingProgressMini when no type is set)
+export const ONBOARDING_STEPS = OFFICE_ONBOARDING_STEPS;
+
+function getStepsForEmployee(employee) {
+  if (employee?.department === 'Sales') return SALES_ONBOARDING_STEPS;
+  return OFFICE_ONBOARDING_STEPS;
 }
 
-export function OnboardingProgressMini({ checklist }) {
-  const { done, total, pct } = getProgress(checklist);
+function getProgress(checklist, steps) {
+  const done = steps.filter(s => checklist?.[s.key]).length;
+  return { done, total: steps.length, pct: Math.round((done / steps.length) * 100) };
+}
+
+export function OnboardingProgressMini({ employee, checklist }) {
+  const steps = getStepsForEmployee(employee);
+  const { done, total, pct } = getProgress(checklist, steps);
   if (done === 0 && total === 0) return null;
   return (
     <div className="space-y-1">
@@ -48,8 +105,16 @@ export default function OnboardingTrackerPanel({ employee, onUpdated }) {
   const [notes, setNotes] = useState(employee?.onboarding_notes || '');
   const [saving, setSaving] = useState(false);
 
-  const { done, total, pct } = getProgress(checklist);
+  const steps = getStepsForEmployee(employee);
+  const { done, total, pct } = getProgress(checklist, steps);
   const allDone = done === total;
+
+  // Group steps by section
+  const sections = steps.reduce((acc, step) => {
+    if (!acc[step.section]) acc[step.section] = [];
+    acc[step.section].push(step);
+    return acc;
+  }, {});
 
   const toggle = (key) => setChecklist(prev => ({ ...prev, [key]: !prev[key] }));
 
@@ -58,7 +123,6 @@ export default function OnboardingTrackerPanel({ employee, onUpdated }) {
     await base44.entities.Employee.update(employee.id, {
       onboarding_checklist: checklist,
       onboarding_notes: notes,
-      // Auto-promote to Active if all steps done and currently Pending Onboarding
       ...(allDone && employee.status === 'Pending Onboarding' ? { status: 'Active' } : {}),
     });
     toast.success(allDone && employee.status === 'Pending Onboarding'
@@ -68,14 +132,19 @@ export default function OnboardingTrackerPanel({ employee, onUpdated }) {
     onUpdated?.();
   };
 
+  const checklistType = employee?.department === 'Sales' ? 'Sales Consultant' : 'Office Staff & Management';
+
   return (
     <div className="space-y-5">
-      {/* Progress Header */}
+      {/* Header */}
       <div className="rounded-xl border border-border bg-card p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <p className="font-semibold text-sm">{employee.full_name}</p>
             <p className="text-xs text-muted-foreground">{employee.job_title || 'Employee'} · {employee.department || '—'}</p>
+            <span className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-secondary/10 text-secondary border border-secondary/20">
+              {checklistType} Checklist
+            </span>
           </div>
           <span className={`text-sm font-bold px-3 py-1 rounded-full ${
             allDone ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
@@ -97,37 +166,46 @@ export default function OnboardingTrackerPanel({ employee, onUpdated }) {
         </div>
       </div>
 
-      {/* Checklist */}
-      <div className="space-y-2">
-        {ONBOARDING_STEPS.map(step => {
-          const Icon = step.icon;
-          const checked = !!checklist[step.key];
-          return (
-            <button
-              key={step.key}
-              onClick={() => toggle(step.key)}
-              className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-all hover:shadow-sm ${
-                checked
-                  ? 'border-emerald-200 bg-emerald-50/60'
-                  : 'border-border bg-card hover:bg-muted/40'
-              }`}
-            >
-              <div className={`mt-0.5 shrink-0 ${checked ? 'text-emerald-600' : 'text-muted-foreground'}`}>
-                {checked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm font-medium ${checked ? 'text-emerald-800 line-through decoration-emerald-400' : 'text-foreground'}`}>
-                  {step.label}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">{step.description}</p>
-              </div>
-              <div className={`shrink-0 mt-1 ${checked ? 'text-emerald-500' : 'text-muted/50'}`}>
-                <Icon className="w-4 h-4" />
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {/* Checklist grouped by section */}
+      {Object.entries(sections).map(([sectionName, sectionSteps]) => {
+        const sectionDone = sectionSteps.filter(s => checklist[s.key]).length;
+        return (
+          <div key={sectionName} className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">{sectionName}</p>
+              <span className="text-xs text-muted-foreground">{sectionDone}/{sectionSteps.length}</span>
+            </div>
+            {sectionSteps.map(step => {
+              const Icon = step.icon;
+              const checked = !!checklist[step.key];
+              return (
+                <button
+                  key={step.key}
+                  onClick={() => toggle(step.key)}
+                  className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-all hover:shadow-sm ${
+                    checked
+                      ? 'border-emerald-200 bg-emerald-50/60'
+                      : 'border-border bg-card hover:bg-muted/40'
+                  }`}
+                >
+                  <div className={`mt-0.5 shrink-0 ${checked ? 'text-emerald-600' : 'text-muted-foreground'}`}>
+                    {checked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-medium ${checked ? 'text-emerald-800 line-through decoration-emerald-400' : 'text-foreground'}`}>
+                      {step.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{step.description}</p>
+                  </div>
+                  <div className={`shrink-0 mt-1 ${checked ? 'text-emerald-500' : 'text-muted/50'}`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
 
       {/* Notes */}
       <div className="space-y-1.5">

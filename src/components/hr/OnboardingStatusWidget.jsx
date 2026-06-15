@@ -3,11 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardList, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { ONBOARDING_STEPS } from './OnboardingTrackerPanel';
+import { SALES_ONBOARDING_STEPS, OFFICE_ONBOARDING_STEPS } from './OnboardingTrackerPanel';
 
-function getProgress(checklist) {
-  const done = ONBOARDING_STEPS.filter(s => checklist?.[s.key]).length;
-  return { done, total: ONBOARDING_STEPS.length, pct: Math.round((done / ONBOARDING_STEPS.length) * 100) };
+function getStepsForEmployee(emp) {
+  return emp?.department === 'Sales' ? SALES_ONBOARDING_STEPS : OFFICE_ONBOARDING_STEPS;
+}
+
+function getProgress(emp) {
+  const steps = getStepsForEmployee(emp);
+  const done = steps.filter(s => emp?.onboarding_checklist?.[s.key]).length;
+  return { done, total: steps.length, pct: Math.round((done / steps.length) * 100) };
 }
 
 export default function OnboardingStatusWidget() {
@@ -20,11 +25,11 @@ export default function OnboardingStatusWidget() {
 
   const pending = employees.filter(e => e.status === 'Pending Onboarding');
   const inProgress = pending.filter(e => {
-    const { done } = getProgress(e.onboarding_checklist);
+    const { done } = getProgress(e);
     return done > 0;
   });
   const notStarted = pending.filter(e => {
-    const { done } = getProgress(e.onboarding_checklist);
+    const { done } = getProgress(e);
     return done === 0;
   });
 
@@ -39,7 +44,7 @@ export default function OnboardingStatusWidget() {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {pending.map(emp => {
-          const { done, total, pct } = getProgress(emp.onboarding_checklist);
+          const { done, total, pct } = getProgress(emp);
           return (
             <div
               key={emp.id}
