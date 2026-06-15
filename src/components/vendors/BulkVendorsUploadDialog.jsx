@@ -57,6 +57,8 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
             contact_person: row.contact_person || row.contact || '',
             email: row.email || '',
             phone: row.phone || '',
+            city: row.city || '',
+            postal_code: row.postal_code || row['postal code'] || '',
             address: row.address || '',
             region: row.region || '',
             notes: row.notes || '',
@@ -84,6 +86,8 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
           contact_person: vendor.contact_person,
           email: vendor.email,
           phone: vendor.phone,
+          city: vendor.city,
+          postal_code: vendor.postal_code,
           address: vendor.address,
           region: vendor.region,
           notes: vendor.notes,
@@ -116,9 +120,9 @@ export default function BulkVendorsUploadDialog({ open, onClose }) {
   };
 
   const downloadTemplate = () => {
-    const csv = `name,trade,contact_person,email,phone,address,region,notes
-ABC Plumbing Supply,Plumbing,John Smith,john@abcplumbing.com,555-0100,123 Main St,Ontario,Preferred vendor for plumbing materials
-XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,456 Oak Ave,British Columbia,24/7 emergency service
+    const csv = `name,trade,contact_person,email,phone,city,postal_code,address,region,notes
+ABC Plumbing Supply,Plumbing,John Smith,john@abcplumbing.com,555-0100,Toronto,M5V 2T6,123 Main St,Ontario,Preferred vendor for plumbing materials
+XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6,456 Oak Ave,British Columbia,24/7 emergency service
 `;
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -215,18 +219,22 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,456 Oak Ave,Briti
               </div>
 
               <div className="border rounded-lg overflow-hidden">
-                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-4 gap-4">
+                <div className="bg-muted px-4 py-2 text-xs font-medium grid grid-cols-6 gap-3">
                   <span>Vendor Name</span>
                   <span>Trade</span>
-                  <span>Contact</span>
+                  <span>Phone</span>
+                  <span>City</span>
+                  <span>Postal Code</span>
                   <span>Email</span>
                 </div>
                 <div className="max-h-64 overflow-y-auto divide-y">
                   {preview.slice(0, 10).map((vendor, idx) => (
-                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-4 gap-4">
+                    <div key={idx} className="px-4 py-2 text-sm grid grid-cols-6 gap-3">
                       <span className="font-medium truncate">{vendor.name}</span>
                       <span>{vendor.trade}</span>
-                      <span className="truncate">{vendor.contact_person}</span>
+                      <span className="truncate">{vendor.phone}</span>
+                      <span className="truncate">{vendor.city}</span>
+                      <span className="truncate">{vendor.postal_code}</span>
                       <span className="truncate">{vendor.email}</span>
                     </div>
                   ))}
