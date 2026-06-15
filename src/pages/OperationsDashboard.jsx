@@ -101,7 +101,7 @@ export default function OperationsDashboard() {
 
 
       {/* Project Calendar */}
-      {showScheduling && (
+      {(showScheduling || isPOOrderer) && (
         <section className="space-y-4">
           <div className="flex items-center gap-2">
             <Calendar className="w-5 h-5 text-primary" />
