@@ -209,9 +209,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           });
         }
       } else if (item.id) {
-        // Regular service line items: only update non-financial fields + contractor
+        // Regular service line items: update scope description, prices, and contractor
         await base44.entities.ServiceLineItem.update(item.id, {
           scope_description: item.scope_description,
+          scope_labour_prices: item.scope_labour_prices,
+          quantity: item.quantity,
           assigned_contractor_name: item.assigned_contractor_name || null,
           assigned_contractor_trade: item.assigned_contractor_name ? trade : null,
         });
