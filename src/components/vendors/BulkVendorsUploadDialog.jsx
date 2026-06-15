@@ -169,14 +169,14 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-5">
-          {!file ? (
+          {(!file || parsing) ? (
             /* Upload Step */
             <div className="space-y-4">
               <div className="border-2 border-dashed rounded-xl p-8 text-center hover:bg-muted/50 transition-colors">
                 {parsing ? (
                   <div className="flex flex-col items-center gap-2">
                     <Loader className="w-10 h-10 text-primary animate-spin" />
-                    <p className="text-sm text-muted-foreground">Parsing file...</p>
+                    <p className="text-sm text-muted-foreground">Parsing file, please wait...</p>
                   </div>
                 ) : (
                   <>
@@ -212,7 +212,7 @@ XYZ Electric,Electrical,Jane Doe,jane@xyzelectric.com,555-0200,Vancouver,V6B 4N6
                 </Button>
               </div>
             </div>
-          ) : !results ? (
+          ) : !results && !parsing ? (
             /* Preview Step */
             <div className="space-y-4">
               <div className="flex items-center justify-between">
