@@ -227,6 +227,18 @@
       "type": "boolean",
       "default": false
     },
+    "scheduling_ready": {
+      "type": "boolean",
+      "description": "Whether the quote has passed the scheduling readiness audit"
+    },
+    "scheduling_ready_checked_at": {
+      "type": "string",
+      "description": "ISO timestamp of the last readiness check"
+    },
+    "scheduling_ready_missing": {
+      "type": "string",
+      "description": "Comma-separated list of missing items from the last readiness check"
+    },
     "trade_start_dates": {
       "type": "object",
       "description": "Tentative/confirmed start dates per trade",

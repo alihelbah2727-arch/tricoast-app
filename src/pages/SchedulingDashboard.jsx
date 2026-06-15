@@ -16,6 +16,7 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSummary';
+import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -500,11 +501,10 @@ export default function SchedulingDashboard() {
                   <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
                     <Eye className="w-3.5 h-3.5" /> View Quote
                   </Button>
-                  {q.scheduling_notified && (
-                    <Button size="sm" className="gap-1.5 h-8 text-xs bg-teal-600 hover:bg-teal-700">
-                      <CalendarDays className="w-3.5 h-3.5" /> Schedule
-                    </Button>
-                  )}
+                  <SchedulingReadinessBadge
+                    quote={q}
+                    onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
+                  />
                 </div>
               </div>
 
