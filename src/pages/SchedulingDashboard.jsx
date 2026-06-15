@@ -17,6 +17,7 @@ import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSummary';
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
+import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -258,6 +259,7 @@ export default function SchedulingDashboard() {
   const isLoading = loadingQuotes || loadingServices;
 
   const [calendarExpanded, setCalendarExpanded] = useState(false);
+  const [capacityExpanded, setCapacityExpanded] = useState(true);
 
   return (
     <div>
@@ -280,6 +282,21 @@ export default function SchedulingDashboard() {
       {/* Smart Summary */}
       {!loadingQuotes && quotes.length > 0 && (
         <SchedulingSmartSummary quotes={quotes} servicesByQuote={servicesByQuote} />
+      )}
+
+      {/* Capacity Planning */}
+      {!loadingQuotes && quotes.length > 0 && (
+        <div className="mb-8">
+          <button
+            onClick={() => setCapacityExpanded(e => !e)}
+            className="flex items-center gap-2 mb-3 w-full text-left group"
+          >
+            <Zap className="w-4 h-4 text-amber-500" />
+            <h2 className="text-sm font-bold text-foreground">Capacity Planning</h2>
+            {capacityExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
+          </button>
+          {capacityExpanded && <CapacityPlanningDashboard quotes={quotes} />}
+        </div>
       )}
 
       {/* Master Calendar */}
