@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart2, AlertTriangle, DollarSign, BellRing, FileText, PenLine, ShieldAlert, BookOpen, ClipboardList, Settings, BadgePercent } from 'lucide-react';
-import CommissionAccuracyDashboard from '@/components/finance/CommissionAccuracyDashboard';
+import { BarChart2, AlertTriangle, DollarSign, FileText, PenLine, ShieldAlert, BookOpen } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -134,7 +133,6 @@ export default function FinanceDashboard() {
   const tabs = [
     { id: 'operations', label: 'Payment Operations', icon: DollarSign },
     { id: 'reporting', label: 'Reporting & Audits', icon: BarChart2 },
-    { id: 'commission', label: 'Commission Accuracy', icon: BadgePercent },
   ];
 
   return (
@@ -185,15 +183,7 @@ export default function FinanceDashboard() {
         <TileGrid cards={REPORTING_CARDS} unsignedSoldCount={0} nonCompliantCount={0} />
       )}
 
-      {activeTab === 'commission' && (
-        <div>
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold">Commission Accuracy Audit</h2>
-            <p className="text-sm text-muted-foreground mt-1">Cross-references stored commission amounts against slab calculations for all sold quotes.</p>
-          </div>
-          <CommissionAccuracyDashboard />
-        </div>
-      )}
+
     </div>
   );
 }
