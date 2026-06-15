@@ -65,8 +65,16 @@ function buildRows(quotes) {
 export default function GanttChart({ quotes }) {
   const navigate = useNavigate();
   const [windowStart, setWindowStart] = useState(() => {
-    // Start 1 week back from today so recent jobs are visible
-    return startOfDay(subWeeks(new Date(), 1));
+    // Anchor to the earliest trade start date among all quotes, or 1 week ago
+    let earliest = null;
+    quotes.forEach(q => {
+      if (!q.trade_start_dates) return;
+      Object.values(q.trade_start_dates).forEach(val => {
+        const d = parseDate(val);
+        if (d && (!earliest || d < earliest)) earliest = d;
+      });
+    });
+    return earliest ? startOfDay(earliest) : startOfDay(subWeeks(new Date(), 1));
   });
 
   const windowEnd = addDays(windowStart, DAYS_VISIBLE - 1);
