@@ -28,14 +28,14 @@ const HR_CARDS = [
     color: 'bg-emerald-100 text-emerald-700',
   },
   {
-    title: 'Documents & Legal',
+    title: 'Legal',
     description: 'Employment contracts, NDAs, policies, and legal documentation.',
     icon: Scale,
     path: '/hr/legal',
     color: 'bg-purple-100 text-purple-700',
   },
   {
-    title: 'Document Repository',
+    title: 'Docs',
     description: 'Upload and organize signed contracts, onboarding docs, and HR records.',
     icon: FolderOpen,
     path: '/hr/documents',
