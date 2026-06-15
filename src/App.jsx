@@ -60,6 +60,7 @@ import InstallerDirectoryPage from '@/pages/hr/InstallerDirectoryPage';
 import CompliancePage from '@/pages/hr/CompliancePage';
 import LegalPage from '@/pages/hr/LegalPage';
 import PurchasingVendors from '@/pages/PurchasingVendors';
+import DocumentRepository from '@/pages/hr/DocumentRepository';
 
 const AuthenticatedApp = () => {
   return (
@@ -115,6 +116,7 @@ const AuthenticatedApp = () => {
         <Route path="/hr/installers" element={<InstallerDirectoryPage />} />
         <Route path="/hr/compliance" element={<CompliancePage />} />
         <Route path="/hr/legal" element={<LegalPage />} />
+        <Route path="/hr/documents" element={<DocumentRepository />} />
         <Route path="/purchasing-vendors" element={<PurchasingVendors />} />
       </Route>
       </Route>{/* end ProtectedRoute */}

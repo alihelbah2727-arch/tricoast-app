@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList } from 'lucide-react';
+import { Users, HardHat, Shield, FileText, Scale, ArrowRight, BarChart2, ClipboardList, FolderOpen } from 'lucide-react';
 import HRStatsPanel from '@/components/hr/HRStatsPanel';
 import OnboardingStatusWidget from '@/components/hr/OnboardingStatusWidget';
 
@@ -33,6 +33,13 @@ const HR_CARDS = [
     icon: Scale,
     path: '/hr/legal',
     color: 'bg-purple-100 text-purple-700',
+  },
+  {
+    title: 'Document Repository',
+    description: 'Upload and organize signed contracts, onboarding docs, and HR records.',
+    icon: FolderOpen,
+    path: '/hr/documents',
+    color: 'bg-rose-100 text-rose-700',
   },
 ];
 
