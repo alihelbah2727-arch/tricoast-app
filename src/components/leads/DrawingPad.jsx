@@ -2,7 +2,8 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User, Undo2, Upload, Sparkles } from 'lucide-react';
+import { Eraser, Trash2, Save, Loader2, Pen, Ruler, Send, ImageIcon, Search, User, Undo2, Upload, Sparkles, ScanLine } from 'lucide-react';
+import RoomScanner from './RoomScanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
@@ -113,6 +114,9 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     const room = rooms.find(r => r.id === activeRoomId);
     if (room) activeRoomColorRef.current = room.color;
   }, [activeRoomId, rooms]);
+
+  // ── Room Scanner state ─────────────────────────────────────────────────────
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   // ── AI Trace state ─────────────────────────────────────────────────────────
   const [tracing, setTracing] = useState(false);
@@ -696,6 +700,26 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
     return { ...r, areaSqFt: m.areaSqFt, perimeterFt: m.perimeterFt };
   });
 
+  // ── Apply Scanned Room ────────────────────────────────────────────────────
+  const applyScannedRoom = ({ segments: segs, sqFt, roomName }) => {
+    // Create a new room for the scanned result
+    const id = nextRoomId.current++;
+    const col = ROOM_COLORS[(id - 1) % ROOM_COLORS.length];
+    const newRoom = { id, name: roomName || `Scanned Room`, color: col };
+    const newSegs = segs.map(seg => ({
+      id: nextSegId++,
+      roomId: id,
+      start: seg.start,
+      end: seg.end,
+      color: col,
+      thickness: 4,
+    }));
+    undoStack.current.push([...segmentsRef.current]);
+    setRooms(prev => [...prev, newRoom]);
+    setSegments(prev => [...prev, ...newSegs]);
+    setActiveRoomId(id);
+  };
+
   // ── Apply Template ────────────────────────────────────────────────────────
   const applyTemplate = (template) => {
     const canvas = canvasRef.current;
@@ -876,6 +900,12 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
               {tracing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
               {tracing ? 'Tracing…' : 'AI Trace'}
             </button>
+            <button
+              onClick={() => setScannerOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
+              title="Use phone camera to scan room and auto-generate floor plan">
+              <ScanLine className="w-3.5 h-3.5" /> Room Scan
+            </button>
             <div className="flex-1" />
             <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1.5 text-xs" title="Undo (Ctrl+Z)">
               <Undo2 className="w-3.5 h-3.5" /> Undo
@@ -1038,6 +1068,13 @@ export default function DrawingPad({ open, onClose, onSave, initialSketchUrl = n
         </div>
       </DialogContent>
     </Dialog>
+
+    {/* Room Scanner */}
+    <RoomScanner
+      open={scannerOpen}
+      onClose={() => setScannerOpen(false)}
+      onApplyToCanvas={applyScannedRoom}
+    />
 
     {/* Send to Customer Dialog */}
     <Dialog open={sendDialogOpen} onOpenChange={setSendDialogOpen}>
