@@ -46,7 +46,7 @@ export function buildScopeOfWorkHtml(quote, services, materials) {
     .map(key => {
       const items = groupedServices[key];
       const bullets = items.map(s => {
-        const desc = s.description ? ` – <span style="color:#555;font-weight:400">${s.description}</span>` : '';
+        const desc = s.description ? ` – <span style="color:#555;font-weight:400">${s.description.replace(/\n/g, '<br/>')}</span>` : '';
         const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
         return `<li><strong>${s.line_item_name}${qty}</strong>${desc}</li>`;
       }).join('');
