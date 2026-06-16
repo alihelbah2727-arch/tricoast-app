@@ -74,7 +74,7 @@ export const CONSTRUCTION_ORDER = [
   'Tub-To-Shower',
 ];
 
-export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled, scopeLineItems = []) {
+export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled, scopeLineItems = [], contingencyEnabled = false, contingencyAmount = 0) {
   try {
     // Exclude optional items from all financial calculations
     const billableServices = serviceItems.filter(s => !s.is_optional);
@@ -121,7 +121,8 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     }, 0);
     const condoCharge = condoChargeEnabled ? (condoLabourBase + serviceTotal) * 0.10 : 0;
 
-    const preTax = base + condoCharge;
+    const contingency = contingencyEnabled ? (contingencyAmount || 0) : 0;
+    const preTax = base + condoCharge + contingency;
 
     // 7. Tax based on region
     const rate = (taxRate || 0) / 100;
@@ -137,6 +138,7 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
       afsDifference,
       managementFee,
       condoCharge,
+      contingency,
       materialsMarkup: 0,
       subtotal: preTax,
       taxAmount,

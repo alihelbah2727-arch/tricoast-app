@@ -1,6 +1,7 @@
 import React from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false }) {
@@ -48,8 +49,40 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             <span className="text-sm font-medium">{formatCurrency(totals.condoCharge)}</span>
           )}
         </div>
+
+        <div className="flex items-center justify-between gap-3 mt-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <Switch
+              checked={quote.contingency_enabled || false}
+              onCheckedChange={v => !readOnly && setQuote(p => ({ ...p, contingency_enabled: v }))}
+              disabled={readOnly}
+            />
+            <Label className="text-sm">Contingency</Label>
+          </div>
+          {quote.contingency_enabled && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm text-muted-foreground">$</span>
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                className="h-8 text-sm w-28 text-right"
+                value={quote.contingency_amount || 0}
+                onChange={e => !readOnly && setQuote(p => ({ ...p, contingency_amount: parseFloat(e.target.value) || 0 }))}
+                disabled={readOnly}
+              />
+            </div>
+          )}
+          {!quote.contingency_enabled && <span className="text-sm text-muted-foreground">—</span>}
+        </div>
       </div>
 
+      {totals.contingency > 0 && (
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">Contingency</span>
+          <span className="font-medium">{formatCurrency(totals.contingency)}</span>
+        </div>
+      )}
       <div className="border-t pt-3 flex justify-between text-sm">
         <span className="text-muted-foreground">Subtotal (+{taxLabel})</span>
         <span className="font-semibold">{formatCurrency(totals.subtotal)}</span>

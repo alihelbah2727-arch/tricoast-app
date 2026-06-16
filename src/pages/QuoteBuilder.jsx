@@ -195,9 +195,11 @@ export default function QuoteBuilder() {
       quote.materials_markup_pct,
       quote.tax_rate,
       quote.condo_charge_enabled,
-      scopeLineItems
+      scopeLineItems,
+      quote.contingency_enabled,
+      quote.contingency_amount
     );
-  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems]);
+  }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled, quote.contingency_amount]);
 
   // Placeholder for commission — will be calculated after commissionSlabs are loaded
   const commission = useMemo(() => {

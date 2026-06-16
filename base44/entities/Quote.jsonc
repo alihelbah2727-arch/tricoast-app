@@ -27,12 +27,10 @@
       "description": "Reference to the originating Lead entity"
     },
     "customer_id": {
-      "type": "string",
-      "description": "Reference to Customer entity"
+      "type": "string"
     },
     "customer_name": {
-      "type": "string",
-      "description": "Customer name snapshot"
+      "type": "string"
     },
     "customer_email": {
       "type": "string"
@@ -53,8 +51,7 @@
       "type": "string"
     },
     "region": {
-      "type": "string",
-      "description": "Canadian province/territory"
+      "type": "string"
     },
     "renovation_type": {
       "type": "string",
@@ -84,8 +81,7 @@
     },
     "site_visit_date": {
       "type": "string",
-      "format": "date",
-      "description": "Site visit date carried over from the lead"
+      "format": "date"
     },
     "status": {
       "type": "string",
@@ -101,8 +97,7 @@
     },
     "is_active": {
       "type": "boolean",
-      "default": true,
-      "description": "Whether the quote is active. Inactive quotes are hidden by default."
+      "default": true
     },
     "documentation_status": {
       "type": "string",
@@ -111,8 +106,7 @@
         "complete",
         "flagged"
       ],
-      "default": "pending",
-      "description": "Whether all material lines are complete and a drawing/photo is attached. Flagged quotes cannot pay commission."
+      "default": "pending"
     },
     "documentation_notes": {
       "type": "string"
@@ -125,8 +119,7 @@
       "type": "string"
     },
     "after_sold_notes": {
-      "type": "string",
-      "description": "Notes added after the quote is sold (e.g. post-sale instructions, scheduling notes)"
+      "type": "string"
     },
     "optional_line_items": {
       "type": "string"
@@ -149,12 +142,21 @@
     },
     "condo_charge_enabled": {
       "type": "boolean",
-      "default": false,
-      "description": "10% condo surcharge on service + material total"
+      "default": false
     },
     "condo_charge": {
       "type": "number",
       "default": 0
+    },
+    "contingency_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether a contingency amount is added to the quote"
+    },
+    "contingency_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Flat contingency amount added to subtotal before tax"
     },
     "materials_markup_pct": {
       "type": "number",
@@ -192,56 +194,44 @@
       "default": 0
     },
     "rep_signature": {
-      "type": "string",
-      "description": "Base64 data URL of sales rep signature"
+      "type": "string"
     },
     "rep_signature_date": {
-      "type": "string",
-      "description": "Date the rep signed"
+      "type": "string"
     },
     "customer_signature": {
-      "type": "string",
-      "description": "Base64 data URL of customer signature"
+      "type": "string"
     },
     "customer_signature_date": {
-      "type": "string",
-      "description": "Date the customer signed"
+      "type": "string"
     },
     "customer_printed_name": {
-      "type": "string",
-      "description": "Customer's typed/printed name used as signature"
+      "type": "string"
     },
     "signed_contract_url": {
-      "type": "string",
-      "description": "URL to a manually uploaded signed contract file (PDF or image)"
+      "type": "string"
     },
     "signed_contract_uploaded_by": {
-      "type": "string",
-      "description": "Name of the sales rep who uploaded the manual signed contract"
+      "type": "string"
     },
     "signed_contract_uploaded_date": {
-      "type": "string",
-      "description": "Date the manual signed contract was uploaded"
+      "type": "string"
     },
     "scheduling_notified": {
       "type": "boolean",
       "default": false
     },
     "scheduling_ready": {
-      "type": "boolean",
-      "description": "Whether the quote has passed the scheduling readiness audit"
+      "type": "boolean"
     },
     "scheduling_ready_checked_at": {
-      "type": "string",
-      "description": "ISO timestamp of the last readiness check"
+      "type": "string"
     },
     "scheduling_ready_missing": {
-      "type": "string",
-      "description": "Comma-separated list of missing items from the last readiness check"
+      "type": "string"
     },
     "trade_start_dates": {
       "type": "object",
-      "description": "Tentative/confirmed start dates per trade",
       "default": {}
     },
     "materials_completion_notified": {
