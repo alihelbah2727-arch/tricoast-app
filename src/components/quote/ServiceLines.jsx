@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
@@ -83,10 +83,19 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         hvac: item.hvac || 0,
       }));
     },
-    staleTime: 10 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
-    keepPreviousData: true,
+    staleTime: 30 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
+    placeholderData: (prev) => prev,
   });
+
+  // Persist catalog so dropdowns never go blank during background re-fetches
+  const [persistedCatalog, setPersistedCatalog] = useState([]);
+  useEffect(() => {
+    if (catalog.length > 0) {
+      setPersistedCatalog(catalog);
+    }
+  }, [catalog]);
+  const safeCatalog = catalog.length > 0 ? catalog : persistedCatalog;
 
   const { data: dependencies = [] } = useQuery({
     queryKey: ['serviceDependencies'],
@@ -127,17 +136,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }]);
   };
 
-  // Get unique service_type values from catalog filtered by renovation/region, ordered by CONSTRUCTION_ORDER
-  // Only recompute when catalog actually has data (avoid collapsing to ['Custom'] during re-fetches)
-  const filteredServiceTypes = catalog.length > 0
-    ? catalog
-        .filter(c => {
-          const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
-          const matchRegion = regionMatches(c.region, region);
-          return matchRenovation && matchRegion && c.service_type;
-        })
-        .map(c => c.service_type)
-    : [];
+  // Get unique service_type values from safeCatalog (persisted) to prevent dropdown clearing during re-fetches
+  const filteredServiceTypes = safeCatalog
+    .filter(c => {
+      const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
+      const matchRegion = regionMatches(c.region, region);
+      return matchRenovation && matchRegion && c.service_type;
+    })
+    .map(c => c.service_type);
 
   // Also include service_types already used on existing items so saved rows never lose their label
   const existingServiceTypes = serviceItems.map(s => s.service_type).filter(Boolean);
@@ -294,7 +300,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   };
 
   const getFilteredCatalog = (serviceType) => {
-    return catalog.filter(c => {
+    return safeCatalog.filter(c => {
       const matchServiceType = c.service_type === serviceType;
       const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
       const matchRegion = regionMatches(c.region, region);
@@ -660,7 +666,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const optionalItems = serviceItems.filter(s => s.is_optional);
 
   // Gallery catalog items filtered by service type / reno / region
-  const galleryCatalog = catalog.filter(c => {
+  const galleryCatalog = safeCatalog.filter(c => {
     const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
     const matchRegion = regionMatches(c.region, region);
     const matchType = !optionalServiceType || c.service_type === optionalServiceType;
