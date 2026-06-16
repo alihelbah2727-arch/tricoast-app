@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
+import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 
 const PAYMENT_OPS_CARDS = [
   {
@@ -172,7 +173,10 @@ export default function FinanceDashboard() {
       )}
 
       {activeTab === 'reporting' && (
-        <TileGrid cards={REPORTING_CARDS} unsignedSoldCount={0} nonCompliantCount={0} />
+        <div className="space-y-6">
+          <RegionalRevenueChart />
+          <TileGrid cards={REPORTING_CARDS} unsignedSoldCount={0} nonCompliantCount={0} />
+        </div>
       )}
 
 
