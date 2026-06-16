@@ -232,23 +232,28 @@ export default function QuotePreview() {
   // Format description text with bullet points (converts lines starting with - or • to proper bullets)
   const formatDescription = (desc) => {
     if (!desc) return null;
-    const lines = desc.split('\n');
+    const lines = desc.split('\n').filter(l => l.trim() !== '');
     const hasBullets = lines.some(line => line.trim().startsWith('-') || line.trim().startsWith('•'));
-    
+
     if (hasBullets) {
-      const bulletItems = lines
-        .filter(line => line.trim().startsWith('-') || line.trim().startsWith('•'))
-        .map(line => line.replace(/^[-•]\s*/, '').trim());
-      
       return (
-        <ul className="list-disc ml-4 space-y-1">
-          {bulletItems.map((item, idx) => (
-            <li key={idx} className="text-[11px] text-gray-600 leading-relaxed">{item}</li>
-          ))}
-        </ul>
+        <div className="text-[11px] text-gray-600 leading-relaxed space-y-0.5">
+          {lines.map((line, idx) => {
+            const isBullet = line.trim().startsWith('-') || line.trim().startsWith('•');
+            if (isBullet) {
+              return (
+                <div key={idx} className="flex gap-1.5">
+                  <span className="text-primary font-bold mt-0.5">•</span>
+                  <span>{line.replace(/^[-•]\s*/, '').trim()}</span>
+                </div>
+              );
+            }
+            return <div key={idx}>{line}</div>;
+          })}
+        </div>
       );
     }
-    
+
     return <div className="text-[11px] text-gray-600 leading-relaxed whitespace-pre-wrap">{desc}</div>;
   };
 
