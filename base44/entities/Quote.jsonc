@@ -148,6 +148,16 @@
       "type": "number",
       "default": 0
     },
+    "permit_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether a building permit is required (BC + condo charge only)"
+    },
+    "permit_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Flat permit fee added to subtotal before tax (BC + condo charge only)"
+    },
     "contingency_enabled": {
       "type": "boolean",
       "default": false,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 export default function SalesRepQuoteSummary({ totals, commission, quote, setQuote, readOnly = false }) {
@@ -10,11 +11,73 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
         <div className="flex items-center gap-2">
           <Switch
             checked={quote?.condo_charge_enabled || false}
-            onCheckedChange={v => !readOnly && setQuote && setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+            onCheckedChange={v => !readOnly && setQuote && setQuote(p => ({
+              ...p,
+              condo_charge_enabled: v,
+              ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
+            }))}
             disabled={readOnly}
           />
           <Label className="text-sm">10% Condo Charge</Label>
         </div>
+      </div>
+
+      {/* Permit — BC only, when condo charge is on */}
+      {quote?.region === 'British Columbia' && quote?.condo_charge_enabled && (
+        <div className="flex items-center justify-between pb-3 border-b pl-4 border-l-2 border-blue-200">
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={quote?.permit_enabled || false}
+              onCheckedChange={v => !readOnly && setQuote && setQuote(p => ({
+                ...p,
+                permit_enabled: v,
+                ...(v === false ? { permit_amount: 0 } : {}),
+              }))}
+              disabled={readOnly}
+            />
+            <Label className="text-sm">Building Permit Required?</Label>
+          </div>
+          {quote?.permit_enabled && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm text-muted-foreground">$</span>
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                className="h-8 text-sm w-28 text-right"
+                value={quote?.permit_amount || 0}
+                onChange={e => !readOnly && setQuote && setQuote(p => ({ ...p, permit_amount: parseFloat(e.target.value) || 0 }))}
+                disabled={readOnly}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Contingency toggle */}
+      <div className="flex items-center justify-between pb-3 border-b">
+        <div className="flex items-center gap-2 shrink-0">
+          <Switch
+            checked={quote?.contingency_enabled || false}
+            onCheckedChange={v => !readOnly && setQuote && setQuote(p => ({ ...p, contingency_enabled: v }))}
+            disabled={readOnly}
+          />
+          <Label className="text-sm">Contingency</Label>
+        </div>
+        {quote?.contingency_enabled && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm text-muted-foreground">$</span>
+            <Input
+              type="number"
+              min="0"
+              step="1"
+              className="h-8 text-sm w-28 text-right"
+              value={quote?.contingency_amount || 0}
+              onChange={e => !readOnly && setQuote && setQuote(p => ({ ...p, contingency_amount: parseFloat(e.target.value) || 0 }))}
+              disabled={readOnly}
+            />
+          </div>
+        )}
       </div>
       <div className="flex justify-between items-center pb-4 border-b">
         <span className="text-sm text-muted-foreground">Subtotal (+HST)</span>

@@ -40,7 +40,12 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           <div className="flex items-center gap-2">
             <Switch
               checked={quote.condo_charge_enabled || false}
-              onCheckedChange={v => !readOnly && setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+              onCheckedChange={v => !readOnly && setQuote(p => ({
+                ...p,
+                condo_charge_enabled: v,
+                // Reset permit when condo charge is turned off
+                ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
+              }))}
               disabled={readOnly}
             />
             <Label className="text-sm">10% Condo Charge (on scope labour)</Label>
@@ -49,6 +54,40 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             <span className="text-sm font-medium">{formatCurrency(totals.condoCharge)}</span>
           )}
         </div>
+
+        {/* Permit — only shown for BC when condo charge is enabled */}
+        {quote.region === 'British Columbia' && quote.condo_charge_enabled && (
+          <div className="flex items-center justify-between gap-3 mt-2 pl-6 border-l-2 border-blue-200">
+            <div className="flex items-center gap-2 shrink-0">
+              <Switch
+                checked={quote.permit_enabled || false}
+                onCheckedChange={v => !readOnly && setQuote(p => ({
+                  ...p,
+                  permit_enabled: v,
+                  ...(v === false ? { permit_amount: 0 } : {}),
+                }))}
+                disabled={readOnly}
+              />
+              <Label className="text-sm">Building Permit Required?</Label>
+            </div>
+            {quote.permit_enabled ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm text-muted-foreground">$</span>
+                <Input
+                  type="number"
+                  min="0"
+                  step="1"
+                  className="h-8 text-sm w-28 text-right"
+                  value={quote.permit_amount || 0}
+                  onChange={e => !readOnly && setQuote(p => ({ ...p, permit_amount: parseFloat(e.target.value) || 0 }))}
+                  disabled={readOnly}
+                />
+              </div>
+            ) : (
+              <span className="text-sm text-muted-foreground">No</span>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-3 mt-2">
           <div className="flex items-center gap-2 shrink-0">
@@ -81,6 +120,12 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Contingency</span>
           <span className="font-medium">{formatCurrency(totals.contingency)}</span>
+        </div>
+      )}
+      {totals.permit > 0 && (
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">Building Permit</span>
+          <span className="font-medium">{formatCurrency(totals.permit)}</span>
         </div>
       )}
       <div className="border-t pt-3 flex justify-between text-sm">
