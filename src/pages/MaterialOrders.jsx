@@ -553,6 +553,7 @@ export default function MaterialOrders() {
   const [filterPOStatus, setFilterPOStatus] = useState('All');
   const [selectedArrivedPOs, setSelectedArrivedPOs] = useState(new Set());
   const [notifyingScheduling, setNotifyingScheduling] = useState(false);
+  const [storeTableCollapsed, setStoreTableCollapsed] = useState(true);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -932,8 +933,14 @@ export default function MaterialOrders() {
         <div className="grid grid-cols-1 gap-4 mb-6">
           {/* By Store */}
           <Card className="p-4">
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Orders by Store</div>
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <button
+              className="flex items-center justify-between w-full text-left mb-0"
+              onClick={() => setStoreTableCollapsed(c => !c)}
+            >
+              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Orders by Store</div>
+              {storeTableCollapsed ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronUp className="w-4 h-4 text-muted-foreground" />}
+            </button>
+            {!storeTableCollapsed && <div className="space-y-2 max-h-48 overflow-y-auto pr-1 mt-3">
               {(() => {
                 const storeMap = {};
                 quotes.filter(q => groupedMaterials[q.id]?.length > 0).forEach(q => {
@@ -954,7 +961,7 @@ export default function MaterialOrders() {
                     </div>
                   ));
               })()}
-            </div>
+            </div>}
           </Card>
         </div>
       )}
