@@ -16,6 +16,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
   const [priceMode, setPriceMode] = useState('full'); // 'full' | 'mgmt_only' | 'none'
+  const [hideMgmtFeeFromItems, setHideMgmtFeeFromItems] = useState(false);
   const [attachQuotePdf, setAttachQuotePdf] = useState(false);
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
 
@@ -56,6 +57,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         showPrices: priceMode === 'full',
         showMgmtFeeOnly: priceMode === 'mgmt_only',
         showMgmtFee: priceMode !== 'none',
+        hideMgmtFeeFromItems,
       });
 
       const response = await base44.functions.invoke('sendScopePDF', {
@@ -87,6 +89,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setSelectedContractorId('');
       setManualEmail('');
       setPriceMode('full');
+      setHideMgmtFeeFromItems(false);
       setAttachQuotePdf(false);
       setSelectedAttachmentIds(new Set());
     }
@@ -208,6 +211,20 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
               </label>
             ))}
           </div>
+
+          {/* Hide MGMT fee from items */}
+          {priceMode === 'full' && (
+            <div className="flex items-center gap-2.5">
+              <Checkbox
+                id="hideMgmtFeeFromItems"
+                checked={hideMgmtFeeFromItems}
+                onCheckedChange={setHideMgmtFeeFromItems}
+              />
+              <Label htmlFor="hideMgmtFeeFromItems" className="text-xs text-muted-foreground cursor-pointer">
+                Hide MGMT fee from individual items
+              </Label>
+            </div>
+          )}
 
           {/* Attach Quote PDF */}
           <div className="flex items-center gap-2.5">
