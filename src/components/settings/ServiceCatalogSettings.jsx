@@ -79,7 +79,15 @@ export default function ServiceCatalogSettings() {
           return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
         }).map(([serviceType, services]) => ({
           serviceType,
-          services: services.sort((a, b) => parseFloat(a.service_number || 0) - parseFloat(b.service_number || 0)),
+          services: services.sort((a, b) => {
+            const partsA = (a.service_number || '').split('.').map(Number);
+            const partsB = (b.service_number || '').split('.').map(Number);
+            for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
+              const diff = (partsA[i] || 0) - (partsB[i] || 0);
+              if (diff !== 0) return diff;
+            }
+            return 0;
+          }),
         })),
       })),
     }));
@@ -158,7 +166,15 @@ export default function ServiceCatalogSettings() {
         (c.renovation_type || 'General') === renovationType &&
         (c.title || 'Miscellaneous') === serviceType
       )
-      .sort((a, b) => parseFloat(a.service_number || 0) - parseFloat(b.service_number || 0));
+      .sort((a, b) => {
+        const partsA = (a.service_number || '').split('.').map(Number);
+        const partsB = (b.service_number || '').split('.').map(Number);
+        for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
+          const diff = (partsA[i] || 0) - (partsB[i] || 0);
+          if (diff !== 0) return diff;
+        }
+        return 0;
+      });
 
     const reordered = Array.from(groupItems);
     const [moved] = reordered.splice(result.source.index, 1);
