@@ -20,6 +20,7 @@ export default function MaterialsStatus() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
+  const isPOOrderer = user?.role === 'po_orderer';
 
   const [search, setSearch] = useState('');
   const [repFilter, setRepFilter] = useState('all');
@@ -28,7 +29,7 @@ export default function MaterialsStatus() {
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['quotes-materials-status', user?.email],
     queryFn: () => {
-      if (isAdmin) return base44.entities.Quote.list('-created_date', 300);
+      if (isAdmin || isPOOrderer) return base44.entities.Quote.list('-created_date', 300);
       return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 300);
     },
     enabled: !!user,
