@@ -282,6 +282,7 @@ export default function MaterialOrder() {
         <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_name}</p>
         {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
         <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
+        {quote.sales_rep_name && <p style={{ fontSize: '11px', color: '#666' }}>Consultant: {quote.sales_rep_name}</p>}
         {quote.store_number && <p style={{ fontSize: '11px', color: '#888' }}>Store #: {quote.store_number}</p>}
         {targetStoreNumber && (() => {
           const s = storeCatalog.find(s => s.store_number === targetStoreNumber);
