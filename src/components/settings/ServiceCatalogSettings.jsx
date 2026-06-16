@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from 'lucide-react';
+import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 const EMPTY_FORM = {
   title: '', line_item: '', renovation_type: '', region: '', service_number: '',
@@ -143,6 +144,41 @@ export default function ServiceCatalogSettings() {
   };
 
   const set = (field, value) => setForm(p => ({ ...p, [field]: value }));
+
+  const onDragEnd = async (result) => {
+    if (!result.destination || result.source.index === result.destination.index) return;
+    const droppableId = result.source.droppableId;
+    // droppableId format: "region|||renoType|||serviceType"
+    const [region, renovationType, serviceType] = droppableId.split('|||');
+
+    // Get the current ordered items for this group
+    const groupItems = catalog
+      .filter(c =>
+        (c.region || 'Unspecified') === region &&
+        (c.renovation_type || 'General') === renovationType &&
+        (c.title || 'Miscellaneous') === serviceType
+      )
+      .sort((a, b) => parseFloat(a.service_number || 0) - parseFloat(b.service_number || 0));
+
+    const reordered = Array.from(groupItems);
+    const [moved] = reordered.splice(result.source.index, 1);
+    reordered.splice(result.destination.index, 0, moved);
+
+    // Assign new service_number values based on new order (10, 20, 30...)
+    const updates = reordered.map((item, idx) => ({
+      id: item.id,
+      service_number: String((idx + 1) * 10),
+    }));
+
+    try {
+      await Promise.all(updates.map(({ id, service_number }) =>
+        base44.entities.Services.update(id, { service_number })
+      ));
+      queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
+    } catch {
+      toast.error('Failed to save new order');
+    }
+  };
 
   const toggleSelect = (id) => {
     setSelectedIds(prev => {
@@ -298,77 +334,101 @@ export default function ServiceCatalogSettings() {
       ) : filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-8">No catalog items found.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th className="py-2 pr-2 w-8">
-                  <input
-                    type="checkbox"
-                    className="rounded"
-                    checked={filtered.length > 0 && selectedIds.size === filtered.length}
-                    onChange={toggleSelectAll}
-                  />
-                </th>
-                <th className="text-left py-2 pr-3 font-medium">#</th>
-                <th className="text-left py-2 pr-3 font-medium">Line Item</th>
-                <th className="text-left py-2 pr-3 font-medium">Region</th>
-                <th className="text-right py-2 pr-3 font-medium">Unit Price</th>
-                <th className="text-right py-2 font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {groupedServices.map(({ region, renovationTypes }) => (
-                <React.Fragment key={region}>
-                  <tr className="bg-secondary border-b">
-                    <td colSpan="6" className="py-2 px-3 text-xs font-bold text-secondary-foreground uppercase tracking-wide">
-                      {region}
-                    </td>
-                  </tr>
-                  {renovationTypes.map(({ renovationType, serviceTypes: sTypes }) => (
-                    <React.Fragment key={`${region}-${renovationType}`}>
-                      <tr className="bg-secondary/10 border-b">
-                        <td colSpan="6" className="py-1.5 pl-5 pr-3 text-xs font-semibold text-secondary">
-                          {renovationType}
-                        </td>
-                      </tr>
-                      {sTypes.map(({ serviceType, services }) => (
-                        <React.Fragment key={`${region}-${renovationType}-${serviceType}`}>
-                          <tr className="bg-muted/30 border-b">
-                            <td colSpan="6" className="py-1.5 pl-8 pr-3 text-xs font-medium text-muted-foreground italic">
-                              {serviceType}
-                            </td>
-                          </tr>
-                          {services.map((item, i) => (
-                            <tr key={item.id || i} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${selectedIds.has(item.id) ? 'bg-primary/5' : ''}`}>
-                              <td className="py-2 pr-2 pl-3">
-                                <input type="checkbox" className="rounded" checked={selectedIds.has(item.id)} onChange={() => toggleSelect(item.id)} />
-                              </td>
-                              <td className="py-2 pr-3 text-muted-foreground font-mono text-xs pl-10">{item.service_number || '—'}</td>
-                              <td className="py-2 pr-3 font-medium max-w-[300px] truncate pl-10">{item.line_item}</td>
-                              <td className="py-2 pr-3 text-muted-foreground text-xs">{item.region || '—'}</td>
-                              <td className="py-2 pr-3 text-right font-semibold">${(item.unit_price || 0).toFixed(2)}</td>
-                              <td className="py-2 text-right">
-                                <div className="flex justify-end gap-1">
-                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(item)}>
-                                    <Pencil className="w-3 h-3" />
-                                  </Button>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(item)} disabled={deletingId === item.id}>
-                                    {deletingId === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                                  </Button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </React.Fragment>
-                      ))}
-                    </React.Fragment>
-                  ))}
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DragDropContext onDragEnd={onDragEnd}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-xs text-muted-foreground">
+                  <th className="py-2 pr-2 w-6"></th>
+                  <th className="py-2 pr-2 w-8">
+                    <input
+                      type="checkbox"
+                      className="rounded"
+                      checked={filtered.length > 0 && selectedIds.size === filtered.length}
+                      onChange={toggleSelectAll}
+                    />
+                  </th>
+                  <th className="text-left py-2 pr-3 font-medium">#</th>
+                  <th className="text-left py-2 pr-3 font-medium">Line Item</th>
+                  <th className="text-left py-2 pr-3 font-medium">Region</th>
+                  <th className="text-right py-2 pr-3 font-medium">Unit Price</th>
+                  <th className="text-right py-2 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groupedServices.map(({ region, renovationTypes }) => (
+                  <React.Fragment key={region}>
+                    <tr className="bg-secondary border-b">
+                      <td colSpan="7" className="py-2 px-3 text-xs font-bold text-secondary-foreground uppercase tracking-wide">
+                        {region}
+                      </td>
+                    </tr>
+                    {renovationTypes.map(({ renovationType, serviceTypes: sTypes }) => (
+                      <React.Fragment key={`${region}-${renovationType}`}>
+                        <tr className="bg-secondary/10 border-b">
+                          <td colSpan="7" className="py-1.5 pl-5 pr-3 text-xs font-semibold text-secondary">
+                            {renovationType}
+                          </td>
+                        </tr>
+                        {sTypes.map(({ serviceType, services }) => {
+                          const droppableId = `${region}|||${renovationType}|||${serviceType}`;
+                          return (
+                            <React.Fragment key={droppableId}>
+                              <tr className="bg-muted/30 border-b">
+                                <td colSpan="7" className="py-1.5 pl-8 pr-3 text-xs font-medium text-muted-foreground italic">
+                                  {serviceType}
+                                </td>
+                              </tr>
+                              <Droppable droppableId={droppableId}>
+                                {(provided) => (
+                                  <tr ref={provided.innerRef} {...provided.droppableProps} style={{ display: 'contents' }}>
+                                    {services.map((item, i) => (
+                                      <Draggable key={item.id} draggableId={item.id} index={i}>
+                                        {(drag, snapshot) => (
+                                          <tr
+                                            ref={drag.innerRef}
+                                            {...drag.draggableProps}
+                                            className={`border-b last:border-0 transition-colors ${snapshot.isDragging ? 'bg-primary/10 shadow-lg' : selectedIds.has(item.id) ? 'bg-primary/5' : 'hover:bg-muted/30'}`}
+                                          >
+                                            <td className="py-2 pl-2 pr-1 w-6" {...drag.dragHandleProps}>
+                                              <GripVertical className="w-3.5 h-3.5 text-muted-foreground cursor-grab active:cursor-grabbing" />
+                                            </td>
+                                            <td className="py-2 pr-2">
+                                              <input type="checkbox" className="rounded" checked={selectedIds.has(item.id)} onChange={() => toggleSelect(item.id)} />
+                                            </td>
+                                            <td className="py-2 pr-3 text-muted-foreground font-mono text-xs">{item.service_number || '—'}</td>
+                                            <td className="py-2 pr-3 font-medium max-w-[300px] truncate">{item.line_item}</td>
+                                            <td className="py-2 pr-3 text-muted-foreground text-xs">{item.region || '—'}</td>
+                                            <td className="py-2 pr-3 text-right font-semibold">${(item.unit_price || 0).toFixed(2)}</td>
+                                            <td className="py-2 text-right">
+                                              <div className="flex justify-end gap-1">
+                                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(item)}>
+                                                  <Pencil className="w-3 h-3" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(item)} disabled={deletingId === item.id}>
+                                                  {deletingId === item.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                                                </Button>
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        )}
+                                      </Draggable>
+                                    ))}
+                                    {provided.placeholder}
+                                  </tr>
+                                )}
+                              </Droppable>
+                            </React.Fragment>
+                          );
+                        })}
+                      </React.Fragment>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </DragDropContext>
       )}
 
       </div>}
