@@ -39,7 +39,7 @@ function StatusPill({ status }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap }) {
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
@@ -48,6 +48,10 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [sendToEmail, setSendToEmail] = useState('');
   const [sendCcEmails, setSendCcEmails] = useState([]);
+  const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
+  const [showSelectedSendDialog, setShowSelectedSendDialog] = useState(false);
+  const [sendSelectedEmail, setSendSelectedEmail] = useState('');
+  const [sendingSelected, setSendingSelected] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -162,6 +166,56 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
     }
   };
 
+  const toggleMaterial = (id) => {
+    setSelectedMaterialIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const handleSendSelected = async () => {
+    if (!sendSelectedEmail.trim()) { toast.error('Please enter recipient email'); return; }
+    setSendingSelected(true);
+    const chosen = materials.filter(m => selectedMaterialIds.has(m.id));
+    const total = chosen.reduce((s, m) => s + (m.total_allowance || 0), 0);
+    const rows = chosen.map((m, i) => `
+      <tr style="background:${i % 2 === 0 ? '#fff' : '#f8f9fa'}">
+        <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
+        <td style="padding:8px 12px;border:1px solid #ddd"><strong>${m.material}</strong>${m.sku ? `<br/><span style="color:#888;font-size:11px">${m.sku}</span>` : ''}</td>
+        <td style="padding:8px 12px;border:1px solid #ddd;color:#555">${m.description || '—'}</td>
+        <td style="padding:8px 12px;border:1px solid #ddd;text-align:right;font-weight:600">$${(m.total_allowance || 0).toFixed(2)}</td>
+      </tr>`).join('');
+    const body = `
+      <p style="font-family:sans-serif">Please find the selected materials for quote <strong>${quote.quote_number}</strong> — <strong>${quote.customer_name}</strong>:</p>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0">
+        <thead><tr style="background:#1B2A4A;color:white">
+          <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th>
+          <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Material / SKU</th>
+          <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description</th>
+          <th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr style="background:#1B2A4A;color:white">
+          <td colspan="3" style="padding:8px 12px;font-weight:700">Total Allowance</td>
+          <td style="padding:8px 12px;text-align:right;font-weight:700">$${total.toFixed(2)}</td>
+        </tr></tfoot>
+      </table>
+      <p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
+    try {
+      await base44.functions.invoke('sendEmail', {
+        to: [sendSelectedEmail],
+        subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`,
+        body
+      });
+      toast.success(`Sent ${chosen.length} item${chosen.length !== 1 ? 's' : ''} to ${sendSelectedEmail}`);
+      setShowSelectedSendDialog(false);
+      setSendSelectedEmail('');
+      setSelectedMaterialIds(new Set());
+    } catch { toast.error('Failed to send'); }
+    finally { setSendingSelected(false); }
+  };
+
   return (
     <Card className="p-5">
       <div className="flex items-start gap-3 mb-3">
@@ -223,10 +277,22 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
         </div>
       </div>
 
+      {/* Send Selected action bar */}
+      {isPurchasing && selectedMaterialIds.size > 0 && (
+        <div className="flex items-center gap-3 mb-3 p-2.5 bg-primary/5 border border-primary/20 rounded-lg">
+          <span className="text-xs font-medium text-primary">{selectedMaterialIds.size} item{selectedMaterialIds.size !== 1 ? 's' : ''} selected</span>
+          <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => setShowSelectedSendDialog(true)}>
+            <Send className="w-3 h-3" /> Send Selected to Vendor
+          </Button>
+          <button className="text-xs text-muted-foreground hover:text-foreground ml-auto" onClick={() => setSelectedMaterialIds(new Set())}>Clear</button>
+        </div>
+      )}
+
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/50">
+              {isPurchasing && <th className="px-3 py-2 w-8" />}
               <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
               <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
               <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
@@ -242,7 +308,15 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
             {preview.map((m, idx) => {
               const vendor = vendorMap?.[m.vendor_id] || vendorMap?.[m.vendor_name];
               return (
-              <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+              <tr key={idx} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchasing && selectedMaterialIds.has(m.id) ? 'bg-primary/5' : ''}`}>
+                {isPurchasing && (
+                  <td className="px-3 py-2">
+                    <Checkbox
+                      checked={selectedMaterialIds.has(m.id)}
+                      onCheckedChange={() => toggleMaterial(m.id)}
+                    />
+                  </td>
+                )}
                 <td className="px-3 py-2 font-medium">{m.material}</td>
                 <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
                 <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
@@ -286,6 +360,42 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, o
           <span className="font-semibold text-base">${totalAllowance.toFixed(2)}</span>
         </div>
       </div>
+
+      {/* Send Selected Materials Dialog */}
+      <Dialog open={showSelectedSendDialog} onOpenChange={setShowSelectedSendDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Send Selected Materials to Vendor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">{selectedMaterialIds.size} item{selectedMaterialIds.size !== 1 ? 's' : ''} selected from <strong>{quote.quote_number}</strong></p>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Email</Label>
+              <Input
+                placeholder="vendor@example.com"
+                value={sendSelectedEmail}
+                onChange={e => setSendSelectedEmail(e.target.value)}
+                type="email"
+              />
+            </div>
+            <div className="bg-muted/50 rounded-lg p-3 max-h-40 overflow-y-auto space-y-1">
+              {materials.filter(m => selectedMaterialIds.has(m.id)).map(m => (
+                <div key={m.id} className="text-xs flex justify-between">
+                  <span className="font-medium">{m.material}</span>
+                  <span className="text-muted-foreground">×{m.quantity || 1} · ${(m.total_allowance || 0).toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSelectedSendDialog(false)}>Cancel</Button>
+            <Button onClick={handleSendSelected} disabled={sendingSelected || !sendSelectedEmail.trim()} className="gap-2">
+              {sendingSelected ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {sendingSelected ? 'Sending...' : 'Send'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Send to Vendor Dialog */}
       <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
@@ -558,6 +668,7 @@ export default function MaterialOrders() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSalesRep = user?.role === 'user';
+  const isPurchasing = user?.role === 'po_orderer' || user?.role === 'admin';
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes', user?.email],
@@ -1066,6 +1177,7 @@ export default function MaterialOrders() {
                 selected={selectedIds.has(quote.id)}
                 onSelect={() => toggleSelect(quote.id)}
                 isSalesRep={isSalesRep}
+                isPurchasing={isPurchasing}
                 onQuoteStatusChange={updateQuoteStatus}
                 materialOrders={materialOrders}
                 allPoMaterials={materials}
