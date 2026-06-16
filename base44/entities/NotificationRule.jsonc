@@ -1,0 +1,35 @@
+{
+  "name": "NotificationRule",
+  "type": "object",
+  "properties": {
+    "notification_key": {
+      "type": "string",
+      "description": "Unique key identifying this notification event (e.g. quote_sold, custom_line_item_pending)"
+    },
+    "label": {
+      "type": "string",
+      "description": "Human-readable label for the notification"
+    },
+    "description": {
+      "type": "string",
+      "description": "What triggers this notification"
+    },
+    "enabled_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Roles that should receive this notification"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this notification is active at all"
+    }
+  },
+  "required": [
+    "notification_key",
+    "label"
+  ]
+}

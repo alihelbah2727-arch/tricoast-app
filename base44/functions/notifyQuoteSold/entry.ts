@@ -18,12 +18,19 @@ Deno.serve(async (req) => {
       return Response.json({ skipped: 'Status not changed to Sold' });
     }
 
-    // Get users with scheduling, finance, and sales_manager roles
+    // Load notification rule for quote_sold
+    const rules = await base44.asServiceRole.entities.NotificationRule.filter({ notification_key: 'quote_sold' });
+    const rule = rules[0];
+    // Default roles if no rule saved yet
+    const enabledRoles = (rule && rule.enabled !== false)
+      ? (rule.enabled_roles || ['scheduling', 'finance', 'sales_manager'])
+      : [];
+
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling');
-    const financeUsers = allUsers.filter(u => u.role === 'finance');
-    const salesManagerUsers = allUsers.filter(u => u.role === 'sales_manager');
-    
+    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' && enabledRoles.includes('scheduling'));
+    const financeUsers = allUsers.filter(u => u.role === 'finance' && enabledRoles.includes('finance'));
+    const salesManagerUsers = allUsers.filter(u => u.role === 'sales_manager' && enabledRoles.includes('sales_manager'));
+
     const schedulingEmails = schedulingUsers.map(u => u.email).filter(Boolean);
     const financeEmails = financeUsers.map(u => u.email).filter(Boolean);
     const salesManagerEmails = salesManagerUsers.map(u => u.email).filter(Boolean);

@@ -11,6 +11,7 @@ import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import SharePointImportPanel from '@/components/settings/SharePointImportPanel';
 import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
 import PaymentNotificationSettings from '@/components/settings/PaymentNotificationSettings';
+import NotificationRulesSettings from '@/components/settings/NotificationRulesSettings';
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
 import { GitCompare } from 'lucide-react';
@@ -186,7 +187,12 @@ export default function SettingsPage() {
       {activeTab === 'financial' && <FinancialSettings />}
       {activeTab === 'catalog' && <ServiceCatalogSettings />}
       {activeTab === 'stores' && <StoreCatalogSettings />}
-      {activeTab === 'notifications' && <PaymentNotificationSettings />}
+      {activeTab === 'notifications' && (
+        <div className="space-y-8">
+          <NotificationRulesSettings />
+          <PaymentNotificationSettings />
+        </div>
+      )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
       {activeTab === 'system' && (
         <>

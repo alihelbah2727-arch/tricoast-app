@@ -40,9 +40,15 @@ Deno.serve(async (req) => {
   const salesRepEmail = quote.sales_rep_email;
 
   if (newStatus === 'Pending') {
-    // Notify all admins and estimators
+    // Load notification rule for custom_line_item_pending
+    const rules = await base44.asServiceRole.entities.NotificationRule.filter({ notification_key: 'custom_line_item_pending' });
+    const rule = rules[0];
+    const enabledRoles = (rule && rule.enabled !== false)
+      ? (rule.enabled_roles || ['admin', 'estimator'])
+      : [];
+
     const allUsers = await base44.asServiceRole.entities.User.list('-created_date', 200);
-    const targets = allUsers.filter(u => u.role === 'admin' || u.role === 'estimator');
+    const targets = allUsers.filter(u => enabledRoles.includes(u.role));
 
     for (const u of targets) {
       await base44.asServiceRole.entities.Notification.create({
