@@ -553,6 +553,15 @@ export default function MaterialOrders() {
   const [filterPOStatus, setFilterPOStatus] = useState('All');
   const [selectedArrivedPOs, setSelectedArrivedPOs] = useState(new Set());
   const [notifyingScheduling, setNotifyingScheduling] = useState(false);
+  const [collapsedStores, setCollapsedStores] = useState(new Set());
+
+  const toggleStoreCollapse = (storeKey) => {
+    setCollapsedStores(prev => {
+      const next = new Set(prev);
+      next.has(storeKey) ? next.delete(storeKey) : next.add(storeKey);
+      return next;
+    });
+  };
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -1050,22 +1059,55 @@ export default function MaterialOrders() {
             </div>
           )}
 
-          <div className="space-y-4">
-            {paginatedQuotes.map(quote => (
-              <QuoteMaterialCard
-                key={quote.id}
-                quote={quote}
-                materials={groupedMaterials[quote.id] || []}
-                selected={selectedIds.has(quote.id)}
-                onSelect={() => toggleSelect(quote.id)}
-                isSalesRep={isSalesRep}
-                onQuoteStatusChange={updateQuoteStatus}
-                materialOrders={materialOrders}
-                allPoMaterials={materials}
-                vendorMap={vendorMap}
-              />
-            ))}
-          </div>
+          {/* Grouped by Store */}
+          {(() => {
+            const storeGroups = {};
+            paginatedQuotes.forEach(q => {
+              const key = q.store_name ? `${q.store_name}${q.store_number ? ' #' + q.store_number : ''}` : 'No Store';
+              if (!storeGroups[key]) storeGroups[key] = [];
+              storeGroups[key].push(q);
+            });
+            return Object.entries(storeGroups).map(([storeKey, storeQuotes]) => {
+              const isCollapsed = collapsedStores.has(storeKey);
+              const storeTotalAllowance = storeQuotes.reduce((sum, q) =>
+                sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0);
+              return (
+                <div key={storeKey} className="mb-4">
+                  <button
+                    className="w-full flex items-center justify-between px-4 py-2.5 bg-secondary/10 border border-secondary/20 rounded-lg hover:bg-secondary/15 transition-colors mb-2"
+                    onClick={() => toggleStoreCollapse(storeKey)}
+                  >
+                    <div className="flex items-center gap-2">
+                      {isCollapsed ? <ChevronDown className="w-4 h-4 text-secondary" /> : <ChevronUp className="w-4 h-4 text-secondary" />}
+                      <span className="font-semibold text-sm text-secondary">{storeKey}</span>
+                      <span className="text-xs text-muted-foreground">{storeQuotes.length} order{storeQuotes.length !== 1 ? 's' : ''}</span>
+                    </div>
+                    <span className="text-sm font-semibold text-foreground">
+                      ${storeTotalAllowance.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </button>
+                  {!isCollapsed && (
+                    <div className="space-y-4">
+                      {storeQuotes.map(quote => (
+                        <QuoteMaterialCard
+                          key={quote.id}
+                          quote={quote}
+                          materials={groupedMaterials[quote.id] || []}
+                          selected={selectedIds.has(quote.id)}
+                          onSelect={() => toggleSelect(quote.id)}
+                          isSalesRep={isSalesRep}
+                          onQuoteStatusChange={updateQuoteStatus}
+                          materialOrders={materialOrders}
+                          allPoMaterials={materials}
+                          vendorMap={vendorMap}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            });
+          })()}
 
           {hasMore && (
             <div className="flex justify-center mt-6">
