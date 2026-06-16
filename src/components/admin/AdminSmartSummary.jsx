@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
@@ -31,14 +31,7 @@ export default function AdminSmartSummary({ quotes = [] }) {
     queryFn: () => base44.entities.VendorCredential.list('-created_date', 100),
   });
 
-  const dataReady = quotes.length > 0;
 
-  useEffect(() => {
-    if (dataReady && !generated) {
-      generateSummary();
-      setGenerated(true);
-    }
-  }, [dataReady]);
 
   const generateSummary = async () => {
     setLoading(true);
@@ -107,7 +100,7 @@ Write the briefing now:`;
               ) : summary ? (
                 <p>{summary}</p>
               ) : (
-                <p className="text-blue-600 italic">Loading data...</p>
+                <button onClick={generateSummary} className="text-blue-600 italic underline hover:text-blue-800">Click to generate admin summary</button>
               )}
             </div>
           )}
