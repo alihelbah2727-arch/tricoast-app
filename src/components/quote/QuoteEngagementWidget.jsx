@@ -1,0 +1,104 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Eye, Clock, AlertTriangle } from 'lucide-react';
+import { format, differenceInHours } from 'date-fns';
+
+const COLD_THRESHOLD_HOURS = 48;
+const HOT_LEAD_SECS = 120;
+const WARM_LEAD_SECS = 30;
+
+function formatDuration(secs) {
+  if (!secs || secs < 1) return '—';
+  if (secs < 60) return `${secs}s`;
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return s > 0 ? `${m}m ${s}s` : `${m}m`;
+}
+
+export default function QuoteEngagementWidget({ quoteId, quoteStatus, quoteSentDate }) {
+  const { data: views = [], isLoading } = useQuery({
+    queryKey: ['quoteViews', quoteId],
+    queryFn: () => base44.entities.QuoteView.filter({ quote_id: quoteId }),
+    enabled: !!quoteId,
+  });
+
+  if (isLoading) return null;
+  if (views.length === 0 && quoteStatus !== 'Sent') return null;
+
+  const totalSeconds = views.reduce((sum, v) => sum + (v.duration_seconds || 0), 0);
+  const viewCount = views.length;
+  const lastView = views
+    .filter(v => v.view_start)
+    .sort((a, b) => new Date(b.view_start) - new Date(a.view_start))[0];
+
+  const sentDate = quoteSentDate || null;
+  const hoursSinceSent = sentDate ? differenceInHours(new Date(), new Date(sentDate)) : null;
+  const isCold = quoteStatus === 'Sent' && viewCount === 0 && hoursSinceSent !== null && hoursSinceSent >= COLD_THRESHOLD_HOURS;
+
+  let leadTemp = null;
+  if (viewCount > 0) {
+    if (totalSeconds > HOT_LEAD_SECS) leadTemp = 'hot';
+    else if (totalSeconds > WARM_LEAD_SECS) leadTemp = 'warm';
+    else leadTemp = 'cold';
+  }
+
+  const tempConfig = {
+    hot:  { label: '🔥 Hot',  cls: 'bg-orange-100 text-orange-700' },
+    warm: { label: '🌡 Warm', cls: 'bg-amber-100 text-amber-700' },
+    cold: { label: '🥶 Cold', cls: 'bg-red-100 text-red-700' },
+  };
+
+  return (
+    <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 flex flex-wrap items-center gap-4 text-sm">
+      <div className="flex items-center gap-1.5 text-muted-foreground font-medium text-xs uppercase tracking-wide">
+        <Eye className="w-3.5 h-3.5" /> Customer Engagement
+      </div>
+
+      {/* Views */}
+      <div className="flex items-center gap-1.5">
+        <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+        <span className="text-xs text-muted-foreground">Views:</span>
+        {viewCount > 0 ? (
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">{viewCount}</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">None</span>
+        )}
+      </div>
+
+      {/* Time Spent */}
+      {viewCount > 0 && (
+        <div className="flex items-center gap-1.5">
+          <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">Time:</span>
+          <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+            {formatDuration(totalSeconds)}
+          </span>
+        </div>
+      )}
+
+      {/* Last viewed */}
+      {lastView?.view_start && (
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground">Last viewed:</span>
+          <span className="text-xs font-medium">{format(new Date(lastView.view_start), 'MMM d, h:mm a')}</span>
+        </div>
+      )}
+
+      {/* Engagement temp / alert */}
+      {isCold && (
+        <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+          <AlertTriangle className="w-3 h-3" /> Not opened in 48h
+        </span>
+      )}
+      {leadTemp && !isCold && (
+        <span className={`ml-auto inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${tempConfig[leadTemp].cls}`}>
+          {tempConfig[leadTemp].label}
+        </span>
+      )}
+      {!leadTemp && !isCold && quoteStatus === 'Sent' && viewCount === 0 && (
+        <span className="ml-auto text-xs text-muted-foreground italic">Not yet opened</span>
+      )}
+    </div>
+  );
+}

@@ -42,6 +42,7 @@ import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
 import TemplatesPanel from '@/components/quote/TemplatesPanel';
 import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
+import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -1236,6 +1237,15 @@ export default function QuoteBuilder() {
         <Card className="p-6">
           <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
           <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} readOnly={isSold} />
+          {!isNew && (
+            <div className="mt-4">
+              <QuoteEngagementWidget
+                quoteId={id}
+                quoteStatus={quote.status}
+                quoteSentDate={quote.updated_date}
+              />
+            </div>
+          )}
         </Card>
       )}
 
