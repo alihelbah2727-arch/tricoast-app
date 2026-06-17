@@ -910,11 +910,9 @@ export default function QuoteBuilder() {
             const valid = sourceQuotes.filter(Boolean);
             const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
             const typeIndexes = {};
-            return valid.map((sq, i) => {
+            return valid.map((sq) => {
               const isDuplicate = typeCounts[sq.renovation_type] > 1;
-              if (isDuplicate) {
-                typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
-              }
+              typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
               const label = sq.renovation_type
                 ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
                 : null;
