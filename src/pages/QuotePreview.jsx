@@ -283,6 +283,8 @@ export default function QuotePreview() {
     if (isMergedQuote) {
       // Collect unique renovation types in order
       const renoTypes = [...new Set(sortedServices.map(s => s.source_renovation_type || quote.renovation_type || ''))];
+      const renoTypeCounts = renoTypes.reduce((acc, t) => { acc[t] = (acc[t] || 0) + 1; return acc; }, {});
+      const renoTypeIndexes = {};
       serviceGroupsHtml = renoTypes.map(renoType => {
         const renoServices = sortedServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
         const renoGrouped = {};
@@ -291,6 +293,9 @@ export default function QuotePreview() {
           if (!renoGrouped[key]) renoGrouped[key] = [];
           renoGrouped[key].push(s);
         });
+        const isDuplicate = renoTypeCounts[renoType] > 1;
+        renoTypeIndexes[renoType] = (renoTypeIndexes[renoType] || 0) + 1;
+        const headerLabel = isDuplicate ? `${renoType} #${renoTypeIndexes[renoType]}` : renoType;
         const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])]
           .filter(key => renoGrouped[key])
           .map(key => {
@@ -298,7 +303,7 @@ export default function QuotePreview() {
             const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
             return `<div style="font-weight:700; margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
           }).join('');
-        return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${renoType}</div>${innerHtml}`;
+        return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${headerLabel}</div>${innerHtml}`;
       }).join('');
     } else {
       serviceGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])]
@@ -342,19 +347,25 @@ export default function QuotePreview() {
     const condoCharge = freshTotals.condoCharge;
     const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
 
-    const mergedBreakdownHtml = mergedSources.length > 0 ? `
-      <div style="margin-top:16px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#f8f9fa;">
-        <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#888; letter-spacing:0.5px; margin-bottom:8px;">Merged From</div>
-        ${mergedSources.map(sq => `
+    const mergedBreakdownHtml = (() => {
+      if (mergedSources.length === 0) return '';
+      const mbTypeCounts = mergedSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+      const mbTypeIndexes = {};
+      const rows = mergedSources.map(sq => {
+        const isDup = mbTypeCounts[sq.renovation_type] > 1;
+        mbTypeIndexes[sq.renovation_type] = (mbTypeIndexes[sq.renovation_type] || 0) + 1;
+        const label = sq.renovation_type ? (isDup ? `${sq.renovation_type} #${mbTypeIndexes[sq.renovation_type]}` : sq.renovation_type) : '';
+        return `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #eee; font-size:12px;">
             <div>
               <span style="font-family:monospace; color:#F26522; font-weight:600;">${sq.quote_number}</span>
-              ${sq.renovation_type ? `<span style="color:#6b7280; margin-left:6px;">· ${sq.renovation_type}</span>` : ''}
+              ${label ? `<span style="color:#6b7280; margin-left:6px;">· ${label}</span>` : ''}
             </div>
             <span style="font-weight:600;">${(sq.total || 0).toFixed(2)}</span>
-          </div>
-        `).join('')}
-      </div>` : '';
+          </div>`;
+      }).join('');
+      return `<div style="margin-top:16px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#f8f9fa;"><div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#888; letter-spacing:0.5px; margin-bottom:8px;">Merged From</div>${rows}</div>`;
+    })();
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -664,13 +675,25 @@ export default function QuotePreview() {
         {sourceQuotes.filter(Boolean).length > 0 && (
           <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px 16px', marginBottom: '20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Merged from:</span>
-            {sourceQuotes.filter(Boolean).map(sq => (
-              <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
-                <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
-                {sq.renovation_type && <span style={{ color: '#9ca3af' }}>·</span>}
-                {sq.renovation_type && <span>{sq.renovation_type}</span>}
-              </span>
-            ))}
+            {(() => {
+              const valid = sourceQuotes.filter(Boolean);
+              const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+              const typeIndexes = {};
+              return valid.map((sq) => {
+                const isDuplicate = typeCounts[sq.renovation_type] > 1;
+                typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
+                const label = sq.renovation_type
+                  ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
+                  : null;
+                return (
+                  <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
+                    <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
+                    {label && <span style={{ color: '#9ca3af' }}>·</span>}
+                    {label && <span>{label}</span>}
+                  </span>
+                );
+              });
+            })()}
           </div>
         )}
 
@@ -718,7 +741,11 @@ export default function QuotePreview() {
               <div style={{ marginBottom: '24px' }}>
                 {sourceQuotes.filter(Boolean).length > 0 ? (
                   // Merged quote: group by renovation type first, then by trade
-                  [...new Set(validServices.map(s => s.source_renovation_type || quote.renovation_type || ''))].map(renoType => {
+                  (() => {
+                    const renoTypes = [...new Set(validServices.map(s => s.source_renovation_type || quote.renovation_type || ''))];
+                    const typeCounts = renoTypes.reduce((acc, t) => { acc[t] = (acc[t] || 0) + 1; return acc; }, {});
+                    const typeIndexes = {};
+                    return renoTypes.map(renoType => {
                     const renoServices = validServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
                     const renoGrouped = {};
                     renoServices.forEach(s => {
@@ -726,10 +753,13 @@ export default function QuotePreview() {
                       if (!renoGrouped[key]) renoGrouped[key] = [];
                       renoGrouped[key].push(s);
                     });
+                    const isDuplicate = typeCounts[renoType] > 1;
+                    typeIndexes[renoType] = (typeIndexes[renoType] || 0) + 1;
+                    const headerLabel = isDuplicate ? `${renoType} #${typeIndexes[renoType]}` : renoType;
                     return (
-                      <div key={renoType} style={{ marginBottom: '20px' }}>
+                      <div key={`${renoType}-${typeIndexes[renoType]}`} style={{ marginBottom: '20px' }}>
                         <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
-                          {renoType}
+                          {headerLabel}
                         </div>
                         {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(key => renoGrouped[key]).map(scope => (
                           <div key={scope} style={{ marginBottom: '12px' }}>
@@ -749,7 +779,8 @@ export default function QuotePreview() {
                         ))}
                       </div>
                     );
-                  })
+                  });
+                  })()
                 ) : (
                   // Single quote: group by trade only
                   [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])].filter(key => groupedServices[key]).map(scope => (
