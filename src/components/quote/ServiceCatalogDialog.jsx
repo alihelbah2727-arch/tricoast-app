@@ -197,8 +197,8 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
                         <TableCell className="font-mono text-sm">
                           {service.service_number || '—'}
                         </TableCell>
-                        <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
-                          {service.description}
+                        <TableCell className="max-w-xs text-sm text-muted-foreground whitespace-normal break-words">
+                         {service.description}
                         </TableCell>
                         <TableCell className="text-right font-medium">
                           ${service.unit_price?.toFixed(2) || '0.00'}
