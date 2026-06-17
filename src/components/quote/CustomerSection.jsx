@@ -13,6 +13,11 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
 
+  const openNewCustomer = () => {
+    setNewCust({ name: '', email: '', phone: '', address: '', region: currentUser?.region || '', lead_id: '' });
+    setShowNewCustomer(true);
+  };
+
   const CANADIAN_REGIONS = [
     'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
     'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
@@ -116,7 +121,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
                     searchPlaceholder="Search customers..."
                     emptyText="No customers found."
                   />
-                <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={() => setShowNewCustomer(true)} className="shrink-0">
+                <Button data-tour="add-customer-btn" variant="outline" size="icon" onClick={openNewCustomer} className="shrink-0">
                   <UserPlus className="w-4 h-4" />
                 </Button>
                </>
