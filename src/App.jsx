@@ -64,6 +64,7 @@ import DocumentRepository from '@/pages/hr/DocumentRepository';
 import RoughMaterialsAdvisor from '@/pages/RoughMaterialsAdvisor';
 import SupportChat from '@/pages/SupportChat';
 import SupportTickets from '@/pages/SupportTickets';
+import TemplateLibrary from '@/pages/TemplateLibrary.jsx';
 
 const AuthenticatedApp = () => {
   return (
@@ -124,6 +125,7 @@ const AuthenticatedApp = () => {
         <Route path="/rough-materials-advisor" element={<RoughMaterialsAdvisor />} />
         <Route path="/support" element={<SupportChat />} />
         <Route path="/support-tickets" element={<SupportTickets />} />
+        <Route path="/template-library" element={<TemplateLibrary />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
