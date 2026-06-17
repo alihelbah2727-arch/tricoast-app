@@ -319,16 +319,40 @@ export default function QuotePreview() {
         }).join('');
     }
 
-    const allowancesHtml = validMats.length > 0 ? `
-      <div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div>
-      <ul style="margin:0 0 10px 18px; padding:0;">
-        ${validMats.map(m => {
+    const allowancesHtml = (() => {
+      if (validMats.length === 0) return '';
+      if (mergedSources.length === 0) {
+        // Single quote — flat list
+        const items = validMats.map(m => {
           const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
           const total = effectivePrice * (m.quantity || 1);
           const label = effectivePrice > 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${total.toFixed(2)})` : '';
           return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
-        }).join('')}
-      </ul>` : '';
+        }).join('');
+        return `<div style="font-weight:700; margin:12px 0 6px 0;">Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
+      }
+      // Merged quote — one section per source quote
+      const matTypeCount = mergedSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+      const matTypeIndex = {};
+      return mergedSources.map(sq => {
+        const renoType = sq.renovation_type || quote.renovation_type || '';
+        matTypeIndex[renoType] = (matTypeIndex[renoType] || 0) + 1;
+        const isDup = matTypeCount[renoType] > 1;
+        const headerLabel = isDup ? `${renoType} #${matTypeIndex[renoType]}` : renoType;
+        const allForType = validMats.filter(m => (m.source_renovation_type || quote.renovation_type || '') === renoType);
+        const chunkSize = Math.ceil(allForType.length / matTypeCount[renoType]);
+        const chunkIndex = matTypeIndex[renoType] - 1;
+        const chunk = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+        if (chunk.length === 0) return '';
+        const items = chunk.map(m => {
+          const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
+          const total = effectivePrice * (m.quantity || 1);
+          const label = effectivePrice > 0 ? `(${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${total.toFixed(2)})` : '';
+          return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label ? ' ' + label : ''}</li>`;
+        }).join('');
+        return `<div style="font-weight:800; font-size:13px; margin:16px 0 4px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${headerLabel} – Allowances</div><ul style="margin:0 0 10px 18px; padding:0;">${items}</ul>`;
+      }).join('');
+    })();
 
     const notesHtml = quote.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>` : '';
 
@@ -828,32 +852,73 @@ export default function QuotePreview() {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <div style={{ marginBottom: '24px' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
-                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
-                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
-                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Price / Allowance</th>
-                      <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {validMaterials.map((m, i) => (
-                      <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>
-                           {(m.unit_price || 0) > 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}
-                         </td>
-                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>
-                          {formatCurrency(((m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {(() => {
+                  const validSources = sourceQuotes.filter(Boolean);
+                  if (validSources.length === 0) {
+                    // Single quote — flat table
+                    return (
+                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <thead><tr>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Price / Allowance</th>
+                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
+                        </tr></thead>
+                        <tbody>
+                          {validMaterials.map((m, i) => (
+                            <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                              <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) > 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
+                              <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(((m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    );
+                  }
+                  // Merged quote — one section per source quote
+                  const typeCount = validSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+                  const typeIndex = {};
+                  return validSources.map((sq) => {
+                    const renoType = sq.renovation_type || quote.renovation_type || '';
+                    typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
+                    const isDuplicate = typeCount[renoType] > 1;
+                    const headerLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+                    const allForType = validMaterials.filter(m => (m.source_renovation_type || quote.renovation_type || '') === renoType);
+                    const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
+                    const chunkIndex = typeIndex[renoType] - 1;
+                    const chunkMats = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+                    if (chunkMats.length === 0) return null;
+                    return (
+                      <div key={sq.id} style={{ marginBottom: '16px' }}>
+                        <div style={{ background: '#F26522', color: 'white', padding: '5px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '800' }}>{headerLabel}</div>
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                          <thead><tr>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Price / Allowance</th>
+                            <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
+                          </tr></thead>
+                          <tbody>
+                            {chunkMats.map((m, i) => (
+                              <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>{m.material}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{(m.unit_price || 0) > 0 ? formatCurrency(m.unit_price) : ((m.material_allowance || 0) > 0 ? formatCurrency(m.material_allowance) : '—')}</td>
+                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(((m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0)) * (m.quantity || 1))}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </CollapsibleContent>
           </Collapsible>
