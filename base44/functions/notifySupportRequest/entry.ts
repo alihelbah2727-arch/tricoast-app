@@ -15,14 +15,6 @@ Deno.serve(async (req) => {
       status: 'open',
     });
 
-    // Get all admin users
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const admins = allUsers.filter(u => u.role === 'admin');
-
-    if (admins.length === 0) {
-      return Response.json({ message: 'No admins found' }, { status: 200 });
-    }
-
     const subject = type === 'bug'
       ? `🐛 Bug Report from ${user_name || user_email}`
       : `📬 Support Request from ${user_name || user_email}`;
@@ -35,15 +27,13 @@ Deno.serve(async (req) => {
       <p>Please log into the app to follow up.</p>
     `;
 
-    for (const admin of admins) {
-      await base44.asServiceRole.integrations.Core.SendEmail({
-        to: admin.email,
-        subject,
-        body: bodyHtml,
-      });
-    }
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to: 'jave44russell@gmail.com',
+      subject,
+      body: bodyHtml,
+    });
 
-    return Response.json({ success: true, notified: admins.length });
+    return Response.json({ success: true, notified: 1 });
   } catch (error) {
     console.error('notifySupportRequest error:', error);
     return Response.json({ error: error.message }, { status: 500 });
