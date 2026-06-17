@@ -222,13 +222,13 @@ export default function SalesManagerDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Sales Rep Filter */}
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Sales Representative</label>
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">Consultant</label>
             <select
               value={selectedRep || ''}
               onChange={(e) => setSelectedRep(e.target.value || null)}
               className="w-full border rounded-md px-3 py-2 text-sm bg-background"
             >
-              <option value="">All Sales Reps</option>
+              <option value="">All Consultants</option>
               {salesReps.map(rep => (
                 <option key={rep.email} value={rep.email}>{rep.full_name || rep.email}</option>
               ))}
@@ -339,7 +339,7 @@ export default function SalesManagerDashboard() {
                   <tr>
                     <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Customer</th>
                     <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Quote #</th>
-                    <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Sales Rep</th>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Consultant</th>
                     <th className="text-left px-5 py-2.5 font-medium text-xs text-orange-800">Status</th>
                     <th className="text-right px-5 py-2.5 font-medium text-xs text-orange-800">Value</th>
                     <th className="text-right px-5 py-2.5 font-medium text-xs text-orange-800">Last Updated</th>
@@ -425,7 +425,7 @@ export default function SalesManagerDashboard() {
       {/* Main Tabs */}
       <Tabs defaultValue="reps">
         <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-4">
-          <TabsTrigger value="reps">Sales Reps Performance</TabsTrigger>
+          <TabsTrigger value="reps">Consultants Performance</TabsTrigger>
           <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
           <TabsTrigger value="contracts" className="flex items-center gap-1.5">
@@ -456,7 +456,7 @@ export default function SalesManagerDashboard() {
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-emerald-600" />
-              <h2 className="font-semibold text-sm">Revenue by Sales Rep</h2>
+              <h2 className="font-semibold text-sm">Revenue by Consultant</h2>
             </div>
             <div className="p-5">
               {repPerformanceData.length === 0 ? (
@@ -486,7 +486,7 @@ export default function SalesManagerDashboard() {
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-blue-600" />
-              <h2 className="font-semibold text-sm">Conversion Rate by Rep</h2>
+              <h2 className="font-semibold text-sm">Conversion Rate by Consultant</h2>
             </div>
             <div className="p-5">
               {repPerformanceData.length === 0 ? (
@@ -516,13 +516,13 @@ export default function SalesManagerDashboard() {
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b flex items-center gap-2">
               <Users className="w-4 h-4 text-primary" />
-              <h2 className="font-semibold text-sm">Sales Rep Details</h2>
+              <h2 className="font-semibold text-sm">Consultant Details</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="border-b bg-muted/30">
                   <tr>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Rep Name</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Consultant Name</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Leads</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Quotes w/ Lead</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Total Quotes</th>
@@ -692,13 +692,13 @@ export default function SalesManagerDashboard() {
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-purple-600" />
-              <h2 className="font-semibold text-sm">Margin % by Sales Rep & Quote</h2>
+              <h2 className="font-semibold text-sm">Margin % by Consultant & Quote</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="border-b bg-muted/30">
                   <tr>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Sales Rep</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Consultant</th>
                     <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
                     <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Total</th>
@@ -880,7 +880,7 @@ export default function SalesManagerDashboard() {
                   <tr>
                     <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
                     <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Sales Rep</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Consultant</th>
                     <th className="text-left px-5 py-3 font-medium text-xs">Region</th>
                     <th className="text-left px-5 py-3 font-medium text-xs">Signed Date</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Total</th>

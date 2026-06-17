@@ -106,7 +106,7 @@ export default function SalesDashboard() {
         </div>
       </section>
 
-      {/* Commission Tracker — Sales Reps only */}
+      {/* Commission Tracker — Consultants only */}
       {isSalesRep && (
         <section>
           <CommissionTracker />

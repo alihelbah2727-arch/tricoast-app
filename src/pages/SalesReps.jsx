@@ -90,8 +90,8 @@ export default function SalesReps() {
           <UserCircle2 className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">Sales Reps</h1>
-          <p className="text-sm text-muted-foreground">{salesReps.length} sales representatives</p>
+          <h1 className="text-2xl font-bold">Consultants</h1>
+          <p className="text-sm text-muted-foreground">{salesReps.length} consultants</p>
         </div>
       </div>
 
@@ -116,7 +116,7 @@ export default function SalesReps() {
             </SelectContent>
           </Select>
           <Button onClick={() => setInviteDialog(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Invite Sales Rep
+            <Plus className="w-4 h-4" /> Invite Consultant
           </Button>
         </div>
       </Card>
@@ -128,7 +128,7 @@ export default function SalesReps() {
       ) : filtered.length === 0 ? (
         <Card className="p-12 text-center">
           <UserCircle2 className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-          <p className="text-muted-foreground">No sales reps found</p>
+          <p className="text-muted-foreground">No consultants found</p>
         </Card>
       ) : (
         <Card className="overflow-hidden">
@@ -201,7 +201,7 @@ export default function SalesReps() {
       <Dialog open={inviteDialog} onOpenChange={setInviteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Invite Sales Rep</DialogTitle>
+            <DialogTitle>Invite Consultant</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
