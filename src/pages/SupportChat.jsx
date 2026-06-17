@@ -4,8 +4,16 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Headphones, Loader2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Send, Headphones, Loader2, Bug, AlertCircle, CheckCircle2 } from 'lucide-react';
 import MessageBubble from '@/components/agent/MessageBubble';
+
+const BUG_KEYWORDS = ['bug', 'broken', 'error', 'crash', 'not working', 'issue', 'problem', 'glitch', 'fails', 'failed', 'fix'];
+
+function isBugReport(text) {
+  const lower = text.toLowerCase();
+  return BUG_KEYWORDS.some(kw => lower.includes(kw));
+}
 
 export default function SupportChat() {
   const { user } = useAuth();
@@ -14,9 +22,12 @@ export default function SupportChat() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [directDialogOpen, setDirectDialogOpen] = useState(false);
+  const [directMessage, setDirectMessage] = useState('');
+  const [directSending, setDirectSending] = useState(false);
+  const [directSent, setDirectSent] = useState(false);
   const bottomRef = useRef(null);
 
-  // Create or load conversation on mount
   useEffect(() => {
     async function init() {
       try {
@@ -37,7 +48,6 @@ export default function SupportChat() {
     init();
   }, []);
 
-  // Subscribe to real-time updates
   useEffect(() => {
     if (!conversation?.id) return;
     const unsub = base44.agents.subscribeToConversation(conversation.id, (data) => {
@@ -46,7 +56,6 @@ export default function SupportChat() {
     return unsub;
   }, [conversation?.id]);
 
-  // Scroll to bottom on new messages
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -58,6 +67,16 @@ export default function SupportChat() {
     setSending(true);
     try {
       await base44.agents.addMessage(conversation, { role: 'user', content: text });
+
+      // Auto-notify admins if it looks like a bug report
+      if (isBugReport(text)) {
+        base44.functions.invoke('notifySupportRequest', {
+          message: text,
+          user_name: user?.full_name,
+          user_email: user?.email,
+          type: 'bug',
+        }).catch(() => {});
+      }
     } finally {
       setSending(false);
     }
@@ -70,20 +89,47 @@ export default function SupportChat() {
     }
   };
 
+  const handleDirectSend = async () => {
+    if (!directMessage.trim()) return;
+    setDirectSending(true);
+    try {
+      await base44.functions.invoke('notifySupportRequest', {
+        message: directMessage.trim(),
+        user_name: user?.full_name,
+        user_email: user?.email,
+        type: 'direct',
+      });
+      setDirectSent(true);
+      setDirectMessage('');
+    } finally {
+      setDirectSending(false);
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-xl bg-primary/10">
-          <Headphones className="w-5 h-5 text-primary" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-primary/10">
+            <Headphones className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">App Support</h1>
+            <p className="text-sm text-muted-foreground">Chat with our support agent for help and bug reports</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold">App Support</h1>
-          <p className="text-sm text-muted-foreground">Chat with our support agent for help and bug reports</p>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2 border-orange-300 text-orange-700 hover:bg-orange-50"
+          onClick={() => { setDirectDialogOpen(true); setDirectSent(false); }}
+        >
+          <AlertCircle className="w-4 h-4" />
+          Send to Admin
+        </Button>
       </div>
 
       <Card className="flex flex-col h-[70vh]">
-        {/* Messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {loading ? (
             <div className="flex justify-center items-center h-full">
@@ -96,7 +142,9 @@ export default function SupportChat() {
               </div>
               <div>
                 <p className="font-semibold">How can we help?</p>
-                <p className="text-sm text-muted-foreground mt-1">Describe your issue or question and our support agent will assist you.</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Describe your issue or question. If you mention a bug, admins will be notified automatically.
+                </p>
               </div>
             </div>
           ) : (
@@ -107,7 +155,6 @@ export default function SupportChat() {
           <div ref={bottomRef} />
         </div>
 
-        {/* Input */}
         <div className="border-t p-3 flex gap-2 items-end">
           <Textarea
             placeholder="Describe your issue... (Enter to send, Shift+Enter for new line)"
@@ -122,6 +169,50 @@ export default function SupportChat() {
           </Button>
         </div>
       </Card>
+
+      {/* Direct to Admin Dialog */}
+      <Dialog open={directDialogOpen} onOpenChange={setDirectDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-orange-500" />
+              Send Direct Request to Admin
+            </DialogTitle>
+          </DialogHeader>
+          {directSent ? (
+            <div className="flex flex-col items-center gap-3 py-6 text-center">
+              <CheckCircle2 className="w-10 h-10 text-green-500" />
+              <p className="font-semibold">Message sent to admin(s)</p>
+              <p className="text-sm text-muted-foreground">An admin will follow up with you shortly.</p>
+              <Button variant="outline" onClick={() => setDirectDialogOpen(false)}>Close</Button>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Describe your issue and it will be sent directly to all admins by email.
+              </p>
+              <Textarea
+                placeholder="Describe your issue or request..."
+                value={directMessage}
+                onChange={e => setDirectMessage(e.target.value)}
+                rows={5}
+                className="resize-none"
+              />
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setDirectDialogOpen(false)}>Cancel</Button>
+                <Button
+                  onClick={handleDirectSend}
+                  disabled={!directMessage.trim() || directSending}
+                  className="gap-2"
+                >
+                  {directSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  Send to Admin
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
