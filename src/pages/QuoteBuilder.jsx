@@ -906,13 +906,27 @@ export default function QuoteBuilder() {
       {sourceQuotes.filter(Boolean).length > 0 && (
         <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Merged from:</span>
-          {sourceQuotes.filter(Boolean).map(sq => (
-            <span key={sq.id} className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700">
-              <span className="font-mono text-primary">{sq.quote_number}</span>
-              {sq.renovation_type && <span className="text-slate-400">·</span>}
-              {sq.renovation_type && <span>{sq.renovation_type}</span>}
-            </span>
-          ))}
+          {(() => {
+            const valid = sourceQuotes.filter(Boolean);
+            const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+            const typeIndexes = {};
+            return valid.map((sq, i) => {
+              const isDuplicate = typeCounts[sq.renovation_type] > 1;
+              if (isDuplicate) {
+                typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
+              }
+              const label = sq.renovation_type
+                ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
+                : null;
+              return (
+                <span key={sq.id} className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700">
+                  <span className="font-mono text-primary">{sq.quote_number}</span>
+                  {label && <span className="text-slate-400">·</span>}
+                  {label && <span>{label}</span>}
+                </span>
+              );
+            });
+          })()}
         </div>
       )}
 
