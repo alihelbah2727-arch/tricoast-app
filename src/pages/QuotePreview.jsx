@@ -365,14 +365,6 @@ export default function QuotePreview() {
 
     const notesHtml = quote.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>` : '';
 
-    const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
-    const optionalServicesListHtml = optionalServiceItems.length > 0
-      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span style="color:#555;">${s.description || s.line_item_name}</span>${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">${(s.unit_price).toFixed(2)}</span>` : ''}</div>`).join('')
-      : '';
-    const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
-      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}${monthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">Project Monthly Loan Estimate</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</div></div>` : ''}</div>`
-      : '';
-
     // Always recalculate to ensure correct tax
     const freshTotals = getFreshTotals();
     const taxRate = quote.tax_rate || 13;
@@ -382,6 +374,14 @@ export default function QuotePreview() {
     const total = freshTotals.total;
     const monthly = freshTotals.monthlyLoan;
     const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
+
+    const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
+    const optionalServicesListHtml = optionalServiceItems.length > 0
+      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span style="color:#555;">${s.description || s.line_item_name}</span>${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">${(s.unit_price).toFixed(2)}</span>` : ''}</div>`).join('')
+      : '';
+    const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
+      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}${monthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">Project Monthly Loan Estimate</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</div></div>` : ''}</div>`
+      : '';
 
     const mergedBreakdownHtml = (() => {
       if (mergedSources.length === 0) return '';
