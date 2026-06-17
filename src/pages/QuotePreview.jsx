@@ -664,13 +664,25 @@ export default function QuotePreview() {
         {sourceQuotes.filter(Boolean).length > 0 && (
           <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px 16px', marginBottom: '20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Merged from:</span>
-            {sourceQuotes.filter(Boolean).map(sq => (
-              <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
-                <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
-                {sq.renovation_type && <span style={{ color: '#9ca3af' }}>·</span>}
-                {sq.renovation_type && <span>{sq.renovation_type}</span>}
-              </span>
-            ))}
+            {(() => {
+              const valid = sourceQuotes.filter(Boolean);
+              const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+              const typeIndexes = {};
+              return valid.map((sq) => {
+                const isDuplicate = typeCounts[sq.renovation_type] > 1;
+                typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
+                const label = sq.renovation_type
+                  ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
+                  : null;
+                return (
+                  <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
+                    <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
+                    {label && <span style={{ color: '#9ca3af' }}>·</span>}
+                    {label && <span>{label}</span>}
+                  </span>
+                );
+              });
+            })()}
           </div>
         )}
 
