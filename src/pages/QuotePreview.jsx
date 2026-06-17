@@ -381,7 +381,6 @@ export default function QuotePreview() {
     const taxAmount = freshTotals.taxAmount;
     const total = freshTotals.total;
     const monthly = freshTotals.monthlyLoan;
-    const condoCharge = freshTotals.condoCharge;
     const quoteDate = quote.quote_date ? format(new Date(quote.quote_date), 'MMMM d, yyyy') : '';
 
     const mergedBreakdownHtml = (() => {
