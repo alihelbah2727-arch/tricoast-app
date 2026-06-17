@@ -51,7 +51,7 @@ const NAV_GROUPS = [
     adminOnly: true,
     items: [
       { path: '/users', label: 'Users', icon: Users },
-      { path: '/support-tickets', label: 'Support Tickets', icon: Headphones, itAdminOnly: true },
+      { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },
       { path: '/system-docs', label: 'SOPs', icon: BookOpen },
@@ -91,7 +91,6 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isITAdmin, setIsITAdmin] = useState(false);
   const [isSalesManager, setIsSalesManager] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [isPOOrderer, setIsPOOrderer] = useState(false);
@@ -105,8 +104,7 @@ export default function Layout() {
 
   useEffect(() => {
     base44.auth.me().then(u => {
-      setIsAdmin(u?.role === 'admin' || u?.role === 'it_admin');
-      setIsITAdmin(u?.role === 'it_admin');
+      setIsAdmin(u?.role === 'admin');
       setIsSalesManager(u?.role === 'sales_manager');
       setIsScheduling(u?.role === 'scheduling');
       setIsPOOrderer(u?.role === 'po_orderer');
@@ -135,7 +133,6 @@ export default function Layout() {
 
   const filterItem = (item) => {
     if (!item) return false;
-    if (item.itAdminOnly && !isITAdmin) return false;
     if (item.adminOnly && !isAdmin) return false;
     if (item.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
     if (item.contractorOnly && !isContractor) return false;

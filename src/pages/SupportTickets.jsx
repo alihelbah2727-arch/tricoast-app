@@ -58,16 +58,6 @@ export default function SupportTickets() {
     setAdminNotes(ticket.admin_notes || '');
   };
 
-  if (user && user.role !== 'it_admin') {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <Headphones className="w-12 h-12 text-muted-foreground/30 mb-4" />
-        <h2 className="text-xl font-bold mb-1">Access Denied</h2>
-        <p className="text-muted-foreground">This page is restricted to IT Admins only.</p>
-      </div>
-    );
-  }
-
   const filtered = filterStatus === 'all' ? tickets : tickets.filter(t => t.status === filterStatus);
 
   const counts = {

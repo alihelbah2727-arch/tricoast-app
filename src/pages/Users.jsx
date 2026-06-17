@@ -241,10 +241,9 @@ export default function UsersPage() {
                         <SelectItem value="contractor">Contractor</SelectItem>
                         <SelectItem value="finance">Finance</SelectItem>
                         <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="it_admin">IT Admin</SelectItem>
                         </SelectContent>
-                        </Select>
-                        </td>
+                      </Select>
+                    </td>
                     <td className="px-4 py-3">
                       <Switch
                         checked={!!user.can_bypass_custom_approval}
@@ -422,7 +421,6 @@ export default function UsersPage() {
                    <SelectItem value="contractor">Contractor</SelectItem>
                    <SelectItem value="finance">Finance</SelectItem>
                    <SelectItem value="admin">Admin</SelectItem>
-                   <SelectItem value="it_admin">IT Admin</SelectItem>
                  </SelectContent>
               </Select>
             </div>
