@@ -4,8 +4,9 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import {
   UserCheck, Users, FileText, FileSignature, TrendingUp, BarChart2,
-  ArrowRight, Star, Target, BookOpen
+  ArrowRight, Star, Target, BookOpen, Library
 } from 'lucide-react';
+
 import WinLossChart from '@/components/sales/WinLossChart';
 import CommissionTracker from '@/components/sales/CommissionTracker';
 
@@ -102,6 +103,13 @@ export default function SalesDashboard() {
             icon={BookOpen}
             path="/system-docs"
             color="bg-orange-100 text-orange-700"
+          />
+          <NavCard
+            title="Template Library"
+            description="Browse and reuse saved renovation quote templates."
+            icon={Library}
+            path="/template-library"
+            color="bg-teal-100 text-teal-700"
           />
         </div>
       </section>
