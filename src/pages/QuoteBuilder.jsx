@@ -427,6 +427,7 @@ export default function QuoteBuilder() {
   useEffect(() => {
     if (existingServices.length > 0 && !initialServicesLoaded.current) {
       initialServicesLoaded.current = true;
+      // Replace state entirely to avoid duplicates
       const sorted = [...existingServices]
         .sort((a, b) => {
           const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
@@ -435,16 +436,23 @@ export default function QuoteBuilder() {
         })
         .map(s => ({ ...s, _key: s.id }));
       setServiceItems_raw(sorted);
+    } else if (existingServices.length === 0 && !isNew) {
+      // Reset when no services exist (e.g., after delete)
+      setServiceItems_raw([]);
     }
-  }, [existingServices]);
+  }, [existingServices, isNew]);
 
   const initialMaterialsLoaded = useRef(false);
   useEffect(() => {
     if (existingMaterials.length > 0 && !initialMaterialsLoaded.current) {
       initialMaterialsLoaded.current = true;
+      // Replace state entirely to avoid duplicates
       setMaterialItems_raw(existingMaterials.map(m => ({ ...m, _key: m.id })));
+    } else if (existingMaterials.length === 0 && !isNew) {
+      // Reset when no materials exist (e.g., after delete)
+      setMaterialItems_raw([]);
     }
-  }, [existingMaterials]);
+  }, [existingMaterials, isNew]);
 
   useEffect(() => {
     if (existingReport.length > 0) {
