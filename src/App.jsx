@@ -62,6 +62,7 @@ import LegalPage from '@/pages/hr/LegalPage';
 import PurchasingVendors from '@/pages/PurchasingVendors';
 import DocumentRepository from '@/pages/hr/DocumentRepository';
 import RoughMaterialsAdvisor from '@/pages/RoughMaterialsAdvisor';
+import SupportChat from '@/pages/SupportChat';
 
 const AuthenticatedApp = () => {
   return (
@@ -120,6 +121,7 @@ const AuthenticatedApp = () => {
         <Route path="/hr/documents" element={<DocumentRepository />} />
         <Route path="/purchasing-vendors" element={<PurchasingVendors />} />
         <Route path="/rough-materials-advisor" element={<RoughMaterialsAdvisor />} />
+        <Route path="/support" element={<SupportChat />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

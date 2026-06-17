@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Users, UserCheck, Menu, X, LogOut, Settings, BarChart2, FileText, UserCircle, HardHat, AlertTriangle, DollarSign, CalendarClock, PackageSearch, FileSignature, BellRing, ChevronDown, Package, Mail, Images, BookOpen, UserCog, ArrowLeft, Headphones } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/NotificationBell';
 import GlobalSearch from '@/components/GlobalSearch';
@@ -72,6 +72,12 @@ const NAV_GROUPS = [
   },
   {
     type: 'link',
+    path: '/support',
+    label: 'Support',
+    icon: Headphones,
+  },
+  {
+    type: 'link',
     path: '/profile',
     label: 'My Profile',
     icon: UserCircle,
@@ -135,11 +141,11 @@ export default function Layout() {
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
     if (item.adminOrEstimator && isUser) return false;
-    if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile'].includes(item.path)) return false;
-    if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile'].includes(item.path)) return false;
-    if (isContractor && item.path && !['/contractor-dashboard', '/profile'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/vendors', '/operations', '/profile', '/reporting'].includes(item.path)) return false;
-    if (isDataAdmin && item.path && !['/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales'].includes(item.path)) return false;
+    if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile', '/support'].includes(item.path)) return false;
+    if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support'].includes(item.path)) return false;
+    if (isContractor && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/vendors', '/operations', '/profile', '/reporting', '/support'].includes(item.path)) return false;
+    if (isDataAdmin && item.path && !['/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support'].includes(item.path)) return false;
     return true;
   };
 
