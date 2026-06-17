@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, User, Phone, Mail, MapPin, Pencil, Trash2, UserCheck } from 'lucide-react';
+import { Plus, Search, User, Phone, Mail, MapPin, Pencil, Trash2, UserCheck, Lock } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import CustomerProfileDialog from '@/components/customers/CustomerProfileDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,8 @@ export default function Customers() {
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
+  const [isPrivateLead, setIsPrivateLead] = useState(false);
+  const [privateLeadNumber, setPrivateLeadNumber] = useState('');
   const [showAssignDialog, setShowAssignDialog] = useState(false);
   const [assigningCustomer, setAssigningCustomer] = useState(null);
   const [selectedRep, setSelectedRep] = useState('');
@@ -63,7 +66,8 @@ export default function Customers() {
         region: data.region || '',
         customer_id: customer.id,
         status: 'New',
-        source: 'Manual Entry',
+        source: data._isPrivateLead ? 'Private Lead' : 'Manual Entry',
+        ...(data._privateLeadNumber ? { booking_id: data._privateLeadNumber } : {}),
         assigned_to_email: currentUser?.email || '',
         assigned_to_name: currentUser?.full_name || '',
       });
@@ -103,9 +107,16 @@ export default function Customers() {
     },
   });
 
+  const generatePrivateLeadNumber = () => {
+    const num = Math.floor(100000 + Math.random() * 900000);
+    return `PL-${num}`;
+  };
+
   const openCreate = () => {
     setEditingCustomer(null);
     setForm({ name: '', email: '', phone: '', address: '', region: currentUser?.region || '' });
+    setIsPrivateLead(false);
+    setPrivateLeadNumber('');
     setShowForm(true);
   };
 
@@ -141,7 +152,7 @@ export default function Customers() {
     if (editingCustomer) {
       updateMutation.mutate({ id: editingCustomer.id, data: form });
     } else {
-      createMutation.mutate(form);
+      createMutation.mutate({ ...form, _isPrivateLead: isPrivateLead, _privateLeadNumber: privateLeadNumber });
     }
   };
 
@@ -312,6 +323,36 @@ export default function Customers() {
                 </SelectContent>
               </Select>
             </div>
+            {!editingCustomer && (
+              <div className="rounded-lg border border-border p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                    <Label className="cursor-pointer">Private Lead</Label>
+                  </div>
+                  <Switch
+                    checked={isPrivateLead}
+                    onCheckedChange={(val) => {
+                      setIsPrivateLead(val);
+                      setPrivateLeadNumber(val ? generatePrivateLeadNumber() : '');
+                    }}
+                  />
+                </div>
+                {isPrivateLead && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <span className="text-xs text-muted-foreground">Lead #:</span>
+                    <span className="font-mono font-bold text-sm text-primary">{privateLeadNumber}</span>
+                    <button
+                      type="button"
+                      className="text-xs text-muted-foreground underline ml-auto"
+                      onClick={() => setPrivateLeadNumber(generatePrivateLeadNumber())}
+                    >
+                      Regenerate
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             <div>
               <Label>Lead ID</Label>
               <Input value={form.lead_id} onChange={e => setForm(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
