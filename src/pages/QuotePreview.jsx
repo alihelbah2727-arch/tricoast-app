@@ -282,20 +282,24 @@ export default function QuotePreview() {
     let serviceGroupsHtml = '';
     if (isMergedQuote) {
       // Collect unique renovation types in order
-      const renoTypes = [...new Set(sortedServices.map(s => s.source_renovation_type || quote.renovation_type || ''))];
-      const renoTypeCounts = renoTypes.reduce((acc, t) => { acc[t] = (acc[t] || 0) + 1; return acc; }, {});
-      const renoTypeIndexes = {};
-      serviceGroupsHtml = renoTypes.map(renoType => {
-        const renoServices = sortedServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
+      const validSources = mergedSources.filter(Boolean);
+      const typeCount = validSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+      const typeIndex = {};
+      serviceGroupsHtml = validSources.map(sq => {
+        const renoType = sq.renovation_type || quote.renovation_type || '';
+        typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
+        const isDuplicate = typeCount[renoType] > 1;
+        const headerLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+        const allForType = sortedServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
+        const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
+        const chunkIndex = typeIndex[renoType] - 1;
+        const renoServices = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
         const renoGrouped = {};
         renoServices.forEach(s => {
           const key = s.service_type || s.category;
           if (!renoGrouped[key]) renoGrouped[key] = [];
           renoGrouped[key].push(s);
         });
-        const isDuplicate = renoTypeCounts[renoType] > 1;
-        renoTypeIndexes[renoType] = (renoTypeIndexes[renoType] || 0) + 1;
-        const headerLabel = isDuplicate ? `${renoType} #${renoTypeIndexes[renoType]}` : renoType;
         const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])]
           .filter(key => renoGrouped[key])
           .map(key => {
@@ -740,46 +744,54 @@ export default function QuotePreview() {
             {validServices.length > 0 && (
               <div style={{ marginBottom: '24px' }}>
                 {sourceQuotes.filter(Boolean).length > 0 ? (
-                  // Merged quote: group by renovation type first, then by trade
+                  // Merged quote: one section per source quote, labeled with #1/#2 if same reno type
                   (() => {
-                    const renoTypes = [...new Set(validServices.map(s => s.source_renovation_type || quote.renovation_type || ''))];
-                    const typeCounts = renoTypes.reduce((acc, t) => { acc[t] = (acc[t] || 0) + 1; return acc; }, {});
-                    const typeIndexes = {};
-                    return renoTypes.map(renoType => {
-                    const renoServices = validServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
-                    const renoGrouped = {};
-                    renoServices.forEach(s => {
-                      const key = s.service_type || s.category;
-                      if (!renoGrouped[key]) renoGrouped[key] = [];
-                      renoGrouped[key].push(s);
-                    });
-                    const isDuplicate = typeCounts[renoType] > 1;
-                    typeIndexes[renoType] = (typeIndexes[renoType] || 0) + 1;
-                    const headerLabel = isDuplicate ? `${renoType} #${typeIndexes[renoType]}` : renoType;
-                    return (
-                      <div key={`${renoType}-${typeIndexes[renoType]}`} style={{ marginBottom: '20px' }}>
-                        <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
-                          {headerLabel}
-                        </div>
-                        {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(key => renoGrouped[key]).map(scope => (
-                          <div key={scope} style={{ marginBottom: '12px' }}>
-                            <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                              {scope}
-                            </div>
-                            <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
-                              {renoGrouped[scope].map((s, i) => (
-                                <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                  {s.is_custom
-                                    ? formatDescription(s.description || s.line_item_name)
-                                    : getDesc(s) && formatDescription(getDesc(s))}
-                                </div>
-                              ))}
-                            </div>
+                    const validSources = sourceQuotes.filter(Boolean);
+                    // Count how many times each renovation_type appears across source quotes
+                    const typeCount = validSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+                    const typeIndex = {};
+                    return validSources.map((sq) => {
+                      const renoType = sq.renovation_type || quote.renovation_type || '';
+                      typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
+                      const isDuplicate = typeCount[renoType] > 1;
+                      const headerLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+                      // Get services belonging to this source quote's renovation type, partitioned by index
+                      // We collect all services with this reno type and split them into chunks per source quote
+                      const allForType = validServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
+                      // Split evenly across all source quotes with this reno type
+                      const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
+                      const chunkIndex = typeIndex[renoType] - 1;
+                      const renoServices = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+                      const renoGrouped = {};
+                      renoServices.forEach(s => {
+                        const key = s.service_type || s.category;
+                        if (!renoGrouped[key]) renoGrouped[key] = [];
+                        renoGrouped[key].push(s);
+                      });
+                      return (
+                        <div key={sq.id} style={{ marginBottom: '20px' }}>
+                          <div style={{ background: '#F26522', color: 'white', padding: '6px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: '800', marginBottom: '10px' }}>
+                            {headerLabel}
                           </div>
-                        ))}
-                      </div>
-                    );
-                  });
+                          {[...new Set([...CONSTRUCTION_ORDER, ...Object.keys(renoGrouped)])].filter(key => renoGrouped[key]).map(scope => (
+                            <div key={scope} style={{ marginBottom: '12px' }}>
+                              <div style={{ background: '#1B2A4A', color: 'white', padding: '6px 12px', borderRadius: '4px 4px 0 0', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                                {scope}
+                              </div>
+                              <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
+                                {renoGrouped[scope].map((s, i) => (
+                                  <div key={i} style={{ padding: '8px 12px', borderBottom: i < renoGrouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                                    {s.is_custom
+                                      ? formatDescription(s.description || s.line_item_name)
+                                      : getDesc(s) && formatDescription(getDesc(s))}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    });
                   })()
                 ) : (
                   // Single quote: group by trade only
