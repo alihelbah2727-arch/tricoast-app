@@ -49,12 +49,7 @@ export default function Customers() {
     select: (users) => users.filter(u => u.role === 'user'),
   });
 
-  const { data: currentEmployee } = useQuery({
-    queryKey: ['myEmployee', currentUser?.email],
-    queryFn: () => base44.entities.Employee.filter({ email: currentUser.email }, null, 1),
-    enabled: !!currentUser?.email,
-    select: (data) => data[0] || null,
-  });
+
 
   const createMutation = useMutation({
     mutationFn: async (data) => {
@@ -110,7 +105,7 @@ export default function Customers() {
 
   const openCreate = () => {
     setEditingCustomer(null);
-    setForm({ name: '', email: '', phone: '', address: '', region: currentEmployee?.region || '' });
+    setForm({ name: '', email: '', phone: '', address: '', region: currentUser?.region || '' });
     setShowForm(true);
   };
 
