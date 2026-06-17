@@ -104,7 +104,7 @@ export default function Layout() {
 
   useEffect(() => {
     base44.auth.me().then(u => {
-      setIsAdmin(u?.role === 'admin');
+      setIsAdmin(u?.role === 'admin' || u?.role === 'it_admin');
       setIsSalesManager(u?.role === 'sales_manager');
       setIsScheduling(u?.role === 'scheduling');
       setIsPOOrderer(u?.role === 'po_orderer');
