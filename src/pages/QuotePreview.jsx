@@ -1053,6 +1053,12 @@ export default function QuotePreview() {
               {quote.optional_line_items && (
                 <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.optional_line_items}</p>
               )}
+              {freshTotals.monthlyLoan > 0 && (
+                <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #b3d9ff' }}>
+                  <p style={{ fontSize: '11px', color: '#1B2A4A', fontWeight: '600', marginBottom: '4px' }}>Project Monthly Loan Estimate</p>
+                  <p style={{ fontSize: '12px', color: '#1B2A4A', fontWeight: '700' }}>${freshTotals.monthlyLoan.toFixed(2)} per month for 60 months at 8.99% APR</p>
+                </div>
+              )}
             </div>
           );
         })()}
