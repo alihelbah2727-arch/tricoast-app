@@ -7,6 +7,7 @@ import {
   ArrowRight, Star, Target, BookOpen
 } from 'lucide-react';
 import WinLossChart from '@/components/sales/WinLossChart';
+import CommissionTracker from '@/components/sales/CommissionTracker';
 
 function NavCard({ title, description, icon: Icon, path, color }) {
   const navigate = useNavigate();
@@ -53,6 +54,7 @@ export default function SalesDashboard() {
   const isSalesManager = role === 'sales_manager';
   const isDataAdmin = role === 'data_admin';
 
+  const isSalesRep = role === 'user';
   const showPerformance = isAdmin || isSalesManager;
   const showQuotesContracts = !isDataAdmin;
 
@@ -103,6 +105,13 @@ export default function SalesDashboard() {
           />
         </div>
       </section>
+
+      {/* Commission Tracker — Sales Reps only */}
+      {isSalesRep && (
+        <section>
+          <CommissionTracker />
+        </section>
+      )}
 
       {/* Win / Loss Analysis */}
       {showPerformance && (
