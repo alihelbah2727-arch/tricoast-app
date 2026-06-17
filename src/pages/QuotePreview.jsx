@@ -139,6 +139,13 @@ export default function QuotePreview() {
     totals: true,
   });
 
+  // Custom labels for merged source quote headers — keyed by source quote ID
+  const [mergedLabels, setMergedLabels] = useState({});
+  const [editingLabelId, setEditingLabelId] = useState(null);
+
+  // Resolve the display label for a source quote, given the auto-generated headerLabel fallback
+  const getMergedLabel = (sqId, fallback) => mergedLabels[sqId] !== undefined ? mergedLabels[sqId] : fallback;
+
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
   }, [quote?.id]);
@@ -289,7 +296,8 @@ export default function QuotePreview() {
         const renoType = sq.renovation_type || quote.renovation_type || '';
         typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
         const isDuplicate = typeCount[renoType] > 1;
-        const headerLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+        const autoLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+        const headerLabel = getMergedLabel(sq.id, autoLabel);
         const allForType = sortedServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
         const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
         const chunkIndex = typeIndex[renoType] - 1;
@@ -338,7 +346,8 @@ export default function QuotePreview() {
         const renoType = sq.renovation_type || quote.renovation_type || '';
         matTypeIndex[renoType] = (matTypeIndex[renoType] || 0) + 1;
         const isDup = matTypeCount[renoType] > 1;
-        const headerLabel = isDup ? `${renoType} #${matTypeIndex[renoType]}` : renoType;
+        const autoLabel = isDup ? `${renoType} #${matTypeIndex[renoType]}` : renoType;
+        const headerLabel = getMergedLabel(sq.id, autoLabel);
         const allForType = validMats.filter(m => (m.source_renovation_type || quote.renovation_type || '') === renoType);
         const chunkSize = Math.ceil(allForType.length / matTypeCount[renoType]);
         const chunkIndex = matTypeIndex[renoType] - 1;
@@ -382,7 +391,8 @@ export default function QuotePreview() {
       const rows = mergedSources.map(sq => {
         const isDup = mbTypeCounts[sq.renovation_type] > 1;
         mbTypeIndexes[sq.renovation_type] = (mbTypeIndexes[sq.renovation_type] || 0) + 1;
-        const label = sq.renovation_type ? (isDup ? `${sq.renovation_type} #${mbTypeIndexes[sq.renovation_type]}` : sq.renovation_type) : '';
+        const autoMbLabel = sq.renovation_type ? (isDup ? `${sq.renovation_type} #${mbTypeIndexes[sq.renovation_type]}` : sq.renovation_type) : '';
+        const label = getMergedLabel(sq.id, autoMbLabel);
         return `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #eee; font-size:12px;">
             <div>
@@ -701,27 +711,57 @@ export default function QuotePreview() {
 
         {/* Merged From Banner */}
         {sourceQuotes.filter(Boolean).length > 0 && (
-          <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px 16px', marginBottom: '20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Merged from:</span>
-            {(() => {
-              const valid = sourceQuotes.filter(Boolean);
-              const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
-              const typeIndexes = {};
-              return valid.map((sq) => {
-                const isDuplicate = typeCounts[sq.renovation_type] > 1;
-                typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
-                const label = sq.renovation_type
-                  ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
-                  : null;
-                return (
-                  <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
-                    <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
-                    {label && <span style={{ color: '#9ca3af' }}>·</span>}
-                    {label && <span>{label}</span>}
-                  </span>
-                );
-              });
-            })()}
+          <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px 16px', marginBottom: '20px' }}>
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Merged from:</span>
+              {(() => {
+                const valid = sourceQuotes.filter(Boolean);
+                const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+                const typeIndexes = {};
+                return valid.map((sq) => {
+                  const isDuplicate = typeCounts[sq.renovation_type] > 1;
+                  typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
+                  const autoLabel = sq.renovation_type
+                    ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
+                    : '';
+                  const displayLabel = getMergedLabel(sq.id, autoLabel);
+                  return (
+                    <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
+                      <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
+                      {displayLabel && <span style={{ color: '#9ca3af' }}>·</span>}
+                      {displayLabel && <span>{displayLabel}</span>}
+                    </span>
+                  );
+                });
+              })()}
+            </div>
+            <div className="flex flex-wrap gap-3 mt-2 pt-2 border-t border-gray-200">
+              <span className="text-xs text-muted-foreground font-medium self-center">Edit section labels:</span>
+              {(() => {
+                const valid = sourceQuotes.filter(Boolean);
+                const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+                const typeIndexes = {};
+                return valid.map((sq) => {
+                  const isDuplicate = typeCounts[sq.renovation_type] > 1;
+                  typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
+                  const autoLabel = sq.renovation_type
+                    ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
+                    : '';
+                  const currentLabel = getMergedLabel(sq.id, autoLabel);
+                  return (
+                    <div key={sq.id} className="flex items-center gap-1.5">
+                      <span className="text-xs text-muted-foreground font-mono">{sq.quote_number}:</span>
+                      <Input
+                        value={currentLabel}
+                        onChange={e => setMergedLabels(prev => ({ ...prev, [sq.id]: e.target.value }))}
+                        className="h-7 text-xs w-44 px-2"
+                        placeholder={autoLabel || 'Label…'}
+                      />
+                    </div>
+                  );
+                });
+              })()}
+            </div>
           </div>
         )}
 
@@ -778,7 +818,8 @@ export default function QuotePreview() {
                       const renoType = sq.renovation_type || quote.renovation_type || '';
                       typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
                       const isDuplicate = typeCount[renoType] > 1;
-                      const headerLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+                      const autoLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+                      const headerLabel = getMergedLabel(sq.id, autoLabel);
                       // Get services belonging to this source quote's renovation type, partitioned by index
                       // We collect all services with this reno type and split them into chunks per source quote
                       const allForType = validServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
@@ -886,7 +927,8 @@ export default function QuotePreview() {
                     const renoType = sq.renovation_type || quote.renovation_type || '';
                     typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
                     const isDuplicate = typeCount[renoType] > 1;
-                    const headerLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+                    const autoLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+                    const headerLabel = getMergedLabel(sq.id, autoLabel);
                     const allForType = validMaterials.filter(m => (m.source_renovation_type || quote.renovation_type || '') === renoType);
                     const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
                     const chunkIndex = typeIndex[renoType] - 1;
