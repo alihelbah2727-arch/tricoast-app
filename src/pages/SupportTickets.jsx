@@ -1,0 +1,236 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
+
+const STATUS_CONFIG = {
+  open: { label: 'Open', color: 'bg-red-100 text-red-700', icon: AlertCircle },
+  in_progress: { label: 'In Progress', color: 'bg-amber-100 text-amber-700', icon: Clock },
+  resolved: { label: 'Resolved', color: 'bg-green-100 text-green-700', icon: CheckCircle2 },
+};
+
+export default function SupportTickets() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [adminNotes, setAdminNotes] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
+
+  const { data: tickets = [], isLoading } = useQuery({
+    queryKey: ['support-tickets'],
+    queryFn: () => base44.entities.SupportTicket.list('-created_date', 200),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.SupportTicket.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
+      setSelectedTicket(null);
+    },
+  });
+
+  const handleStatusChange = (ticket, newStatus) => {
+    const updates = { status: newStatus };
+    if (newStatus === 'resolved') {
+      updates.resolved_by = user?.email;
+      updates.resolved_at = new Date().toISOString();
+    }
+    updateMutation.mutate({ id: ticket.id, data: updates });
+  };
+
+  const handleSaveNotes = () => {
+    updateMutation.mutate({
+      id: selectedTicket.id,
+      data: { admin_notes: adminNotes },
+    });
+  };
+
+  const openTicket = (ticket) => {
+    setSelectedTicket(ticket);
+    setAdminNotes(ticket.admin_notes || '');
+  };
+
+  const filtered = filterStatus === 'all' ? tickets : tickets.filter(t => t.status === filterStatus);
+
+  const counts = {
+    open: tickets.filter(t => t.status === 'open').length,
+    in_progress: tickets.filter(t => t.status === 'in_progress').length,
+    resolved: tickets.filter(t => t.status === 'resolved').length,
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-primary/10">
+            <Headphones className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">Support Tickets</h1>
+            <p className="text-sm text-muted-foreground">All user-submitted support requests and bug reports</p>
+          </div>
+        </div>
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Tickets</SelectItem>
+            <SelectItem value="open">Open</SelectItem>
+            <SelectItem value="in_progress">In Progress</SelectItem>
+            <SelectItem value="resolved">Resolved</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-3 gap-4">
+        {[
+          { key: 'open', label: 'Open', color: 'text-red-600', bg: 'bg-red-50' },
+          { key: 'in_progress', label: 'In Progress', color: 'text-amber-600', bg: 'bg-amber-50' },
+          { key: 'resolved', label: 'Resolved', color: 'text-green-600', bg: 'bg-green-50' },
+        ].map(({ key, label, color, bg }) => (
+          <Card key={key} className={`${bg} border-0 cursor-pointer`} onClick={() => setFilterStatus(key)}>
+            <CardContent className="p-4 text-center">
+              <div className={`text-3xl font-bold ${color}`}>{counts[key]}</div>
+              <div className="text-sm text-muted-foreground mt-1">{label}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Tickets List */}
+      {isLoading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-16 text-muted-foreground">
+          <Headphones className="w-10 h-10 mx-auto mb-3 opacity-30" />
+          <p>No tickets found.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map(ticket => {
+            const status = STATUS_CONFIG[ticket.status] || STATUS_CONFIG.open;
+            const StatusIcon = status.icon;
+            return (
+              <Card
+                key={ticket.id}
+                className="cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => openTicket(ticket)}
+              >
+                <CardContent className="p-4 flex items-start gap-4">
+                  <div className="mt-0.5">
+                    {ticket.type === 'bug'
+                      ? <Bug className="w-5 h-5 text-red-500" />
+                      : <AlertCircle className="w-5 h-5 text-orange-500" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-sm">{ticket.reporter_name || 'Unknown User'}</span>
+                      <span className="text-xs text-muted-foreground">{ticket.reporter_email}</span>
+                      <Badge className={`${ticket.type === 'bug' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'} text-xs`}>
+                        {ticket.type === 'bug' ? 'Bug Report' : 'Support Request'}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{ticket.message}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {ticket.created_date ? formatDistanceToNow(new Date(ticket.created_date), { addSuffix: true }) : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <StatusIcon className="w-3.5 h-3.5" />
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${status.color}`}>{status.label}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Ticket Detail Dialog */}
+      {selectedTicket && (
+        <Dialog open={!!selectedTicket} onOpenChange={() => setSelectedTicket(null)}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {selectedTicket.type === 'bug'
+                  ? <Bug className="w-5 h-5 text-red-500" />
+                  : <AlertCircle className="w-5 h-5 text-orange-500" />}
+                {selectedTicket.type === 'bug' ? 'Bug Report' : 'Support Request'}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-sm">
+                <User className="w-4 h-4 text-muted-foreground" />
+                <span className="font-medium">{selectedTicket.reporter_name}</span>
+                <span className="text-muted-foreground">{selectedTicket.reporter_email}</span>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Issue</p>
+                <p className="text-sm bg-muted rounded-lg p-3 whitespace-pre-wrap">{selectedTicket.message}</p>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Status</p>
+                <Select
+                  value={selectedTicket.status}
+                  onValueChange={(val) => {
+                    setSelectedTicket(prev => ({ ...prev, status: val }));
+                    handleStatusChange(selectedTicket, val);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="open">Open</SelectItem>
+                    <SelectItem value="in_progress">In Progress</SelectItem>
+                    <SelectItem value="resolved">Resolved</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Admin Notes</p>
+                <Textarea
+                  value={adminNotes}
+                  onChange={e => setAdminNotes(e.target.value)}
+                  placeholder="Add internal notes..."
+                  rows={3}
+                  className="resize-none"
+                />
+              </div>
+
+              {selectedTicket.resolved_by && (
+                <p className="text-xs text-muted-foreground">
+                  Resolved by {selectedTicket.resolved_by}
+                </p>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setSelectedTicket(null)}>Close</Button>
+              <Button onClick={handleSaveNotes} disabled={updateMutation.isPending} className="gap-2">
+                {updateMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                Save Notes
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,53 @@
+{
+  "name": "SupportTicket",
+  "type": "object",
+  "properties": {
+    "reporter_name": {
+      "type": "string",
+      "description": "Name of the user who submitted the ticket"
+    },
+    "reporter_email": {
+      "type": "string",
+      "description": "Email of the reporter"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "direct"
+      ],
+      "default": "direct",
+      "description": "Whether this was a bug report or a direct support request"
+    },
+    "message": {
+      "type": "string",
+      "description": "The issue description submitted by the user"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "resolved"
+      ],
+      "default": "open",
+      "description": "Current status of the ticket"
+    },
+    "admin_notes": {
+      "type": "string",
+      "description": "Internal notes from admin about this ticket"
+    },
+    "resolved_by": {
+      "type": "string",
+      "description": "Email of the admin who resolved it"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the ticket was resolved"
+    }
+  },
+  "required": [
+    "message"
+  ]
+}

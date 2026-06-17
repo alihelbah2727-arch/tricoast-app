@@ -6,6 +6,15 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { message, user_name, user_email, type } = body; // type: 'bug' | 'direct'
 
+    // Save ticket to database
+    await base44.asServiceRole.entities.SupportTicket.create({
+      reporter_name: user_name || 'Unknown',
+      reporter_email: user_email || '',
+      type: type || 'direct',
+      message,
+      status: 'open',
+    });
+
     // Get all admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const admins = allUsers.filter(u => u.role === 'admin');

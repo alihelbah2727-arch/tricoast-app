@@ -51,6 +51,7 @@ const NAV_GROUPS = [
     adminOnly: true,
     items: [
       { path: '/users', label: 'Users', icon: Users },
+      { path: '/support-tickets', label: 'Support Tickets', icon: Headphones },
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },
       { path: '/system-docs', label: 'SOPs', icon: BookOpen },
