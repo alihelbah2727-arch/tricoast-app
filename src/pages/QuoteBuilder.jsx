@@ -427,7 +427,6 @@ export default function QuoteBuilder() {
   useEffect(() => {
     if (existingServices.length > 0 && !initialServicesLoaded.current) {
       initialServicesLoaded.current = true;
-      // Replace state entirely to avoid duplicates
       const sorted = [...existingServices]
         .sort((a, b) => {
           const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
@@ -435,9 +434,10 @@ export default function QuoteBuilder() {
           return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
         })
         .map(s => ({ ...s, _key: s.id }));
+      // Replace state entirely to avoid duplicates
       setServiceItems_raw(sorted);
     } else if (existingServices.length === 0 && !isNew) {
-      // Reset when no services exist (e.g., after delete)
+      // Reset when no services exist (e.g., after delete or refetch)
       setServiceItems_raw([]);
     }
   }, [existingServices, isNew]);
