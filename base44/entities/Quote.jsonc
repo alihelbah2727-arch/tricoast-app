@@ -95,6 +95,33 @@
       ],
       "default": "New"
     },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "None",
+        "Pending Approval",
+        "Approved",
+        "Rejected"
+      ],
+      "default": "None",
+      "description": "Sales manager approval status before quote can be sent to customer"
+    },
+    "approval_notes": {
+      "type": "string",
+      "description": "Notes from the sales manager when approving or rejecting"
+    },
+    "approved_by_name": {
+      "type": "string",
+      "description": "Name of sales manager who approved/rejected"
+    },
+    "approved_by_email": {
+      "type": "string",
+      "description": "Email of sales manager who approved/rejected"
+    },
+    "approval_date": {
+      "type": "string",
+      "description": "Date the approval decision was made"
+    },
     "is_active": {
       "type": "boolean",
       "default": true
