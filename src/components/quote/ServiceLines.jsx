@@ -60,6 +60,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     setBulkCategory('');
   };
 
+  // Helper: returns true if a service number passes the "start from 10.10.11" gate,
+  // OR if there is no service number (renovation-type-specific items like Tub to Shower)
+  const passesServiceNumberGate = (serviceNum) => {
+    if (!serviceNum) return true; // no number → always include
+    return serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) >= 0;
+  };
+
   const { data: catalog = [] } = useQuery({
     queryKey: ['servicesEntity'],
     queryFn: async () => {
