@@ -27,7 +27,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml }) {
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -385,16 +385,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     size="sm"
                     variant="outline"
                     className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
-                    disabled={items.length === 0}
+                    disabled={items.length === 0 || !buildGeneralLabourHtml}
                     onClick={() => {
-                      const html = buildTradeScopeHtml(quote, getTradeItems(trade), trade, {
-                        showPrices: false,
-                        showLineAmounts: false,
-                        showTotals: false,
-                        mgmtFeeEnabled: false,
-                        contractor: selectedContractors[trade] || null,
-                        contractorAssignedAt: contractorAssignedAt[trade] || null,
-                      });
+                      if (!buildGeneralLabourHtml) return;
+                      const html = buildGeneralLabourHtml();
                       const w = window.open('', '_blank');
                       w.document.write(html);
                       w.document.close();

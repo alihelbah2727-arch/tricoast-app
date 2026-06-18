@@ -264,7 +264,8 @@ export default function QuotePreview() {
     return <div className="text-[11px] text-gray-600 leading-relaxed whitespace-pre-wrap">{desc}</div>;
   };
 
-  const buildScopeHTML = (sourceQuotesOverride) => {
+  const buildScopeHTML = (sourceQuotesOverride, opts = {}) => {
+    const { hideTotals = false } = opts;
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const hiddenLineItemNames = getDependentLineItemNames(services);
     const sortedServices = services
@@ -458,12 +459,12 @@ export default function QuotePreview() {
   ${mergedBreakdownHtml}
 
   <!-- Totals -->
-  <div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
+  ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
     <table style="width:100%; border-collapse:collapse; font-size:12px;">
       <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+${taxLabel})</span></td></tr>
     </table>
   </div>
-  <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>
+  <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>` : ''}
 
   ${notesHtml}
   ${optionalHtml}
@@ -1169,6 +1170,7 @@ export default function QuotePreview() {
         <ScopePanel
           quote={quote}
           services={services}
+          buildGeneralLabourHtml={() => buildScopeHTML(undefined, { hideTotals: true })}
           onQuoteUpdate={async (updates) => {
             await base44.entities.Quote.update(id, updates);
             if ('management_fee_enabled' in updates) {
