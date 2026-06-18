@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Plus, Hammer } from 'lucide-react';
+import { Send, Plus, Hammer, Download, ExternalLink } from 'lucide-react';
 import MessageBubble from '@/components/agent/MessageBubble';
 
 const AGENT_NAME = 'rough_materials_advisor';
@@ -77,6 +77,77 @@ export default function RoughMaterialsAdvisor() {
     }
   };
 
+  // Find the most recent Google Sheets URL from agent tool call results
+  const sheetsUrl = (() => {
+    if (!messages.length) return null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i];
+      if (msg.tool_calls) {
+        for (const tc of msg.tool_calls) {
+          if (tc.name === 'updateRoughMaterialSheet' && tc.results) {
+            try {
+              const res = typeof tc.results === 'string' ? JSON.parse(tc.results) : tc.results;
+              if (res?.spreadsheet_url) return res.spreadsheet_url;
+            } catch {}
+          }
+        }
+      }
+    }
+    return null;
+  })();
+
+  // Export material data from messages as CSV
+  const exportCSV = () => {
+    // Collect all markdown tables from assistant messages
+    const rows = [['Description', 'SKU', 'Store Qty', 'Shop Qty', 'Colour', 'Unit', 'Unit Price', 'Notes']];
+    let foundTable = false;
+
+    for (const msg of messages) {
+      if (msg.role !== 'assistant' || !msg.content) continue;
+      // Extract markdown table rows
+      const lines = msg.content.split('\n');
+      let inTable = false;
+      for (const line of lines) {
+        if (line.trim().startsWith('|') && line.includes('|')) {
+          if (line.includes('---')) continue; // separator row
+          const cells = line.split('|').map(c => c.trim()).filter(Boolean);
+          if (cells.length >= 2) {
+            inTable = true;
+            foundTable = true;
+            rows.push(cells);
+          }
+        } else if (inTable) {
+          inTable = false;
+        }
+      }
+      // Also try tool call results
+      if (msg.tool_calls) {
+        for (const tc of msg.tool_calls) {
+          if (tc.name === 'updateRoughMaterialSheet' && tc.results) {
+            try {
+              const res = typeof tc.results === 'string' ? JSON.parse(tc.results) : tc.results;
+              if (res?.materials_written > 0) foundTable = true;
+            } catch {}
+          }
+        }
+      }
+    }
+
+    if (!foundTable && rows.length === 1) {
+      alert('No material table found in this conversation yet. Ask the agent to generate the rough materials list first.');
+      return;
+    }
+
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rough-materials-${activeConversation?.metadata?.name || 'export'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex h-[calc(100vh-64px)] overflow-hidden">
       {/* Sidebar */}
@@ -112,10 +183,34 @@ export default function RoughMaterialsAdvisor() {
           <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
             <Hammer className="w-4 h-4 text-amber-700" />
           </div>
-          <div>
+          <div className="flex-1">
             <h1 className="text-sm font-bold">Rough Materials Advisor</h1>
             <p className="text-xs text-muted-foreground">AI-powered rough materials selection assistant</p>
           </div>
+          {activeConversation && (
+            <div className="flex items-center gap-2">
+              {sheetsUrl && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => window.open(sheetsUrl, '_blank')}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open Sheet
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+                onClick={exportCSV}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export CSV
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Messages */}
