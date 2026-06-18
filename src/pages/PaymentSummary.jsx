@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
@@ -27,10 +27,12 @@ export default function PaymentSummary() {
   const [activeTab, setActiveTab] = useState('payments');
   const [cardSearch, setCardSearch] = useState('');
   const [markingPaidId, setMarkingPaidId] = useState(null);
+  const [markingConsultantPaidId, setMarkingConsultantPaidId] = useState(null);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
   const [filterAging, setFilterAging] = useState(null);
+  const [filterConsultantPaid, setFilterConsultantPaid] = useState('all');
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -92,6 +94,20 @@ export default function PaymentSummary() {
     setMarkingPaidId(null);
   };
 
+  const handleToggleConsultantPaid = async (row, e) => {
+    e.stopPropagation();
+    setMarkingConsultantPaidId(row.id);
+    const newVal = !row.consultantPaid;
+    await base44.entities.Quote.update(row.id, {
+      consultant_paid: newVal,
+      consultant_paid_date: newVal ? new Date().toISOString().split('T')[0] : null,
+      consultant_paid_by: newVal ? user?.email : null,
+    });
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
+    toast.success(newVal ? 'Consultant marked as paid' : 'Consultant payout removed');
+    setMarkingConsultantPaidId(null);
+  };
+
   const handleUpdateDate = async (row, field, value) => {
     if (!row.reportId) {
       // Create a new report record if one doesn't exist yet
@@ -127,6 +143,10 @@ export default function PaymentSummary() {
         renovationType: q.renovation_type || '—',
         status: q.status,
         total: q.total || 0,
+        consultantPaid: q.consultant_paid || false,
+        consultantPaidDate: q.consultant_paid_date || null,
+        consultantPaidBy: q.consultant_paid_by || null,
+        commissionAmount: q.commission_amount || 0,
         reportId: r.id,
         p1, p2, p3,
         p1Date: r.payment_1_date,
@@ -165,13 +185,15 @@ export default function PaymentSummary() {
       if (filterStatus !== 'all' && r.paymentStatus !== filterStatus) return false;
       if (filterRep !== 'all' && r.salesRepName !== filterRep) return false;
       if (filterAging && r.agingBucket !== filterAging) return false;
+      if (filterConsultantPaid === 'unpaid' && r.consultantPaid) return false;
+      if (filterConsultantPaid === 'paid' && !r.consultantPaid) return false;
       if (search) {
         const s = search.toLowerCase();
         if (!r.customerName?.toLowerCase().includes(s) && !r.quoteNumber?.toLowerCase().includes(s) && !r.salesRepName?.toLowerCase().includes(s)) return false;
       }
       return true;
     });
-  }, [rows, filterStatus, filterRep, filterAging, search]);
+  }, [rows, filterStatus, filterRep, filterAging, filterConsultantPaid, search]);
 
   const kpis = useMemo(() => {
     const totalProjected = filtered.reduce((s, r) => s + r.total, 0);
@@ -367,6 +389,14 @@ export default function PaymentSummary() {
               {allReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={filterConsultantPaid} onValueChange={setFilterConsultantPaid}>
+            <SelectTrigger className="w-full sm:w-48 h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Consultant Payouts</SelectItem>
+              <SelectItem value="unpaid">Consultant Unpaid</SelectItem>
+              <SelectItem value="paid">Consultant Paid</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </Card>
 
@@ -396,6 +426,7 @@ export default function PaymentSummary() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[280px]">Payment Dates</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Verified</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Consultant Payout</th>
                 </tr>
               </thead>
               <tbody>
@@ -487,7 +518,45 @@ export default function PaymentSummary() {
                         )}
                       </div>
                     </td>
-                  </tr>
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                      {row.consultantPaid ? (
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3" /> Paid
+                            </span>
+                            <button
+                              title="Undo consultant paid"
+                              onClick={(e) => handleToggleConsultantPaid(row, e)}
+                              disabled={markingConsultantPaidId === row.id}
+                              className="text-muted-foreground hover:text-destructive transition-colors"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          {row.consultantPaidDate && (
+                            <span className="text-[10px] text-muted-foreground">{row.consultantPaidDate}</span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-0.5">
+                          {row.commissionAmount > 0 && (
+                            <span className="text-xs text-muted-foreground mb-1">{formatCurrency(row.commissionAmount)}</span>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs gap-1 text-purple-700 border-purple-300 hover:bg-purple-50"
+                            disabled={markingConsultantPaidId === row.id}
+                            onClick={(e) => handleToggleConsultantPaid(row, e)}
+                          >
+                            <Wallet className="w-3.5 h-3.5" />
+                            Mark Paid
+                          </Button>
+                        </div>
+                      )}
+                    </td>
+                    </tr>
                 ))}
               </tbody>
               <tfoot>
@@ -496,7 +565,7 @@ export default function PaymentSummary() {
                   <td className="px-4 py-3 text-right text-sm font-bold">{formatCurrency(kpis.totalProjected)}</td>
                   <td className="px-4 py-3 text-right text-sm font-bold text-emerald-600">{formatCurrency(kpis.totalCollected)}</td>
                   <td className="px-4 py-3 text-right text-sm font-bold text-amber-600">{formatCurrency(kpis.totalOutstanding)}</td>
-                  <td colSpan={3} />
+                  <td colSpan={4} />
                 </tr>
               </tfoot>
             </table>

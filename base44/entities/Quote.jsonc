@@ -115,6 +115,20 @@
       "type": "boolean",
       "default": false
     },
+    "consultant_paid": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the consultant has been paid their commission for this job"
+    },
+    "consultant_paid_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the consultant commission was paid out"
+    },
+    "consultant_paid_by": {
+      "type": "string",
+      "description": "Email of admin who marked the consultant as paid"
+    },
     "notes": {
       "type": "string"
     },
