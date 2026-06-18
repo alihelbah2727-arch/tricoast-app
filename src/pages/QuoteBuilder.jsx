@@ -785,6 +785,13 @@ export default function QuoteBuilder() {
               >
                 <Package className="w-4 h-4" /> Purchase Order
               </Button>
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
+                className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+              >
+                <Hammer className="w-4 h-4" /> Rough Materials
+              </Button>
               {isSold && (
                 quote.materials_completion_notified ? (
                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
@@ -1433,6 +1440,13 @@ export default function QuoteBuilder() {
               className="gap-2"
             >
               <Package className="w-4 h-4" /> Purchase Order
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
+              className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+            >
+              <Hammer className="w-4 h-4" /> Rough Materials
             </Button>
             <Button
               variant="outline"

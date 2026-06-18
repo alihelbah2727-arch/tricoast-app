@@ -15,8 +15,31 @@ export default function RoughMaterialsAdvisor() {
   const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
 
+  // Auto-start from ?quote= param
+  const autoStarted = useRef(false);
   useEffect(() => {
-    loadConversations();
+    loadConversations().then(async () => {
+      const params = new URLSearchParams(window.location.search);
+      const quoteNum = params.get('quote');
+      if (quoteNum && !autoStarted.current) {
+        autoStarted.current = true;
+        const conv = await base44.agents.createConversation({
+          agent_name: AGENT_NAME,
+          metadata: { name: `${quoteNum} Rough Materials` },
+        });
+        setActiveConversation(conv);
+        setMessages(conv.messages || []);
+        setConversations(prev => [conv, ...prev]);
+        setSending(true);
+        await base44.agents.addMessage(conv, {
+          role: 'user',
+          content: `Generate rough materials for quote ${quoteNum}`,
+        });
+        setSending(false);
+        // Clean the URL
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    });
   }, []);
 
   useEffect(() => {
