@@ -35,6 +35,7 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
 
   const selectedQuotes = eligibleQuotes.filter(q => selectedIds.includes(q.id));
   const combinedTotal = selectedQuotes.reduce((s, q) => s + (q.total || 0), 0);
+  const lockedCustomerName = selectedQuotes.length > 0 ? selectedQuotes[0].customer_name : null;
 
   const handleMerge = async () => {
     if (selectedIds.length < 2) {
@@ -85,15 +86,19 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
           {filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No quotes found</p>
           ) : (
-            filtered.map(q => (
+            filtered.map(q => {
+              const isSelected = selectedIds.includes(q.id);
+              const isDisabled = !isSelected && lockedCustomerName && q.customer_name !== lockedCustomerName;
+              return (
               <label
                 key={q.id}
-                className={`flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/40 transition-colors ${
-                  selectedIds.includes(q.id) ? 'bg-primary/5' : ''
-                }`}
+                className={`flex items-center gap-3 px-4 py-3 transition-colors ${
+                  isSelected ? 'bg-primary/5' : ''
+                } ${isDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:bg-muted/40'}`}
               >
                 <Checkbox
-                  checked={selectedIds.includes(q.id)}
+                  checked={isSelected}
+                  disabled={isDisabled}
                   onCheckedChange={() => toggle(q.id)}
                 />
                 <div className="flex-1 min-w-0">
@@ -111,7 +116,8 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
                   <Badge variant="outline" className="text-xs">{q.status}</Badge>
                 </div>
               </label>
-            ))
+              );
+            })
           )}
         </div>
 
