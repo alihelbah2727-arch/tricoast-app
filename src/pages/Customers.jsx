@@ -148,7 +148,7 @@ export default function Customers() {
   };
 
   const handleSubmit = () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) return;
     if (editingCustomer) {
       updateMutation.mutate({ id: editingCustomer.id, data: form });
     } else {
@@ -298,11 +298,11 @@ export default function Customers() {
               <Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Full name" />
             </div>
             <div>
-              <Label>Email</Label>
+              <Label>Email *</Label>
               <Input value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
             </div>
             <div>
-              <Label>Phone</Label>
+              <Label>Phone *</Label>
               <Input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="(555) 555-5555" />
             </div>
             <div>
@@ -360,7 +360,7 @@ export default function Customers() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.name.trim() || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.name.trim() || !form.email.trim() || !form.phone.trim() || createMutation.isPending || updateMutation.isPending}>
               {editingCustomer ? 'Save Changes' : 'Create Customer'}
             </Button>
           </DialogFooter>

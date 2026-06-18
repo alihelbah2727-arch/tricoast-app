@@ -223,12 +223,12 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
               <Input value={newCust.name} onChange={e => setNewCust(p => ({ ...p, name: e.target.value }))} />
             </div>
             <div>
-              <Label>Email</Label>
-              <Input value={newCust.email} onChange={e => setNewCust(p => ({ ...p, email: e.target.value }))} />
+              <Label>Email *</Label>
+              <Input value={newCust.email} onChange={e => setNewCust(p => ({ ...p, email: e.target.value }))} placeholder="customer@email.com" />
             </div>
             <div>
-              <Label>Phone</Label>
-              <Input value={newCust.phone} onChange={e => setNewCust(p => ({ ...p, phone: e.target.value }))} />
+              <Label>Phone *</Label>
+              <Input value={newCust.phone} onChange={e => setNewCust(p => ({ ...p, phone: e.target.value }))} placeholder="(555) 555-5555" />
             </div>
             <div>
               <Label>Address</Label>
@@ -278,7 +278,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowNewCustomer(false)}>Cancel</Button>
-            <Button onClick={createCustomer} disabled={!newCust.name}>Create</Button>
+            <Button onClick={createCustomer} disabled={!newCust.name.trim() || !newCust.email.trim() || !newCust.phone.trim()}>Create</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
