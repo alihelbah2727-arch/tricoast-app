@@ -251,8 +251,8 @@ export default function PublicQuoteView() {
             </div>
           )}
 
-          {/* Compare Competing Quote */}
-          <div style={{ marginTop: '28px', paddingTop: '20px', borderTop: '2px solid #eee' }}>
+          {/* Compare Competing Quote — hidden for now */}
+          {/* <div style={{ marginTop: '28px', paddingTop: '20px', borderTop: '2px solid #eee' }}>
             <button
               onClick={() => setShowCompare(v => !v)}
               style={{ display: 'flex', alignItems: 'center', gap: '8px', background: showCompare ? '#1B2A4A' : 'white', color: showCompare ? 'white' : '#1B2A4A', border: '2px solid #1B2A4A', borderRadius: '8px', padding: '10px 18px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', transition: 'all 0.2s' }}
@@ -271,7 +271,7 @@ export default function PublicQuoteView() {
                 />
               </div>
             )}
-          </div>
+          </div> */}
 
           {/* Comment Section */}
           <div style={{ marginTop: '36px', paddingTop: '24px', borderTop: '2px solid #eee' }}>
