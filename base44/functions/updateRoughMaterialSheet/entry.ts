@@ -1,11 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-// Template spreadsheet ID - the master Rough_Material_List.xlsx uploaded to the agent
-// This ID must be set once after uploading the template to Google Sheets
-const TEMPLATE_SPREADSHEET_ID = Deno.env.get("ROUGH_MATERIAL_TEMPLATE_SHEET_ID") || "";
-
 Deno.serve(async (req) => {
   try {
+    // Read template ID inside handler so it always reflects the current secret value
+    // Accepts either a bare sheet ID or a full Google Sheets URL
+    const rawTemplateId = Deno.env.get("ROUGH_MATERIAL_TEMPLATE_SHEET_ID") || "";
+    const urlMatch = rawTemplateId.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    const TEMPLATE_SPREADSHEET_ID = urlMatch ? urlMatch[1] : rawTemplateId;
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) {
