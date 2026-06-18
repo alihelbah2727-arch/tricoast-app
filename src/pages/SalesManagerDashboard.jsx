@@ -12,9 +12,8 @@ import {
   ResponsiveContainer, Cell, PieChart, Pie, ScatterChart, Scatter
 } from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature, ClipboardList } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
-import QuoteApprovalsTable from '@/components/sales/QuoteApprovalsTable';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -424,12 +423,8 @@ export default function SalesManagerDashboard() {
       </div>
 
       {/* Main Tabs */}
-      <Tabs defaultValue="approvals">
-        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-5">
-          <TabsTrigger value="approvals" className="flex items-center gap-1.5">
-            <ClipboardList className="w-3.5 h-3.5" /> Approvals
-            {/* Badge injected by QuoteApprovalsTable internally */}
-          </TabsTrigger>
+      <Tabs defaultValue="reps">
+        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-4">
           <TabsTrigger value="reps">Consultants Performance</TabsTrigger>
           <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
@@ -442,11 +437,6 @@ export default function SalesManagerDashboard() {
             )}
           </TabsTrigger>
         </TabsList>
-
-        {/* Approvals Tab */}
-        <TabsContent value="approvals" className="mt-4">
-          <QuoteApprovalsTable />
-        </TabsContent>
 
         {/* Sales Reps Performance Tab */}
         <TabsContent value="reps" className="space-y-6 mt-4">

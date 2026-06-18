@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, Send, XCircle } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -534,20 +534,6 @@ export default function QuoteBuilder() {
   }, [totals.total, totals.subtotal, totals.afsDifference, commissionSlabs, salesRepUser?.commission_rate, commissionBlocked, commission]);
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
-  const isApproved = quote.approval_status === 'Approved';
-  const isPendingApproval = quote.approval_status === 'Pending Approval';
-  const isRejected = quote.approval_status === 'Rejected';
-
-  const [submittingApproval, setSubmittingApproval] = useState(false);
-  const handleSubmitForApproval = async () => {
-    setSubmittingApproval(true);
-    await base44.entities.Quote.update(id, { approval_status: 'Pending Approval' });
-    setQuote_raw(prev => ({ ...prev, approval_status: 'Pending Approval' }));
-    base44.functions.invoke('notifyQuoteApprovalRequest', { quote_id: id }).catch(() => {});
-    queryClient.invalidateQueries({ queryKey: ['quote', id] });
-    toast.success('Quote submitted for approval. Sales manager has been notified.');
-    setSubmittingApproval(false);
-  };
 
   // Materials completion alert
   const [alertingMaterials, setAlertingMaterials] = useState(false);
@@ -759,32 +745,6 @@ export default function QuoteBuilder() {
               <Upload className="w-4 h-4" /> Load Template
             </Button>
           )}
-          {/* Approval status / submit button — shown for saved quotes only */}
-          {!isNew && isSalesRep && !isSold && (
-            isApproved ? (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-700 text-sm font-medium">
-                <CheckCircle2 className="w-4 h-4" /> Approved — Ready to Send
-              </div>
-            ) : isPendingApproval ? (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-50 border border-amber-300 text-amber-700 text-sm font-medium">
-                <Loader2 className="w-4 h-4 animate-spin" /> Awaiting Manager Approval
-              </div>
-            ) : isRejected ? (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-red-50 border border-red-300 text-red-700 text-sm font-medium">
-                <XCircle className="w-4 h-4" /> Rejected — Review Notes Below
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={handleSubmitForApproval}
-                disabled={submittingApproval}
-                className="gap-2 border-blue-300 text-blue-700 hover:bg-blue-50"
-              >
-                {submittingApproval ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {submittingApproval ? 'Submitting...' : 'Submit for Approval'}
-              </Button>
-            )
-          )}
           {(isSalesRep || isAdmin) && !isSold && (
             <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
               <Calculator className="w-4 h-4" />
@@ -906,39 +866,6 @@ export default function QuoteBuilder() {
         </div>
       )}
 
-      {/* Approval Status Banners */}
-      {!isNew && isRejected && (
-        <div className="flex flex-col gap-1 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-800">
-          <div className="flex items-center gap-2 font-semibold text-sm">
-            <XCircle className="w-4 h-4" /> Quote Rejected by {quote.approved_by_name || 'Sales Manager'}
-          </div>
-          {quote.approval_notes && (
-            <p className="text-xs text-red-700 mt-1"><span className="font-medium">Reason:</span> {quote.approval_notes}</p>
-          )}
-          {isSalesRep && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-2 w-fit border-red-300 text-red-700 hover:bg-red-100 gap-2"
-              onClick={async () => {
-                await base44.entities.Quote.update(id, { approval_status: 'None', approval_notes: '', approved_by_name: '', approved_by_email: '', approval_date: '' });
-                setQuote_raw(prev => ({ ...prev, approval_status: 'None' }));
-                queryClient.invalidateQueries({ queryKey: ['quote', id] });
-                toast.success('Approval status cleared. Make changes and re-submit.');
-              }}
-            >
-              <Send className="w-3.5 h-3.5" /> Clear & Re-Submit
-            </Button>
-          )}
-        </div>
-      )}
-      {!isNew && isApproved && !isSold && isSalesRep && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-800 text-sm font-medium">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          Quote approved by {quote.approved_by_name || 'Sales Manager'} — you can now set the status to <strong>Sent</strong>.
-        </div>
-      )}
-
       {/* Documentation Status Banner */}
       {!isNew && isSold && quote.documentation_status === 'flagged' && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 space-y-2">
@@ -1053,10 +980,7 @@ export default function QuoteBuilder() {
                             toast.error('Cannot mark as Sent: custom line items are pending approval');
                             return;
                           }
-                          if (v === 'Sent' && !isApproved && !isAdmin) {
-                            toast.error('Cannot send quote: it must be approved by a Sales Manager first. Use "Submit for Approval" to request review.');
-                            return;
-                          }
+
                           setQuote(p => ({ ...p, status: v }));
                         }}
                       >
