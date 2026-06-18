@@ -7,14 +7,24 @@ import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { UserPlus, User } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { UserPlus, User, Lock } from 'lucide-react';
 
 export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [newCust, setNewCust] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
+  const [isPrivateLead, setIsPrivateLead] = useState(false);
+  const [privateLeadNumber, setPrivateLeadNumber] = useState('');
+
+  const generatePrivateLeadNumber = () => {
+    const num = Math.floor(100000 + Math.random() * 900000);
+    return `PL-${num}`;
+  };
 
   const openNewCustomer = () => {
     setNewCust({ name: '', email: '', phone: '', address: '', region: currentUser?.region || '', lead_id: '' });
+    setIsPrivateLead(false);
+    setPrivateLeadNumber('');
     setShowNewCustomer(true);
   };
 
@@ -87,6 +97,25 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
       custData.assigned_to_name = currentUser.full_name || '';
     }
     const created = await base44.entities.Customer.create(custData);
+
+    // Create a linked Lead record
+    const leadData = {
+      customer_name: custData.name,
+      email: custData.email || '',
+      phone: custData.phone || '',
+      address: custData.address || '',
+      region: custData.region || '',
+      customer_id: created.id,
+      status: 'New',
+      source: isPrivateLead ? 'Private Lead' : 'Manual Entry',
+      assigned_to_email: currentUser?.email || '',
+      assigned_to_name: currentUser?.full_name || '',
+    };
+    if (isPrivateLead && privateLeadNumber) {
+      leadData.booking_id = privateLeadNumber;
+    }
+    const lead = await base44.entities.Lead.create(leadData);
+
     setExtraCustomers(prev => [...prev, created]);
     setQuote(prev => ({
       ...prev,
@@ -95,10 +124,12 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
       customer_email: created.email || '',
       customer_phone: created.phone || '',
       customer_address: created.address || '',
-      lead_id: created.lead_id || prev.lead_id || '',
+      lead_id: lead.id || prev.lead_id || '',
     }));
     setShowNewCustomer(false);
     setNewCust({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
+    setIsPrivateLead(false);
+    setPrivateLeadNumber('');
     refetch();
   };
 
@@ -211,6 +242,34 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
                   {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="rounded-lg border border-border p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-muted-foreground" />
+                  <Label className="cursor-pointer">Private Lead</Label>
+                </div>
+                <Switch
+                  checked={isPrivateLead}
+                  onCheckedChange={(val) => {
+                    setIsPrivateLead(val);
+                    setPrivateLeadNumber(val ? generatePrivateLeadNumber() : '');
+                  }}
+                />
+              </div>
+              {isPrivateLead && (
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="text-xs text-muted-foreground">Lead #:</span>
+                  <span className="font-mono font-bold text-sm text-primary">{privateLeadNumber}</span>
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground underline ml-auto"
+                    onClick={() => setPrivateLeadNumber(generatePrivateLeadNumber())}
+                  >
+                    Regenerate
+                  </button>
+                </div>
+              )}
             </div>
             <div>
               <Label>Lead ID</Label>
