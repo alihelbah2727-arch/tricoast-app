@@ -381,8 +381,10 @@ export default function QuotePreview() {
     const optionalServicesListHtml = optionalServiceItems.length > 0
       ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span style="color:#555;">${s.description || s.line_item_name}</span>${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">${(s.unit_price).toFixed(2)}</span>` : ''}</div>`).join('')
       : '';
+    const optionalTotal = optionalServiceItems.reduce((sum, s) => sum + (s.unit_price || 0), 0);
+    const optionalMonthly = optionalTotal > 0 ? optionalTotal * 0.00899 : 0;
     const optionalHtml = (optionalServiceItems.length > 0 || quote.optional_line_items)
-      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}${monthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">Project Monthly Loan Estimate</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</div></div>` : ''}</div>`
+      ? `<div style="margin:20px 0; padding:12px; border:1px solid #a0c8f0; background:#f0f8ff; font-size:14px; border-radius:6px;"><strong>Optional Line Items</strong>${optionalServicesListHtml}${quote.optional_line_items ? `<br>${quote.optional_line_items.replace(/\n/g, '<br>')}` : ''}${optionalMonthly > 0 ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid #a0c8f0;"><div style="font-size:11px; color:#1B2A4A; font-weight:600; margin-bottom:4px;">Project Monthly Loan Estimate</div><div style="font-size:12px; color:#1B2A4A; font-weight:700;">$${optionalMonthly.toFixed(2)} per month for 60 months at 8.99% APR</div></div>` : ''}</div>`
       : '';
 
     const mergedBreakdownHtml = (() => {
@@ -1054,12 +1056,17 @@ export default function QuotePreview() {
               {quote.optional_line_items && (
                 <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.optional_line_items}</p>
               )}
-              {freshTotals.monthlyLoan > 0 && (
-                <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #b3d9ff' }}>
-                  <p style={{ fontSize: '11px', color: '#1B2A4A', fontWeight: '600', marginBottom: '4px' }}>Project Monthly Loan Estimate</p>
-                  <p style={{ fontSize: '12px', color: '#1B2A4A', fontWeight: '700' }}>${freshTotals.monthlyLoan.toFixed(2)} per month for 60 months at 8.99% APR</p>
-                </div>
-              )}
+              {(() => {
+                const optTotal = optionalServices.reduce((sum, s) => sum + (s.unit_price || 0), 0);
+                const optMonthly = optTotal > 0 ? optTotal * 0.00899 : 0;
+                if (optMonthly <= 0) return null;
+                return (
+                  <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #b3d9ff' }}>
+                    <p style={{ fontSize: '11px', color: '#1B2A4A', fontWeight: '600', marginBottom: '4px' }}>Project Monthly Loan Estimate</p>
+                    <p style={{ fontSize: '12px', color: '#1B2A4A', fontWeight: '700' }}>${optMonthly.toFixed(2)} per month for 60 months at 8.99% APR</p>
+                  </div>
+                );
+              })()}
             </div>
           );
         })()}
