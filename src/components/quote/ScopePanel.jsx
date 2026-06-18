@@ -340,6 +340,23 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
               Include MGMT fee
             </label>
           )}
+          {buildGeneralLabourHtml && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
+              onClick={() => {
+                const html = buildGeneralLabourHtml();
+                const w = window.open('', '_blank');
+                w.document.write(html);
+                w.document.close();
+                setTimeout(() => w.print(), 250);
+              }}
+              title="Print full scope without pricing or totals"
+            >
+              <HardHat className="w-3.5 h-3.5" /> General Labour
+            </Button>
+          )}
         </div>
       </div>
 
@@ -380,23 +397,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   </Button>
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { const tradeItems = getTradeItems(trade); sendScopeItemsRef.current = tradeItems; setSendScopeItems(tradeItems); setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
-                    disabled={items.length === 0 || !buildGeneralLabourHtml}
-                    onClick={() => {
-                      if (!buildGeneralLabourHtml) return;
-                      const html = buildGeneralLabourHtml();
-                      const w = window.open('', '_blank');
-                      w.document.write(html);
-                      w.document.close();
-                      setTimeout(() => w.print(), 250);
-                    }}
-                    title="Print scope without any pricing or totals"
-                  >
-                    <HardHat className="w-3.5 h-3.5" /> General Labour
                   </Button>
                   <Button
                     size="sm"
