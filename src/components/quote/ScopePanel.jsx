@@ -383,6 +383,29 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   </Button>
                   <Button
                     size="sm"
+                    variant="outline"
+                    className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
+                    disabled={items.length === 0}
+                    onClick={() => {
+                      const html = buildTradeScopeHtml(quote, getTradeItems(trade), trade, {
+                        showPrices: false,
+                        showLineAmounts: false,
+                        showTotals: false,
+                        mgmtFeeEnabled: false,
+                        contractor: selectedContractors[trade] || null,
+                        contractorAssignedAt: contractorAssignedAt[trade] || null,
+                      });
+                      const w = window.open('', '_blank');
+                      w.document.write(html);
+                      w.document.close();
+                      setTimeout(() => w.print(), 250);
+                    }}
+                    title="Print scope without any pricing or totals"
+                  >
+                    <HardHat className="w-3.5 h-3.5" /> General Labour
+                  </Button>
+                  <Button
+                    size="sm"
                     variant={localStartDates[trade] ? 'secondary' : 'outline'}
                     className="gap-1.5 text-xs h-8"
                     onClick={() => { setScheduleTrade(trade); setScheduleOpen(true); }}
