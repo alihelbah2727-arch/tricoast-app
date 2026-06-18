@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
+import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
 import { useAuth } from '@/lib/AuthContext';
@@ -1170,7 +1171,7 @@ export default function QuotePreview() {
         <ScopePanel
           quote={quote}
           services={services}
-          buildGeneralLabourHtml={() => buildScopeHTML(undefined, { hideTotals: true })}
+          buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, materials, sourceQuotes.filter(Boolean))}
           onQuoteUpdate={async (updates) => {
             await base44.entities.Quote.update(id, updates);
             if ('management_fee_enabled' in updates) {

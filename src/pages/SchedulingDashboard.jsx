@@ -13,7 +13,7 @@ import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
-import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSummary';
@@ -564,15 +564,7 @@ export default function SchedulingDashboard() {
                   <ScopePanel
                     quote={q}
                     services={servicesByQuote[q.id] || []}
-                    buildGeneralLabourHtml={() => {
-                      const items = servicesByQuote[q.id] || [];
-                      return buildTradeScopeHtml(q, items, 'Labour', {
-                        showPrices: false,
-                        showLineAmounts: false,
-                        showTotals: false,
-                        mgmtFeeEnabled: false,
-                      });
-                    }}
+                    buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
                     onQuoteUpdate={async (data) => {
                       await base44.entities.Quote.update(q.id, data);
                       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
