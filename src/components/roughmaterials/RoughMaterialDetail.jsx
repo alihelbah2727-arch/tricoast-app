@@ -1,0 +1,112 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Download, Calendar, User, FileText } from 'lucide-react';
+
+export default function RoughMaterialDetail({ listId, onBack }) {
+  const { data: list, isLoading: loadingList } = useQuery({
+    queryKey: ['roughMaterialList', listId],
+    queryFn: async () => {
+      const results = await base44.entities.RoughMaterialList.filter({ id: listId });
+      return results[0] || null;
+    },
+  });
+
+  const { data: items = [], isLoading: loadingItems } = useQuery({
+    queryKey: ['roughMaterialItems', listId],
+    queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: listId }, 'sort_order', 200),
+  });
+
+  const exportCSV = () => {
+    const headers = ['Description', 'SKU', 'Store Qty', 'Shop Qty', 'Colour', 'Unit', 'Unit Price', 'Notes'];
+    const rows = items.map(item => [
+      item.description, item.sku, item.store_qty, item.shop_qty,
+      item.colour, item.unit, item.unit_price, item.notes,
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rough-materials-${list?.customer_name || 'export'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (loadingList || loadingItems) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!list) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-3">
+        <p className="text-sm text-muted-foreground">Report not found</p>
+        <Button variant="outline" size="sm" onClick={onBack}>Go back</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="border-b px-5 py-3 flex items-center gap-3 bg-card shrink-0">
+        <Button variant="ghost" size="icon" onClick={onBack} className="shrink-0">
+          <ArrowLeft className="w-4 h-4" />
+        </Button>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-sm font-bold truncate">{list.customer_name} — Rough Materials</h2>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+            {list.quote_number && (
+              <span className="flex items-center gap-1"><FileText className="w-3 h-3" />{list.quote_number}</span>
+            )}
+            <span className="flex items-center gap-1"><User className="w-3 h-3" />{list.created_by}</span>
+            <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{list.date_created}</span>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" className="gap-1.5 text-xs shrink-0" onClick={exportCSV}>
+          <Download className="w-3.5 h-3.5" /> Export CSV
+        </Button>
+      </div>
+
+      <div className="flex-1 overflow-auto p-4">
+        <div className="border rounded-lg overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-muted/50 text-xs text-muted-foreground">
+                <th className="text-left px-3 py-2 font-medium w-8">#</th>
+                <th className="text-left px-3 py-2 font-medium">Description</th>
+                <th className="text-left px-3 py-2 font-medium">SKU</th>
+                <th className="text-right px-3 py-2 font-medium w-16">Store</th>
+                <th className="text-right px-3 py-2 font-medium w-16">Shop</th>
+                <th className="text-left px-3 py-2 font-medium">Colour</th>
+                <th className="text-left px-3 py-2 font-medium w-16">Unit</th>
+                <th className="text-right px-3 py-2 font-medium w-20">Price</th>
+                <th className="text-left px-3 py-2 font-medium">Notes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {items.map((item, idx) => (
+                <tr key={item.id} className="hover:bg-muted/30">
+                  <td className="px-3 py-2 text-muted-foreground">{idx + 1}</td>
+                  <td className="px-3 py-2 font-medium">{item.description}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{item.sku || '—'}</td>
+                  <td className="px-3 py-2 text-right">{item.store_qty || 0}</td>
+                  <td className="px-3 py-2 text-right">{item.shop_qty || 0}</td>
+                  <td className="px-3 py-2">{item.colour || '—'}</td>
+                  <td className="px-3 py-2">{item.unit || '—'}</td>
+                  <td className="px-3 py-2 text-right">{item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : '—'}</td>
+                  <td className="px-3 py-2 text-xs text-muted-foreground max-w-[200px] truncate">{item.notes || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">{items.length} items total</p>
+      </div>
+    </div>
+  );
+}

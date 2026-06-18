@@ -1,0 +1,54 @@
+{
+  "name": "RoughMaterialItem",
+  "type": "object",
+  "properties": {
+    "list_id": {
+      "type": "string",
+      "description": "Reference to RoughMaterialList"
+    },
+    "description": {
+      "type": "string",
+      "description": "Material description"
+    },
+    "sku": {
+      "type": "string",
+      "description": "Product SKU"
+    },
+    "store_qty": {
+      "type": "number",
+      "default": 0,
+      "description": "Quantity to order from store"
+    },
+    "shop_qty": {
+      "type": "number",
+      "default": 0,
+      "description": "Quantity from shop inventory"
+    },
+    "colour": {
+      "type": "string",
+      "description": "Colour specification"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit of measure"
+    },
+    "unit_price": {
+      "type": "number",
+      "default": 0,
+      "description": "Price per unit"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes or flags"
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0,
+      "description": "Display order"
+    }
+  },
+  "required": [
+    "list_id",
+    "description"
+  ]
+}

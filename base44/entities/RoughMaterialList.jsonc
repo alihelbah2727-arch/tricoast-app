@@ -1,0 +1,44 @@
+{
+  "name": "RoughMaterialList",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote entity"
+    },
+    "quote_number": {
+      "type": "string",
+      "description": "Quote number snapshot"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "created_by": {
+      "type": "string",
+      "description": "Who generated this list"
+    },
+    "date_created": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the list was created"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "final"
+      ],
+      "default": "final",
+      "description": "List status"
+    },
+    "item_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of material items in this list"
+    }
+  },
+  "required": [
+    "customer_name"
+  ]
+}

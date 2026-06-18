@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Plus, Hammer, Download, ExternalLink } from 'lucide-react';
+import { Send, Plus, Hammer, FileText } from 'lucide-react';
 import MessageBubble from '@/components/agent/MessageBubble';
+import RoughMaterialDetail from '@/components/roughmaterials/RoughMaterialDetail';
 
 const AGENT_NAME = 'rough_materials_advisor';
 
@@ -13,10 +15,17 @@ export default function RoughMaterialsAdvisor() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [viewingReport, setViewingReport] = useState(null);
   const bottomRef = useRef(null);
-
-  // Auto-start from ?quote= param
   const autoStarted = useRef(false);
+  const queryClient = useQueryClient();
+
+  const { data: savedReports = [] } = useQuery({
+    queryKey: ['roughMaterialLists'],
+    queryFn: () => base44.entities.RoughMaterialList.list('-created_date', 50),
+    refetchInterval: 30000,
+  });
+
   useEffect(() => {
     loadConversations().then(async () => {
       const params = new URLSearchParams(window.location.search);
@@ -36,7 +45,6 @@ export default function RoughMaterialsAdvisor() {
           content: `Generate rough materials for quote ${quoteNum}`,
         });
         setSending(false);
-        // Clean the URL
         window.history.replaceState({}, '', window.location.pathname);
       }
     });
@@ -46,6 +54,7 @@ export default function RoughMaterialsAdvisor() {
     if (!activeConversation) return;
     const unsub = base44.agents.subscribeToConversation(activeConversation.id, (data) => {
       setMessages(data.messages || []);
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists'] });
     });
     return unsub;
   }, [activeConversation?.id]);
@@ -60,6 +69,7 @@ export default function RoughMaterialsAdvisor() {
   };
 
   const startNewConversation = async () => {
+    setViewingReport(null);
     const conv = await base44.agents.createConversation({
       agent_name: AGENT_NAME,
       metadata: { name: `Session ${new Date().toLocaleDateString()}` },
@@ -70,6 +80,7 @@ export default function RoughMaterialsAdvisor() {
   };
 
   const selectConversation = async (conv) => {
+    setViewingReport(null);
     const full = await base44.agents.getConversation(conv.id);
     setActiveConversation(full);
     setMessages(full.messages || []);
@@ -100,77 +111,6 @@ export default function RoughMaterialsAdvisor() {
     }
   };
 
-  // Find the most recent Google Sheets URL from agent tool call results
-  const sheetsUrl = (() => {
-    if (!messages.length) return null;
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const msg = messages[i];
-      if (msg.tool_calls) {
-        for (const tc of msg.tool_calls) {
-          if (tc.name === 'updateRoughMaterialSheet' && tc.results) {
-            try {
-              const res = typeof tc.results === 'string' ? JSON.parse(tc.results) : tc.results;
-              if (res?.spreadsheet_url) return res.spreadsheet_url;
-            } catch {}
-          }
-        }
-      }
-    }
-    return null;
-  })();
-
-  // Export material data from messages as CSV
-  const exportCSV = () => {
-    // Collect all markdown tables from assistant messages
-    const rows = [['Description', 'SKU', 'Store Qty', 'Shop Qty', 'Colour', 'Unit', 'Unit Price', 'Notes']];
-    let foundTable = false;
-
-    for (const msg of messages) {
-      if (msg.role !== 'assistant' || !msg.content) continue;
-      // Extract markdown table rows
-      const lines = msg.content.split('\n');
-      let inTable = false;
-      for (const line of lines) {
-        if (line.trim().startsWith('|') && line.includes('|')) {
-          if (line.includes('---')) continue; // separator row
-          const cells = line.split('|').map(c => c.trim()).filter(Boolean);
-          if (cells.length >= 2) {
-            inTable = true;
-            foundTable = true;
-            rows.push(cells);
-          }
-        } else if (inTable) {
-          inTable = false;
-        }
-      }
-      // Also try tool call results
-      if (msg.tool_calls) {
-        for (const tc of msg.tool_calls) {
-          if (tc.name === 'updateRoughMaterialSheet' && tc.results) {
-            try {
-              const res = typeof tc.results === 'string' ? JSON.parse(tc.results) : tc.results;
-              if (res?.materials_written > 0) foundTable = true;
-            } catch {}
-          }
-        }
-      }
-    }
-
-    if (!foundTable && rows.length === 1) {
-      alert('No material table found in this conversation yet. Ask the agent to generate the rough materials list first.');
-      return;
-    }
-
-    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `rough-materials-${activeConversation?.metadata?.name || 'export'}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="flex h-[calc(100vh-64px)] overflow-hidden">
       {/* Sidebar */}
@@ -180,101 +120,108 @@ export default function RoughMaterialsAdvisor() {
             <Plus className="w-4 h-4" /> New Session
           </Button>
         </div>
-        <div className="flex-1 overflow-y-auto divide-y">
-          {conversations.map(c => (
-            <button
-              key={c.id}
-              onClick={() => selectConversation(c)}
-              className={`w-full text-left px-3 py-2.5 text-xs hover:bg-muted transition-colors ${activeConversation?.id === c.id ? 'bg-muted font-semibold' : ''}`}
-            >
-              <p className="truncate font-medium">{c.metadata?.name || 'Session'}</p>
-              <p className="text-muted-foreground text-[10px] mt-0.5">
-                {new Date(c.created_date).toLocaleDateString()}
-              </p>
-            </button>
-          ))}
-          {conversations.length === 0 && (
+        <div className="flex-1 overflow-y-auto">
+          <div className="divide-y">
+            {conversations.map(c => (
+              <button
+                key={c.id}
+                onClick={() => selectConversation(c)}
+                className={`w-full text-left px-3 py-2.5 text-xs hover:bg-muted transition-colors ${!viewingReport && activeConversation?.id === c.id ? 'bg-muted font-semibold' : ''}`}
+              >
+                <p className="truncate font-medium">{c.metadata?.name || 'Session'}</p>
+                <p className="text-muted-foreground text-[10px] mt-0.5">
+                  {new Date(c.created_date).toLocaleDateString()}
+                </p>
+              </button>
+            ))}
+          </div>
+
+          {savedReports.length > 0 && (
+            <>
+              <div className="px-3 pt-4 pb-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Saved Reports</p>
+              </div>
+              <div className="divide-y">
+                {savedReports.map(r => (
+                  <button
+                    key={r.id}
+                    onClick={() => { setViewingReport(r.id); setActiveConversation(null); }}
+                    className={`w-full text-left px-3 py-2.5 text-xs hover:bg-muted transition-colors ${viewingReport === r.id ? 'bg-amber-50 font-semibold border-l-2 border-amber-400' : ''}`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <FileText className="w-3 h-3 text-amber-600 shrink-0" />
+                      <p className="truncate font-medium">{r.customer_name}</p>
+                    </div>
+                    <p className="text-muted-foreground text-[10px] mt-0.5">
+                      {r.quote_number || 'No quote'} · {r.date_created || new Date(r.created_date).toLocaleDateString()}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {conversations.length === 0 && savedReports.length === 0 && (
             <p className="text-xs text-muted-foreground text-center p-4">No sessions yet</p>
           )}
         </div>
       </div>
 
-      {/* Main chat area */}
+      {/* Main area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Header */}
-        <div className="border-b px-5 py-3 flex items-center gap-3 bg-card">
-          <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
-            <Hammer className="w-4 h-4 text-amber-700" />
-          </div>
-          <div className="flex-1">
-            <h1 className="text-sm font-bold">Rough Materials Advisor</h1>
-            <p className="text-xs text-muted-foreground">AI-powered rough materials selection assistant</p>
-          </div>
-          {activeConversation && (
-            <div className="flex items-center gap-2">
-              {sheetsUrl && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5 text-xs"
-                  onClick={() => window.open(sheetsUrl, '_blank')}
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Open Sheet
-                </Button>
+        {viewingReport ? (
+          <RoughMaterialDetail listId={viewingReport} onBack={() => setViewingReport(null)} />
+        ) : (
+          <>
+            <div className="border-b px-5 py-3 flex items-center gap-3 bg-card">
+              <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
+                <Hammer className="w-4 h-4 text-amber-700" />
+              </div>
+              <div className="flex-1">
+                <h1 className="text-sm font-bold">Rough Materials Advisor</h1>
+                <p className="text-xs text-muted-foreground">AI-powered rough materials selection assistant</p>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+              {!activeConversation && (
+                <div className="flex flex-col items-center justify-center h-full text-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center">
+                    <Hammer className="w-7 h-7 text-amber-700" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm">Ready to help with rough materials</p>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-xs">
+                      Tell me the renovation type and I'll recommend the right rough materials by trade.
+                    </p>
+                  </div>
+                  <Button onClick={startNewConversation} size="sm" className="gap-2 mt-1">
+                    <Plus className="w-4 h-4" /> Start a session
+                  </Button>
+                </div>
               )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 text-xs"
-                onClick={exportCSV}
-              >
-                <Download className="w-3.5 h-3.5" />
-                Export CSV
-              </Button>
+              {messages.map((msg, i) => (
+                <MessageBubble key={i} message={msg} />
+              ))}
+              <div ref={bottomRef} />
             </div>
-          )}
-        </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {!activeConversation && (
-            <div className="flex flex-col items-center justify-center h-full text-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center">
-                <Hammer className="w-7 h-7 text-amber-700" />
+            {activeConversation && (
+              <div className="border-t p-3 bg-card flex gap-2 items-end">
+                <Textarea
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="e.g. 3PC bathroom, supply & install, Ontario — what rough materials do I need?"
+                  className="resize-none text-sm min-h-[42px] max-h-32"
+                  rows={1}
+                />
+                <Button onClick={sendMessage} disabled={sending || !input.trim()} size="icon" className="shrink-0">
+                  <Send className="w-4 h-4" />
+                </Button>
               </div>
-              <div>
-                <p className="font-semibold text-sm">Ready to help with rough materials</p>
-                <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-                  Tell me the renovation type and I'll recommend the right rough materials by trade (Plumbing, Electrical, General).
-                </p>
-              </div>
-              <Button onClick={startNewConversation} size="sm" className="gap-2 mt-1">
-                <Plus className="w-4 h-4" /> Start a session
-              </Button>
-            </div>
-          )}
-          {messages.map((msg, i) => (
-            <MessageBubble key={i} message={msg} />
-          ))}
-          <div ref={bottomRef} />
-        </div>
-
-        {/* Input */}
-        {activeConversation && (
-          <div className="border-t p-3 bg-card flex gap-2 items-end">
-            <Textarea
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="e.g. 3PC bathroom, supply & install, Ontario — what rough materials do I need?"
-              className="resize-none text-sm min-h-[42px] max-h-32"
-              rows={1}
-            />
-            <Button onClick={sendMessage} disabled={sending || !input.trim()} size="icon" className="shrink-0">
-              <Send className="w-4 h-4" />
-            </Button>
-          </div>
+            )}
+          </>
         )}
       </div>
     </div>
