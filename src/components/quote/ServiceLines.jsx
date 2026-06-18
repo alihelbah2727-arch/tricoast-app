@@ -192,7 +192,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
       // When line item selected from catalog — auto-set category + description + price
       if (field === 'line_item_name') {
-      const catalogItem = catalog.find(c => {
+      const catalogItem = safeCatalog.find(c => {
         const matchItem = c.line_item === value || c.name === value;
         const matchServiceType = !updated[idx].service_type || c.service_type === updated[idx].service_type;
         const matchRenovation = !c.renovation_type || c.renovation_type === 'All' || !renovationType || c.renovation_type === renovationType;
@@ -411,8 +411,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         toast.error(`"${getLineItemName(depForSelected.depends_on_service_number)}" must be added before selecting this item.`);
                         return;
                       }
-                      const selectedServiceNum = String(selected.service_number);
-                      const selectedCatalogItem = catalog.find(cat => String(cat.service_number) === selectedServiceNum) || catalog.find(cat => (cat.line_item || cat.name) === (selected.line_item || selected.name));
+                      const selectedServiceNum = selected.service_number ? String(selected.service_number) : null;
+                      const currentItem = serviceItems[idx];
+                      const selectedCatalogItem = (selectedServiceNum
+                        ? safeCatalog.find(cat => String(cat.service_number) === selectedServiceNum)
+                        : null) || safeCatalog.find(cat =>
+                          (cat.line_item || cat.name) === (selected.line_item || selected.name) &&
+                          (!currentItem?.service_type || cat.service_type === currentItem?.service_type)
+                        );
                       const autoServiceType = selectedCatalogItem?.service_type || selected.service_type;
                       const basePrice = selectedCatalogItem?.unit_price ?? 0;
                       const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
@@ -559,13 +565,19 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           }
                         }
 
-                        const selectedServiceNum = String(c.service_number);
+                        const selectedServiceNum = c.service_number ? String(c.service_number) : null;
 
                         setServiceItems(prev => {
                           const updated = [...prev];
 
                           // Update current row with the selected line item
-                          const selectedCatalogItem = catalog.find(cat => String(cat.service_number) === selectedServiceNum) || catalog.find(cat => (cat.line_item || cat.name) === (c.line_item || c.name));
+                          // For items without a service_number (e.g. Tub to Shower), match by line_item AND service_type to avoid picking the wrong price
+                          const selectedCatalogItem = (selectedServiceNum
+                            ? safeCatalog.find(cat => String(cat.service_number) === selectedServiceNum)
+                            : null) || safeCatalog.find(cat =>
+                              (cat.line_item || cat.name) === (c.line_item || c.name) &&
+                              (!updated[idx]?.service_type || cat.service_type === updated[idx]?.service_type)
+                            );
 
                           const autoServiceType = selectedCatalogItem?.service_type || updated[idx]?.service_type;
                           const basePrice = selectedCatalogItem?.unit_price ?? 0;
