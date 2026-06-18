@@ -27,7 +27,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour }) {
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -341,21 +341,34 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             </label>
           )}
           {buildGeneralLabourHtml && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
-              onClick={() => {
-                const html = buildGeneralLabourHtml();
-                const w = window.open('', '_blank');
-                w.document.write(html);
-                w.document.close();
-                setTimeout(() => w.print(), 250);
-              }}
-              title="Print full scope without pricing or totals"
-            >
-              <HardHat className="w-3.5 h-3.5" /> General Labour
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
+                onClick={() => {
+                  const html = buildGeneralLabourHtml();
+                  const w = window.open('', '_blank');
+                  w.document.write(html);
+                  w.document.close();
+                  setTimeout(() => w.print(), 250);
+                }}
+                title="Print full scope without pricing or totals"
+              >
+                <HardHat className="w-3.5 h-3.5" /> General Labour
+              </Button>
+              {onSendGeneralLabour && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
+                  onClick={onSendGeneralLabour}
+                  title="Send general labour scope via email"
+                >
+                  <Send className="w-3.5 h-3.5" /> Send
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </div>

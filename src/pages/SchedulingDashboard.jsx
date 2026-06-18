@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSummary';
@@ -263,6 +264,12 @@ export default function SchedulingDashboard() {
   const [calendarExpanded, setCalendarExpanded] = useState(false);
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [ganttExpanded, setGanttExpanded] = useState(false);
+  const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null); // quote to send general labour for
+
+  const { data: contractors = [] } = useQuery({
+    queryKey: ['contractors-scheduling'],
+    queryFn: () => base44.entities.Contractor.list(null, 200),
+  });
 
   return (
     <div>
@@ -565,6 +572,7 @@ export default function SchedulingDashboard() {
                     quote={q}
                     services={servicesByQuote[q.id] || []}
                     buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
+                    onSendGeneralLabour={() => setGeneralLabourSendQuote(q)}
                     onQuoteUpdate={async (data) => {
                       await base44.entities.Quote.update(q.id, data);
                       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
@@ -575,6 +583,17 @@ export default function SchedulingDashboard() {
             </Card>
           ))}
         </div>
+      )}
+
+      {generalLabourSendQuote && (
+        <SendScopeDialog
+          open={!!generalLabourSendQuote}
+          onOpenChange={(open) => { if (!open) setGeneralLabourSendQuote(null); }}
+          trade="General Labour"
+          quoteId={generalLabourSendQuote.id}
+          contractors={contractors}
+          getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, servicesByQuote[generalLabourSendQuote.id] || [], [])}
+        />
       )}
     </div>
   );
