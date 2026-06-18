@@ -253,7 +253,7 @@ export default function Dashboard() {
               <Wand2 className="w-4 h-4" /> Room Visualizer
             </Button>
           )}
-          {(isSalesRep || isAdmin || isSalesManager) && (
+          {(isAdmin || isSalesManager) && (
             <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2">
               <PenLine className="w-4 h-4" /> Design Sketch
             </Button>
