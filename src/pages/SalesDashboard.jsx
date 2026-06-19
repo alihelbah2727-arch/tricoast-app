@@ -45,6 +45,9 @@ const QUOTES_CONTRACTS_CARDS = [
 const PERFORMANCE_CARDS = [
   { title: 'Lead Performance', description: 'Analyse lead volume, conversion and rep performance.', icon: TrendingUp, path: '/lead-performance', color: 'bg-rose-100 text-rose-700' },
   { title: 'Reporting', description: 'View financial reports, commissions and profitability.', icon: BarChart2, path: '/reporting', color: 'bg-cyan-100 text-cyan-700' },
+];
+
+const MANAGER_OVERVIEW_CARDS = [
   { title: 'Sales Manager', description: 'High-level pipeline overview for sales managers.', icon: Target, path: '/sales-manager', color: 'bg-orange-100 text-orange-700' },
 ];
 
@@ -86,6 +89,19 @@ export default function SalesDashboard() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {QUOTES_CONTRACTS_CARDS.map(card => <NavCard key={card.path} {...card} />)}
+          </div>
+        </section>
+      )}
+
+      {/* Manager Overview */}
+      {showPerformance && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Target className="w-5 h-5 text-orange-600" />
+            <h2 className="text-lg font-semibold">Manager Overview</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {MANAGER_OVERVIEW_CARDS.map(card => <NavCard key={card.path} {...card} />)}
           </div>
         </section>
       )}
