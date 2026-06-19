@@ -1,9 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff, Users, User } from 'lucide-react';
+import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff, Users, User, Shield } from 'lucide-react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import { toast } from 'sonner';
@@ -16,20 +16,42 @@ export default function SoftwareUpdatePanel() {
   const [sending, setSending] = useState(false);
   const [attachments, setAttachments] = useState([]);
   const [previewing, setPreviewing] = useState(false);
-  const [recipientMode, setRecipientMode] = useState('all'); // 'all' | 'specific'
+  const [recipientMode, setRecipientMode] = useState('all'); // 'all' | 'specific' | 'roles'
   const [allUsers, setAllUsers] = useState([]);
   const [selectedEmails, setSelectedEmails] = useState([]);
+  const [selectedRoles, setSelectedRoles] = useState([]);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
     base44.entities.User.list().then(users => setAllUsers(users.filter(u => u.email)));
   }, []);
 
+  // Group users by role
+  const usersByRole = useMemo(() => {
+    const grouped = {};
+    allUsers.forEach(u => {
+      const role = u.role || 'user';
+      if (!grouped[role]) grouped[role] = [];
+      grouped[role].push(u);
+    });
+    return grouped;
+  }, [allUsers]);
+
+  const availableRoles = Object.keys(usersByRole).sort();
+
   const toggleEmail = (email) => {
     setSelectedEmails(prev =>
       prev.includes(email) ? prev.filter(e => e !== email) : [...prev, email]
     );
   };
+
+  const toggleRole = (role) => {
+    setSelectedRoles(prev =>
+      prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]
+    );
+  };
+
+
 
   const handleFileChange = async (e) => {
     const files = Array.from(e.target.files);
@@ -64,6 +86,11 @@ export default function SoftwareUpdatePanel() {
       return;
     }
 
+    if (recipientMode === 'roles' && selectedRoles.length === 0) {
+      toast.error('Please select at least one role');
+      return;
+    }
+
     setSending(true);
     try {
       const uploadedUrls = attachments.filter(a => a.url).map(a => ({ name: a.name, url: a.url }));
@@ -74,6 +101,7 @@ export default function SoftwareUpdatePanel() {
         downloadUrl: downloadUrl.trim() || null,
         attachments: uploadedUrls,
         targetEmails: recipientMode === 'specific' ? selectedEmails : null,
+        targetRoles: recipientMode === 'roles' ? selectedRoles : null,
       });
 
       if (res.data.success) {
@@ -85,6 +113,7 @@ export default function SoftwareUpdatePanel() {
         setAttachments([]);
         setPreviewing(false);
         setSelectedEmails([]);
+        setSelectedRoles([]);
       } else {
         toast.error(res.data.error || 'Failed to send update');
       }
@@ -175,12 +204,18 @@ export default function SoftwareUpdatePanel() {
           {/* Recipient Mode */}
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-2 block">Recipients</label>
-            <div className="flex gap-2 mb-3">
+            <div className="flex gap-2 mb-3 flex-wrap">
               <button
                 onClick={() => setRecipientMode('all')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors ${recipientMode === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'border-input text-muted-foreground hover:bg-muted'}`}
               >
                 <Users className="w-3.5 h-3.5" /> All Users
+              </button>
+              <button
+                onClick={() => setRecipientMode('roles')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors ${recipientMode === 'roles' ? 'bg-primary text-primary-foreground border-primary' : 'border-input text-muted-foreground hover:bg-muted'}`}
+              >
+                <Shield className="w-3.5 h-3.5" /> By Roles
               </button>
               <button
                 onClick={() => setRecipientMode('specific')}
@@ -189,6 +224,39 @@ export default function SoftwareUpdatePanel() {
                 <User className="w-3.5 h-3.5" /> Specific Users
               </button>
             </div>
+            {recipientMode === 'roles' && (
+              <div className="space-y-3">
+                <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
+                  {availableRoles.length === 0 ? (
+                    <p className="text-xs text-muted-foreground p-3">No roles found.</p>
+                  ) : availableRoles.map(role => {
+                    const usersInRole = usersByRole[role] || [];
+                    const isChecked = selectedRoles.includes(role);
+                    return (
+                      <label key={role} className="flex items-center gap-2 px-3 py-2.5 cursor-pointer hover:bg-muted/40 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleRole(role)}
+                          className="rounded"
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-foreground capitalize">{role.replace('_', ' ')}</span>
+                            <span className="text-muted-foreground">({usersInRole.length} user{usersInRole.length !== 1 ? 's' : ''})</span>
+                          </div>
+                          <div className="text-muted-foreground mt-0.5 truncate">
+                            {usersInRole.slice(0, 3).map(u => u.email).join(', ')}
+                            {usersInRole.length > 3 && ` +${usersInRole.length - 3} more`}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {recipientMode === 'specific' && (
               <div className="border rounded-md divide-y max-h-48 overflow-y-auto">
                 {allUsers.length === 0 ? (
