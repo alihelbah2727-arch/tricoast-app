@@ -150,6 +150,13 @@ export default function SalesManagerDashboard() {
       const totalLeadsCount = repLeads.length;
       const repConversion = totalLeadsCount > 0 ? Math.round((repSoldQuotes.length / totalLeadsCount) * 100) : 0;
 
+      // Calculate total commission paid for this rep
+      const repCommissionTotal = repQuotes.reduce((sum, q) => {
+        const report = reports.find(r => r.quote_id === q.id);
+        if (!report) return sum;
+        return sum + (report.commission_paid_1 || 0) + (report.commission_paid_2 || 0) + (report.commission_paid_3 || 0);
+      }, 0);
+
       return {
         name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
         fullName: rep.full_name || rep.email,
@@ -160,9 +167,10 @@ export default function SalesManagerDashboard() {
         sold: repSoldQuotes.length,
         revenue: repRevenue,
         conversion: repConversion,
+        commissionTotal: repCommissionTotal,
       };
     }).filter(r => r.leads > 0 || r.quotes > 0).sort((a, b) => b.revenue - a.revenue);
-  }, [salesReps, filteredLeads, filteredQuotes]);
+  }, [salesReps, filteredLeads, filteredQuotes, reports]);
 
   // Lead pipeline data
   const leadPipelineData = useMemo(() => {
@@ -533,6 +541,7 @@ export default function SalesManagerDashboard() {
                     <th className="text-right px-5 py-3 font-medium text-xs">Sold</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Conversion</th>
                     <th className="text-right px-5 py-3 font-medium text-xs">Revenue</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Commission Paid</th>
                     <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
                   </tr>
                 </thead>
@@ -564,6 +573,7 @@ export default function SalesManagerDashboard() {
                         </span>
                       </td>
                       <td className="text-right px-5 py-3 text-sm font-medium">{formatCurrency(rep.revenue)}</td>
+                      <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{formatCurrency(rep.commissionTotal)}</td>
                       <td className="text-center px-5 py-3">
                         <Button
                           variant="ghost"
