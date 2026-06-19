@@ -773,7 +773,7 @@ export default function QuoteBuilder() {
               <MessageSquare className="w-4 h-4" /> Comments
             </Button>
           )}
-          {!isNew && (
+          {!isNew && (isAdmin || isPOOrderer) && (
             <>
               <Button variant="outline" onClick={exportCSV} className="gap-2">
                 <FileDown className="w-4 h-4" /> Export CSV
@@ -1431,23 +1431,27 @@ export default function QuoteBuilder() {
         <Button variant="outline" onClick={() => safeNavigate('/')}>Cancel</Button>
         {!isNew && (
           <>
-            <Button variant="outline" onClick={exportCSV} className="gap-2">
-              <FileDown className="w-4 h-4" /> Export CSV
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/material-order/${id}`)}
-              className="gap-2"
-            >
-              <Package className="w-4 h-4" /> Purchase Order
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
-              className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-            >
-              <Hammer className="w-4 h-4" /> Rough Materials
-            </Button>
+            {(isAdmin || isPOOrderer) && (
+              <>
+                <Button variant="outline" onClick={exportCSV} className="gap-2">
+                  <FileDown className="w-4 h-4" /> Export CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate(`/material-order/${id}`)}
+                  className="gap-2"
+                >
+                  <Package className="w-4 h-4" /> Purchase Order
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
+                  className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                >
+                  <Hammer className="w-4 h-4" /> Rough Materials
+                </Button>
+              </>
+            )}
             <Button
               variant="outline"
               onClick={() => navigate(`/quote-preview/${id}`)}
