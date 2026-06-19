@@ -498,36 +498,6 @@ export default function SalesManagerDashboard() {
             </div>
           </Card>
 
-          {/* Conversion Rate by Rep */}
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-blue-600" />
-              <h2 className="font-semibold text-sm">Conversion Rate by Consultant</h2>
-            </div>
-            <div className="p-5">
-              {repPerformanceData.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
-              ) : (
-                <ResponsiveContainer width="100%" height={Math.max(250, repPerformanceData.length * 40)}>
-                  <BarChart data={repPerformanceData} layout="vertical" barCategoryGap="15%">
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" domain={[0, 100]} tickFormatter={v => `${v}%`} tick={{ fontSize: 11 }} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={60} />
-                    <Tooltip formatter={(value) => `${value}%`} />
-                    <Bar dataKey="conversion" radius={[0, 4, 4, 0]}>
-                      {repPerformanceData.map((entry, i) => (
-                        <Cell
-                          key={i}
-                          fill={entry.conversion >= 40 ? '#10b981' : entry.conversion >= 20 ? '#f59e0b' : '#ef4444'}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </Card>
-
           {/* Rep Details Table */}
           <Card className="overflow-hidden">
             <div className="px-5 py-4 border-b flex items-center gap-2">
@@ -592,6 +562,36 @@ export default function SalesManagerDashboard() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </Card>
+
+          {/* Conversion Rate by Rep */}
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 border-b flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-blue-600" />
+              <h2 className="font-semibold text-sm">Conversion Rate by Consultant</h2>
+            </div>
+            <div className="p-5">
+              {repPerformanceData.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
+              ) : (
+                <ResponsiveContainer width="100%" height={Math.max(250, repPerformanceData.length * 40)}>
+                  <BarChart data={repPerformanceData} layout="vertical" barCategoryGap="15%">
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" domain={[0, 100]} tickFormatter={v => `${v}%`} tick={{ fontSize: 11 }} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={60} />
+                    <Tooltip formatter={(value) => `${value}%`} />
+                    <Bar dataKey="conversion" radius={[0, 4, 4, 0]}>
+                      {repPerformanceData.map((entry, i) => (
+                        <Cell
+                          key={i}
+                          fill={entry.conversion >= 40 ? '#10b981' : entry.conversion >= 20 ? '#f59e0b' : '#ef4444'}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </Card>
         </TabsContent>
