@@ -194,7 +194,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
     <tr><td class='label'>PHONE No.</td><td>O:905-669-7298 C:416-886-7447</td><td class='label'>STORE</td><td>${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</td></tr>
   </table>
   <div class='section-title'>DESCRIPTION OF MATERIALS AND WORK TO BE PERFORMED</div>
-  <div class='description-box'>${serviceDescHtml}</div>
+  <div class='description-box'>${serviceDescHtml}${quote.notes ? `<div style="margin-top:10px; padding:8px; border-top:1px solid #ddd; background:#fffbf0;"><strong>Notes:</strong><br/>${quote.notes.replace(/\n/g, '<br/>')}</div>` : ''}</div>
   <div class='payment-row'>
     <div class='payment-block'><span class='payment-label'>Price quoted will be valid for 30 days</span>COMMENCEMENT DATE<br><span class='note'>Note: Subject to receipt of all necessary permits.</span></div>
     <div class='payment-block'>
