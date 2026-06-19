@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Search, Users, Plus, Trash2, ExternalLink, X } from 'lucide-react';
+import UserReportingCards from '@/components/users/UserReportingCards';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -150,6 +151,8 @@ export default function UsersPage() {
           <p className="text-sm text-muted-foreground">{users.length} users assigned</p>
         </div>
       </div>
+
+      <UserReportingCards users={users} />
 
       <Card className="p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
