@@ -129,22 +129,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
               />
               <Label className="text-sm">Building Permit Required?</Label>
             </div>
-            {quote.permit_enabled ? (
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm text-muted-foreground">$</span>
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  className="h-8 text-sm w-28 text-right"
-                  value={quote.permit_amount || 0}
-                  onChange={e => !readOnly && setQuote(p => ({ ...p, permit_amount: parseFloat(e.target.value) || 0 }))}
-                  disabled={readOnly}
-                />
-              </div>
-            ) : (
-              <span className="text-sm text-muted-foreground">No</span>
-            )}
+            <span className="text-sm font-medium">{quote.permit_enabled ? 'Yes' : 'No'}</span>
           </div>
         )}
 
