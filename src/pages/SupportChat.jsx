@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Send, Headphones, Loader2, Bug, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MessageBubble from '@/components/agent/MessageBubble';
 
 const BUG_KEYWORDS = ['bug', 'broken', 'error', 'crash', 'not working', 'issue', 'problem', 'glitch', 'fails', 'failed', 'fix'];
@@ -24,6 +25,7 @@ export default function SupportChat() {
   const [loading, setLoading] = useState(true);
   const [directDialogOpen, setDirectDialogOpen] = useState(false);
   const [directMessage, setDirectMessage] = useState('');
+  const [directCategory, setDirectCategory] = useState('general');
   const [directSending, setDirectSending] = useState(false);
   const [directSent, setDirectSent] = useState(false);
   const bottomRef = useRef(null);
@@ -98,6 +100,7 @@ export default function SupportChat() {
         user_name: user?.full_name,
         user_email: user?.email,
         type: 'direct',
+        category: directCategory,
       });
       setDirectSent(true);
       setDirectMessage('');
@@ -191,6 +194,22 @@ export default function SupportChat() {
               <p className="text-sm text-muted-foreground">
                 Describe your issue and it will be sent directly to all admins by email.
               </p>
+              <div>
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Category</label>
+                <Select value={directCategory} onValueChange={setDirectCategory}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="general">General Support</SelectItem>
+                    <SelectItem value="bug">Bug Report</SelectItem>
+                    <SelectItem value="sales">Quote & Sales</SelectItem>
+                    <SelectItem value="operations">Operations & Scheduling</SelectItem>
+                    <SelectItem value="finance">Finance & Commission</SelectItem>
+                    <SelectItem value="hr">Onboarding & HR</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <Textarea
                 placeholder="Describe your issue or request..."
                 value={directMessage}

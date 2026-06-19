@@ -19,6 +19,19 @@
       "default": "direct",
       "description": "Whether this was a bug report or a direct support request"
     },
+    "category": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "operations",
+        "sales",
+        "finance",
+        "hr",
+        "general"
+      ],
+      "default": "general",
+      "description": "Support category for routing and prioritization"
+    },
     "message": {
       "type": "string",
       "description": "The issue description submitted by the user"

@@ -23,6 +23,7 @@ export default function SupportTickets() {
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterCategory, setFilterCategory] = useState('all');
   const [replyMessage, setReplyMessage] = useState('');
   const [isSendingReply, setIsSendingReply] = useState(false);
 
@@ -78,7 +79,20 @@ export default function SupportTickets() {
     }
   };
 
-  const filtered = filterStatus === 'all' ? tickets : tickets.filter(t => t.status === filterStatus);
+const CATEGORY_CONFIG = {
+  bug: { label: 'Bug Report', color: 'bg-red-100 text-red-700' },
+  operations: { label: 'Operations', color: 'bg-blue-100 text-blue-700' },
+  sales: { label: 'Quote & Sales', color: 'bg-purple-100 text-purple-700' },
+  finance: { label: 'Finance', color: 'bg-emerald-100 text-emerald-700' },
+  hr: { label: 'HR & Onboarding', color: 'bg-teal-100 text-teal-700' },
+  general: { label: 'General', color: 'bg-slate-100 text-slate-700' },
+};
+
+  const filtered = tickets.filter(t => {
+    const matchStatus = filterStatus === 'all' || t.status === filterStatus;
+    const matchCategory = filterCategory === 'all' || t.category === filterCategory;
+    return matchStatus && matchCategory;
+  });
 
   const counts = {
     open: tickets.filter(t => t.status === 'open').length,
@@ -98,17 +112,33 @@ export default function SupportTickets() {
             <p className="text-sm text-muted-foreground">All user-submitted support requests and bug reports</p>
           </div>
         </div>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Tickets</SelectItem>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="in_progress">In Progress</SelectItem>
-            <SelectItem value="resolved">Resolved</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex gap-2">
+          <Select value={filterCategory} onValueChange={setFilterCategory}>
+            <SelectTrigger className="w-44">
+              <SelectValue placeholder="Filter by category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              <SelectItem value="bug">Bug Report</SelectItem>
+              <SelectItem value="sales">Quote & Sales</SelectItem>
+              <SelectItem value="operations">Operations</SelectItem>
+              <SelectItem value="finance">Finance</SelectItem>
+              <SelectItem value="hr">HR & Onboarding</SelectItem>
+              <SelectItem value="general">General</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Tickets</SelectItem>
+              <SelectItem value="open">Open</SelectItem>
+              <SelectItem value="in_progress">In Progress</SelectItem>
+              <SelectItem value="resolved">Resolved</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -158,9 +188,11 @@ export default function SupportTickets() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-sm">{ticket.reporter_name || 'Unknown User'}</span>
                       <span className="text-xs text-muted-foreground">{ticket.reporter_email}</span>
-                      <Badge className={`${ticket.type === 'bug' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'} text-xs`}>
-                        {ticket.type === 'bug' ? 'Bug Report' : 'Support Request'}
-                      </Badge>
+                      {ticket.category && CATEGORY_CONFIG[ticket.category] && (
+                        <Badge className={`${CATEGORY_CONFIG[ticket.category].color} text-xs`}>
+                          {CATEGORY_CONFIG[ticket.category].label}
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{ticket.message}</p>
                     <p className="text-xs text-muted-foreground mt-1">
@@ -192,10 +224,15 @@ export default function SupportTickets() {
             </DialogHeader>
 
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm">
+              <div className="flex items-center gap-2 text-sm flex-wrap">
                 <User className="w-4 h-4 text-muted-foreground" />
                 <span className="font-medium">{selectedTicket.reporter_name}</span>
                 <span className="text-muted-foreground">{selectedTicket.reporter_email}</span>
+                {selectedTicket.category && CATEGORY_CONFIG[selectedTicket.category] && (
+                  <Badge className={`${CATEGORY_CONFIG[selectedTicket.category].color} text-xs`}>
+                    {CATEGORY_CONFIG[selectedTicket.category].label}
+                  </Badge>
+                )}
               </div>
 
               <div>
