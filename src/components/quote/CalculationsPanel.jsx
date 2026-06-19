@@ -10,7 +10,7 @@ const GENERAL_PERMIT_ITEM = {
   category: 'Permits',
   service_type: 'Permits',
   line_item_name: 'General Permit',
-  description: 'Building permit required by strata',
+  description: 'Builder Permits',
   quantity: 1,
   unit_price: 400,
   total_price: 400,
