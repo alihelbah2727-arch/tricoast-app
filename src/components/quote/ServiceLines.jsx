@@ -175,7 +175,15 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         updated[idx].total_price = 0;
         updated[idx].category = '';
         updated[idx].is_custom = value === 'Custom';
-        updated[idx].approval_status = value === 'Custom' ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
+        // Only reset approval status if switching TO Custom (needs approval) or FROM Custom to catalog item (N/A)
+        // If already Approved and staying Custom, keep Approved
+        const wasCustom = updated[idx].is_custom;
+        const isNowCustom = value === 'Custom';
+        if (wasCustom && isNowCustom && updated[idx].approval_status === 'Approved') {
+          // Keep Approved if still custom
+        } else {
+          updated[idx].approval_status = isNowCustom ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
+        }
         updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
 
@@ -186,7 +194,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         updated[idx].unit_price = 0;
         updated[idx].total_price = 0;
         updated[idx].is_custom = value === 'Custom';
-        updated[idx].approval_status = value === 'Custom' ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
+        // Preserve approval status if already approved and staying custom
+        const wasCustom = updated[idx].is_custom;
+        const isNowCustom = value === 'Custom';
+        if (wasCustom && isNowCustom && updated[idx].approval_status === 'Approved') {
+          // Keep Approved if still custom
+        } else {
+          updated[idx].approval_status = isNowCustom ? (canBypassApproval ? 'Approved' : 'Pending') : 'N/A';
+        }
         updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(value) + 1;
       }
 
@@ -205,6 +220,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           updated[idx].service_type = autoServiceType;
           updated[idx].category = autoCategory;
           updated[idx].is_custom = false;
+          // Switching from custom to catalog item — reset to N/A
           updated[idx].approval_status = 'N/A';
           updated[idx].sort_order = CONSTRUCTION_ORDER.indexOf(autoCategory) + 1;
           updated[idx].service_number = catalogItem.service_number ? String(catalogItem.service_number) : '';
