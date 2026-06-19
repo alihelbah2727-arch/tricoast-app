@@ -1253,7 +1253,7 @@ export default function QuoteBuilder() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} readOnly={isSold} />
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
           </Card>
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
