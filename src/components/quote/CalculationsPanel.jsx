@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false, onCondoToggle }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false }) {
   const taxLabel = quote.region === 'British Columbia' ? 'GST' : 'HST';
   return (
     <div className="space-y-3">
@@ -40,18 +40,12 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           <div className="flex items-center gap-2">
             <Switch
               checked={quote.condo_charge_enabled || false}
-              onCheckedChange={v => {
-                if (readOnly) return;
-                if (onCondoToggle) {
-                  onCondoToggle(v);
-                } else {
-                  setQuote(p => ({
-                    ...p,
-                    condo_charge_enabled: v,
-                    ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
-                  }));
-                }
-              }}
+              onCheckedChange={v => !readOnly && setQuote(p => ({
+                ...p,
+                condo_charge_enabled: v,
+                // Reset permit when condo charge is turned off
+                ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
+              }))}
               disabled={readOnly}
             />
             <Label className="text-sm">10% Condo Charge (on scope labour)</Label>

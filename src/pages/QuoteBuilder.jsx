@@ -133,7 +133,6 @@ export default function QuoteBuilder() {
   const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
   const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
   const [showServiceCatalog, setShowServiceCatalog] = useState(false);
-  const [showStrataDialog, setShowStrataDialog] = useState(false);
 
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
@@ -146,63 +145,7 @@ export default function QuoteBuilder() {
   });
   const setReport = useCallback((v) => { setReport_raw(v); setHasUnsavedChanges(true); }, []);
 
-  const isConsultant = user?.role === 'user';
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
-
-  // Handle condo toggle for BC consultants — prompt for strata permit
-  const handleCondoToggle = useCallback((enabled) => {
-    if (enabled && isConsultant && quote.region === 'British Columbia') {
-      // Store pending toggle value and show strata dialog
-      setQuote(p => ({ ...p, _pendingCondoToggle: true }));
-      setShowStrataDialog(true);
-    } else {
-      setQuote(p => ({
-        ...p,
-        condo_charge_enabled: enabled,
-        ...(!enabled ? { permit_enabled: false, permit_amount: 0 } : {}),
-      }));
-    }
-  }, [isConsultant, quote.region, setQuote]);
-
-  const handleStrataPermitAnswer = useCallback(async (requiresPermit) => {
-    setShowStrataDialog(false);
-    // Enable condo charge
-    setQuote(p => ({
-      ...p,
-      condo_charge_enabled: true,
-      _pendingCondoToggle: undefined,
-      ...(requiresPermit ? { permit_enabled: true, permit_amount: 400 } : {}),
-    }));
-
-    if (requiresPermit) {
-      // permit_enabled + permit_amount already set above in setQuote
-      // Add General Permit line item
-      const permitLine = {
-        _key: `permit-${Date.now()}`,
-        line_item_name: 'General Permit',
-        category: 'Labour',
-        service_type: 'Labour',
-        unit_price: 400,
-        quantity: 1,
-        total_price: 400,
-        scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
-        include_management_fee: false,
-        is_optional: false,
-        description: 'Strata building permit fee',
-      };
-      setServiceItems(prev => [...prev, permitLine]);
-
-      // Notify admins
-      base44.functions.invoke('notifyStrataPermitRequired', {
-        quote_number: quote.quote_number,
-        customer_name: quote.customer_name,
-        sales_rep_name: quote.sales_rep_name,
-        quote_id: id,
-      }).catch(() => {});
-
-      toast.success('General Permit ($400) added to quote. Admins have been notified.');
-    }
-  }, [setQuote, setServiceItems, quote.quote_number, quote.customer_name, quote.sales_rep_name, id]);
 
   // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote } = useQuery({
@@ -1310,7 +1253,7 @@ export default function QuoteBuilder() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} readOnly={isSold} onCondoToggle={handleCondoToggle} />
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} readOnly={isSold} />
           </Card>
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
@@ -1453,34 +1396,6 @@ export default function QuoteBuilder() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Strata Permit Dialog */}
-      <AlertDialog open={showStrataDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Strata / Condo Requirement</AlertDialogTitle>
-            <AlertDialogDescription>
-              Does this strata require permits for this renovation?
-              <br /><br />
-              If yes, a <strong>General Permit</strong> line item ($400) will be automatically added to the quote and admin will be notified.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => {
-              setShowStrataDialog(false);
-              setQuote(p => ({ ...p, _pendingCondoToggle: undefined }));
-            }}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction variant="outline" onClick={() => handleStrataPermitAnswer(false)}>
-              No, no permit needed
-            </AlertDialogAction>
-            <AlertDialogAction onClick={() => handleStrataPermitAnswer(true)}>
-              Yes, permit required
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Unsaved changes dialog */}
       <AlertDialog open={showLeaveDialog}>
