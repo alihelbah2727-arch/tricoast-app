@@ -167,9 +167,15 @@ export default function QuoteBuilder() {
   const handleStrataPermitAnswer = useCallback(async (requiresPermit) => {
     setShowStrataDialog(false);
     // Enable condo charge
-    setQuote(p => ({ ...p, condo_charge_enabled: true, _pendingCondoToggle: undefined }));
+    setQuote(p => ({
+      ...p,
+      condo_charge_enabled: true,
+      _pendingCondoToggle: undefined,
+      ...(requiresPermit ? { permit_enabled: true, permit_amount: 400 } : {}),
+    }));
 
     if (requiresPermit) {
+      // permit_enabled + permit_amount already set above in setQuote
       // Add General Permit line item
       const permitLine = {
         _key: `permit-${Date.now()}`,
