@@ -23,25 +23,11 @@ import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningD
 import GanttChart from '@/components/scheduling/GanttChart';
 
 const CATEGORY_CONFIG = {
-  Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200', border: 'border-l-blue-500' },
-  Electrical: { icon: Zap,      color: 'bg-amber-50 text-amber-700 border-amber-200', border: 'border-l-amber-500' },
-  HVAC:       { icon: Wind,     color: 'bg-emerald-50 text-emerald-700 border-emerald-200', border: 'border-l-emerald-500' },
-  Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200', border: 'border-l-purple-500' },
+  Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  Electrical: { icon: Zap,      color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  HVAC:       { icon: Wind,     color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200' },
 };
-
-// Helper to determine primary trade for a quote
-function getPrimaryTrade(quoteId, servicesByQuote) {
-  const items = servicesByQuote[quoteId] || [];
-  if (items.length === 0) return 'Custom';
-  
-  const tradeCounts = {};
-  items.forEach(item => {
-    const trade = item.category || 'Custom';
-    tradeCounts[trade] = (tradeCounts[trade] || 0) + 1;
-  });
-  
-  return Object.entries(tradeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Custom';
-}
 
 function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
   const [open, setOpen] = useState(false);
@@ -510,18 +496,8 @@ export default function SchedulingDashboard() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {filtered.map(q => {
-            const primaryTrade = getPrimaryTrade(q.id, servicesByQuote);
-            const tradeConfig = CATEGORY_CONFIG[primaryTrade] || CATEGORY_CONFIG.Custom;
-            
-            return (
-            <Card key={q.id} className={`overflow-hidden border-l-4 ${tradeConfig.border}`}>
-              {/* Trade badge */}
-              <div className={`px-5 py-2 border-b flex items-center gap-2 ${tradeConfig.color}`}>
-                <tradeConfig.icon className="w-3.5 h-3.5" />
-                <span className="text-xs font-semibold">{primaryTrade} Trade</span>
-              </div>
-              
+          {filtered.map(q => (
+            <Card key={q.id} className="overflow-hidden">
               {/* Quote summary row */}
               <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1 min-w-0">
@@ -605,8 +581,7 @@ export default function SchedulingDashboard() {
                 </div>
               )}
             </Card>
-            );
-          })}
+          ))}
         </div>
       )}
 
