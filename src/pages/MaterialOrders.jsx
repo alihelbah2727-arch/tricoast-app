@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, FileText } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench } from 'lucide-react';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -264,14 +264,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           </Link>
           {!isSalesRep && (
             <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
-                className="gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50"
-              >
-                <Hammer className="w-3.5 h-3.5" /> Rough Materials
-              </Button>
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
                 {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 Send to Vendor
