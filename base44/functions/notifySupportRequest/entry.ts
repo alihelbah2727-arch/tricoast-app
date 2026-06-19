@@ -38,20 +38,14 @@ Deno.serve(async (req) => {
       <p>Please log into the app to follow up.</p>
     `;
 
-    // Route to category-specific recipients
-    const CATEGORY_ROUTES = {
-      bug: ['techsupport@tricoastrenos.com', 'techadmin@tricoastrenos.com'],
-      operations: ['techsupport@tricoastrenos.com', 'techadmin@tricoastrenos.com'],
-      sales: ['techsupport@tricoastrenos.com', 'techadmin@tricoastrenos.com'],
-      finance: ['techsupport@tricoastrenos.com', 'techadmin@tricoastrenos.com'],
-      hr: ['techsupport@tricoastrenos.com', 'techadmin@tricoastrenos.com'],
-      general: ['techsupport@tricoastrenos.com', 'techadmin@tricoastrenos.com'],
-    };
-
-    const recipients = CATEGORY_ROUTES[category] || CATEGORY_ROUTES.general;
-    await Promise.all(recipients.map(to =>
-      base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body: bodyHtml })
-    ));
+    // Send to all admin users in the app
+    const allUsers = await base44.asServiceRole.entities.User.list();
+    const adminUsers = allUsers.filter(u => u.role === 'admin' && u.email);
+    if (adminUsers.length > 0) {
+      await Promise.all(adminUsers.map(u =>
+        base44.asServiceRole.integrations.Core.SendEmail({ to: u.email, subject, body: bodyHtml })
+      ));
+    }
 
     return Response.json({ success: true, notified: 1 });
   } catch (error) {
