@@ -101,6 +101,38 @@ Deno.serve(async (req) => {
       const sourceRenovationType = quotes[qi].renovation_type || '';
       for (const s of allServices[qi]) {
         const { id, created_date, updated_date, created_by, ...sData } = s;
+        
+        // Sanitize scope_description to only include the relevant trade descriptions
+        if (sData.scope_description) {
+          try {
+            const parsed = typeof sData.scope_description === 'string'
+              ? JSON.parse(sData.scope_description)
+              : sData.scope_description;
+            
+            // Determine which trade this item belongs to
+            const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+            const cat = sData.service_type || sData.category || '';
+            let itemTrade = 'Labour';
+            
+            if (sData.assigned_scopes?.length > 0) {
+              itemTrade = sData.assigned_scopes[0];
+            } else {
+              const prices = sData.scope_labour_prices || {};
+              const byPrice = TRADES.filter(t => (prices[t] || 0) > 0)
+                .sort((a, b) => (prices[b] || 0) - (prices[a] || 0));
+              if (byPrice.length > 0) itemTrade = byPrice[0];
+              else if (TRADES.includes(cat)) itemTrade = cat;
+            }
+            
+            // Keep only the description for the determined trade
+            if (parsed[itemTrade]) {
+              sData.scope_description = { [itemTrade]: parsed[itemTrade] };
+            }
+          } catch (e) {
+            // If parsing fails, leave scope_description as-is
+          }
+        }
+        
         await base44.entities.ServiceLineItem.create({ ...sData, quote_id: mergedQuote.id, source_renovation_type: sourceRenovationType });
       }
     }
