@@ -1,21 +1,50 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
-export default function SalesRepQuoteSummary({ totals, commission, quote, setQuote, readOnly = false }) {
+const GENERAL_PERMIT_ITEM = {
+  _key: 'general-permit-bc',
+  category: 'Labour',
+  service_type: 'Labour',
+  line_item_name: 'General Permit',
+  description: 'Building permit required by strata',
+  quantity: 1,
+  unit_price: 400,
+  total_price: 400,
+  is_custom: false,
+  is_optional: false,
+  approval_status: 'N/A',
+  sort_order: 0,
+  quote_id: '',
+  scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
+  _is_strata_permit: true,
+};
+
+export default function SalesRepQuoteSummary({ totals, commission, quote, setQuote, setServiceItems, readOnly = false }) {
+  const [showStrataDialog, setShowStrataDialog] = useState(false);
   return (
+    <>
     <div className="space-y-4">
       <div className="flex items-center justify-between pb-3 border-b">
         <div className="flex items-center gap-2">
           <Switch
             checked={quote?.condo_charge_enabled || false}
-            onCheckedChange={v => !readOnly && setQuote && setQuote(p => ({
-              ...p,
-              condo_charge_enabled: v,
-              ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
-            }))}
+            onCheckedChange={v => {
+              if (readOnly || !setQuote) return;
+              setQuote(p => ({
+                ...p,
+                condo_charge_enabled: v,
+                ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
+              }));
+              if (!v) {
+                if (setServiceItems) setServiceItems(prev => prev.filter(s => !s._is_strata_permit));
+              } else if (v && quote?.region === 'British Columbia') {
+                setShowStrataDialog(true);
+              }
+            }}
             disabled={readOnly}
           />
           <Label className="text-sm">10% Condo Charge</Label>
@@ -93,5 +122,37 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
       </div>
 
     </div>
+
+      <AlertDialog open={showStrataDialog} onOpenChange={setShowStrataDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Strata Permit Required?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Does the strata require permits for this renovation?
+              <br /><br />
+              If yes, a <strong>General Permit</strong> service item will be added automatically:
+              Unit Price <strong>$400</strong> · Labour Cost <strong>$250</strong>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowStrataDialog(false)}>No — Skip</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (setServiceItems) {
+                  setServiceItems(prev => {
+                    const alreadyExists = prev.some(s => s._is_strata_permit);
+                    if (alreadyExists) return prev;
+                    return [...prev, { ...GENERAL_PERMIT_ITEM, _key: `general-permit-${Date.now()}` }];
+                  });
+                }
+                setShowStrataDialog(false);
+              }}
+            >
+              Yes — Add General Permit
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
