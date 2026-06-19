@@ -230,7 +230,11 @@ export default function QuotePreview() {
       quote.materials_markup_pct,
       quote.tax_rate,
       quote.condo_charge_enabled,
-      scopeLineItems
+      scopeLineItems,
+      quote.contingency_enabled,
+      quote.contingency_amount,
+      quote.permit_enabled,
+      quote.permit_amount
     );
   };
 
@@ -463,9 +467,11 @@ export default function QuotePreview() {
 
   <!-- Totals -->
   ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
-    <table style="width:100%; border-collapse:collapse; font-size:12px;">
-      <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+${taxLabel})</span></td></tr>
-    </table>
+  <table style="width:100%; border-collapse:collapse; font-size:12px;">
+    ${freshTotals.contingency > 0 ? `<tr><td style="color:#666; padding:3px 0;">Contingency:</td><td style="text-align:right; font-weight:600;">${freshTotals.contingency.toFixed(2)}</td></tr>` : ''}
+    ${freshTotals.permit > 0 ? `<tr><td style="color:#666; padding:3px 0;">Building Permit:</td><td style="text-align:right; font-weight:600;">${freshTotals.permit.toFixed(2)}</td></tr>` : ''}
+    <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+${taxLabel})</span></td></tr>
+  </table>
   </div>
   <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>` : ''}
 
@@ -1011,6 +1017,18 @@ export default function QuotePreview() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
                   <span>Management Fee (25%)</span>
                   <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.managementFee)}</span>
+                </div>
+              )}
+              {freshTotals.contingency > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+                  <span>Contingency</span>
+                  <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.contingency)}</span>
+                </div>
+              )}
+              {freshTotals.permit > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+                  <span>Building Permit</span>
+                  <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.permit)}</span>
                 </div>
               )}
 
