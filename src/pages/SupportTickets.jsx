@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User } from 'lucide-react';
+import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
 const STATUS_CONFIG = {
@@ -23,6 +23,8 @@ export default function SupportTickets() {
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [replyMessage, setReplyMessage] = useState('');
+  const [isSendingReply, setIsSendingReply] = useState(false);
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['support-tickets'],
@@ -56,6 +58,24 @@ export default function SupportTickets() {
   const openTicket = (ticket) => {
     setSelectedTicket(ticket);
     setAdminNotes(ticket.admin_notes || '');
+    setReplyMessage('');
+  };
+
+  const handleSendReply = async () => {
+    if (!replyMessage.trim()) return;
+    setIsSendingReply(true);
+    try {
+      await base44.functions.invoke('replySupportTicket', {
+        ticket_id: selectedTicket.id,
+        reply_message: replyMessage,
+        reporter_email: selectedTicket.reporter_email,
+        reporter_name: selectedTicket.reporter_name,
+      });
+      setReplyMessage('');
+      queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
+    } finally {
+      setIsSendingReply(false);
+    }
   };
 
   const filtered = filterStatus === 'all' ? tickets : tickets.filter(t => t.status === filterStatus);
@@ -219,6 +239,27 @@ export default function SupportTickets() {
                   Resolved by {selectedTicket.resolved_by}
                 </p>
               )}
+
+              <div className="border-t pt-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                  Reply to {selectedTicket.reporter_name || selectedTicket.reporter_email}
+                </p>
+                <Textarea
+                  value={replyMessage}
+                  onChange={e => setReplyMessage(e.target.value)}
+                  placeholder={`Type your reply to ${selectedTicket.reporter_email}...`}
+                  rows={3}
+                  className="resize-none"
+                />
+                <Button
+                  onClick={handleSendReply}
+                  disabled={!replyMessage.trim() || isSendingReply}
+                  className="mt-2 gap-2 w-full"
+                >
+                  {isSendingReply ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  Send Email Reply
+                </Button>
+              </div>
             </div>
 
             <DialogFooter>
