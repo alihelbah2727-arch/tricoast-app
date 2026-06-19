@@ -1275,21 +1275,21 @@ export default function QuoteBuilder() {
               }}
               onAddPermitLineItem={() => {
                 const permitItem = {
-                  _key: Date.now(),
-                  category: 'Labour',
-                  service_type: 'Labour',
-                  line_item_name: 'General Permit',
-                  description: 'Building permit required by strata (internal — not shown to customer)',
-                  quantity: 1,
-                  unit_price: 400,
-                  total_price: 400,
-                  is_custom: true,
-                  is_optional: false,
-                  is_internal: true,
-                  approval_status: 'Approved',
-                  sort_order: 0,
-                  quote_id: '',
-                  scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
+                _key: Date.now(),
+                category: 'Labour',
+                service_type: 'Labour',
+                line_item_name: 'General Permit',
+                description: 'Building permit required by strata (internal — not shown to customer)',
+                quantity: 1,
+                unit_price: 400,
+                total_price: 400,
+                is_custom: false,
+                is_optional: false,
+                is_internal: true,
+                approval_status: 'Approved',
+                sort_order: 0,
+                quote_id: '',
+                scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
                 };
                 setServiceItems(prev => [...prev, permitItem]);
                 toast.success('General Permit line item added (internal — hidden from customer).');
