@@ -8,10 +8,9 @@ Deno.serve(async (req) => {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     const cutoffISO = thirtyDaysAgo.toISOString();
 
-    // Fetch all inactive Pending quotes
+    // Fetch all inactive quotes regardless of status
     const quotes = await base44.asServiceRole.entities.Quote.filter({
-        is_active: false,
-        status: 'Pending'
+        is_active: false
     });
 
     // Filter to only those updated more than 30 days ago

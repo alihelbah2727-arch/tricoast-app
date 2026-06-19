@@ -39,6 +39,7 @@ export default function Dashboard() {
   const [showInactive, setShowInactive] = useState(false);
   const [activeTab, setActiveTab] = useState('activity');
   const [showAllQuotes, setShowAllQuotes] = useState(false);
+  const [inactiveWarningQuote, setInactiveWarningQuote] = useState(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -460,7 +461,13 @@ export default function Dashboard() {
                             <Package className="w-4 h-4 mr-2" /> Material Order
                           </DropdownMenuItem>
                           {(isSalesRep || !['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status) || q.is_active === false) ? (
-                            <DropdownMenuItem onClick={() => toggleActiveMutation.mutate({ quoteId: q.id, is_active: q.is_active === false ? true : false })}>
+                            <DropdownMenuItem onClick={() => {
+                              if (q.is_active === false) {
+                                toggleActiveMutation.mutate({ quoteId: q.id, is_active: true });
+                              } else {
+                                setInactiveWarningQuote(q);
+                              }
+                            }}>
                               {q.is_active === false
                                 ? <><Eye className="w-4 h-4 mr-2" /> Mark Active</>
                                 : <><EyeOff className="w-4 h-4 mr-2" /> Mark Inactive</>
@@ -505,6 +512,32 @@ export default function Dashboard() {
         </div>
       )}
       </>}
+      {/* Inactive Warning Dialog */}
+      <AlertDialog open={!!inactiveWarningQuote} onOpenChange={(open) => { if (!open) setInactiveWarningQuote(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark Quote as Inactive?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <strong>Quote {inactiveWarningQuote?.quote_number}</strong> for <strong>{inactiveWarningQuote?.customer_name}</strong> will be marked inactive.
+              <br /><br />
+              <span className="text-destructive font-medium">⚠️ Inactive quotes with statuses New, Pending, or Sent are automatically deleted after 30 days of inactivity.</span>
+              <br /><br />
+              Are you sure you want to continue?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogCancel onClick={() => setInactiveWarningQuote(null)}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={() => {
+              toggleActiveMutation.mutate({ quoteId: inactiveWarningQuote.id, is_active: false });
+              setInactiveWarningQuote(null);
+            }}
+          >
+            Mark Inactive
+          </AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
