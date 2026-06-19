@@ -10,7 +10,7 @@ const GENERAL_PERMIT_ITEM = {
   category: 'Permits',
   service_type: 'Permits',
   line_item_name: 'General Permit',
-  description: 'Builder Permits',
+  description: 'Building Permit',
   quantity: 1,
   unit_price: 400,
   total_price: 400,
