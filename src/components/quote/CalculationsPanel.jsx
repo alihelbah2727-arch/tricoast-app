@@ -4,6 +4,8 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 
 const GENERAL_PERMIT_ITEM = {
   _key: 'general-permit-bc',
@@ -25,7 +27,36 @@ const GENERAL_PERMIT_ITEM = {
 
 export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false }) {
   const [showStrataDialog, setShowStrataDialog] = useState(false);
+  const [permitNotified, setPermitNotified] = useState(false);
   const taxLabel = quote.region === 'British Columbia' ? 'GST' : 'HST';
+
+  const handlePermitToggle = async (v) => {
+    if (readOnly) return;
+    
+    setQuote(p => ({
+      ...p,
+      permit_enabled: v,
+      ...(v === false ? { permit_amount: 0 } : {}),
+    }));
+
+    // Notify admins when permit is enabled for BC
+    if (v && quote.region === 'British Columbia' && !permitNotified) {
+      try {
+        await base44.functions.invoke('notifyPermitRequired', {
+          quote_id: quote.id,
+          quote_number: quote.quote_number,
+          customer_name: quote.customer_name,
+          sales_rep_name: quote.sales_rep_name,
+          region: quote.region,
+        });
+        setPermitNotified(true);
+        toast.success('Admins notified about permit requirement');
+      } catch (error) {
+        console.error('Failed to notify admins:', error);
+        toast.error('Failed to notify admins about permit');
+      }
+    }
+  };
   return (
     <>
     <div className="space-y-3">
@@ -93,11 +124,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             <div className="flex items-center gap-2 shrink-0">
               <Switch
                 checked={quote.permit_enabled || false}
-                onCheckedChange={v => !readOnly && setQuote(p => ({
-                  ...p,
-                  permit_enabled: v,
-                  ...(v === false ? { permit_amount: 0 } : {}),
-                }))}
+                onCheckedChange={handlePermitToggle}
                 disabled={readOnly}
               />
               <Label className="text-sm">Building Permit Required?</Label>
