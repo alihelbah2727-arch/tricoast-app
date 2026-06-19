@@ -32,6 +32,7 @@ export default function Dashboard() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All');
+  const [salesRepFilter, setSalesRepFilter] = useState('All');
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   const [sketchPadOpen, setSketchPadOpen] = useState(false);
   const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
@@ -72,6 +73,12 @@ export default function Dashboard() {
       return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
     },
     enabled: !!user,
+  });
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['allUsers-dashboard'],
+    queryFn: () => base44.entities.User.list('-created_date', 200),
+    enabled: !!user && (isAdmin || isSalesManager),
   });
 
   const duplicateMutation = useMutation({
@@ -150,17 +157,24 @@ export default function Dashboard() {
   });
 
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
+  
+  const allSalesReps = useMemo(() => {
+    const reps = allUsers.filter(u => u.role === 'user' || u.role === 'sales_manager').map(u => u.full_name).filter(Boolean);
+    const quoteReps = quotes.map(q => q.sales_rep_name).filter(Boolean);
+    return [...new Set([...reps, ...quoteReps])].sort();
+  }, [quotes, allUsers]);
 
   const filtered = quotes.filter(q => {
     const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase()) || q.quote_number?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || q.status === statusFilter;
     const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
+    const matchSalesRep = salesRepFilter === 'All' || q.sales_rep_name === salesRepFilter;
     const matchActive = showInactive ? q.is_active === false : q.is_active !== false;
     // PO orderers can only see Sold quotes
     const matchPurchaser = !isPurchaser || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     // Scheduling role can only see Sold quotes
     const matchScheduling = !isEstimator || q.status === 'Sold';
-    return matchSearch && matchStatus && matchRegion && matchActive && matchPurchaser && matchScheduling;
+    return matchSearch && matchStatus && matchRegion && matchSalesRep && matchActive && matchPurchaser && matchScheduling;
   });
 
   const exportCSV = (rows, headers, filename) => {
@@ -326,6 +340,15 @@ export default function Dashboard() {
                 className="pl-9"
               />
             </div>
+            {(isAdmin || isSalesManager) && allSalesReps.length > 0 && (
+              <Select value={salesRepFilter} onValueChange={setSalesRepFilter}>
+                <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue placeholder="All Sales Reps" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Sales Reps</SelectItem>
+                  {allSalesReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
             {isAdmin && allRegions.length > 0 && (
               <Select value={regionFilter} onValueChange={setRegionFilter}>
                 <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
