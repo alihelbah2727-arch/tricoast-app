@@ -51,7 +51,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
         </div>
       </div>
 
-      {/* Permit — BC only, when condo charge is on */}
+      {/* Permit — BC only, when condo charge is on — toggle only for sales reps */}
       {quote?.region === 'British Columbia' && quote?.condo_charge_enabled && (
         <div className="flex items-center justify-between pb-3 border-b pl-4 border-l-2 border-blue-200">
           <div className="flex items-center gap-2">
@@ -66,20 +66,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
             />
             <Label className="text-sm">Building Permit Required?</Label>
           </div>
-          {quote?.permit_enabled && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm text-muted-foreground">$</span>
-              <Input
-                type="number"
-                min="0"
-                step="1"
-                className="h-8 text-sm w-28 text-right"
-                value={quote?.permit_amount || 0}
-                onChange={e => !readOnly && setQuote && setQuote(p => ({ ...p, permit_amount: parseFloat(e.target.value) || 0 }))}
-                disabled={readOnly}
-              />
-            </div>
-          )}
+          <span className="text-sm text-muted-foreground">{quote?.permit_enabled ? 'Yes' : 'No'}</span>
         </div>
       )}
 
