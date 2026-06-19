@@ -125,7 +125,7 @@ export default function SupportChat() {
           onClick={() => { setDirectDialogOpen(true); setDirectSent(false); }}
         >
           <AlertCircle className="w-4 h-4" />
-          Send to Admin
+          Create Support Ticket
         </Button>
       </div>
 
@@ -206,7 +206,7 @@ export default function SupportChat() {
                   className="gap-2"
                 >
                   {directSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  Send to Admin
+                  Create Support Ticket
                 </Button>
               </DialogFooter>
             </>
