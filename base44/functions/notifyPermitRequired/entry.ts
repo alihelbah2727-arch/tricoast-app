@@ -23,37 +23,48 @@ Deno.serve(async (req) => {
         const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
 
         // Send email to each admin
+        let successCount = 0;
+        let failureCount = 0;
         const emailPromises = admins.map(async (admin) => {
-            await resend.emails.send({
-                from: 'Tricoast Renovations <noreply@tricoastrenovations.com>',
-                to: admin.email,
-                subject: `Building Permit Required - ${customer_name}`,
-                html: `
-                    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                        <h2 style="color: #ea580c;">Building Permit Notification</h2>
-                        <p>A building permit has been marked as required for the following quote:</p>
-                        
-                        <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                            <p><strong>Customer:</strong> ${customer_name}</p>
-                            <p><strong>Quote Number:</strong> ${quote_number || 'N/A'}</p>
-                            <p><strong>Sales Rep:</strong> ${sales_rep_name || 'N/A'}</p>
-                            <p><strong>Region:</strong> ${region}</p>
+            try {
+                const result = await resend.emails.send({
+                    from: 'Tricoast Renovations <onboarding@resend.dev>',
+                    to: admin.email,
+                    subject: `Building Permit Required - ${customer_name}`,
+                    html: `
+                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                            <h2 style="color: #ea580c;">Building Permit Notification</h2>
+                            <p>A building permit has been marked as required for the following quote:</p>
+                            
+                            <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                                <p><strong>Customer:</strong> ${customer_name}</p>
+                                <p><strong>Quote Number:</strong> ${quote_number || 'N/A'}</p>
+                                <p><strong>Sales Rep:</strong> ${sales_rep_name || 'N/A'}</p>
+                                <p><strong>Region:</strong> ${region}</p>
+                            </div>
+                            
+                            <p>This job requires a building permit. Please ensure the necessary permits are obtained before work begins.</p>
+                            
+                            <p style="margin-top: 30px; font-size: 12px; color: #6b7280;">
+                                This is an automated notification from the Tricoast Renovations system.
+                            </p>
                         </div>
-                        
-                        <p>This job requires a building permit. Please ensure the necessary permits are obtained before work begins.</p>
-                        
-                        <p style="margin-top: 30px; font-size: 12px; color: #6b7280;">
-                            This is an automated notification from the Tricoast Renovations system.
-                        </p>
-                    </div>
-                `,
-            });
+                    `,
+                });
+                console.log(`Email sent to ${admin.email}:`, result);
+                successCount++;
+            } catch (emailError) {
+                console.error(`Failed to send email to ${admin.email}:`, emailError);
+                failureCount++;
+            }
         });
 
         await Promise.all(emailPromises);
 
         return Response.json({ 
-            message: `Successfully notified ${admins.length} admin(s) about permit requirement`,
+            message: `Notified ${successCount} admin(s) about permit requirement`,
+            success_count: successCount,
+            failure_count: failureCount,
             admin_count: admins.length
         });
     } catch (error) {
