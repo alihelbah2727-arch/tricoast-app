@@ -82,7 +82,9 @@ export default function UsersPage() {
 
     setInviting(true);
     try {
-      await base44.users.inviteUser(inviteEmail, inviteRole);
+      // inviteUser only accepts 'user' or 'admin'; role is updated separately below
+      const platformRole = inviteRole === 'admin' ? 'admin' : 'user';
+      await base44.users.inviteUser(inviteEmail, platformRole);
 
       // Retry loop to find the newly created user record (may take a moment to appear)
       let invitedUser = null;
