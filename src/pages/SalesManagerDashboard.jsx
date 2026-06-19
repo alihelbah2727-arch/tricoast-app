@@ -20,7 +20,7 @@ const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8
 export default function SalesManagerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = user?.role === 'admin' || user?.role === 'sales_manager' || user?.role === 'finance';
+  const isAdmin = ['admin', 'sales_manager', 'finance'].includes(user?.role);
 
   // State for filters
   const [selectedRep, setSelectedRep] = useState(null);
@@ -44,9 +44,13 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
+
   const { data: allUsers = [] } = useQuery({
     queryKey: ['sales-mgr-users'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listAllUsers', {});
+      return res.data?.users || [];
+    },
     enabled: isAdmin,
   });
 
