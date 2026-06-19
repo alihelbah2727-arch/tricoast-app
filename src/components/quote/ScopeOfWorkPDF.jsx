@@ -39,6 +39,8 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
     const taxRate = quote.tax_rate || 13;
     const taxLabel = getTaxLabel(quote.region);
     const condoCharge = quote.condo_charge || 0;
+    const contingencyAmount = quote.contingency_enabled ? (quote.contingency_amount || 0) : 0;
+    const permitAmount = quote.permit_enabled ? (quote.permit_amount || 0) : 0;
     const monthlyPayment = total * 0.0233;
 
     const notesHtml = quote.notes
@@ -410,6 +412,8 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             <div class="totals-block">
              <div class="total-row-line"><span>Subtotal</span><span>${formatCurrency(subtotal)}</span></div>
              ${condoCharge > 0 ? `<div class="total-row-line"><span>Condo Surcharge (10%)</span><span>${formatCurrency(condoCharge)}</span></div>` : ''}
+             ${permitAmount > 0 ? `<div class="total-row-line"><span>Building Permit</span><span>${formatCurrency(permitAmount)}</span></div>` : ''}
+             ${contingencyAmount > 0 ? `<div class="total-row-line"><span>Contingency</span><span>${formatCurrency(contingencyAmount)}</span></div>` : ''}
              <div class="total-row-line"><span>${taxLabel} (${taxRate}%)</span><span>${formatCurrency(taxAmount)}</span></div>
              <div class="total-final"><span>TOTAL</span><span>${formatCurrency(total)}</span></div>
             </div>
