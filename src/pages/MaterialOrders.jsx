@@ -52,7 +52,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [showSelectedSendDialog, setShowSelectedSendDialog] = useState(false);
   const [sendSelectedEmail, setSendSelectedEmail] = useState('');
   const [sendingSelected, setSendingSelected] = useState(false);
-  const [generatingRoughPO, setGeneratingRoughPO] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -167,21 +166,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     }
   };
 
-  const handleGenerateRoughPO = async () => {
-    setGeneratingRoughPO(true);
-    try {
-      const result = await base44.functions.invoke('generateRoughMaterialsPO', { quote_id: quote.id });
-      toast.success(result.data.message || 'Rough materials PO generated');
-      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-      // Navigate to the rough materials detail page
-      navigate(`/rough-materials-advisor?list_id=${result.data.rough_material_list_id}`);
-    } catch (error) {
-      toast.error('Failed to generate rough materials PO');
-    } finally {
-      setGeneratingRoughPO(false);
-    }
-  };
-
   const toggleMaterial = (id) => {
     setSelectedMaterialIds(prev => {
       const next = new Set(prev);
@@ -280,9 +264,13 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           </Link>
           {!isSalesRep && (
             <>
-              <Button variant="outline" size="sm" className="gap-1.5" onClick={handleGenerateRoughPO} disabled={generatingRoughPO}>
-                {generatingRoughPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
-                Rough Materials
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
+                className="gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50"
+              >
+                <Hammer className="w-3.5 h-3.5" /> Rough Materials
               </Button>
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
                 {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
