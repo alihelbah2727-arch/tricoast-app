@@ -7,10 +7,10 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 const GENERAL_PERMIT_ITEM = {
   _key: 'general-permit-bc',
-  category: 'Labour',
-  service_type: 'Labour',
+  category: 'Permits',
+  service_type: 'Permits',
   line_item_name: 'General Permit',
-  description: 'Building permit required by strata',
+  description: 'General Permit',
   quantity: 1,
   unit_price: 400,
   total_price: 400,
