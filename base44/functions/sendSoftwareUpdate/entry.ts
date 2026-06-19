@@ -119,6 +119,46 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Log to SystemUpdateLog
+    try {
+      await base44.asServiceRole.entities.SystemUpdateLog.create({
+        version: version || null,
+        subject: subject,
+        message: message.substring(0, 500), // Store first 500 chars
+        sent_at: new Date().toISOString(),
+        target_audience: targetRoles ? `roles:${targetRoles.join(',')}` : (targetEmails ? 'specific' : 'all'),
+        target_roles: targetRoles || null,
+        recipient_count: userEmails.length,
+        success_count: successCount,
+        failure_count: failureCount,
+        sent_by_email: user.email,
+        sent_by_name: user.full_name,
+      });
+    } catch (logError) {
+      console.error('Failed to log update:', logError);
+    }
+
+    // Log to SystemUpdateLog entity
+    try {
+      await base44.asServiceRole.entities.SystemUpdateLog.create({
+        version: version || null,
+        subject: subject,
+        message: message,
+        target_audience: targetRoles && targetRoles.length > 0 ? 'roles' : targetEmails && targetEmails.length > 0 ? 'specific' : 'all',
+        target_roles: targetRoles || [],
+        recipient_count: userEmails.length,
+        success_count: successCount,
+        failure_count: failureCount,
+        sent_by_email: user.email,
+        sent_by_name: user.full_name,
+        sent_at: new Date().toISOString(),
+        download_url: downloadUrl || null,
+        attachments_count: attachments ? attachments.length : 0,
+      });
+    } catch (logError) {
+      console.error('Failed to log update to SystemUpdateLog:', logError);
+    }
+
     return Response.json({
       success: true,
       count: successCount,

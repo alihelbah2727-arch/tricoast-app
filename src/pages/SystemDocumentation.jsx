@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
+import TemplateLibrary from '@/components/settings/TemplateLibrary';
+import UpdateHistoryDashboard from '@/components/settings/UpdateHistoryDashboard';
 
 const Section = ({ title, children, id }) => (
   <div id={id} className="mb-10">
@@ -77,6 +81,7 @@ export default function SystemDocumentation() {
   const userRole = user?.role || 'user';
   const isAdmin = userRole === 'admin';
   const [activeSection, setActiveSection] = useState(isAdmin ? 'changelog' : 'role-salesrep');
+  const [updatesTab, setUpdatesTab] = useState('send');
 
   const scrollTo = (id) => {
     setActiveSection(id);
@@ -141,6 +146,31 @@ export default function SystemDocumentation() {
             </div>
           </div>
         </div>
+
+        {/* ─── SOFTWARE UPDATES SECTION ─── */}
+        {isAdmin && (
+          <Section title="📢 Software Updates" id="software-updates">
+            <Tabs value={updatesTab} onValueChange={setUpdatesTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsTrigger value="send">Send Update</TabsTrigger>
+                <TabsTrigger value="history">Update History</TabsTrigger>
+                <TabsTrigger value="templates">Template Library</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="send" className="mt-0">
+                <SoftwareUpdatePanel />
+              </TabsContent>
+              
+              <TabsContent value="history" className="mt-0">
+                <UpdateHistoryDashboard />
+              </TabsContent>
+              
+              <TabsContent value="templates" className="mt-0">
+                <TemplateLibrary />
+              </TabsContent>
+            </Tabs>
+          </Section>
+        )}
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
