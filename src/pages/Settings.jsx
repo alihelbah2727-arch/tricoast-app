@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import SharePointImportPanel from '@/components/settings/SharePointImportPanel';
+import SharePointExportPanel from '@/components/settings/SharePointExportPanel';
 import ServiceCatalogSettings from '@/components/settings/ServiceCatalogSettings';
 import PaymentNotificationSettings from '@/components/settings/PaymentNotificationSettings';
 import NotificationRulesSettings from '@/components/settings/NotificationRulesSettings';
@@ -195,10 +196,11 @@ export default function SettingsPage() {
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
       {activeTab === 'system' && (
-        <>
+        <div className="space-y-6">
           <SoftwareUpdatePanel />
           <SharePointImportPanel />
-        </>
+          <SharePointExportPanel />
+        </div>
       )}
     </div>
   );
