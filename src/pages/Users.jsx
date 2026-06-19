@@ -20,6 +20,7 @@ export default function UsersPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filterRegion, setFilterRegion] = useState('All');
+  const [filterRole, setFilterRole] = useState('All');
   const [inviteDialog, setInviteDialog] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [invitePhone, setInvitePhone] = useState('');
@@ -55,12 +56,19 @@ export default function UsersPage() {
     },
   });
 
+  const ROLE_KEYS = {
+    'Consultant': 'user', 'Sales Manager': 'sales_manager', 'Scheduling': 'scheduling',
+    'PO Orderer': 'po_orderer', 'Project Manager': 'project_manager', 'Contractor': 'contractor',
+    'Finance': 'finance', 'Admin': 'admin',
+  };
+
   const filtered = users.filter(user => {
     const matchSearch = !search || 
       user.email?.toLowerCase().includes(search.toLowerCase()) ||
       user.full_name?.toLowerCase().includes(search.toLowerCase());
     const matchRegion = filterRegion === 'All' || user.region === filterRegion;
-    return matchSearch && matchRegion;
+    const matchRole = filterRole === 'All' || user.role === (ROLE_KEYS[filterRole] || filterRole);
+    return matchSearch && matchRegion && matchRole;
   });
 
   const handleInvite = async () => {
@@ -152,7 +160,7 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <UserReportingCards users={users} />
+      <UserReportingCards users={users} activeRoleFilter={filterRole} onRoleFilter={setFilterRole} />
 
       <Card className="p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">

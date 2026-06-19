@@ -13,7 +13,7 @@ const ROLE_LABELS = {
   admin: 'Admin',
 };
 
-export default function UserReportingCards({ users }) {
+export default function UserReportingCards({ users, activeRoleFilter, onRoleFilter }) {
   const stats = useMemo(() => {
     const total = users.length;
     const active = users.filter(u => u.first_sign_in_date).length;
@@ -92,12 +92,31 @@ export default function UserReportingCards({ users }) {
       <Card className="p-4 col-span-2 lg:col-span-4">
         <p className="text-sm font-medium text-muted-foreground mb-3">Role Breakdown</p>
         <div className="flex flex-wrap gap-2">
-          {Object.entries(stats.byRole).sort((a, b) => b[1] - a[1]).map(([role, count]) => (
-            <div key={role} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted text-xs font-medium">
-              <span>{role}</span>
-              <span className="bg-background rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold">{count}</span>
-            </div>
-          ))}
+          {activeRoleFilter !== 'All' && (
+            <button
+              onClick={() => onRoleFilter?.('All')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+            >
+              ✕ Clear filter
+            </button>
+          )}
+          {Object.entries(stats.byRole).sort((a, b) => b[1] - a[1]).map(([role, count]) => {
+            const isActive = activeRoleFilter === role;
+            return (
+              <button
+                key={role}
+                onClick={() => onRoleFilter?.(isActive ? 'All' : role)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  isActive
+                    ? 'bg-secondary text-secondary-foreground ring-2 ring-secondary/50'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+                }`}
+              >
+                <span>{role}</span>
+                <span className="bg-background rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold">{count}</span>
+              </button>
+            );
+          })}
         </div>
       </Card>
     </div>
