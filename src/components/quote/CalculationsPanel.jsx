@@ -225,15 +225,16 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
         open={showStrataDialog}
         onAnswer={(requiresPermit) => {
           setShowStrataDialog(false);
-          // Enable condo charge regardless of answer
-          setQuote(p => ({ ...p, condo_charge_enabled: true }));
           if (requiresPermit) {
-            // Enable building permit at $250
-            setQuote(p => ({ ...p, permit_enabled: true, permit_amount: 250 }));
+            // Enable condo charge + permit together in one state update
+            setQuote(p => ({ ...p, condo_charge_enabled: true, permit_enabled: true, permit_amount: 250 }));
             // Notify admins
             onNotifyPermitRequired?.();
             // Add internal General Permit line item (hidden from customer)
             onAddPermitLineItem?.();
+          } else {
+            // Enable condo charge only
+            setQuote(p => ({ ...p, condo_charge_enabled: true }));
           }
         }}
       />
