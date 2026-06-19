@@ -23,21 +23,11 @@ import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningD
 import GanttChart from '@/components/scheduling/GanttChart';
 
 const CATEGORY_CONFIG = {
-  Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200', border: 'border-l-4 border-l-blue-500' },
-  Electrical: { icon: Zap,      color: 'bg-amber-50 text-amber-700 border-amber-200', border: 'border-l-4 border-l-amber-500' },
-  HVAC:       { icon: Wind,     color: 'bg-emerald-50 text-emerald-700 border-emerald-200', border: 'border-l-4 border-l-emerald-500' },
-  Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200', border: 'border-l-4 border-l-purple-500' },
+  Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  Electrical: { icon: Zap,      color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  HVAC:       { icon: Wind,     color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200' },
 };
-
-function getPrimaryTrade(services = []) {
-  if (!services || services.length === 0) return 'Custom';
-  const tradeCounts = services.reduce((acc, s) => {
-    const trade = s.category || 'Custom';
-    acc[trade] = (acc[trade] || 0) + 1;
-    return acc;
-  }, {});
-  return Object.entries(tradeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Custom';
-}
 
 function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
   const [open, setOpen] = useState(false);
@@ -506,12 +496,9 @@ export default function SchedulingDashboard() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {filtered.map(q => {
-            const primaryTrade = getPrimaryTrade(servicesByQuote[q.id] || []);
-            const tradeConfig = CATEGORY_CONFIG[primaryTrade] || CATEGORY_CONFIG.Custom;
-            return (
-              <Card key={q.id} className={`overflow-hidden ${tradeConfig.border}`}>
-                {/* Quote summary row */}
+          {filtered.map(q => (
+            <Card key={q.id} className="overflow-hidden">
+              {/* Quote summary row */}
               <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 flex-wrap">
@@ -593,9 +580,8 @@ export default function SchedulingDashboard() {
                   />
                 </div>
               )}
-              </Card>
-            );
-          })}
+            </Card>
+          ))}
         </div>
       )}
 
