@@ -527,14 +527,7 @@ export default function SystemDocumentation() {
                 <li>📧 <strong>Signed contract copy</strong> — emailed automatically when customer signs (as .html file)</li>
               </ul>
             </SubSection>
-            <SubSection title="Rough Materials Advisor">
-              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p>After a quote is Sold, use the <strong>Rough Materials Advisor</strong> to auto-generate a rough materials list for the project.</p>
-                <p className="mt-2"><strong>Option A — From QuoteBuilder:</strong> Scroll to the bottom action bar → click <strong>"Rough Materials"</strong> button → system opens the Advisor pre-loaded with that quote's context.</p>
-                <p className="mt-2"><strong>Option B — Direct:</strong> Navigate to <strong>Rough Materials Advisor</strong> from the nav menu → type the quote number or describe the project → the AI generates a structured list of rough materials (description, SKU, quantities, unit price).</p>
-                <p className="mt-2">Results are automatically saved to the database and can be exported as CSV. The PO Orderer can then use this list to place orders.</p>
-              </div>
-            </SubSection>
+
             <SubSection title="What Consultants Should NOT Do">
               <ul className="text-sm text-red-700 list-disc list-inside bg-red-50 p-3 rounded border border-red-200 space-y-1">
                 <li>Do not mark a quote as Sold without both consultant and customer signatures — the system will prevent this</li>
