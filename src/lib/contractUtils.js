@@ -201,8 +201,6 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       <span class='payment-label'>PRODUCTS AND SERVICES</span>
       ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
       ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
-      ${quote.contingency_enabled && quote.contingency_amount > 0 ? `<div style="font-size:11px; margin-bottom:2px;">Contingency: ${formatCurrency(quote.contingency_amount)}</div>` : ''}
-      ${quote.permit_enabled && quote.permit_amount > 0 ? `<div style="font-size:11px; margin-bottom:2px;">Building Permit: ${formatCurrency(quote.permit_amount)}</div>` : ''}
       <span style="font-size:13px;">SUB TOTAL ${formatCurrency(subtotal)}<br>${taxLabel} ${formatCurrency(taxAmount)}</span><br><br><strong style="font-size:16px;">TOTAL ${formatCurrency(total)}</strong>
     </div>
   </div>
