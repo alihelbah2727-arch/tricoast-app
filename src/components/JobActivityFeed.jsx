@@ -284,11 +284,24 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
   const { data: logs = [] } = useQuery({
     queryKey: ['job-feed-logs', user?.email],
     queryFn: () => isSalesRep
-      ? base44.entities.QuoteActivityLog.filter({ actor_email: user.email }, '-created_date', 30)
-      : base44.entities.QuoteActivityLog.list('-created_date', 30),
+      ? base44.entities.QuoteActivityLog.filter({ actor_email: user.email }, '-created_date', 50)
+      : base44.entities.QuoteActivityLog.list('-created_date', 50),
     refetchInterval: 60000,
     enabled: !!user,
   });
+
+  // Fetch quotes to get customer names for activity logs
+  const { data: allQuotes = [] } = useQuery({
+    queryKey: ['job-feed-quotes-for-logs'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 200),
+    staleTime: 60000,
+  });
+
+  const quoteCustomerMap = useMemo(() => {
+    const map = {};
+    allQuotes.forEach(q => { map[q.id] = q.customer_name; });
+    return map;
+  }, [allQuotes]);
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['job-feed-material-orders'],
@@ -672,6 +685,7 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
                 <div className="divide-y max-h-72 overflow-y-auto">
                   {logs.map(log => {
                     const config = ACTION_CONFIG[log.action] || { label: log.action, color: 'bg-slate-100 text-slate-700' };
+                    const customerName = quoteCustomerMap[log.quote_id];
                     return (
                       <div key={log.id} className="flex items-start gap-3 px-5 py-3">
                         <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full mt-0.5 ${config.color}`}>
@@ -679,8 +693,11 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
                         </span>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm text-foreground truncate">{log.description}</p>
+                          {customerName && (
+                            <p className="text-xs text-muted-foreground mt-0.5">{customerName}</p>
+                          )}
                           {log.quote_number && (
-                            <p className="text-xs text-muted-foreground mt-0.5">Quote #{log.quote_number}</p>
+                            <p className="text-xs text-muted-foreground">Quote #{log.quote_number}</p>
                           )}
                         </div>
                         <div className="shrink-0 text-right">
