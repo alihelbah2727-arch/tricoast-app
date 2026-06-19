@@ -228,6 +228,8 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           // Enable condo charge regardless of answer
           setQuote(p => ({ ...p, condo_charge_enabled: true }));
           if (requiresPermit) {
+            // Enable building permit at $250
+            setQuote(p => ({ ...p, permit_enabled: true, permit_amount: 250 }));
             // Notify admins
             onNotifyPermitRequired?.();
             // Add internal General Permit line item (hidden from customer)
