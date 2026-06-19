@@ -79,7 +79,12 @@ export default function SalesManagerDashboard() {
   // Date filter logic
   const getDateRange = () => {
     const now = new Date();
-    let start = new Date(now.getFullYear(), 0, 1); // Default: Jan 1 this year
+
+    if (dateRange === 'all') {
+      return { start: new Date(0), end: now };
+    }
+
+    let start = new Date(now.getFullYear(), 0, 1);
 
     if (dateRange === 'month') {
       start = new Date(now.getFullYear(), now.getMonth(), 1);
