@@ -269,7 +269,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   <label className="text-xs text-muted-foreground mb-1.5 block">Qty</label>
                   <Input type="number" min="1" className="h-9 text-sm w-full" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                 </div>
-                {!hidePrices && (
+                {!hidePrices ? (
                   <>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1.5 block">Allowance</label>
@@ -280,12 +280,19 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                       <Input type="number" min="0" step="0.01" className="h-9 text-sm w-full" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                     </div>
                   </>
+                ) : (
+                  <>
+                    <div className="col-span-2">
+                      <label className="text-xs text-muted-foreground mb-1.5 block">Description</label>
+                      <Input className="h-9 text-sm w-full" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
+                    </div>
+                  </>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-3">
-              {!hidePrices && (
+              {!hidePrices ? (
                 <>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1.5 block">Retail</label>
@@ -295,30 +302,37 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     <label className="text-xs text-muted-foreground mb-1.5 block">AFS Unit Price</label>
                     <Input type="number" min="0" step="0.01" className="h-9 text-sm w-full" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                   </div>
+                  <div>
+                    {(() => {
+                      const hasAllowance = (item.material_allowance || 0) > 0;
+                      const hasUnitPrice = (item.unit_price || 0) > 0;
+                      if (hasUnitPrice) {
+                        return <>
+                          <label className="text-xs text-muted-foreground mb-1.5 block">Total Unit Price</label>
+                          <div className="h-9 flex items-center text-sm font-semibold">${((item.quantity || 1) * item.unit_price).toFixed(2)}</div>
+                        </>;
+                      } else if (hasAllowance) {
+                        return <>
+                          <label className="text-xs text-muted-foreground mb-1.5 block">Total Allowance</label>
+                          <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
+                        </>;
+                      } else {
+                        return <>
+                          <label className="text-xs text-muted-foreground mb-1.5 block">Total Allow.</label>
+                          <div className="h-9 flex items-center text-sm font-semibold">$0.00</div>
+                        </>;
+                      }
+                    })()}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="col-span-2">
+                    <label className="text-xs text-muted-foreground mb-1.5 block">Description</label>
+                    <Input className="h-9 text-sm w-full" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
+                  </div>
                 </>
               )}
-              <div>
-                {(() => {
-                  const hasAllowance = (item.material_allowance || 0) > 0;
-                  const hasUnitPrice = (item.unit_price || 0) > 0;
-                  if (hasUnitPrice) {
-                    return <>
-                      <label className="text-xs text-muted-foreground mb-1.5 block">Total Unit Price</label>
-                      <div className="h-9 flex items-center text-sm font-semibold">${((item.quantity || 1) * item.unit_price).toFixed(2)}</div>
-                    </>;
-                  } else if (hasAllowance) {
-                    return <>
-                      <label className="text-xs text-muted-foreground mb-1.5 block">Total Allowance</label>
-                      <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
-                    </>;
-                  } else {
-                    return <>
-                      <label className="text-xs text-muted-foreground mb-1.5 block">Total Allow.</label>
-                      <div className="h-9 flex items-center text-sm font-semibold">$0.00</div>
-                    </>;
-                  }
-                })()}
-              </div>
               {!readOnly && (
                 <div className="flex items-end justify-start">
                   <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
@@ -326,11 +340,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   </Button>
                 </div>
               )}
-            </div>
-
-            <div className="mt-2">
-              <label className="text-xs text-muted-foreground mb-0.5 block">Description</label>
-              <Input className="h-8 text-sm" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
             </div>
           </div>
         ))}
