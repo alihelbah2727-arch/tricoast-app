@@ -23,11 +23,10 @@ import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningD
 import GanttChart from '@/components/scheduling/GanttChart';
 
 const CATEGORY_CONFIG = {
-  Labour:     { icon: HardHat,  color: 'bg-slate-50 text-slate-700 border-slate-200', headerColor: 'bg-slate-100 border-slate-300' },
-  Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200', headerColor: 'bg-blue-100 border-blue-300' },
-  Electrical: { icon: Zap,      color: 'bg-amber-50 text-amber-700 border-amber-200', headerColor: 'bg-amber-100 border-amber-300' },
-  HVAC:       { icon: Wind,     color: 'bg-emerald-50 text-emerald-700 border-emerald-200', headerColor: 'bg-emerald-100 border-emerald-300' },
-  Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200', headerColor: 'bg-purple-100 border-purple-300' },
+  Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  Electrical: { icon: Zap,      color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  HVAC:       { icon: Wind,     color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200' },
 };
 
 function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
@@ -83,16 +82,14 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
       {open && (
         <div className="mt-3 space-y-3">
           {Object.entries(grouped).map(([category, catItems]) => {
-          const config = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.Custom;
-          const Icon = config.icon;
-          return (
-          <div key={category} className={`rounded-lg border mb-3 overflow-hidden ${config.headerColor}`}>
-            <div className={`px-3 py-2 border-b ${config.headerColor.replace('bg-', 'bg-opacity-80 ')} flex items-center gap-2`}>
-              <Icon className="w-4 h-4" />
-              <span className="text-xs font-bold">{category}</span>
-              <span className="text-xs text-muted-foreground ml-auto">{catItems.length} item{catItems.length !== 1 ? 's' : ''}</span>
-            </div>
-            <div className="bg-card p-3">
+            const config = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.Custom;
+            const Icon = config.icon;
+            return (
+              <div key={category}>
+                <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold border mb-2 ${config.color}`}>
+                  <Icon className="w-3 h-3" />
+                  {category}
+                </div>
                 <ul className="space-y-2 pl-1">
                   {catItems.map(item => (
                     <li key={item.id} className="text-xs bg-muted/40 rounded-lg p-2">
@@ -166,7 +163,6 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
                     </li>
                   ))}
                 </ul>
-                </div>
               </div>
             );
           })}
