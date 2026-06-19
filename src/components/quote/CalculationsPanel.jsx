@@ -77,10 +77,13 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
                     permit_enabled: v,
                     permit_amount: v ? 400 : 0,
                   }));
-                  if (v) {
-                    onAddPermitLineItem?.();
-                  } else {
-                    onRemovePermitLineItem?.();
+                  const isBCConsultantOrAdmin = !isSalesRep || quote.region === 'British Columbia';
+                  if (isBCConsultantOrAdmin) {
+                    if (v) {
+                      onAddPermitLineItem?.();
+                    } else {
+                      onRemovePermitLineItem?.();
+                    }
                   }
                 }}
                 disabled={readOnly}
