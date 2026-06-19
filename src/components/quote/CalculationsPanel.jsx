@@ -154,12 +154,16 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           <span className="font-medium">{formatCurrency(totals.contingency)}</span>
         </div>
       )}
-      {totals.permit > 0 && (
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Building Permit</span>
-          <span className="font-medium">{formatCurrency(totals.permit)}</span>
-        </div>
-      )}
+      {(() => {
+        const strataItem = serviceItems.find(s => s._is_strata_permit);
+        const permitDisplay = totals.permit > 0 ? totals.permit : (strataItem ? (strataItem.unit_price || strataItem.total_price || 400) : 0);
+        return permitDisplay > 0 ? (
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">General Permit (Strata)</span>
+            <span className="font-medium">{formatCurrency(permitDisplay)}</span>
+          </div>
+        ) : null;
+      })()}
       <div className="border-t pt-3 flex justify-between text-sm">
         <span className="text-muted-foreground">Subtotal (+{taxLabel})</span>
         <span className="font-semibold">{formatCurrency(totals.subtotal)}</span>
