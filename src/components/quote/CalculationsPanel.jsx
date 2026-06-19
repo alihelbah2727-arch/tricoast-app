@@ -33,28 +33,16 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
   const handlePermitToggle = async (v) => {
     if (readOnly) return;
     
-    setQuote(p => ({
-      ...p,
-      permit_enabled: v,
-      ...(v === false ? { permit_amount: 0 } : {}),
-    }));
-
-    // Notify admins when permit is enabled for BC
-    if (v && quote.region === 'British Columbia' && !permitNotified) {
-      try {
-        await base44.functions.invoke('notifyPermitRequired', {
-          quote_id: quote.id,
-          quote_number: quote.quote_number,
-          customer_name: quote.customer_name,
-          sales_rep_name: quote.sales_rep_name,
-          region: quote.region,
-        });
-        setPermitNotified(true);
-        toast.success('Admins notified about permit requirement');
-      } catch (error) {
-        console.error('Failed to notify admins:', error);
-        toast.error('Failed to notify admins about permit');
-      }
+    if (v) {
+      // Show dialog when toggled on
+      setShowStrataDialog(true);
+    } else {
+      // Just turn off when toggled off
+      setQuote(p => ({
+        ...p,
+        permit_enabled: false,
+        permit_amount: 0,
+      }));
     }
   };
   return (
@@ -262,18 +250,26 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
     </div>
 
       <AlertDialog open={showStrataDialog} onOpenChange={setShowStrataDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Strata Permit Required?</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className="bg-[#F9F9FB] border-none shadow-xl max-w-md">
+          <AlertDialogHeader className="space-y-3">
+            <AlertDialogTitle className="text-[#1F2937] text-lg font-bold">
+              Strata Permit Required?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[#6B7280] text-sm leading-relaxed">
               Does the strata require permits for this renovation?
               <br /><br />
-              If yes, a <strong>General Permit</strong> service item will be added automatically:
-              Unit Price <strong>$400</strong> · Labour Cost <strong>$250</strong>.
+              If yes, a <strong className="text-[#374151]">General Permit</strong> service item will be added automatically:
+              <br />
+              Unit Price <strong className="text-[#374151]">$400</strong> · Labour Cost <strong className="text-[#374151]">$250</strong>.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setShowStrataDialog(false)}>No — Skip</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-row gap-3 mt-6 justify-start">
+            <AlertDialogCancel
+              onClick={() => setShowStrataDialog(false)}
+              className="bg-white border-[#D1D5DB] text-[#1F2937] hover:bg-gray-50 px-4 py-2 rounded-md text-sm font-medium"
+            >
+              No — Skip
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (setServiceItems) {
@@ -286,6 +282,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
                 setQuote(p => ({ ...p, permit_enabled: true }));
                 setShowStrataDialog(false);
               }}
+              className="bg-[#F97316] hover:bg-[#F97316]/90 text-white px-4 py-2 rounded-md text-sm font-medium"
             >
               Yes — Add General Permit
             </AlertDialogAction>
