@@ -6,7 +6,11 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { message, user_name, user_email, type, category } = body;
 
-    // Save ticket to database
+    if (!message) {
+      return Response.json({ error: 'Message is required' }, { status: 400 });
+    }
+
+    // Save ticket to database using service role
     await base44.asServiceRole.entities.SupportTicket.create({
       reporter_name: user_name || 'Unknown',
       reporter_email: user_email || '',
@@ -38,16 +42,21 @@ Deno.serve(async (req) => {
       <p>Please log into the app to follow up.</p>
     `;
 
-    // Send to all admin users in the app
+    // Send to all admin users in the app using service role
     const allUsers = await base44.asServiceRole.entities.User.list();
     const adminUsers = allUsers.filter(u => u.role === 'admin' && u.email);
+    
     if (adminUsers.length > 0) {
       await Promise.all(adminUsers.map(u =>
-        base44.asServiceRole.integrations.Core.SendEmail({ to: u.email, subject, body: bodyHtml })
+        base44.asServiceRole.integrations.Core.SendEmail({ 
+          to: u.email, 
+          subject, 
+          body: bodyHtml 
+        })
       ));
     }
 
-    return Response.json({ success: true, notified: 1 });
+    return Response.json({ success: true, notified: adminUsers.length });
   } catch (error) {
     console.error('notifySupportRequest error:', error);
     return Response.json({ error: error.message }, { status: 500 });

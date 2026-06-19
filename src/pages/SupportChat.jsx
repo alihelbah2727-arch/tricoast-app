@@ -97,18 +97,25 @@ export default function SupportChat() {
     if (!directMessage.trim()) return;
     setDirectSending(true);
     try {
-      await base44.functions.invoke('notifySupportRequest', {
+      const response = await base44.functions.invoke('notifySupportRequest', {
         message: directMessage.trim(),
         user_name: user?.full_name,
         user_email: user?.email,
         type: 'direct',
         category: directCategory,
       });
+      console.log('Support ticket response:', response);
       setDirectSent(true);
       setDirectMessage('');
       toast({ title: '✅ Support ticket created', description: 'An admin will follow up with you shortly.' });
-    } catch {
-      toast({ title: 'Failed to send', description: 'Please try again or contact an admin directly.', variant: 'destructive' });
+    } catch (error) {
+      console.error('Support ticket error:', error);
+      const errorMsg = error?.response?.data?.error || error?.message || 'Unknown error';
+      toast({ 
+        title: 'Failed to send', 
+        description: `Error: ${errorMsg}. Please try again or contact an admin directly.`, 
+        variant: 'destructive' 
+      });
     } finally {
       setDirectSending(false);
     }
