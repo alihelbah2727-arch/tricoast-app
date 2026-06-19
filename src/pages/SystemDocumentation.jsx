@@ -52,7 +52,7 @@ const Alert = ({ type, children }) => {
 };
 
 const TOC_ITEMS = [
-  { id: 'changelog', label: '🆕 v4.0 Change Log' },
+  { id: 'changelog', label: '🆕 v5.0 Change Log' },
   { id: 'exec-summary', label: 'Executive Summary' },
   { id: 'roles-overview', label: 'Roles & Permissions Matrix' },
   { id: 'automations-inventory', label: 'Automation Inventory (Live)' },
@@ -137,23 +137,33 @@ export default function SystemDocumentation() {
             <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-              <p className="text-sm text-slate-500">Internal Operations Manual · Version 4.0 · Re-audited June 12, 2026</p>
+              <p className="text-sm text-slate-500">Internal Operations Manual · Version 5.0 · Updated June 19, 2026</p>
             </div>
           </div>
         </div>
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
-          <Section title="🆕 Version 4.0 — Change Log & Audit Summary" id="changelog">
+          <Section title="🆕 Version 5.0 — Change Log & Audit Summary" id="changelog">
             <Alert type="new">
-              <strong>AUDIT DATE:</strong> June 12, 2026 (v4.0 — second pass audit). Full re-audit of all backend functions (69 confirmed), entity schemas (25+), automations, and UI components as of today. This version supersedes v3.0.
+              <strong>AUDIT DATE:</strong> June 19, 2026 (v5.0). Captures all changes since v4.0: role rename (Sales Rep → Consultant), stale quotes admin tool, support ticket system, rough materials advisor, SharePoint material orders export, and updated backend function count (72 confirmed). This version supersedes v4.0.
             </Alert>
 
-            <SubSection title="What's New in v4.0 vs v3.0 (same day — second pass)">
+            <SubSection title="What's New in v5.0 (June 19, 2026)">
               <Table
                 headers={['Area', 'Change', 'Impact', 'Status']}
                 rows={[
-                  ['🆕 SystemDocumentation — v4.0 Re-Audit', 'Full second-pass audit performed on June 12, 2026. Backend function count re-verified against live function list (69 confirmed functions). Role count confirmed at 9 (added data_admin). Version numbers, statistics, and open issues updated throughout the document.', 'Documentation now accurately reflects the live system state as of today.', '✅ Audited June 12, 2026'],
+                  ['🆕 Role Rename: Sales Rep → Consultant', '"Sales Rep" role label renamed to "Consultant" across the entire application (UI labels, nav, dashboards, notifications). The underlying role key remains "user". No database migration required.', 'All UI references now show "Consultant" instead of "Sales Rep". Functionally identical.', '✅ Live June 19, 2026'],
+                  ['🆕 Stale Quotes Admin Page (/stale-quotes)', 'New admin-only page at /stale-quotes for identifying and bulk-deleting stale Pending quotes older than a configurable age threshold. Supports bulk-select and mass delete including cascading removal of associated service/material line items.', 'Admins can now proactively clean up abandoned quote pipelines without manual record-by-record deletion.', '✅ Live'],
+                  ['🆕 Support Ticket System', 'Full in-app support system: SupportChat page (/support) for users to submit tickets with category selection (bug, operations, sales, finance, hr, general). SupportTickets admin page (/support-tickets) for tracking and managing all tickets. notifySupportRequest backend function routes tickets by category to techsupport@tricoastrenos.com and techadmin@tricoastrenos.com. replySupportTicket backend function for admin responses.', 'Users can escalate issues directly from within the app. Admin has full ticket management dashboard with category filtering and status tracking.', '✅ Live'],
+                  ['🆕 Rough Materials Advisor (AI Agent)', 'New AI agent (rough_materials_advisor) accessible at /rough-materials-advisor. Uses LLM to analyze sold quotes and generate rough material lists. Output is saved to RoughMaterialList and RoughMaterialItem database entities. Includes CSV export. Agent has read access to ServiceCatalog, MaterialLineItem, Material, Quote, ServiceLineItem entities. Triggered via "Rough Materials" button in QuoteBuilder bottom actions.', 'Automating rough material estimation reduces manual effort and improves procurement accuracy.', '✅ Live'],
+                  ['🆕 SharePoint Material Orders Export', 'New exportMaterialOrdersToSharePoint backend function syncs material line items for all Sold quotes to a "MaterialOrders" list in the QuotationsManagement SharePoint site. Creates the list if it does not exist. Supports incremental updates (patch existing items). Accessible from Settings → System → SharePoint Export panel.', 'Material procurement data is now exportable to SharePoint alongside quotes and documents.', '✅ Live'],
+                  ['🆕 SharePoint Export Panel (Settings)', 'New SharePointExportPanel component added to Settings → System tab. Provides manual trigger buttons for three export categories: Sold Quotes List, Signed Contracts & Documents, and Material Orders. Admin-only.', 'Centralizes all SharePoint export operations in one UI location.', '✅ Live'],
+                  ['🆕 Backend Function Count — 72 Confirmed', 'Three new backend functions added since v4.0: exportMaterialOrdersToSharePoint, notifySupportRequest, replySupportTicket. saveRoughMaterials also confirmed new. Total confirmed: 72.', 'Function inventory updated.', '✅ Verified June 19, 2026'],
+                  ['🆕 Commission Tracker (Sales Dashboard)', 'New CommissionTracker component on the Sales Dashboard visible to Consultants. Shows commission earned per quote, paid/unpaid status, and totals.', 'Consultants can self-track their commission pipeline without admin involvement.', '✅ Live'],
+                  ['🆕 Consultant Paid Tracking (Finance)', 'New consultant_paid, consultant_paid_date, consultant_paid_by fields on the Quote entity. PaymentSummary page updated with "Consultant Payout" column and filter for paid/unpaid status. Finance/admin can mark commissions as paid.', 'End-to-end commission payout tracking from earned to disbursed.', '✅ Live'],
+                  ['🆕 Private Leads (PL-XXXXXX)', 'Consultants can mark a lead as "Private" when creating a customer. Private leads auto-generate a PL-XXXXXX booking ID. Available in both Customers page and QuoteBuilder new customer dialog.', 'Supports off-system referral leads alongside Home Depot leads in one unified workflow.', '✅ Live'],
+                  ['🆕 Optional Line Items + Loan Estimate', 'Quote Builder now supports an "Optional Line Items" section with monthly loan estimates calculated independently of the main quote total. Displayed in QuotePreview and printed quote documents.', 'Consultants can present financing options alongside the base quote.', '✅ Live'],
                   ['🆕 Backend Function Count — 69 Confirmed', 'Live backend function inventory re-counted: analyzeCompetingQuote, autoCreateLeadFromQuote, autoPopulatePayments, bulkUpdateSharePointServices, checkCredentialExpiry, createQuoteFromLead, createSetupIntent, createSharePointCustomerFolder, dailySummaryEmail, exportQuotesToSharePoint, fixServiceNumbers, flipServiceNumbers, generateQuotePDF, getContractPdfUrl, getOutlookCalendarEvents, getPublicQuoteComments, getPublicQuoteData, getQuotePdfUrl, getSharePointContractors, getSharePointFiles, getSharePointServices, getSharePointStores, getStripePublishableKey, importAlbertaServices, importSharePointQuotations, logMaterialLineItemChange, logQuoteActivity, materialOrderReminder, mergeQuotes, notifyAdminCustomLineItemPending, notifyCustomLineItemStaleApproval, notifyDocumentationFlagged, notifyFinanceOfNonCompliance, notifyMaterialETA, notifyMaterialsCompletion, notifyNewLeadOrSoldQuote, notifyOnCustomLineItemChange, notifyPOOrderers, notifyPaymentMilestones, notifyPaymentVerification, notifyQuoteSold, notifySchedulingIfMaterialsComplete, notifySchedulingMaterialsArrived, notifyStaleNewLeads, notifyTradeScheduled, onServiceLineItemChange, parseOutlookLeadEmail, populateCommissionOnVerification, recordFirstSignIn, recordQuoteView, saveCardToVault, searchHomeDepotProduct, sendContractPDF, sendEmail, sendMaterialChangeSummary, sendPaymentVerificationEmail, sendQuoteEmail, sendScopePDF, sendSignedContractNotification, sendSoftwareUpdate, staleLadReminder, submitCustomerSignature, submitPublicQuoteComment, syncCustomerNameToQuotes, traceDrawing, trackAndRedirectPdf, uploadQuoteDocumentsToSharePoint, weeklyMissingMaterialsReport, weeklyRepSummaryEmail.', 'Complete function inventory now documented. Useful for onboarding new developers.', '✅ Verified June 12, 2026'],
                   ['🆕 New Backend Functions vs v3.0', 'Several functions present in the live system were not previously documented: notifyMaterialsCompletion (separate from notifySchedulingIfMaterialsComplete), notifyOnCustomLineItemChange (in addition to onServiceLineItemChange), notifyQuoteSold (separate sold notification), sendMaterialChangeSummary, syncCustomerNameToQuotes, trackAndRedirectPdf (URL redirect tracker for quote PDFs), uploadQuoteDocumentsToSharePoint (document sync on Sold).', 'These functions are now formally documented for the first time.', '✅ Newly Documented'],
                   ['🆕 Stripe Integration — Vault & Setup Intent', 'Two Stripe-related backend functions confirmed: createSetupIntent (creates a Stripe SetupIntent for card tokenization on the customer portal) and saveCardToVault (saves the tokenized PaymentMethod to the CustomerCardVault entity). CustomerCardVault entity has RLS restricting reads to admin and finance roles only.', 'Payment card tokenization flow is live and auditable. Finance and admin can view saved cards; other roles cannot.', '✅ Confirmed'],
@@ -182,6 +192,7 @@ export default function SystemDocumentation() {
                   ['v2.0', 'May 14, 2026', 'Automation Audit', 'ScopePanel bug fix, stale approval alerts, weekly rep summary, automation audit'],
                   ['v3.0', 'June 12, 2026 (AM)', 'Analytics & AI', 'Win/Loss tracking, Competing Quote analytics, DocRaptor PDFs, data_admin role, Action Pins, AI feed summaries'],
                   ['v4.0', 'June 12, 2026 (PM)', 'Full Inventory Audit', '69 backend functions verified, Stripe vault, VendorCredential tracking, all undocumented features captured'],
+                  ['v5.0', 'June 19, 2026', 'Consultant Ops & Support', 'Role rename to Consultant, stale quotes tool, support ticket system, rough materials advisor, SharePoint material orders export, commission payout tracking, private leads, optional line items'],
                 ]}
               />
             </SubSection>
@@ -191,7 +202,7 @@ export default function SystemDocumentation() {
                 {[
                   { label: 'Roles', value: '9' },
                   { label: 'Live Automations', value: '16+' },
-                  { label: 'Backend Functions', value: '69' },
+                  { label: 'Backend Functions', value: '72' },
                   { label: 'Known Issues', value: '4' },
                 ].map(stat => (
                   <div key={stat.label} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
@@ -201,7 +212,7 @@ export default function SystemDocumentation() {
                 ))}
               </div>
               <Alert type="success">
-                <strong>v4.0 Audit (June 12, 2026):</strong> 69 backend functions verified, Stripe card vault, VendorCredential compliance tracking, Lead conversation threads, Quote version history, AI drawing trace, merged quotes, and software update broadcast all confirmed live.
+                <strong>v5.0 Audit (June 19, 2026):</strong> 72 backend functions confirmed. Consultant role rename, stale quotes admin tool, support ticket system, rough materials advisor agent, SharePoint material orders export, commission payout tracking, private leads, and optional line items all live.
               </Alert>
             </SubSection>
 
@@ -246,7 +257,7 @@ export default function SystemDocumentation() {
               headers={['Role Key', 'Display', 'Nav Pages (accessible)', 'Cannot Access', 'Notes']}
               rows={[
                 ['admin', 'Admin', 'All pages + Admin dropdown (Users, Email Logs, Photo Gallery, Settings)', '—', 'Full system access. Sees all records regardless of assignment.'],
-                ['user', 'Sales Rep', 'Dashboard, Sales, Leads (own), Customers (own), Quote Builder (own), Escalations, Warranties, My Profile, SOPs', 'Finance, Admin, Users, Approvals, Operations, Reporting, Scheduling, Material Orders', 'Default role. Filtered to own leads/quotes by assignment.'],
+                ['user', 'Consultant', 'Dashboard, Sales, Leads (own), Customers (own), Quote Builder (own), Escalations, Warranties, Template Library, Support, My Profile, SOPs', 'Finance, Admin, Users, Approvals, Operations, Reporting, Scheduling, Material Orders', 'Default role. Filtered to own leads/quotes by assignment. Previously labelled "Sales Rep".'],
                 ['sales_manager', 'Sales Manager', 'Dashboard, Sales Manager, Reporting, Finance (read via nav), Contractor Report, SOPs, My Profile', 'Admin, Users, Settings, Quote Builder, Leads (edit), Material Orders', 'View-only oversight role. Receives stale lead alerts.'],
                 ['scheduling', 'Scheduling', 'Dashboard, Operations, Scheduling, Approvals, Contractor Report, Sales Reps, Material Orders (read), Customers (read), Materials Status, My Profile, SOPs', 'Finance, Admin, Reporting, Quote Builder, Leads', 'Ops role. Assigns contractors and trade start dates.'],
                 ['po_orderer', 'PO Orderer', 'Dashboard, Operations, Material Orders, Materials Status, Vendors, My Profile, SOPs', 'Finance, Admin, Leads, Quote Builder, Scheduling, Sales pages, Reporting', 'Purchasing role. Manages material procurement.'],
@@ -385,6 +396,7 @@ export default function SystemDocumentation() {
         {canViewSection('admin') && (
           <Section title="6. SOP: Admin" id="role-admin">
             <div className="grid md:grid-cols-2 gap-4 mb-4">
+
               <div>
                 <SubSection title="Purpose">
                   <p className="text-sm text-slate-600">System administrator with unrestricted access. Responsible for financial oversight, user management, payment verification, quote approvals, and system configuration.</p>
@@ -408,11 +420,37 @@ export default function SystemDocumentation() {
                     <li>Trade scheduling → Operations/Scheduling → assign trade start dates</li>
                     <li>Documentation override → Quote Builder → toggle commission_override_by_finance</li>
                     <li>User management → Admin → Users → Invite user / change role</li>
-                    <li>SharePoint sync → Settings → SharePoint Import Panel</li>
+                    <li>SharePoint sync → Settings → System → SharePoint Import Panel / SharePoint Export Panel</li>
+                    <li>Stale quote cleanup → Admin menu → Stale Quotes (/stale-quotes)</li>
+                    <li>Support tickets → Admin menu → Support Tickets (/support-tickets)</li>
                   </ul>
                 </SubSection>
               </div>
             </div>
+            <SubSection title="Step-by-Step: Cleaning Up Stale Quotes">
+              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
+                <p><strong>1.</strong> Go to <strong>/stale-quotes</strong> (Admin menu → Stale Quotes)</p>
+                <p><strong>2.</strong> Set the age threshold (default: quotes in "Pending" status not updated in 90+ days)</p>
+                <p><strong>3.</strong> Review the list — each row shows the quote number, customer name, consultant, and last updated date</p>
+                <p><strong>4.</strong> Select individual quotes or use "Select All" for bulk action</p>
+                <p><strong>5.</strong> Click <strong>"Delete Selected"</strong> — the system cascades deletion to associated service/material line items and reports</p>
+                <p><strong>⚠️ Deletion is permanent.</strong> Verify the list before proceeding.</p>
+              </div>
+            </SubSection>
+            <SubSection title="Step-by-Step: Exporting Data to SharePoint">
+              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
+                <p><strong>1.</strong> Go to <strong>Settings → System</strong> tab</p>
+                <p><strong>2.</strong> Locate the <strong>SharePoint Export</strong> panel</p>
+                <p><strong>3.</strong> Choose the export category:</p>
+                <ul className="list-disc list-inside ml-4 mt-1 space-y-0.5">
+                  <li><strong>Sold Quotes List</strong> — syncs all Sold/Sold Paid in Full quotes to the Quotations list</li>
+                  <li><strong>Signed Contracts & Documents</strong> — uploads PDFs and attachments for Sold quotes to regional drive folders</li>
+                  <li><strong>Material Orders</strong> — exports material line items for all Sold quotes to the MaterialOrders SharePoint list</li>
+                </ul>
+                <p className="mt-1"><strong>4.</strong> Click the export button and wait for the confirmation toast. Large datasets may take 30–60 seconds.</p>
+                <p className="mt-1"><strong>⚠️ Requires:</strong> Active SharePoint connector authorization (Settings → Integrations). Re-authorize if exports fail with a 401 error.</p>
+              </div>
+            </SubSection>
             <SubSection title="Step-by-Step: Approving a Custom Line Item">
               <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
                 <p><strong>1.</strong> Receive in-app notification OR check Approvals page (notification may be delayed up to 6 hours due to known bug)</p>
@@ -437,9 +475,10 @@ export default function SystemDocumentation() {
           </Section>
         )}
 
-        {/* ─── SOP: SALES REP ─── */}
+        {/* ─── SOP: CONSULTANT ─── */}
         {canViewSection('user') && (
-          <Section title="7. SOP: Sales Rep" id="role-salesrep">
+          <Section title="7. SOP: Consultant" id="role-salesrep">
+            <Alert type="info"><strong>Note:</strong> This role was previously called "Sales Rep". The underlying role key is still <code>user</code>. All functionality is unchanged — only the display label has been updated.</Alert>
             <div className="grid md:grid-cols-2 gap-4 mb-4">
               <div>
                 <SubSection title="Purpose">
@@ -449,7 +488,7 @@ export default function SystemDocumentation() {
                   <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
                     <li>Dashboard, Sales page, Leads (own), Customers (own)</li>
                     <li>Quote Builder (own quotes), Quote Preview, Contract signing</li>
-                    <li>Escalations, Warranties, My Profile, SOPs</li>
+                    <li>Escalations, Warranties, Template Library, Support Chat, My Profile, SOPs</li>
                     <li><strong>Cannot access:</strong> Finance, Admin, Users, Approvals, Operations, Scheduling, Reporting</li>
                   </ul>
                 </SubSection>
@@ -488,9 +527,17 @@ export default function SystemDocumentation() {
                 <li>📧 <strong>Signed contract copy</strong> — emailed automatically when customer signs (as .html file)</li>
               </ul>
             </SubSection>
-            <SubSection title="What Sales Reps Should NOT Do">
+            <SubSection title="Rough Materials Advisor">
+              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
+                <p>After a quote is Sold, use the <strong>Rough Materials Advisor</strong> to auto-generate a rough materials list for the project.</p>
+                <p className="mt-2"><strong>Option A — From QuoteBuilder:</strong> Scroll to the bottom action bar → click <strong>"Rough Materials"</strong> button → system opens the Advisor pre-loaded with that quote's context.</p>
+                <p className="mt-2"><strong>Option B — Direct:</strong> Navigate to <strong>Rough Materials Advisor</strong> from the nav menu → type the quote number or describe the project → the AI generates a structured list of rough materials (description, SKU, quantities, unit price).</p>
+                <p className="mt-2">Results are automatically saved to the database and can be exported as CSV. The PO Orderer can then use this list to place orders.</p>
+              </div>
+            </SubSection>
+            <SubSection title="What Consultants Should NOT Do">
               <ul className="text-sm text-red-700 list-disc list-inside bg-red-50 p-3 rounded border border-red-200 space-y-1">
-                <li>Do not mark a quote as Sold without both sales rep and customer signatures — the system will prevent this</li>
+                <li>Do not mark a quote as Sold without both consultant and customer signatures — the system will prevent this</li>
                 <li>Do not skip uploading drawings/photos</li>
                 <li>Do not leave leads in "New" status for more than 5 days (triggers sales manager alert)</li>
                 <li>Do not leave leads untouched for 3+ days (triggers daily stale lead email)</li>
@@ -934,8 +981,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 4.0 · Re-audited June 12, 2026</p>
-          <p className="mt-1">9 roles · 16+ automations · 69 backend functions · 25+ database entities · 3 OAuth connectors · 2 email providers</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 5.0 · Updated June 19, 2026</p>
+          <p className="mt-1">9 roles · 16+ automations · 72 backend functions · 25+ database entities · 3 OAuth connectors · 2 email providers</p>
         </div>
 
       </main>
