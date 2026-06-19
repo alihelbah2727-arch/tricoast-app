@@ -282,9 +282,12 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
   });
 
   const { data: logs = [] } = useQuery({
-    queryKey: ['job-feed-logs'],
-    queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 30),
+    queryKey: ['job-feed-logs', user?.email],
+    queryFn: () => isSalesRep
+      ? base44.entities.QuoteActivityLog.filter({ actor_email: user.email }, '-created_date', 30)
+      : base44.entities.QuoteActivityLog.list('-created_date', 30),
     refetchInterval: 60000,
+    enabled: !!user,
   });
 
   const { data: materialOrders = [] } = useQuery({
