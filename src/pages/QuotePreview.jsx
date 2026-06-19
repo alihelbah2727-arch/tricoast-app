@@ -230,7 +230,11 @@ export default function QuotePreview() {
       quote.materials_markup_pct,
       quote.tax_rate,
       quote.condo_charge_enabled,
-      scopeLineItems
+      scopeLineItems,
+      quote.contingency_enabled || false,
+      quote.contingency_amount || 0,
+      quote.permit_enabled || false,
+      quote.permit_amount || 0
     );
   };
 
