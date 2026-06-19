@@ -810,15 +810,16 @@ export default function QuoteBuilder() {
                   </Button>
                 )
               )}
-              <Button
-                variant="outline"
-                onClick={() => navigate(`/quote-preview/${id}`)}
-                className="gap-2"
-              >
-                <Eye className="w-4 h-4" /> Preview
-              </Button>
-
             </>
+          )}
+          {!isNew && (
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/quote-preview/${id}`)}
+              className="gap-2"
+            >
+              <Eye className="w-4 h-4" /> Preview
+            </Button>
           )}
           {!isPOOrderer && (
             <Button data-tour="save-quote-btn" onClick={saveQuote} disabled={saving} className="gap-2">
