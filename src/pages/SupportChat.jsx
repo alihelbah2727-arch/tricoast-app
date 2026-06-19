@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Send, Headphones, Loader2, Bug, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Send, Headphones, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import MessageBubble from '@/components/agent/MessageBubble';
 
@@ -18,6 +19,7 @@ function isBugReport(text) {
 
 export default function SupportChat() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -104,6 +106,9 @@ export default function SupportChat() {
       });
       setDirectSent(true);
       setDirectMessage('');
+      toast({ title: '✅ Support ticket created', description: 'An admin will follow up with you shortly.' });
+    } catch {
+      toast({ title: 'Failed to send', description: 'Please try again or contact an admin directly.', variant: 'destructive' });
     } finally {
       setDirectSending(false);
     }
