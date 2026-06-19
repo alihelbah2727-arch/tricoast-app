@@ -29,23 +29,6 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
     queryFn: () => base44.entities.SalesTarget.filter({ month: selectedMonth }),
   });
 
-  // Fetch all quotes to compute month-specific revenue independent of dashboard filters
-  const { data: allQuotes = [] } = useQuery({
-    queryKey: ['rep-tracker-quotes'],
-    queryFn: () => base44.entities.Quote.list('-updated_date', 1000),
-  });
-
-  // Revenue per rep for the selected month only
-  const monthRevenueMap = useMemo(() => {
-    const map = {};
-    allQuotes
-      .filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && (q.created_date || '').startsWith(selectedMonth))
-      .forEach(q => {
-        map[q.sales_rep_email] = (map[q.sales_rep_email] || 0) + (q.total || 0);
-      });
-    return map;
-  }, [allQuotes, selectedMonth]);
-
   const saveMutation = useMutation({
     mutationFn: async ({ repEmail, repName, value }) => {
       const existing = targets.find(t => t.rep_email === repEmail);
@@ -73,9 +56,8 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
 
   const rows = repPerformanceData.map(rep => {
     const target = targetMap[rep.email] || 0;
-    const monthRevenue = monthRevenueMap[rep.email] || 0;
-    const pct = target > 0 ? Math.round((monthRevenue / target) * 100) : 0;
-    return { ...rep, monthRevenue, target, pct };
+    const pct = target > 0 ? Math.round((rep.revenue / target) * 100) : 0;
+    return { ...rep, target, pct };
   });
 
   const handleEdit = (rep) => {
@@ -98,7 +80,7 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
         <div>
           <h2 className="font-semibold text-sm">Monthly Revenue Targets</h2>
           <p className="text-xs text-muted-foreground">
-            {new Date(selectedMonth + '-02').toLocaleString('default', { month: 'long', year: 'numeric' })}
+            {new Date(selectedMonth + '-01').toLocaleString('default', { month: 'long', year: 'numeric' })}
           </p>
         </div>
       </div>
@@ -113,7 +95,7 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">{rep.fullName}</p>
                   <div className="flex items-center gap-3 mt-0.5 flex-wrap text-xs text-muted-foreground">
-                    <span>Actual: <span className="font-semibold text-foreground">{formatCurrency(rep.monthRevenue)}</span></span>
+                    <span>Actual: <span className="font-semibold text-foreground">{formatCurrency(rep.revenue)}</span></span>
                     {rep.target > 0 && (
                       <span>Target: <span className="font-semibold text-foreground">{formatCurrency(rep.target)}</span></span>
                     )}
