@@ -26,6 +26,7 @@ export default function SupportTickets() {
   const [filterCategory, setFilterCategory] = useState('all');
   const [replyMessage, setReplyMessage] = useState('');
   const [isSendingReply, setIsSendingReply] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['support-tickets'],
@@ -39,6 +40,19 @@ export default function SupportTickets() {
       setSelectedTicket(null);
     },
   });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.SupportTicket.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
+      setShowDeleteConfirm(false);
+      setSelectedTicket(null);
+    },
+  });
+
+  const handleDelete = () => {
+    deleteMutation.mutate(selectedTicket.id);
+  };
 
   const handleStatusChange = (ticket, newStatus) => {
     const updates = { status: newStatus };
@@ -212,6 +226,7 @@ const CATEGORY_CONFIG = {
 
       {/* Ticket Detail Dialog */}
       {selectedTicket && (
+        <>
         <Dialog open={!!selectedTicket} onOpenChange={() => setSelectedTicket(null)}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
@@ -299,15 +314,47 @@ const CATEGORY_CONFIG = {
               </div>
             </div>
 
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setSelectedTicket(null)}>Close</Button>
-              <Button onClick={handleSaveNotes} disabled={updateMutation.isPending} className="gap-2">
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button
+                variant="destructive"
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={deleteMutation.isPending}
+                className="gap-2 sm:order-1"
+              >
+                {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                Delete Ticket
+              </Button>
+              <Button variant="outline" onClick={() => setSelectedTicket(null)} className="sm:order-2">Close</Button>
+              <Button onClick={handleSaveNotes} disabled={updateMutation.isPending} className="gap-2 sm:order-3">
                 {updateMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                 Save Notes
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete Support Ticket?</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+              <p className="text-sm text-muted-foreground">
+                Are you sure you want to delete this ticket from <strong className="font-medium">{selectedTicket?.reporter_name || selectedTicket?.reporter_email}</strong>?
+                This action cannot be undone.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+              <Button variant="destructive" onClick={handleDelete} disabled={deleteMutation.isPending}>
+                {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                Delete
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        </>
       )}
     </div>
   );
