@@ -269,10 +269,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   <label className="text-xs text-muted-foreground mb-1.5 block">Qty</label>
                   <Input type="number" min="1" className="h-9 text-sm w-full" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                 </div>
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1.5 block">Description</label>
-                  <Input className="h-9 text-sm w-full" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
-                </div>
                 {!hidePrices ? (
                   <>
                     <div>
@@ -285,6 +281,10 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     </div>
                   </>
                 ) : null}
+              </div>
+              <div className="mt-3">
+                <label className="text-xs text-muted-foreground mb-1.5 block">Description</label>
+                <Input className="h-9 text-sm w-full" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
               </div>
             </div>
 
