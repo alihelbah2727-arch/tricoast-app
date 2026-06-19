@@ -27,11 +27,10 @@ Deno.serve(async (req) => {
       <p>Please log into the app to follow up.</p>
     `;
 
-    await base44.asServiceRole.integrations.Core.SendEmail({
-      to: 'jave44russell@gmail.com',
-      subject,
-      body: bodyHtml,
-    });
+    const recipients = ['techsupport@tricoastrenos.com', 'techadmin@tricoastrenos.com'];
+    await Promise.all(recipients.map(to =>
+      base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body: bodyHtml })
+    ));
 
     return Response.json({ success: true, notified: 1 });
   } catch (error) {
