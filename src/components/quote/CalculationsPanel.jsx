@@ -7,8 +7,8 @@ import { formatCurrency } from '@/lib/quoteUtils';
 
 const GENERAL_PERMIT_ITEM = {
   _key: 'general-permit-bc',
-  category: 'Labour',
-  service_type: 'Labour',
+  category: 'Permits',
+  service_type: 'Permits',
   line_item_name: 'General Permit',
   description: 'Building permit required by strata',
   quantity: 1,

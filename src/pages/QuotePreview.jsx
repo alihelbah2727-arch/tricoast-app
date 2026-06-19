@@ -531,8 +531,11 @@ export default function QuotePreview() {
   const validServices = services
     .filter(s => s.line_item_name && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.service_type || s.is_custom))
     .sort((a, b) => {
-      const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
-      const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+      const aKey = a.service_type || a.category;
+      const bKey = b.service_type || b.category;
+      // Ensure 'Permits' appears after standard trades
+      const aIdx = aKey === 'Permits' ? 999 : CONSTRUCTION_ORDER.indexOf(aKey);
+      const bIdx = bKey === 'Permits' ? 999 : CONSTRUCTION_ORDER.indexOf(bKey);
       return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
     });
 
