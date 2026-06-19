@@ -450,7 +450,7 @@ export default function SalesManagerDashboard() {
               className="w-44 text-sm h-8"
             />
           </div>
-          <RepTargetTracker repPerformanceData={repPerformanceData} selectedMonth={targetMonth} />
+          <RepTargetTracker repPerformanceData={repPerformanceData.length > 0 ? repPerformanceData : salesReps.map(rep => ({ name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?', fullName: rep.full_name || rep.email, email: rep.email, revenue: 0, leads: 0, quotes: 0, sold: 0, conversion: 0, linkedLeadsFromQuotes: 0 }))} selectedMonth={targetMonth} />
 
           {/* Rep Revenue Chart */}
           <Card className="overflow-hidden">

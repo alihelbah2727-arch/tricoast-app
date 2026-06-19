@@ -98,7 +98,7 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
         <div>
           <h2 className="font-semibold text-sm">Monthly Revenue Targets</h2>
           <p className="text-xs text-muted-foreground">
-            {new Date(selectedMonth + '-01').toLocaleString('default', { month: 'long', year: 'numeric' })}
+            {new Date(selectedMonth + '-02').toLocaleString('default', { month: 'long', year: 'numeric' })}
           </p>
         </div>
       </div>
