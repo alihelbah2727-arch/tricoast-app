@@ -11,7 +11,8 @@
         "scheduling",
         "po_orderer",
         "contract_admin",
-        "data_admin"
+        "data_admin",
+        "sales_manager"
       ],
       "default": "user"
     },
