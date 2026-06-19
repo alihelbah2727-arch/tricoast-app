@@ -14,6 +14,7 @@ import {
 import { formatCurrency } from '@/lib/quoteUtils';
 import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
+import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -436,7 +437,7 @@ export default function SalesManagerDashboard() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="reps">
-        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-4">
+        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-5">
           <TabsTrigger value="reps">Consultants Performance</TabsTrigger>
           <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
@@ -447,6 +448,9 @@ export default function SalesManagerDashboard() {
                 {quotes.filter(q => q.customer_signature).length}
               </span>
             )}
+          </TabsTrigger>
+          <TabsTrigger value="commissions" className="flex items-center gap-1.5">
+            <DollarSign className="w-3.5 h-3.5" /> Commissions
           </TabsTrigger>
         </TabsList>
 
@@ -871,6 +875,18 @@ export default function SalesManagerDashboard() {
               })()}
             </div>
           </Card>
+        </TabsContent>
+
+        {/* Commissions Tab */}
+        <TabsContent value="commissions" className="space-y-6 mt-4">
+          <CommissionBreakdown 
+            quotes={filteredQuotes}
+            reports={reports}
+            salesReps={salesReps}
+            selectedRep={selectedRep}
+            selectedRegion={selectedRegion}
+            selectedDistrict={selectedDistrict}
+          />
         </TabsContent>
 
         {/* Signed Contracts Tab */}
