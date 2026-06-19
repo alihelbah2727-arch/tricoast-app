@@ -19,7 +19,7 @@ function ProgressBar({ pct }) {
   );
 }
 
-export default function RepTargetTracker({ repPerformanceData, selectedMonth = currentMonth }) {
+export default function RepTargetTracker({ repPerformanceData, selectedMonth = currentMonth, canEdit = false }) {
   const queryClient = useQueryClient();
   const [editingRep, setEditingRep] = useState(null);
   const [draftValue, setDraftValue] = useState('');
@@ -127,12 +127,12 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
                         <X className="w-4 h-4" />
                       </Button>
                     </>
-                  ) : (
+                  ) : canEdit ? (
                     <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => handleEdit(rep)}>
                       <Pencil className="w-3 h-3" />
                       {rep.target > 0 ? 'Edit Target' : 'Set Target'}
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </div>
