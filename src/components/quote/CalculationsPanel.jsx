@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/quoteUtils';
 import StrataPermitDialog from '@/components/quote/StrataPermitDialog';
 
-export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false, isSalesRep = false, onAddPermitLineItem, onNotifyPermitRequired }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false, isSalesRep = false, onAddPermitLineItem, onNotifyPermitRequired, onRemovePermitLineItem }) {
   const [showStrataDialog, setShowStrataDialog] = useState(false);
   const taxLabel = quote.region === 'British Columbia' ? 'GST' : 'HST';
   return (
@@ -70,11 +70,19 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             <div className="flex items-center gap-2 shrink-0">
               <Switch
                 checked={quote.permit_enabled || false}
-                onCheckedChange={v => !readOnly && setQuote(p => ({
-                  ...p,
-                  permit_enabled: v,
-                  ...(v === false ? { permit_amount: 0 } : {}),
-                }))}
+                onCheckedChange={v => {
+                  if (readOnly) return;
+                  setQuote(p => ({
+                    ...p,
+                    permit_enabled: v,
+                    permit_amount: v ? 400 : 0,
+                  }));
+                  if (v) {
+                    onAddPermitLineItem?.();
+                  } else {
+                    onRemovePermitLineItem?.();
+                  }
+                }}
                 disabled={readOnly}
               />
               <Label className="text-sm">Building Permit Required?</Label>
