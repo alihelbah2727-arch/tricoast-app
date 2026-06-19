@@ -73,7 +73,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
                 onCheckedChange={v => !readOnly && setQuote(p => ({
                   ...p,
                   permit_enabled: v,
-                  ...(v === false ? { permit_amount: 0 } : {}),
+                  permit_amount: v ? (p.permit_amount || 250) : 0,
                 }))}
                 disabled={readOnly}
               />
