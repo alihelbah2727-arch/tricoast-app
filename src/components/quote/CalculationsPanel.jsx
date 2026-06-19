@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/quoteUtils';
+import StrataPermitDialog from '@/components/quote/StrataPermitDialog';
 
-export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], readOnly = false, isSalesRep = false, onAddPermitLineItem, onNotifyPermitRequired }) {
+  const [showStrataDialog, setShowStrataDialog] = useState(false);
   const taxLabel = quote.region === 'British Columbia' ? 'GST' : 'HST';
   return (
     <div className="space-y-3">
@@ -40,12 +42,19 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           <div className="flex items-center gap-2">
             <Switch
               checked={quote.condo_charge_enabled || false}
-              onCheckedChange={v => !readOnly && setQuote(p => ({
-                ...p,
-                condo_charge_enabled: v,
-                // Reset permit when condo charge is turned off
-                ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
-              }))}
+              onCheckedChange={v => {
+                if (readOnly) return;
+                if (v && isSalesRep && quote.region === 'British Columbia') {
+                  // Show strata permit prompt before enabling
+                  setShowStrataDialog(true);
+                  return;
+                }
+                setQuote(p => ({
+                  ...p,
+                  condo_charge_enabled: v,
+                  ...(v === false ? { permit_enabled: false, permit_amount: 0 } : {}),
+                }));
+              }}
               disabled={readOnly}
             />
             <Label className="text-sm">10% Condo Charge (on scope labour)</Label>
@@ -211,6 +220,21 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           </div>
         );
       })()}
+
+      <StrataPermitDialog
+        open={showStrataDialog}
+        onAnswer={(requiresPermit) => {
+          setShowStrataDialog(false);
+          // Enable condo charge regardless of answer
+          setQuote(p => ({ ...p, condo_charge_enabled: true }));
+          if (requiresPermit) {
+            // Notify admins
+            onNotifyPermitRequired?.();
+            // Add internal General Permit line item (hidden from customer)
+            onAddPermitLineItem?.();
+          }
+        }}
+      />
     </div>
   );
 }

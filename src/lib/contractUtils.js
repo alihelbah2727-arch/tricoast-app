@@ -4,7 +4,7 @@ const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 
 export const buildContractHTML = (quote, services, materials, signatureData = null, sourceQuotes = []) => {
   const validMaterials = materials.filter(m => m.material);
-  const validServices = services.filter(s => s.line_item_name);
+  const validServices = services.filter(s => s.line_item_name && !s.is_internal);
   const total = quote.total || 0;
   const subtotal = quote.subtotal || 0;
   const taxAmount = quote.tax_amount || 0;
