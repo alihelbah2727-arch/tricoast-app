@@ -466,7 +466,7 @@ export default function SalesManagerDashboard() {
               className="w-44 text-sm h-8"
             />
           </div>
-          <RepTargetTracker repPerformanceData={repPerformanceData} selectedMonth={targetMonth} canEdit={user?.role === 'admin' || user?.role === 'sales_manager'} />
+          <RepTargetTracker repPerformanceData={repPerformanceData.slice(0, 7)} selectedMonth={targetMonth} canEdit={user?.role === 'admin' || user?.role === 'sales_manager'} />
 
           {/* Rep Revenue Chart */}
           <Card className="overflow-hidden">
