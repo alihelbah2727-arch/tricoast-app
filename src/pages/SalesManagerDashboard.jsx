@@ -58,7 +58,7 @@ export default function SalesManagerDashboard() {
 
   // Sales reps list
   const salesReps = useMemo(() => {
-    return allUsers.filter(u => ['user', 'sales_manager', 'admin'].includes(u.role));
+    return allUsers.filter(u => ['user', 'sales_manager'].includes(u.role));
   }, [allUsers]);
 
   // Derive unique regions and districts from leads + quotes
@@ -79,12 +79,7 @@ export default function SalesManagerDashboard() {
   // Date filter logic
   const getDateRange = () => {
     const now = new Date();
-
-    if (dateRange === 'all') {
-      return { start: new Date(0), end: now };
-    }
-
-    let start = new Date(now.getFullYear(), 0, 1);
+    let start = new Date(now.getFullYear(), 0, 1); // Default: Jan 1 this year
 
     if (dateRange === 'month') {
       start = new Date(now.getFullYear(), now.getMonth(), 1);
