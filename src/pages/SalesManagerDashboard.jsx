@@ -58,7 +58,7 @@ export default function SalesManagerDashboard() {
 
   // Sales reps list
   const salesReps = useMemo(() => {
-    return allUsers.filter(u => ['user', 'sales_manager', 'admin'].includes(u.role));
+    return allUsers.filter(u => ['user', 'sales_manager'].includes(u.role));
   }, [allUsers]);
 
   // Derive unique regions and districts from leads + quotes
