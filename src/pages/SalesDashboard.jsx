@@ -69,6 +69,19 @@ export default function SalesDashboard() {
         <p className="text-sm text-muted-foreground mt-1">Central hub for leads, customers, quotes and performance</p>
       </div>
 
+      {/* Manager Overview */}
+      {showPerformance && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Target className="w-5 h-5 text-orange-600" />
+            <h2 className="text-lg font-semibold">Manager Overview</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {MANAGER_OVERVIEW_CARDS.map(card => <NavCard key={card.path} {...card} />)}
+          </div>
+        </section>
+      )}
+
       {/* Leads & Customers */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
@@ -89,19 +102,6 @@ export default function SalesDashboard() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {QUOTES_CONTRACTS_CARDS.map(card => <NavCard key={card.path} {...card} />)}
-          </div>
-        </section>
-      )}
-
-      {/* Manager Overview */}
-      {showPerformance && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Target className="w-5 h-5 text-orange-600" />
-            <h2 className="text-lg font-semibold">Manager Overview</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {MANAGER_OVERVIEW_CARDS.map(card => <NavCard key={card.path} {...card} />)}
           </div>
         </section>
       )}
