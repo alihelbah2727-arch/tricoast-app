@@ -208,6 +208,7 @@ export default function UsersPage() {
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Districts</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Stores</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Last Login</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">First Sign-in</th>
                   <th className="px-4 py-3"></th>
                 </tr>
@@ -326,6 +327,14 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                      {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      {user.last_login_date ? (() => {
+                        const days = Math.floor((new Date() - new Date(user.last_login_date)) / (1000 * 60 * 60 * 24));
+                        const color = days <= 7 ? 'bg-emerald-50 text-emerald-700' : days <= 30 ? 'bg-amber-50 text-amber-600' : 'bg-red-50 text-red-600';
+                        const label = days === 0 ? 'Today' : days === 1 ? '1 day ago' : `${days} days ago`;
+                        return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${color}`}>{label}</span>;
+                      })() : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       {user.first_sign_in_date ? (
