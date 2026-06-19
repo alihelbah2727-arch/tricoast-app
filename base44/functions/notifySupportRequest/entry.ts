@@ -42,19 +42,12 @@ Deno.serve(async (req) => {
       <p>Please log into the app to follow up.</p>
     `;
 
-    // Send to all admin users in the app using service role
-    const allUsers = await base44.asServiceRole.entities.User.list();
-    const adminUsers = allUsers.filter(u => u.role === 'admin' && u.email);
-    
-    if (adminUsers.length > 0) {
-      await Promise.all(adminUsers.map(u =>
-        base44.asServiceRole.integrations.Core.SendEmail({ 
-          to: u.email, 
-          subject, 
-          body: bodyHtml 
-        })
-      ));
-    }
+    // Send to dedicated tech support email
+    await base44.asServiceRole.integrations.Core.SendEmail({ 
+      to: 'techsupport@tricoastrenos.com', 
+      subject, 
+      body: bodyHtml 
+    });
 
     return Response.json({ success: true, notified: adminUsers.length });
   } catch (error) {
