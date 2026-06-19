@@ -23,6 +23,7 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
   const queryClient = useQueryClient();
   const [editingRep, setEditingRep] = useState(null);
   const [draftValue, setDraftValue] = useState('');
+  const [showAll, setShowAll] = useState(false);
 
   const { data: targets = [] } = useQuery({
     queryKey: ['sales-targets', selectedMonth],
@@ -60,6 +61,8 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
     return { ...rep, target, pct };
   });
 
+  const displayRows = showAll ? rows : rows.slice(0, 5);
+
   const handleEdit = (rep) => {
     setEditingRep(rep.email);
     setDraftValue(String(targetMap[rep.email] || ''));
@@ -88,8 +91,9 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-10">No rep data available</p>
       ) : (
-        <div className="divide-y">
-          {rows.map(rep => (
+        <>
+          <div className="divide-y">
+            {displayRows.map(rep => (
             <div key={rep.email} className="px-5 py-4">
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0 flex-1">
@@ -137,7 +141,20 @@ export default function RepTargetTracker({ repPerformanceData, selectedMonth = c
               </div>
             </div>
           ))}
-        </div>
+          </div>
+          {rows.length > 5 && (
+            <div className="px-5 py-3 border-t bg-muted/30">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => setShowAll(!showAll)}
+              >
+                {showAll ? 'Show Less' : `Show ${rows.length - 5} More`}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </Card>
   );
