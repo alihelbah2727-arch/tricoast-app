@@ -208,9 +208,6 @@ export function generateQuoteHTML(quote, serviceItems, materialItems) {
   const quoteDate = quote.quote_date ? new Date(quote.quote_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
   const subtotal = quote.subtotal || 0;
   const total = quote.total || 0;
-  const contingencyAmount = quote.contingency_enabled ? (quote.contingency_amount || 0) : 0;
-  const permitAmount = quote.permit_enabled ? (quote.permit_amount || 0) : 0;
-  const condoChargeAmount = quote.condo_charge_enabled ? (quote.condo_charge_amount || 0) : 0;
 
   return `
 <!DOCTYPE html>
@@ -331,14 +328,7 @@ export function generateQuoteHTML(quote, serviceItems, materialItems) {
   <div class="totals">
     <div class="total-row">
       <span>Subtotal</span>
-      <span style="font-weight: 600;">$${subtotal.toFixed(2)}</span>
-    </div>
-    ${condoChargeAmount > 0 ? `<div class="total-row"><span>Condo Charge (10%)</span><span>$${condoChargeAmount.toFixed(2)}</span></div>` : ''}
-    ${permitAmount > 0 ? `<div class="total-row"><span>Building Permit</span><span>$${permitAmount.toFixed(2)}</span></div>` : ''}
-    ${contingencyAmount > 0 ? `<div class="total-row"><span>Contingency</span><span>$${contingencyAmount.toFixed(2)}</span></div>` : ''}
-    <div class="total-row">
-      <span>${quote.region === 'British Columbia' ? 'GST' : 'HST'}</span>
-      <span style="font-weight: 600;">$${(total - subtotal - contingencyAmount - permitAmount - condoChargeAmount).toFixed(2)}</span>
+      <span style="font-weight: 600;">$${subtotal.toFixed(2)} <span style="font-weight: 400; color: #888;">(+${quote.region === 'British Columbia' ? 'GST' : 'HST'})</span></span>
     </div>
     <div class="total-final">
       <span>TOTAL</span>

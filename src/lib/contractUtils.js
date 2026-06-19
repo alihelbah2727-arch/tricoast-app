@@ -12,12 +12,6 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const payment1 = total * 0.40;
   const payment2 = total * 0.40;
   const payment3 = total * 0.20;
-  
-  // Contingency and permit amounts
-  const contingencyAmount = quote.contingency_enabled ? (quote.contingency_amount || 0) : 0;
-  const permitAmount = quote.permit_enabled ? (quote.permit_amount || 0) : 0;
-  const condoChargeAmount = quote.condo_charge_enabled ? (quote.condo_charge_amount || 0) : 0;
-  const managementFeeAmount = quote.management_fee_enabled ? (quote.management_fee_amount || 0) : 0;
   const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/1ee799ab9_image.png';
   const address = quote.customer_address || '';
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
@@ -207,14 +201,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       <span class='payment-label'>PRODUCTS AND SERVICES</span>
       ${sourceQuotes.length > 0 ? sourceQuotes.map(sq => `<div style='margin-bottom:3px;'><strong>${sq.renovation_type || sq.quote_number}</strong> (${sq.quote_number}): ${formatCurrency(sq.total || 0)}</div>`).join('') : ''}
       ${sourceQuotes.length > 0 ? '<hr style="margin:4px 0; border:none; border-top:1px solid #ccc;">' : ''}
-      <span style="font-size:13px;">
-        SUB TOTAL ${formatCurrency(subtotal)}<br/>
-        ${managementFeeAmount > 0 ? `Management Fee (25%) ${formatCurrency(managementFeeAmount)}<br/>` : ''}
-        ${condoChargeAmount > 0 ? `Condo Charge (10%) ${formatCurrency(condoChargeAmount)}<br/>` : ''}
-        ${permitAmount > 0 ? `Building Permit ${formatCurrency(permitAmount)}<br/>` : ''}
-        ${contingencyAmount > 0 ? `Contingency ${formatCurrency(contingencyAmount)}<br/>` : ''}
-        ${taxLabel} ${formatCurrency(taxAmount)}
-      </span><br><br><strong style="font-size:16px;">TOTAL ${formatCurrency(total)}</strong>
+      <span style="font-size:13px;">SUB TOTAL ${formatCurrency(subtotal)}<br>${taxLabel} ${formatCurrency(taxAmount)}</span><br><br><strong style="font-size:16px;">TOTAL ${formatCurrency(total)}</strong>
     </div>
   </div>
   <table class='totals-table'>
