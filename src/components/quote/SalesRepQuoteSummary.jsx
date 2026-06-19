@@ -144,6 +144,9 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
                     return [...prev, { ...GENERAL_PERMIT_ITEM, _key: `general-permit-${Date.now()}` }];
                   });
                 }
+                if (setQuote) {
+                  setQuote(p => ({ ...p, permit_enabled: true }));
+                }
                 setShowStrataDialog(false);
               }}
             >

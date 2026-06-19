@@ -271,6 +271,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
                     return [...prev, { ...GENERAL_PERMIT_ITEM, _key: `general-permit-${Date.now()}` }];
                   });
                 }
+                setQuote(p => ({ ...p, permit_enabled: true }));
                 setShowStrataDialog(false);
               }}
             >
