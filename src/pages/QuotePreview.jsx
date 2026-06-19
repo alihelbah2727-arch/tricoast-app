@@ -270,7 +270,7 @@ export default function QuotePreview() {
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const hiddenLineItemNames = getDependentLineItemNames(services);
     const sortedServices = services
-      .filter(s => s.line_item_name && !s.is_optional && !s.is_internal && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.service_type || s.is_custom))
+      .filter(s => s.line_item_name && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.service_type || s.is_custom))
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -525,7 +525,7 @@ export default function QuotePreview() {
   // Filter blank, exclude optional items, exclude dependents, and sort by construction order
   const hiddenLineItemNames = getDependentLineItemNames(services);
   const validServices = services
-    .filter(s => s.line_item_name && !s.is_optional && !s.is_internal && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.service_type || s.is_custom))
+    .filter(s => s.line_item_name && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.service_type || s.is_custom))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);

@@ -1253,54 +1253,7 @@ export default function QuoteBuilder() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-            <CalculationsPanel
-              totals={totals}
-              quote={quote}
-              setQuote={setQuote}
-              report={report}
-              serviceItems={serviceItems}
-              readOnly={isSold}
-              isSalesRep={isSalesRep}
-              onNotifyPermitRequired={async () => {
-                try {
-                  await base44.functions.invoke('notifyPermitRequired', {
-                    quote_number: quote.quote_number,
-                    customer_name: quote.customer_name,
-                    sales_rep_name: quote.sales_rep_name,
-                    sales_rep_email: quote.sales_rep_email,
-                    region: quote.region,
-                  });
-                } catch {}
-                toast.info('Admin has been notified that permits are required for this job.');
-              }}
-              onAddPermitLineItem={() => {
-                // Avoid duplicates
-                const alreadyExists = serviceItems.some(s => s.line_item_name === 'General Permit' && s.is_internal);
-                if (alreadyExists) return;
-                const permitItem = {
-                  _key: Date.now(),
-                  category: 'Labour',
-                  service_type: 'Labour',
-                  line_item_name: 'General Permit',
-                  description: 'Building permit required by strata (internal — not shown to customer)',
-                  quantity: 1,
-                  unit_price: 400,
-                  total_price: 400,
-                  is_custom: false,
-                  is_optional: false,
-                  is_internal: true,
-                  approval_status: 'Approved',
-                  sort_order: 0,
-                  quote_id: '',
-                  scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
-                };
-                setServiceItems(prev => [...prev, permitItem]);
-                toast.success('General Permit line item added (internal — hidden from customer).');
-              }}
-              onRemovePermitLineItem={() => {
-                setServiceItems(prev => prev.filter(s => !(s.line_item_name === 'General Permit' && s.is_internal)));
-              }}
-            />
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} readOnly={isSold} />
           </Card>
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>

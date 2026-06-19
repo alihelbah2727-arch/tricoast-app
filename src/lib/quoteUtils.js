@@ -194,7 +194,7 @@ export function formatCurrency(val) {
 
 export function generateQuoteHTML(quote, serviceItems, materialItems) {
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
-  const validServices = serviceItems.filter(s => s.line_item_name && !s.is_optional && !s.is_internal);
+  const validServices = serviceItems.filter(s => s.line_item_name && !s.is_optional);
   const validMaterials = materialItems.filter(m => m.material);
   
   // Group services by category
