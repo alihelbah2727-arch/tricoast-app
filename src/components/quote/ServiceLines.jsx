@@ -464,13 +464,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           },
                         };
 
-                        // Handle dependencies: auto-add Electrical permits only; warn for others
+                        // Handle dependencies: auto-add Electrical permits only; block for others
                         const dep = dependencies.find(d => String(d.service_number) === selectedServiceNum);
                         if (dep) {
                           const permitServiceNum = String(dep.depends_on_service_number);
                           const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
                           if (permitCatalogItem) {
-                            // Check if permit already exists by service_number ONLY (most reliable identifier)
                             const permitAlreadyExists = updated.some(s => String(s.service_number) === permitServiceNum);
                             if (!permitAlreadyExists) {
                               if (permitCatalogItem.service_type === 'Electrical') {
@@ -503,7 +502,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                                 });
                                 toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
                               } else {
-                                toast.warning(dep.error_message || `"${permitCatalogItem.line_item}" is required for this service. Please add it manually.`);
+                                // Non-Electrical: block selection, user must add dependency manually
+                                toast.error(`You must first add "${permitCatalogItem.line_item}" before selecting this item.`);
+                                return updated;
                               }
                             }
                           }
@@ -546,37 +547,43 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           const permitServiceNum = String(depForItem.depends_on_service_number);
                           const permitCatalogItem = catalog.find(cat => String(cat.service_number) === permitServiceNum);
                           if (permitCatalogItem) {
-                            // Check if permit already exists by service_number ONLY (most reliable identifier)
-                            const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
-                            if (!permitAlreadyExists) {
-                              const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                              setServiceItems(prev => [...prev, {
-                                _key: Date.now() + 2,
-                                category: permitCatalogItem.service_type,
-                                service_type: permitCatalogItem.service_type,
-                                line_item_name: permitCatalogItem.line_item,
-                                description: permitCatalogItem.description || '',
-                                labour_description: permitCatalogItem.labour_description || '',
-                                plumbing_description: permitCatalogItem.plumbing_description || '',
-                                electrical_description: permitCatalogItem.electrical_description || '',
-                                hvac_description: permitCatalogItem.hvac_description || '',
-                                quantity: 1,
-                                unit_price: permitPrice,
-                                total_price: permitPrice,
-                                is_custom: false,
-                                is_optional: false,
-                                approval_status: 'N/A',
-                                sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
-                                service_number: permitServiceNum,
-                                quote_id: '',
-                                scope_labour_prices: {
-                                  Labour: permitCatalogItem.labour || 0,
-                                  Plumbing: permitCatalogItem.plumbing || 0,
-                                  Electrical: permitCatalogItem.electrical || 0,
-                                  HVAC: permitCatalogItem.hvac || 0,
-                                },
-                              }]);
-                              toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                            if (permitCatalogItem.service_type === 'Electrical') {
+                              // Electrical: auto-add as before
+                              const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
+                              if (!permitAlreadyExists) {
+                                const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                                setServiceItems(prev => [...prev, {
+                                  _key: Date.now() + 2,
+                                  category: permitCatalogItem.service_type,
+                                  service_type: permitCatalogItem.service_type,
+                                  line_item_name: permitCatalogItem.line_item,
+                                  description: permitCatalogItem.description || '',
+                                  labour_description: permitCatalogItem.labour_description || '',
+                                  plumbing_description: permitCatalogItem.plumbing_description || '',
+                                  electrical_description: permitCatalogItem.electrical_description || '',
+                                  hvac_description: permitCatalogItem.hvac_description || '',
+                                  quantity: 1,
+                                  unit_price: permitPrice,
+                                  total_price: permitPrice,
+                                  is_custom: false,
+                                  is_optional: false,
+                                  approval_status: 'N/A',
+                                  sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                                  service_number: permitServiceNum,
+                                  quote_id: '',
+                                  scope_labour_prices: {
+                                    Labour: permitCatalogItem.labour || 0,
+                                    Plumbing: permitCatalogItem.plumbing || 0,
+                                    Electrical: permitCatalogItem.electrical || 0,
+                                    HVAC: permitCatalogItem.hvac || 0,
+                                  },
+                                }]);
+                                toast.info(`"${permitCatalogItem.line_item}" added automatically.`);
+                              }
+                            } else {
+                              // Non-Electrical (Floor, Wall, Labour, etc.): block selection, user must add dependency manually
+                              toast.error(`You must first add "${permitCatalogItem.line_item}" before selecting this item.`);
+                              return;
                             }
                           }
                         }
@@ -678,11 +685,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       <div className="flex flex-col gap-0.5">
                         <span className={`truncate ${!isDepSatisfied ? 'text-amber-800 font-medium' : ''}`}>{c.line_item || c.name}</span>
                         {!isDepSatisfied && (
-                         <span className="text-xs text-amber-700 flex items-center gap-1">
+                         <span className="text-xs text-red-700 flex items-center gap-1">
                            <AlertTriangle className="w-3 h-3 shrink-0" />
-                            Click to auto-add <span className="truncate font-semibold">"{requiredItemName}"</span> &amp; select
-                          </span>
-                        )}
+                             Requires <span className="truncate font-semibold">"{requiredItemName}"</span> — add it first
+                           </span>
+                         )}
                       </div>
                     </div>
                   );
