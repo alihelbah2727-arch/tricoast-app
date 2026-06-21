@@ -21,6 +21,7 @@ import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSumma
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
 import GanttChart from '@/components/scheduling/GanttChart';
+import SchedulingKanban from '@/components/scheduling/SchedulingKanban';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -182,6 +183,7 @@ export default function SchedulingDashboard() {
   const [showDistrictFilter, setShowDistrictFilter] = useState(false); // toggle for multi-select dropdown
   const [statusTab, setStatusTab] = useState(['Sold']);
   const [viewMode, setViewMode] = useState('my_districts'); // 'my_districts' | 'all_sold'
+  const [viewType, setViewType] = useState('list'); // 'list' | 'kanban'
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
@@ -420,36 +422,60 @@ export default function SchedulingDashboard() {
         {calendarExpanded && <TradeCalendarView quotes={quotes} />}
       </div>
 
-      {/* Action Tabs */}
-      <div className="flex gap-2 mb-4">
-        <button
-          onClick={() => setActionFilter('needs_action')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-            actionFilter === 'needs_action'
-              ? 'bg-amber-50 border-amber-300 text-amber-800'
-              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          Needs Action
-          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
-            {needsActionCount}
-          </span>
-        </button>
-        <button
-          onClick={() => setActionFilter('actioned')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-            actionFilter === 'actioned'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-          }`}
-        >
-          <CheckCircle2 className="w-4 h-4" />
-          Actioned
-          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
-            {actionedCount}
-          </span>
-        </button>
+      {/* View Type & Action Tabs */}
+      <div className="flex items-center justify-between gap-4 mb-4">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setViewType('list')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              viewType === 'list'
+                ? 'bg-teal-50 border-teal-300 text-teal-800'
+                : 'bg-card border-border text-muted-foreground hover:border-teal-300'
+            }`}
+          >
+            List View
+          </button>
+          <button
+            onClick={() => setViewType('kanban')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              viewType === 'kanban'
+                ? 'bg-blue-50 border-blue-300 text-blue-800'
+                : 'bg-card border-border text-muted-foreground hover:border-blue-300'
+            }`}
+          >
+            Kanban View
+          </button>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setActionFilter('needs_action')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              actionFilter === 'needs_action'
+                ? 'bg-amber-50 border-amber-300 text-amber-800'
+                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+            }`}
+          >
+            <Clock className="w-4 h-4" />
+            Needs Action
+            <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
+              {needsActionCount}
+            </span>
+          </button>
+          <button
+            onClick={() => setActionFilter('actioned')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              actionFilter === 'actioned'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            Actioned
+            <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
+              {actionedCount}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* View Mode Toggle — only for scheduling users with assigned districts */}
@@ -588,6 +614,13 @@ export default function SchedulingDashboard() {
           <p className="text-muted-foreground font-medium">No projects found</p>
           <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
         </Card>
+      ) : viewType === 'kanban' ? (
+        <SchedulingKanban
+          quotes={filtered}
+          servicesByQuote={servicesByQuote}
+          onQuoteClick={(quoteId) => navigate(`/quote-preview/${quoteId}`)}
+          onMarkActioned={toggleActioned}
+        />
       ) : (
         <div className="space-y-4">
           {filtered.map(q => {
