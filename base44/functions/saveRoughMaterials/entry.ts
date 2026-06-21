@@ -85,13 +85,12 @@ Deno.serve(async (req) => {
       materialOrderId = materialOrder.id;
       console.log(`Created MaterialOrder ${materialOrder.id} (${poOrderNumber}) for rough materials list ${list.id}`);
 
-      // Create MaterialLineItems linked to the new MaterialOrder
+      // Create MaterialLineItems linked to the new MaterialOrder only (no quote_id so they don't appear in finished materials)
       const lineItems = materials.map((m) => {
         const qty = (m.store_qty || 0) + (m.shop_qty || 0);
         const unitPrice = typeof m.unit_price === 'number' ? m.unit_price : 0;
         return {
           material_order_id: materialOrder.id,
-          quote_id: quote_id || '',
           material: m.description || 'Unknown Material',
           sku: m.sku || '',
           quantity: qty || 1,
