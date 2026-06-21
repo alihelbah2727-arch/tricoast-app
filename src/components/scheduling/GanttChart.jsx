@@ -249,9 +249,9 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                           <div
                             className={`absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm ${colors.bar}`}
                             style={style}
-                            title={`${tr.trade}: ${format(tr.start, 'MMM d')} – ${format(tr.end, 'MMM d')}`}
+                            title={`${quote.customer_name} · ${tr.trade}: ${format(tr.start, 'MMM d')} – ${format(tr.end, 'MMM d')}`}
                           >
-                            {tr.trade}
+                            {quote.customer_name} · {tr.trade}
                           </div>
                         </div>
                       );
