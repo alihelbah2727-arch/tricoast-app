@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -111,6 +111,24 @@ export default function Profile() {
   const myTickets = openTickets.filter(t => t.reporter_email === user?.email);
   const hasItems = myEscalations.length > 0 || myTickets.length > 0;
 
+  const { data: allLeads = [] } = useQuery({
+    queryKey: ['profile-leads-stats', user?.email],
+    queryFn: () => base44.entities.Lead.filter({ assigned_to_email: user?.email }),
+    enabled: !!user?.email,
+  });
+
+  const { data: allQuotes = [] } = useQuery({
+    queryKey: ['profile-quotes-stats', user?.email],
+    queryFn: () => base44.entities.Quote.filter({ sales_rep_email: user?.email }),
+    enabled: !!user?.email,
+  });
+
+  const totalLeads = allLeads.length;
+  const convertedLeads = allLeads.filter(l => l.status === 'Sold').length;
+  const conversionRate = totalLeads > 0 ? ((convertedLeads / totalLeads) * 100).toFixed(1) : 0;
+  const totalSales = allQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').reduce((sum, q) => sum + (q.total || 0), 0);
+  const activeQuotes = allQuotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status)).length;
+
   const filteredLogs = emailLogs.filter(l => {
     if (typeFilter !== 'all' && l.type !== typeFilter) return false;
     if (statusFilter !== 'all' && l.status !== statusFilter) return false;
@@ -139,6 +157,57 @@ export default function Profile() {
           <h1 className="text-2xl font-bold">My Profile</h1>
           <p className="text-sm text-muted-foreground">Update your personal info and email signature</p>
         </div>
+      </div>
+
+      {/* Individual Performance KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-50">
+              <Target className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Total Leads</p>
+              <p className="text-2xl font-bold">{totalLeads}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-emerald-50">
+              <TrendingUp className="w-5 h-5 text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Conversion Rate</p>
+              <p className="text-2xl font-bold">{conversionRate}%</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-primary/10">
+              <DollarSign className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Total Sales</p>
+              <p className="text-2xl font-bold">${(totalSales / 1000).toFixed(1)}k</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-purple-50">
+              <Award className="w-5 h-5 text-purple-600" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Active Quotes</p>
+              <p className="text-2xl font-bold">{activeQuotes}</p>
+            </div>
+          </div>
+        </Card>
       </div>
 
       {/* Task/Escalation Quick-List */}
