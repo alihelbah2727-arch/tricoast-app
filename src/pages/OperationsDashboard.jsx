@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, BookOpen, Calendar } from 'lucide-react';
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
+import PaymentMilestonesSection from '@/components/operations/PaymentMilestonesSection';
 
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
@@ -99,6 +100,11 @@ export default function OperationsDashboard() {
       )}
 
 
+
+      {/* Payment Milestones */}
+      {showScheduling && (
+        <PaymentMilestonesSection />
+      )}
 
       {/* Project Calendar */}
       {(showScheduling || isPOOrderer) && (
