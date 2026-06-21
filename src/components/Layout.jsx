@@ -141,7 +141,7 @@ export default function Layout() {
     if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
-    if (item.adminOrEstimator && isUser) return false;
+    if (item.adminOrEstimator && isUser && !isSalesManager) return false;
     if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile', '/support'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;

@@ -5,8 +5,12 @@ Deno.serve(async (req) => {
     const base44 = createClientFromRequest(req);
     const { quote_id, quote_number, customer_name, sales_rep_name, sales_rep_email } = await req.json();
 
-    // Get all admins
-    const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+    // Get all admins and sales managers
+    const [admins, salesManagers] = await Promise.all([
+      base44.asServiceRole.entities.User.filter({ role: 'admin' }),
+      base44.asServiceRole.entities.User.filter({ role: 'sales_manager' }),
+    ]);
+    const recipients = [...admins, ...salesManagers];
 
     const quoteUrl = `${req.headers.get('origin') || 'https://app.base44.com'}/quote-preview/${quote_id}`;
 
@@ -28,17 +32,17 @@ Deno.serve(async (req) => {
       </div>
     `;
 
-    for (const admin of admins) {
-      if (admin.email) {
+    for (const recipient of recipients) {
+      if (recipient.email) {
         await base44.asServiceRole.integrations.Core.SendEmail({
-          to: admin.email,
+          to: recipient.email,
           subject: `Quote Approval Request — ${quote_number} (${customer_name})`,
           body: emailBody,
         });
       }
     }
 
-    return Response.json({ success: true, notified: admins.length });
+    return Response.json({ success: true, notified: recipients.length });
   } catch (error) {
     console.error('notifyQuoteApprovalRequest error:', error);
     return Response.json({ error: error.message }, { status: 500 });
