@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Send, Headphones, Loader2, AlertCircle, CheckCircle2, MessageSquare, Bug, FileText, Calendar, DollarSign, HelpCircle } from 'lucide-react';
+import { Send, Headphones, Loader2, AlertCircle, CheckCircle2, MessageSquare, Bug, FileText, Calendar, DollarSign, HelpCircle, Paperclip, X } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -41,7 +41,10 @@ export default function SupportChat() {
   const [directSending, setDirectSending] = useState(false);
   const [directSent, setDirectSent] = useState(false);
   const [activeTab, setActiveTab] = useState('chat');
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const bottomRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     async function init() {
@@ -76,12 +79,32 @@ export default function SupportChat() {
   }, [messages]);
 
   const handleSend = async () => {
-    if (!input.trim() || !conversation || sending) return;
+    if ((!input.trim() && !selectedFile) || !conversation || sending) return;
+    
     const text = input.trim();
     setInput('');
     setSending(true);
+    
     try {
-      await base44.agents.addMessage(conversation, { role: 'user', content: text });
+      let fileUrls = null;
+      
+      // Upload file if selected
+      if (selectedFile) {
+        setUploading(true);
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        
+        const uploadResponse = await base44.integrations.Core.UploadFile({ file: selectedFile });
+        fileUrls = [uploadResponse.file_url];
+        setUploading(false);
+        setSelectedFile(null);
+      }
+      
+      await base44.agents.addMessage(conversation, { 
+        role: 'user', 
+        content: text,
+        file_urls: fileUrls
+      });
 
       // Auto-notify admins if it looks like a bug report
       if (isBugReport(text)) {
@@ -92,6 +115,14 @@ export default function SupportChat() {
           type: 'bug',
         }).catch(() => {});
       }
+    } catch (error) {
+      console.error('File upload error:', error);
+      toast({
+        title: 'Upload failed',
+        description: 'Failed to upload file. Please try again.',
+        variant: 'destructive'
+      });
+      setUploading(false);
     } finally {
       setSending(false);
     }
@@ -101,6 +132,20 @@ export default function SupportChat() {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
+    }
+  };
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+  };
+
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
@@ -219,18 +264,59 @@ export default function SupportChat() {
           <div ref={bottomRef} />
         </div>
 
-        <div className="border-t p-3 flex gap-2 items-end">
-          <Textarea
-            placeholder="Describe your issue... (Enter to send, Shift+Enter for new line)"
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className="resize-none min-h-[44px] max-h-32"
-            rows={1}
-          />
-          <Button onClick={handleSend} disabled={!input.trim() || sending} size="icon" className="shrink-0">
-            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          </Button>
+        <div className="border-t p-3 space-y-2">
+          {/* File Preview */}
+          {selectedFile && (
+            <div className="flex items-center gap-2 p-2 bg-muted rounded-lg">
+              <FileText className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground flex-1 truncate">{selectedFile.name}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={handleRemoveFile}
+                disabled={uploading}
+              >
+                <X className="w-3 h-3" />
+              </Button>
+            </div>
+          )}
+          
+          <div className="flex gap-2 items-end">
+            <input
+              ref={fileInputRef}
+              type="file"
+              onChange={handleFileSelect}
+              className="hidden"
+              accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.csv,.xlsx"
+            />
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading || sending}
+              className="shrink-0"
+            >
+              <Paperclip className="w-4 h-4" />
+            </Button>
+            <Textarea
+              placeholder="Describe your issue... (Enter to send, Shift+Enter for new line)"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="resize-none min-h-[44px] max-h-32 flex-1"
+              rows={1}
+              disabled={uploading}
+            />
+            <Button 
+              onClick={handleSend} 
+              disabled={(!input.trim() && !selectedFile) || sending || uploading} 
+              size="icon" 
+              className="shrink-0"
+            >
+              {sending || uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            </Button>
+          </div>
         </div>
           </Card>
         </TabsContent>
