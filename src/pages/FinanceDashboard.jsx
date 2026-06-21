@@ -8,7 +8,6 @@ import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders'
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
-import ConsultantCommissionsTable from '@/components/finance/ConsultantCommissionsTable';
 
 const PAYMENT_OPS_CARDS = [
   {
@@ -176,7 +175,6 @@ export default function FinanceDashboard() {
       {activeTab === 'reporting' && (
         <div className="space-y-6">
           <RegionalRevenueChart />
-          <ConsultantCommissionsTable />
           <TileGrid cards={REPORTING_CARDS} unsignedSoldCount={0} nonCompliantCount={0} />
         </div>
       )}
