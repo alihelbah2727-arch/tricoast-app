@@ -52,11 +52,73 @@ Deno.serve(async (req) => {
 
     console.log(`Created ${materials.length} RoughMaterialItem records for list ${list.id}`);
 
+    // Auto-create a MaterialOrder (PO) for this rough materials list
+    let materialOrderId = null;
+    try {
+      // Fetch quote details if quote_id is provided
+      let quote = null;
+      if (quote_id) {
+        const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
+        quote = quotes?.[0] || null;
+      }
+
+      const poOrderNumber = quote_number ? `RM-${quote_number}` : `RM-${list.id.substring(0, 8)}`;
+      const totalAmount = materials.reduce((sum, m) => {
+        const qty = (m.store_qty || 0) + (m.shop_qty || 0);
+        return sum + (qty * (m.unit_price || 0));
+      }, 0);
+
+      const materialOrder = await base44.asServiceRole.entities.MaterialOrder.create({
+        order_number: poOrderNumber,
+        customer_name: customer_name,
+        customer_email: quote?.customer_email || '',
+        customer_phone: quote?.customer_phone || '',
+        customer_address: quote?.customer_address || '',
+        order_date: new Date().toISOString().split('T')[0],
+        status: 'Incomplete',
+        total_amount: totalAmount,
+        target_store_number: quote?.store_number || '',
+        target_store_name: quote?.store_name || '',
+        notes: `Auto-generated from rough materials list for quote ${quote_number || customer_name}`,
+      });
+
+      materialOrderId = materialOrder.id;
+      console.log(`Created MaterialOrder ${materialOrder.id} (${poOrderNumber}) for rough materials list ${list.id}`);
+
+      // Create MaterialLineItems linked to the new MaterialOrder
+      const lineItems = materials.map((m) => {
+        const qty = (m.store_qty || 0) + (m.shop_qty || 0);
+        const unitPrice = typeof m.unit_price === 'number' ? m.unit_price : 0;
+        return {
+          material_order_id: materialOrder.id,
+          quote_id: quote_id || '',
+          material: m.description || 'Unknown Material',
+          sku: m.sku || '',
+          quantity: qty || 1,
+          unit_price: unitPrice,
+          material_allowance: unitPrice,
+          total_allowance: qty * unitPrice,
+          description: m.notes || '',
+          source: 'Stock',
+        };
+      });
+
+      for (let i = 0; i < lineItems.length; i += 25) {
+        const batch = lineItems.slice(i, i + 25);
+        await base44.asServiceRole.entities.MaterialLineItem.bulkCreate(batch);
+      }
+
+      console.log(`Created ${lineItems.length} MaterialLineItem records for MaterialOrder ${materialOrder.id}`);
+    } catch (poError) {
+      console.error('Failed to auto-create MaterialOrder (non-fatal):', poError.message);
+    }
+
     return Response.json({
       success: true,
       list_id: list.id,
+      material_order_id: materialOrderId,
       materials_written: materials.length,
-      message: `Saved ${materials.length} rough material items for ${customer_name}`,
+      message: `Saved ${materials.length} rough material items for ${customer_name}${materialOrderId ? ' and created PO' : ''}`,
     });
   } catch (error) {
     console.error('saveRoughMaterials error:', error);
