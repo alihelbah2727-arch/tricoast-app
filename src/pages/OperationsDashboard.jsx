@@ -6,6 +6,7 @@ import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight,
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
 import PaymentMilestonesSection from '@/components/operations/PaymentMilestonesSection';
 import ActionRequiredPanel from '@/components/operations/ActionRequiredPanel';
+import PipelineKPICards from '@/components/operations/PipelineKPICards';
 
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
@@ -66,6 +67,9 @@ export default function OperationsDashboard() {
 
       {/* Action Required Panel */}
       <ActionRequiredPanel />
+
+      {/* Pipeline KPI Cards */}
+      <PipelineKPICards />
 
       {showScheduling && (
         <>
