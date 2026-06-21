@@ -7,6 +7,7 @@ import ProjectCalendar from '@/components/operations/ProjectCalendar';
 import PaymentMilestonesSection from '@/components/operations/PaymentMilestonesSection';
 import ActionRequiredPanel from '@/components/operations/ActionRequiredPanel';
 import PipelineKPICards from '@/components/operations/PipelineKPICards';
+import SchedulingReadinessDrilldown from '@/components/operations/SchedulingReadinessDrilldown';
 
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
@@ -70,6 +71,9 @@ export default function OperationsDashboard() {
 
       {/* Pipeline KPI Cards */}
       <PipelineKPICards />
+
+      {/* Scheduling Readiness Drilldown */}
+      {showScheduling && <SchedulingReadinessDrilldown />}
 
       {showScheduling && (
         <>
