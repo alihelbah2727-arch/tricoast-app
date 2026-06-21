@@ -62,7 +62,7 @@ function buildRows(quotes) {
   return rows;
 }
 
-export default function GanttChart({ quotes, payment1ByQuote = {} }) {
+export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuote = {}, poOrderedByQuote = {} }) {
   const navigate = useNavigate();
   const [windowStart, setWindowStart] = useState(() => {
     // Anchor to the earliest trade start date among all quotes, or 1 week ago
@@ -149,6 +149,14 @@ export default function GanttChart({ quotes, payment1ByQuote = {} }) {
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-green-500" />
             <span className="text-muted-foreground">Payment 1 Collected</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-emerald-700" />
+            <span className="text-muted-foreground">Payment 2 Collected</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-slate-500" />
+            <span className="text-muted-foreground">PO Ordered</span>
           </span>
         </div>
 
@@ -262,6 +270,42 @@ export default function GanttChart({ quotes, payment1ByQuote = {} }) {
                             title={`Payment 1 Collected: ${format(p1Date, 'MMM d, yyyy')}`}
                           >
                             💰 Pmt 1 · {format(p1Date, 'MMM d')}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                    {/* Payment 2 marker */}
+                    {(() => {
+                      const p2Date = parseDate(payment2ByQuote[quote.id]);
+                      if (!p2Date) return null;
+                      const p2Style = getBarStyle(p2Date, p2Date);
+                      if (!p2Style) return null;
+                      return (
+                        <div className="relative h-5">
+                          <div
+                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-emerald-700"
+                            style={{ ...p2Style, minWidth: 80 }}
+                            title={`Payment 2 Collected: ${format(p2Date, 'MMM d, yyyy')}`}
+                          >
+                            💰 Pmt 2 · {format(p2Date, 'MMM d')}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                    {/* PO Ordered marker */}
+                    {(() => {
+                      const poDate = parseDate(poOrderedByQuote[quote.id]);
+                      if (!poDate) return null;
+                      const poStyle = getBarStyle(poDate, poDate);
+                      if (!poStyle) return null;
+                      return (
+                        <div className="relative h-5">
+                          <div
+                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-slate-500"
+                            style={{ ...poStyle, minWidth: 80 }}
+                            title={`Materials PO Ordered: ${format(poDate, 'MMM d, yyyy')}`}
+                          >
+                            📦 PO · {format(poDate, 'MMM d')}
                           </div>
                         </div>
                       );

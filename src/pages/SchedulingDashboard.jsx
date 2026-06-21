@@ -276,14 +276,51 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.QuoteReport.list(null, 500),
   });
 
-  // Build a map of quote_id -> payment_1_date
+  // Build maps from quoteReports
   const payment1ByQuote = useMemo(() => {
     const map = {};
-    quoteReports.forEach(r => {
-      if (r.quote_id && r.payment_1_date) map[r.quote_id] = r.payment_1_date;
-    });
+    quoteReports.forEach(r => { if (r.quote_id && r.payment_1_date) map[r.quote_id] = r.payment_1_date; });
     return map;
   }, [quoteReports]);
+
+  const payment2ByQuote = useMemo(() => {
+    const map = {};
+    quoteReports.forEach(r => { if (r.quote_id && r.payment_2_date && r.payment_2_verified) map[r.quote_id] = r.payment_2_date; });
+    return map;
+  }, [quoteReports]);
+
+  const { data: materialLineItems = [] } = useQuery({
+    queryKey: ['scheduling-material-line-items'],
+    queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
+    enabled: quotes.length > 0,
+  });
+
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['scheduling-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.list(null, 500),
+    enabled: quotes.length > 0,
+  });
+
+  // Build map of quote_id -> earliest PO ordered date (finished or rough vendor order date)
+  const poOrderedByQuote = useMemo(() => {
+    // Map materialOrderId -> earliest vendor order date
+    const orderDateMap = {};
+    materialOrders.forEach(mo => {
+      const dates = [mo.finished_vendor_order_date, mo.rough_vendor_order_date].filter(Boolean);
+      if (dates.length === 0) return;
+      const earliest = dates.sort()[0];
+      orderDateMap[mo.id] = earliest;
+    });
+    // Map quote_id -> earliest PO date via material line items
+    const map = {};
+    materialLineItems.forEach(item => {
+      if (!item.quote_id || !item.material_order_id) return;
+      const d = orderDateMap[item.material_order_id];
+      if (!d) return;
+      if (!map[item.quote_id] || d < map[item.quote_id]) map[item.quote_id] = d;
+    });
+    return map;
+  }, [materialOrders, materialLineItems]);
 
   return (
     <div>
@@ -336,7 +373,12 @@ export default function SchedulingDashboard() {
           </button>
           {ganttExpanded && (
             <div className="bg-card border rounded-xl p-4">
-              <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)} payment1ByQuote={payment1ByQuote} />
+              <GanttChart
+                quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)}
+                payment1ByQuote={payment1ByQuote}
+                payment2ByQuote={payment2ByQuote}
+                poOrderedByQuote={poOrderedByQuote}
+              />
             </div>
           )}
         </div>
