@@ -518,6 +518,13 @@ export default function QuotePreview() {
     }
   };
 
+  // Quote approval gating — declared before early return to satisfy Rules of Hooks
+  const { data: salesRepUserData = [] } = useQuery({
+    queryKey: ['salesRepUser', quote?.sales_rep_email],
+    queryFn: () => base44.entities.User.filter({ email: quote.sales_rep_email }),
+    enabled: !!quote?.sales_rep_email,
+  });
+
   if (!quote) {
     return (
       <div className="flex justify-center py-20">
