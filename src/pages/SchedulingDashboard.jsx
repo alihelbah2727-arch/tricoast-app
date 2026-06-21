@@ -271,6 +271,20 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.Contractor.list(null, 200),
   });
 
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['scheduling-quote-reports'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 500),
+  });
+
+  // Build a map of quote_id -> payment_1_date
+  const payment1ByQuote = useMemo(() => {
+    const map = {};
+    quoteReports.forEach(r => {
+      if (r.quote_id && r.payment_1_date) map[r.quote_id] = r.payment_1_date;
+    });
+    return map;
+  }, [quoteReports]);
+
   return (
     <div>
       {/* Header */}
@@ -322,7 +336,7 @@ export default function SchedulingDashboard() {
           </button>
           {ganttExpanded && (
             <div className="bg-card border rounded-xl p-4">
-              <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)} />
+              <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)} payment1ByQuote={payment1ByQuote} />
             </div>
           )}
         </div>

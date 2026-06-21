@@ -62,7 +62,7 @@ function buildRows(quotes) {
   return rows;
 }
 
-export default function GanttChart({ quotes }) {
+export default function GanttChart({ quotes, payment1ByQuote = {} }) {
   const navigate = useNavigate();
   const [windowStart, setWindowStart] = useState(() => {
     // Anchor to the earliest trade start date among all quotes, or 1 week ago
@@ -146,6 +146,10 @@ export default function GanttChart({ quotes }) {
               <span className="text-muted-foreground">{trade}</span>
             </span>
           ))}
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-green-500" />
+            <span className="text-muted-foreground">Payment 1 Collected</span>
+          </span>
         </div>
 
         {/* Table */}
@@ -244,6 +248,24 @@ export default function GanttChart({ quotes }) {
                         </div>
                       );
                     })}
+                    {/* Payment 1 marker */}
+                    {(() => {
+                      const p1Date = parseDate(payment1ByQuote[quote.id]);
+                      if (!p1Date) return null;
+                      const p1Style = getBarStyle(p1Date, p1Date);
+                      if (!p1Style) return null;
+                      return (
+                        <div className="relative h-5">
+                          <div
+                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-green-500"
+                            style={{ ...p1Style, minWidth: 80 }}
+                            title={`Payment 1 Collected: ${format(p1Date, 'MMM d, yyyy')}`}
+                          >
+                            💰 Pmt 1 · {format(p1Date, 'MMM d')}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
