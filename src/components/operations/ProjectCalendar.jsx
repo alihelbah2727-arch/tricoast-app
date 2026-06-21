@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ChevronLeft, ChevronRight, CalendarDays, ExternalLink } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, ExternalLink, User, MapPin, Wrench } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, subMonths, isSameMonth, isSameDay, isToday, parseISO } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
@@ -51,6 +51,9 @@ function buildEvents(quotes) {
             quoteId: q.id,
             quoteNumber: q.quote_number,
             customer: q.customer_name,
+            salesRep: q.sales_rep_name,
+            region: q.region,
+            renovationType: q.renovation_type,
             label: `${trade}`,
             sublabel: q.customer_name,
             bg: colors.bg,
@@ -68,6 +71,9 @@ function buildEvents(quotes) {
         quoteId: q.id,
         quoteNumber: q.quote_number,
         customer: q.customer_name,
+        salesRep: q.sales_rep_name,
+        region: q.region,
+        renovationType: q.renovation_type,
         label: q.renovation_type || 'Renovation',
         sublabel: q.customer_name,
         bg: renoColor(q.renovation_type).split(' ')[0],
@@ -177,7 +183,7 @@ export default function ProjectCalendar() {
                   <div className="space-y-0.5">
                     {dayEvents.slice(0, 3).map(ev => (
                       <div key={ev.id} className={`text-[10px] leading-tight px-1 py-0.5 rounded truncate font-medium ${ev.bg} ${ev.text}`}>
-                        {ev.label}
+                        {ev.label} · {ev.customer?.split(' ')[0]}
                       </div>
                     ))}
                     {dayEvents.length > 3 && (
@@ -206,15 +212,32 @@ export default function ProjectCalendar() {
           ) : (
             <div className="space-y-2">
               {selectedEvents.map(ev => (
-                <div key={ev.id} className="flex items-center justify-between p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${ev.dot}`} />
-                    <div>
-                      <p className="text-sm font-medium">{ev.customer}</p>
-                      <p className="text-xs text-muted-foreground">{ev.label} {ev.quoteNumber ? `· #${ev.quoteNumber}` : ''}</p>
+                <div key={ev.id} className="flex items-start justify-between p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 transition-colors gap-3">
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 ${ev.dot}`} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate">{ev.customer}</p>
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Wrench className="w-3 h-3" /> {ev.label}{ev.renovationType && ev.label !== ev.renovationType ? ` · ${ev.renovationType}` : ''}
+                        </span>
+                        {ev.salesRep && (
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <User className="w-3 h-3" /> {ev.salesRep}
+                          </span>
+                        )}
+                        {ev.region && (
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <MapPin className="w-3 h-3" /> {ev.region}
+                          </span>
+                        )}
+                        {ev.quoteNumber && (
+                          <span className="text-xs text-muted-foreground">#{ev.quoteNumber}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate(`/quote/${ev.quoteId}`)}>
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 shrink-0" onClick={() => navigate(`/quote/${ev.quoteId}`)}>
                     <ExternalLink className="w-3 h-3" /> Open
                   </Button>
                 </div>
