@@ -535,6 +535,52 @@ export default function QuoteBuilder() {
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
+  // Quote approval flow
+  const repRequiresApproval = !!salesRepUser?.requires_quote_approval || !!currentUserProfile?.requires_quote_approval;
+  const quoteApprovalStatus = quote.approval_status || 'not_required';
+  const needsApproval = repRequiresApproval && quoteApprovalStatus !== 'approved';
+  const [requestingApproval, setRequestingApproval] = useState(false);
+  const [approvalNotes, setApprovalNotes] = useState('');
+  const [showApprovalNotesDialog, setShowApprovalNotesDialog] = useState(false);
+
+  const handleRequestApproval = async () => {
+    setRequestingApproval(true);
+    try {
+      await base44.entities.Quote.update(id, {
+        approval_status: 'pending_approval',
+        approval_requested_at: new Date().toISOString(),
+      });
+      queryClient.invalidateQueries({ queryKey: ['quote', id] });
+      setQuote_raw(prev => ({ ...prev, approval_status: 'pending_approval', approval_requested_at: new Date().toISOString() }));
+      base44.functions.invoke('notifyQuoteApprovalRequest', {
+        quote_id: id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
+        sales_rep_name: quote.sales_rep_name,
+        sales_rep_email: quote.sales_rep_email,
+      }).catch(() => {});
+      toast.success('Approval request sent to admins');
+    } catch (e) {
+      toast.error('Failed to request approval');
+    } finally {
+      setRequestingApproval(false);
+    }
+  };
+
+  const handleApproveQuote = async (approved) => {
+    const me = await base44.auth.me();
+    await base44.entities.Quote.update(id, {
+      approval_status: approved ? 'approved' : 'rejected',
+      approved_by: me?.email || '',
+      approval_notes: approvalNotes,
+    });
+    queryClient.invalidateQueries({ queryKey: ['quote', id] });
+    setQuote_raw(prev => ({ ...prev, approval_status: approved ? 'approved' : 'rejected', approved_by: me?.email || '', approval_notes: approvalNotes }));
+    setShowApprovalNotesDialog(false);
+    setApprovalNotes('');
+    toast.success(approved ? 'Quote approved — rep can now send it' : 'Quote rejected');
+  };
+
   // Materials completion alert
   const [alertingMaterials, setAlertingMaterials] = useState(false);
   const allMaterialsComplete = materialItems.length > 0 && materialItems.every(m =>
@@ -865,6 +911,55 @@ export default function QuoteBuilder() {
 
       {/* Validation Banner */}
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
+
+      {/* Quote Approval Banner */}
+      {!isNew && repRequiresApproval && (
+        <>
+          {quoteApprovalStatus === 'not_required' || quoteApprovalStatus === undefined ? (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800 text-sm">
+              <span className="font-medium">⚠ Your account requires admin approval before quotes can be sent to customers.</span>
+              {!isAdmin && (
+                <Button size="sm" onClick={handleRequestApproval} disabled={requestingApproval} className="gap-2 shrink-0">
+                  {requestingApproval ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  Request Approval
+                </Button>
+              )}
+            </div>
+          ) : quoteApprovalStatus === 'pending_approval' ? (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-medium">⏳ Approval pending — an admin will review this quote before it can be sent.</span>
+                {isAdmin && (
+                  <div className="flex gap-2 shrink-0">
+                    <Button size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowApprovalNotesDialog('reject')}>Reject</Button>
+                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : quoteApprovalStatus === 'approved' ? (
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              Quote approved by {quote.approved_by} — can be sent to customer.
+            </div>
+          ) : quoteApprovalStatus === 'rejected' ? (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <span className="font-semibold">✗ Quote rejected by {quote.approved_by}.</span>
+                  {quote.approval_notes && <p className="text-xs mt-0.5">Notes: {quote.approval_notes}</p>}
+                </div>
+                {!isAdmin && (
+                  <Button size="sm" variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="shrink-0">Re-request Approval</Button>
+                )}
+                {isAdmin && (
+                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
 
       {/* Pending Custom Items Banner */}
       {hasPendingCustomItems && (
@@ -1392,6 +1487,38 @@ export default function QuoteBuilder() {
             <Button onClick={() => saveVersion(versionLabel)} disabled={savingVersion} className="gap-2">
               {savingVersion ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
               Save Version
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Approval Notes Dialog */}
+      <Dialog open={!!showApprovalNotesDialog} onOpenChange={() => setShowApprovalNotesDialog(false)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{showApprovalNotesDialog === 'approve' ? 'Approve Quote' : 'Reject Quote'}</DialogTitle>
+            <DialogDescription>
+              {showApprovalNotesDialog === 'approve'
+                ? 'The consultant will be able to send this quote to the customer.'
+                : 'The consultant will be notified that their quote was rejected.'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Notes (optional)</Label>
+            <Textarea
+              placeholder="Add notes for the consultant..."
+              value={approvalNotes}
+              onChange={e => setApprovalNotes(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowApprovalNotesDialog(false)}>Cancel</Button>
+            <Button
+              className={showApprovalNotesDialog === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-destructive hover:bg-destructive/90'}
+              onClick={() => handleApproveQuote(showApprovalNotesDialog === 'approve')}
+            >
+              {showApprovalNotesDialog === 'approve' ? 'Approve' : 'Reject'}
             </Button>
           </DialogFooter>
         </DialogContent>

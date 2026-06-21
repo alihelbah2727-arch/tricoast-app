@@ -215,7 +215,8 @@ export default function UsersPage() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
-                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Approval</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requires Quote Approval</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Custom Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Districts</th>
@@ -262,11 +263,18 @@ export default function UsersPage() {
                       </Select>
                     </td>
                     <td className="px-4 py-3">
-                      <Switch
-                        checked={!!user.can_bypass_custom_approval}
-                        onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { can_bypass_custom_approval: v } })}
-                        title="Allow this rep to bypass custom line item approval"
-                      />
+                     <Switch
+                       checked={!!user.requires_quote_approval}
+                       onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { requires_quote_approval: v } })}
+                       title="Require admin approval before this user can send quotes"
+                     />
+                    </td>
+                    <td className="px-4 py-3">
+                     <Switch
+                       checked={!!user.can_bypass_custom_approval}
+                       onCheckedChange={v => updateMutation.mutate({ id: user.id, data: { can_bypass_custom_approval: v } })}
+                       title="Allow this rep to bypass custom line item approval"
+                     />
                     </td>
                     <td className="px-4 py-3">
                       <Input

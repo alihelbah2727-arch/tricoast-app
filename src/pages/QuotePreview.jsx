@@ -659,6 +659,12 @@ export default function QuotePreview() {
 
   const hasPendingCustomItems = services.some(s => s.is_custom && s.approval_status === 'Pending');
 
+  const salesRepProfile = salesRepUserData[0];
+  const repRequiresApproval = !!salesRepProfile?.requires_quote_approval;
+  const approvalStatus = quote?.approval_status || 'not_required';
+  const sendBlocked = repRequiresApproval && approvalStatus !== 'approved';
+  const sendBlockedTitle = sendBlocked ? 'Quote must be approved by an admin before sending' : undefined;
+
   // Use fresh calculated totals for the on-screen display too
   const freshTotals = getFreshTotals();
   const taxLabel = getTaxLabel(quote.region);
@@ -672,14 +678,14 @@ export default function QuotePreview() {
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={handleOpenContractPreview} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
-          <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : undefined}>
+          <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             <Download className="w-4 h-4" /> Send PDF Link
           </Button>
           <Button variant="outline" onClick={() => setShowRepSigDialog(true)} className="gap-2">
             <FileSignature className="w-4 h-4" />
             {quote?.rep_signature ? 'Re-sign as Rep' : 'Sign as Rep'}
           </Button>
-          <Button variant="outline" onClick={() => setShowContractLinkDialog(true)} disabled={sendingContractLink || hasPendingCustomItems} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : undefined}>
+          <Button variant="outline" onClick={() => setShowContractLinkDialog(true)} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
           </Button>
@@ -697,6 +703,16 @@ export default function QuotePreview() {
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
           <span className="text-amber-500 text-lg">⚠️</span>
           Cannot send quote or contract — one or more custom line items are still pending approval.
+        </div>
+      )}
+      {sendBlocked && (
+        <div className="mb-4 flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800 text-sm font-medium">
+          <span className="text-lg">🔒</span>
+          {approvalStatus === 'pending_approval'
+            ? 'Approval pending — an admin must approve this quote before it can be sent.'
+            : approvalStatus === 'rejected'
+            ? `Quote was rejected by ${quote.approved_by || 'an admin'}. Return to the quote to re-request approval.`
+            : 'This consultant requires admin approval before quotes can be sent. Go back to the quote to request approval.'}
         </div>
       )}
 

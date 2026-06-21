@@ -1,0 +1,46 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const { quote_id, quote_number, customer_name, sales_rep_name, sales_rep_email } = await req.json();
+
+    // Get all admins
+    const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+
+    const quoteUrl = `${req.headers.get('origin') || 'https://app.base44.com'}/quote-preview/${quote_id}`;
+
+    const emailBody = `
+      <div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;">
+        <h2 style="color:#1B2A4A;">Quote Approval Required</h2>
+        <p><strong>${sales_rep_name}</strong> (${sales_rep_email}) has requested approval to send a quote to a customer.</p>
+        <table style="border-collapse:collapse;width:100%;margin:16px 0;">
+          <tr><td style="padding:6px 12px;background:#f6f7f8;font-weight:600;width:40%;">Quote Number</td><td style="padding:6px 12px;">${quote_number}</td></tr>
+          <tr><td style="padding:6px 12px;background:#f6f7f8;font-weight:600;">Customer</td><td style="padding:6px 12px;">${customer_name}</td></tr>
+          <tr><td style="padding:6px 12px;background:#f6f7f8;font-weight:600;">Sales Rep</td><td style="padding:6px 12px;">${sales_rep_name}</td></tr>
+        </table>
+        <div style="text-align:center;margin:24px 0;">
+          <a href="${quoteUrl}" style="display:inline-block;padding:12px 28px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:15px;">
+            Review & Approve Quote
+          </a>
+        </div>
+        <p style="font-size:12px;color:#888;">Log in to the Tri Coast app to approve or reject this quote.</p>
+      </div>
+    `;
+
+    for (const admin of admins) {
+      if (admin.email) {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: admin.email,
+          subject: `Quote Approval Request — ${quote_number} (${customer_name})`,
+          body: emailBody,
+        });
+      }
+    }
+
+    return Response.json({ success: true, notified: admins.length });
+  } catch (error) {
+    console.error('notifyQuoteApprovalRequest error:', error);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
