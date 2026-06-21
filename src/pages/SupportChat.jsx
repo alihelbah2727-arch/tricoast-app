@@ -43,8 +43,11 @@ export default function SupportChat() {
   const [activeTab, setActiveTab] = useState('chat');
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [directFile, setDirectFile] = useState(null);
+  const [directUploading, setDirectUploading] = useState(false);
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
+  const directFileInputRef = useRef(null);
 
   useEffect(() => {
     async function init() {
@@ -153,16 +156,31 @@ export default function SupportChat() {
     if (!directMessage.trim()) return;
     setDirectSending(true);
     try {
+      let fileUrls = null;
+      
+      // Upload file if selected
+      if (directFile) {
+        setDirectUploading(true);
+        const uploadResponse = await base44.integrations.Core.UploadFile({ file: directFile });
+        fileUrls = [uploadResponse.file_url];
+        setDirectUploading(false);
+      }
+      
       const response = await base44.functions.invoke('notifySupportRequest', {
         message: directMessage.trim(),
         user_name: user?.full_name,
         user_email: user?.email,
         type: 'direct',
         category: directCategory,
+        file_urls: fileUrls,
       });
       console.log('Support ticket response:', response);
       setDirectSent(true);
       setDirectMessage('');
+      setDirectFile(null);
+      if (directFileInputRef.current) {
+        directFileInputRef.current.value = '';
+      }
       toast({ title: '✅ Support ticket created', description: 'An admin will follow up with you shortly.' });
     } catch (error) {
       console.error('Support ticket error:', error);
@@ -172,8 +190,23 @@ export default function SupportChat() {
         description: `Error: ${errorMsg}. Please try again or contact an admin directly.`, 
         variant: 'destructive' 
       });
+      setDirectUploading(false);
     } finally {
       setDirectSending(false);
+    }
+  };
+
+  const handleDirectFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setDirectFile(file);
+    }
+  };
+
+  const handleRemoveDirectFile = () => {
+    setDirectFile(null);
+    if (directFileInputRef.current) {
+      directFileInputRef.current.value = '';
     }
   };
 
@@ -363,21 +396,57 @@ export default function SupportChat() {
                   </SelectContent>
                 </Select>
               </div>
+              {/* File Attachment */}
+              {directFile && (
+                <div className="flex items-center gap-2 p-2 bg-muted rounded-lg">
+                  <FileText className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground flex-1 truncate">{directFile.name}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6"
+                    onClick={handleRemoveDirectFile}
+                    disabled={directUploading}
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </div>
+              )}
+              <div className="flex gap-2 items-center">
+                <input
+                  ref={directFileInputRef}
+                  type="file"
+                  onChange={handleDirectFileSelect}
+                  className="hidden"
+                  accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.csv,.xlsx"
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => directFileInputRef.current?.click()}
+                  disabled={directUploading || directSending}
+                  className="gap-1"
+                >
+                  <Paperclip className="w-4 h-4" />
+                  Attach File
+                </Button>
+              </div>
               <Textarea
                 placeholder="Describe your issue or request..."
                 value={directMessage}
                 onChange={e => setDirectMessage(e.target.value)}
                 rows={5}
                 className="resize-none"
+                disabled={directUploading}
               />
               <DialogFooter>
                 <Button variant="outline" onClick={() => setDirectDialogOpen(false)}>Cancel</Button>
                 <Button
                   onClick={handleDirectSend}
-                  disabled={!directMessage.trim() || directSending}
+                  disabled={(!directMessage.trim() && !directFile) || directSending || directUploading}
                   className="gap-2"
                 >
-                  {directSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {directSending || directUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   Create Support Ticket
                 </Button>
               </DialogFooter>
