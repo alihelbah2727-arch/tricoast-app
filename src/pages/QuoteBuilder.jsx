@@ -1215,22 +1215,26 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <Tabs defaultValue="finished">
-                <TabsList className="mb-4">
-                  <TabsTrigger value="finished" className="gap-2">
-                    <Hammer className="w-3.5 h-3.5" /> Finished Materials
-                  </TabsTrigger>
-                  <TabsTrigger value="rough" className="gap-2">
-                    <Wrench className="w-3.5 h-3.5" /> Rough Materials
-                  </TabsTrigger>
-                </TabsList>
-                <TabsContent value="finished" className="mt-0">
-                  <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
-                </TabsContent>
-                <TabsContent value="rough" className="mt-0">
-                  {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} />}
-                </TabsContent>
-              </Tabs>
+              {isSalesRep ? (
+                <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
+              ) : (
+                <Tabs defaultValue="finished">
+                  <TabsList className="mb-4">
+                    <TabsTrigger value="finished" className="gap-2">
+                      <Hammer className="w-3.5 h-3.5" /> Finished Materials
+                    </TabsTrigger>
+                    <TabsTrigger value="rough" className="gap-2">
+                      <Wrench className="w-3.5 h-3.5" /> Rough Materials
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="finished" className="mt-0">
+                    <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
+                  </TabsContent>
+                  <TabsContent value="rough" className="mt-0">
+                    {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} />}
+                  </TabsContent>
+                </Tabs>
+              )}
             </div>
           </CollapsibleContent>
         </Collapsible>
