@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -95,6 +95,22 @@ export default function Profile() {
     enabled: !!user?.email,
   });
 
+  const { data: openEscalations = [] } = useQuery({
+    queryKey: ['profile-escalations', user?.email],
+    queryFn: () => base44.entities.Escalation.filter({ status: { $in: ['Open', 'In Progress'] } }, '-date_raised', 10),
+    enabled: !!user?.email,
+  });
+
+  const { data: openTickets = [] } = useQuery({
+    queryKey: ['profile-tickets', user?.email],
+    queryFn: () => base44.entities.SupportTicket.filter({ status: { $in: ['open', 'in_progress'] } }, '-created_date', 10),
+    enabled: !!user?.email,
+  });
+
+  const myEscalations = openEscalations.filter(e => e.assigned_to === user?.email || e.assigned_to === user?.full_name);
+  const myTickets = openTickets.filter(t => t.reporter_email === user?.email);
+  const hasItems = myEscalations.length > 0 || myTickets.length > 0;
+
   const filteredLogs = emailLogs.filter(l => {
     if (typeFilter !== 'all' && l.type !== typeFilter) return false;
     if (statusFilter !== 'all' && l.status !== statusFilter) return false;
@@ -124,6 +140,37 @@ export default function Profile() {
           <p className="text-sm text-muted-foreground">Update your personal info and email signature</p>
         </div>
       </div>
+
+      {/* Task/Escalation Quick-List */}
+      {hasItems && (
+        <Card className="p-5 border-amber-200 bg-amber-50/50">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600" />
+            <h2 className="font-semibold text-amber-900">Requires Your Attention</h2>
+            <Badge className="ml-auto bg-amber-100 text-amber-800">{myEscalations.length + myTickets.length}</Badge>
+          </div>
+          <div className="space-y-2">
+            {myEscalations.map(esc => (
+              <div key={esc.id} className="flex items-start gap-2 text-sm">
+                <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-medium text-amber-900">{esc.title}</p>
+                  <p className="text-amber-700 text-xs">{esc.customer_name} • {esc.priority} priority</p>
+                </div>
+              </div>
+            ))}
+            {myTickets.map(ticket => (
+              <div key={ticket.id} className="flex items-start gap-2 text-sm">
+                <Ticket className="w-4 h-4 text-amber-600 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-medium text-amber-900">{ticket.type === 'bug' ? 'Bug Report' : 'Support Request'}</p>
+                  <p className="text-amber-700 text-xs truncate">{ticket.message}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card className="p-6 space-y-5">
         <div>
