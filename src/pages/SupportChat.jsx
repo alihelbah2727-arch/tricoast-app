@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Send, Headphones, Loader2, AlertCircle, CheckCircle2, MessageSquare } from 'lucide-react';
+import { Send, Headphones, Loader2, AlertCircle, CheckCircle2, MessageSquare, Bug, FileText, Calendar, DollarSign, HelpCircle } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -18,6 +18,14 @@ function isBugReport(text) {
   const lower = text.toLowerCase();
   return BUG_KEYWORDS.some(kw => lower.includes(kw));
 }
+
+const SUGGESTIONS = [
+  { label: 'Report a Bug', icon: Bug, text: 'I found a bug: ', category: 'bug' },
+  { label: 'Quote Help', icon: FileText, text: 'I need help with a quote: ', category: 'sales' },
+  { label: 'Scheduling Issue', icon: Calendar, text: 'I have a scheduling question: ', category: 'operations' },
+  { label: 'Commission Question', icon: DollarSign, text: 'I have a question about commissions: ', category: 'finance' },
+  { label: 'General Question', icon: HelpCircle, text: 'I have a general question: ', category: 'general' },
+];
 
 export default function SupportChat() {
   const { user } = useAuth();
@@ -161,7 +169,32 @@ export default function SupportChat() {
 
         <TabsContent value="chat" className="mt-4">
           <Card className="flex flex-col h-[70vh]">
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {/* Context-Aware Suggestions */}
+            <div className="border-b p-4 bg-muted/30">
+              <p className="text-xs font-medium text-muted-foreground mb-2">Quick suggestions:</p>
+              <div className="flex flex-wrap gap-2">
+                {SUGGESTIONS.map((suggestion) => {
+                  const Icon = suggestion.icon;
+                  return (
+                    <Button
+                      key={suggestion.label}
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 text-xs h-8 hover:bg-primary/5"
+                      onClick={() => {
+                        setInput(suggestion.text);
+                        setDirectCategory(suggestion.category);
+                      }}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {suggestion.label}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {loading ? (
             <div className="flex justify-center items-center h-full">
               <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
