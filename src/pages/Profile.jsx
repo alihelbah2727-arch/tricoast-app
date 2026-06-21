@@ -161,56 +161,58 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Individual Performance KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-3">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-blue-50">
-                <Target className="w-4 h-4 text-blue-600" />
+      {/* Individual Performance KPI Cards - Only for consultants (user role) */}
+      {user.role === 'user' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <Card className="p-3">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-blue-50">
+                  <Target className="w-4 h-4 text-blue-600" />
+                </div>
+                <p className="text-xs text-muted-foreground font-medium">Total Leads</p>
               </div>
-              <p className="text-xs text-muted-foreground font-medium">Total Leads</p>
+              <p className="text-2xl font-bold">{totalLeads}</p>
             </div>
-            <p className="text-2xl font-bold">{totalLeads}</p>
-          </div>
-        </Card>
+          </Card>
 
-        <Card className="p-3">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-emerald-50">
-                <TrendingUp className="w-4 h-4 text-emerald-600" />
+          <Card className="p-3">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-emerald-50">
+                  <TrendingUp className="w-4 h-4 text-emerald-600" />
+                </div>
+                <p className="text-xs text-muted-foreground font-medium">Conversion</p>
               </div>
-              <p className="text-xs text-muted-foreground font-medium">Conversion</p>
+              <p className="text-2xl font-bold">{conversionRate}%</p>
             </div>
-            <p className="text-2xl font-bold">{conversionRate}%</p>
-          </div>
-        </Card>
+          </Card>
 
-        <Card className="p-3">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-orange-50">
-                <DollarSign className="w-4 h-4 text-orange-600" />
+          <Card className="p-3">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-orange-50">
+                  <DollarSign className="w-4 h-4 text-orange-600" />
+                </div>
+                <p className="text-xs text-muted-foreground font-medium">Total Sales</p>
               </div>
-              <p className="text-xs text-muted-foreground font-medium">Total Sales</p>
+              <p className="text-2xl font-bold">${(totalSales / 1000).toFixed(1)}k</p>
             </div>
-            <p className="text-2xl font-bold">${(totalSales / 1000).toFixed(1)}k</p>
-          </div>
-        </Card>
+          </Card>
 
-        <Card className="p-3">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-purple-50">
-                <Award className="w-4 h-4 text-purple-600" />
+          <Card className="p-3">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-purple-50">
+                  <Award className="w-4 h-4 text-purple-600" />
+                </div>
+                <p className="text-xs text-muted-foreground font-medium">Active Quotes</p>
               </div>
-              <p className="text-xs text-muted-foreground font-medium">Active Quotes</p>
+              <p className="text-2xl font-bold">{activeQuotes}</p>
             </div>
-            <p className="text-2xl font-bold">{activeQuotes}</p>
-          </div>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      )}
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
