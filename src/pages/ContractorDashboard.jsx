@@ -6,9 +6,10 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2 } from 'lucide-react';
+import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import ContractorAvailability from '@/components/contractors/ContractorAvailability';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -28,6 +29,7 @@ const STATUS_CONFIG = {
 export default function ContractorDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('work'); // 'work' or 'availability'
 
   // Fetch all service line items assigned to this contractor
   const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
@@ -112,21 +114,41 @@ export default function ContractorDashboard() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-primary/10">
-          <Wrench className="w-5 h-5 text-primary" />
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Header with Tabs */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-primary/10">
+            {activeTab === 'work' ? <Wrench className="w-5 h-5 text-primary" /> : <BarChart3 className="w-5 h-5 text-primary" />}
+          </div>
+          <div>
+            <h1 className="text-xl font-bold">{activeTab === 'work' ? 'My Assigned Work' : 'Trade Availability'}</h1>
+            <p className="text-sm text-muted-foreground">
+              {user?.trade ? `Trade: ${user.trade}` : ''} · {activeTab === 'work' ? `${groupedByQuote.length} project${groupedByQuote.length !== 1 ? 's' : ''}` : 'Capacity planning view'}
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-bold">My Assigned Work</h1>
-          <p className="text-sm text-muted-foreground">
-            {user?.trade ? `Trade: ${user.trade}` : ''} · {groupedByQuote.length} project{groupedByQuote.length !== 1 ? 's' : ''}
-          </p>
+        <div className="flex gap-2">
+          <Button
+            variant={activeTab === 'work' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setActiveTab('work')}
+          >
+            <Wrench className="w-4 h-4 mr-1" /> My Work
+          </Button>
+          <Button
+            variant={activeTab === 'availability' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setActiveTab('availability')}
+          >
+            <BarChart3 className="w-4 h-4 mr-1" /> Availability
+          </Button>
         </div>
       </div>
 
-      {groupedByQuote.length === 0 ? (
+      {activeTab === 'availability' ? (
+        <ContractorAvailability />
+      ) : groupedByQuote.length === 0 ? (
         <Card className="p-12 text-center">
           <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="font-semibold text-foreground">No assignments yet</p>
