@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -27,6 +27,15 @@ export default function Profile() {
     email_signature: '',
   });
   const [saving, setSaving] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    current_password: '',
+    new_password: '',
+    confirm_password: '',
+  });
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   useEffect(() => {
     base44.auth.me().then(u => {
       if (u) {
@@ -50,6 +59,34 @@ export default function Profile() {
     await base44.auth.updateMe({ full_name: form.full_name });
     setSaving(false);
     toast.success('Profile updated');
+  };
+
+  const handleChangePassword = async () => {
+    if (!passwordForm.current_password || !passwordForm.new_password || !passwordForm.confirm_password) {
+      toast.error('Please fill in all password fields');
+      return;
+    }
+    if (passwordForm.new_password.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      toast.error('New passwords do not match');
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      await base44.functions.invoke('changePassword', {
+        current_password: passwordForm.current_password,
+        new_password: passwordForm.new_password,
+      });
+      setPasswordForm({ current_password: '', new_password: '', confirm_password: '' });
+      toast.success('Password changed successfully');
+    } catch (error) {
+      toast.error(error.message || 'Failed to change password');
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   const { data: emailLogs = [], isLoading: logsLoading, refetch: refetchLogs } = useQuery({
@@ -128,7 +165,83 @@ export default function Profile() {
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : 'Save Profile'}
         </Button>
-        </Card>
+      </Card>
+
+      {/* Change Password */}
+      <Card className="p-6 space-y-5">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2.5 rounded-xl bg-primary/10">
+            <Lock className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h2 className="font-semibold">Change Password</h2>
+            <p className="text-sm text-muted-foreground">Update your account password</p>
+          </div>
+        </div>
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Current Password</Label>
+          <div className="relative">
+            <Input
+              type={showCurrentPassword ? 'text' : 'password'}
+              value={passwordForm.current_password}
+              onChange={e => setPasswordForm(p => ({ ...p, current_password: e.target.value }))}
+              placeholder="Enter current password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">New Password</Label>
+          <div className="relative">
+            <Input
+              type={showNewPassword ? 'text' : 'password'}
+              value={passwordForm.new_password}
+              onChange={e => setPasswordForm(p => ({ ...p, new_password: e.target.value }))}
+              placeholder="Enter new password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowNewPassword(!showNewPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">Minimum 8 characters</p>
+        </div>
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Confirm New Password</Label>
+          <div className="relative">
+            <Input
+              type={showConfirmPassword ? 'text' : 'password'}
+              value={passwordForm.confirm_password}
+              onChange={e => setPasswordForm(p => ({ ...p, confirm_password: e.target.value }))}
+              placeholder="Confirm new password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        <Button onClick={handleChangePassword} disabled={changingPassword} className="w-full gap-2" variant="outline">
+          {changingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
+          {changingPassword ? 'Changing...' : 'Change Password'}
+        </Button>
+      </Card>
 
         {/* Email Logs */}
         <Card className="p-6 space-y-4">
