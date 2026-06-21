@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { addDays, format, parseISO, startOfDay, differenceInDays, addWeeks, subWeeks, isToday } from 'date-fns';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import GanttJobPopover from './GanttJobPopover';
 
 const TRADE_COLORS = {
   Plumbing:   { bar: 'bg-blue-400',   label: 'text-blue-700',  light: 'bg-blue-50'   },
@@ -246,13 +247,16 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                       const colors = TRADE_COLORS[tr.trade] || TRADE_COLORS.General;
                       return (
                         <div key={tr.id} className="relative h-5">
-                          <div
-                            className={`absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm ${colors.bar}`}
-                            style={style}
-                            title={`${quote.customer_name} · ${tr.trade}: ${format(tr.start, 'MMM d')} – ${format(tr.end, 'MMM d')}`}
+                          <GanttJobPopover
+                            quote={quote}
+                            trade={tr.trade}
+                            tradeStart={tr.start}
+                            tradeEnd={tr.end}
+                            barStyle={style}
+                            barClass={colors.bar}
                           >
                             {quote.customer_name} · {tr.trade}
-                          </div>
+                          </GanttJobPopover>
                         </div>
                       );
                     })}
