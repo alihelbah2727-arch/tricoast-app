@@ -43,6 +43,7 @@ import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
 import TemplatesPanel from '@/components/quote/TemplatesPanel';
 import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
+import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -1207,14 +1208,29 @@ export default function QuoteBuilder() {
               </div>
               <div className="text-left">
                 <h3 className="text-sm font-semibold">Materials</h3>
-                <p className="text-xs text-muted-foreground">{materialItems.length} line items</p>
+                <p className="text-xs text-muted-foreground">{materialItems.length} finished line items</p>
               </div>
             </div>
             {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
+              <Tabs defaultValue="finished">
+                <TabsList className="mb-4">
+                  <TabsTrigger value="finished" className="gap-2">
+                    <Hammer className="w-3.5 h-3.5" /> Finished Materials
+                  </TabsTrigger>
+                  <TabsTrigger value="rough" className="gap-2">
+                    <Wrench className="w-3.5 h-3.5" /> Rough Materials
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="finished" className="mt-0">
+                  <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
+                </TabsContent>
+                <TabsContent value="rough" className="mt-0">
+                  {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} />}
+                </TabsContent>
+              </Tabs>
             </div>
           </CollapsibleContent>
         </Collapsible>
