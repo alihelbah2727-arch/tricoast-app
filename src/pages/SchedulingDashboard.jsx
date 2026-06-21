@@ -289,6 +289,12 @@ export default function SchedulingDashboard() {
     return map;
   }, [quoteReports]);
 
+  const contractSignedByQuote = useMemo(() => {
+    const map = {};
+    quotes.forEach(q => { if (q.id && q.customer_signature_date) map[q.id] = q.customer_signature_date; });
+    return map;
+  }, [quotes]);
+
   const { data: materialLineItems = [] } = useQuery({
     queryKey: ['scheduling-material-line-items'],
     queryFn: () => base44.entities.MaterialLineItem.list(null, 2000),
@@ -378,6 +384,7 @@ export default function SchedulingDashboard() {
                 payment1ByQuote={payment1ByQuote}
                 payment2ByQuote={payment2ByQuote}
                 poOrderedByQuote={poOrderedByQuote}
+                contractSignedByQuote={contractSignedByQuote}
               />
             </div>
           )}

@@ -63,7 +63,7 @@ function buildRows(quotes) {
   return rows;
 }
 
-export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuote = {}, poOrderedByQuote = {} }) {
+export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuote = {}, poOrderedByQuote = {}, contractSignedByQuote = {} }) {
   const navigate = useNavigate();
   const [windowStart, setWindowStart] = useState(() => {
     // Anchor to the earliest trade start date among all quotes, or 1 week ago
@@ -158,6 +158,10 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-slate-500" />
             <span className="text-muted-foreground">PO Ordered</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-violet-500" />
+            <span className="text-muted-foreground">Contract Signed</span>
           </span>
         </div>
 
@@ -310,6 +314,24 @@ export default function GanttChart({ quotes, payment1ByQuote = {}, payment2ByQuo
                             title={`Materials PO Ordered: ${format(poDate, 'MMM d, yyyy')}`}
                           >
                             📦 PO · {format(poDate, 'MMM d')}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                    {/* Contract Signed marker */}
+                    {(() => {
+                      const csDate = parseDate(contractSignedByQuote[quote.id]);
+                      if (!csDate) return null;
+                      const csStyle = getBarStyle(csDate, csDate);
+                      if (!csStyle) return null;
+                      return (
+                        <div className="relative h-5">
+                          <div
+                            className="absolute top-0 h-full rounded flex items-center px-1.5 text-white text-[10px] font-semibold truncate shadow-sm bg-violet-500"
+                            style={{ ...csStyle, minWidth: 100 }}
+                            title={`Contract Signed: ${format(csDate, 'MMM d, yyyy')}`}
+                          >
+                            ✍️ Signed · {format(csDate, 'MMM d')}
                           </div>
                         </div>
                       );
