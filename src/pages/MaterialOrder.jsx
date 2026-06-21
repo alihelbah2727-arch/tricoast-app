@@ -60,6 +60,20 @@ export default function MaterialOrder() {
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
   });
 
+  const roughListQuery = useQuery({
+    queryKey: ['roughMaterialLists', quote?.quote_number],
+    queryFn: () => base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number }),
+    enabled: !!quote?.quote_number,
+  });
+  const roughLists = roughListQuery.data || [];
+  const latestRoughList = [...roughLists].sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
+
+  const { data: roughItems = [] } = useQuery({
+    queryKey: ['roughMaterialItems', latestRoughList?.id],
+    queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: latestRoughList.id }),
+    enabled: !!latestRoughList?.id,
+  });
+
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
@@ -442,121 +456,58 @@ export default function MaterialOrder() {
       {poType === 'rough' && (
         <Card className="p-8" ref={printRef}>
           <PrintHeader />
-          {validServices.length === 0 ? (
-            <p className="text-center text-muted-foreground py-12">No service lines on this quote</p>
+          {roughItems.length === 0 ? (
+            <p className="text-center text-muted-foreground py-12">
+              {latestRoughList ? 'No items in the rough materials list.' : 'No rough materials generated for this quote yet. Use the Rough Materials Advisor to generate them.'}
+            </p>
           ) : (
             <>
-              {/* Group by service_type / category */}
-              {(() => {
-                const groups = {};
-                validServices.forEach(s => {
-                  const key = s.service_type || s.category || 'Other';
-                  if (!groups[key]) groups[key] = [];
-                  groups[key].push(s);
-                });
-
-                const roughGroups = Object.entries(groups).filter(([key]) =>
-                  ['Plumbing', 'Electrical', 'HVAC'].includes(key)
-                );
-                const otherGroups = Object.entries(groups).filter(([key]) =>
-                  !['Plumbing', 'Electrical', 'HVAC'].includes(key)
-                );
-                const allGroups = [...roughGroups, ...otherGroups];
-
-                let plumbingTotal = 0;
-                let electricalTotal = 0;
-                let labourTotal = 0;
-                let hvacTotal = 0;
-                let grandTotal = 0;
-
-                validServices.forEach(s => {
-                  // Try to use catalog cost breakdowns if present
-                  plumbingTotal += (s.plumbing || 0) * (s.quantity || 1);
-                  electricalTotal += (s.electrical || 0) * (s.quantity || 1);
-                  labourTotal += (s.labour || 0) * (s.quantity || 1);
-                  hvacTotal += (s.hvac || 0) * (s.quantity || 1);
-                  grandTotal += (s.total_price || 0);
-                });
-
-                return (
-                  <>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '24px' }}>
-                      <thead>
-                        <tr>
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Trade / Line Item</th>
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
-                          <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {allGroups.map(([category, items]) => (
-                          <React.Fragment key={category}>
-                            <tr style={{ background: '#f0f0f0' }}>
-                              <td colSpan={5} style={{ padding: '6px 12px', fontWeight: '700', color: '#1B2A4A', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                {category}
-                              </td>
-                            </tr>
-                            {items.map((s, i) => (
-                              <tr key={i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
-                                <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{s.line_item_name}</td>
-                                <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{s.description}</td>
-                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{s.quantity}</td>
-                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{formatCurrency(s.unit_price)}</td>
-                                <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(s.total_price)}</td>
-                              </tr>
-                            ))}
-                          </React.Fragment>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr>
-                          <td colSpan={4} style={{ padding: '10px 12px', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>Grand Total</td>
-                          <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>
-                            {formatCurrency(grandTotal)}
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-
-                    {/* Cost Breakdown Summary */}
-                    {(plumbingTotal > 0 || electricalTotal > 0 || labourTotal > 0 || hvacTotal > 0) && (
-                      <div style={{ marginTop: '24px' }}>
-                        <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#1B2A4A', marginBottom: '12px' }}>Cost Breakdown by Trade</h3>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', maxWidth: '360px' }}>
-                          <tbody>
-                            {labourTotal > 0 && (
-                              <tr>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>Labour</td>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(labourTotal)}</td>
-                              </tr>
-                            )}
-                            {plumbingTotal > 0 && (
-                              <tr>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>Plumbing</td>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(plumbingTotal)}</td>
-                              </tr>
-                            )}
-                            {electricalTotal > 0 && (
-                              <tr>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>Electrical</td>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(electricalTotal)}</td>
-                              </tr>
-                            )}
-                            {hvacTotal > 0 && (
-                              <tr>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', borderBottom: '1px solid #eee' }}>HVAC</td>
-                                <td style={{ padding: '6px 12px', fontSize: '12px', textAlign: 'right', fontWeight: '600', borderBottom: '1px solid #eee' }}>{formatCurrency(hvacTotal)}</td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
+              {latestRoughList && (
+                <p style={{ fontSize: '11px', color: '#888', marginBottom: '16px' }}>
+                  Generated: {new Date(latestRoughList.created_date).toLocaleDateString()} · {roughItems.length} items
+                </p>
+              )}
+              <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '24px' }}>
+                <thead>
+                  <tr>
+                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>SKU</th>
+                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Unit</th>
+                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Store Qty</th>
+                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Shop Qty</th>
+                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
+                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {roughItems.map((item, i) => {
+                    const qty = (item.store_qty || 0) + (item.shop_qty || 0);
+                    const total = qty * (item.unit_price || 0);
+                    return (
+                      <tr key={item.id || i} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{item.description || '—'}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{item.sku || '—'}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{item.unit || '—'}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{item.store_qty || 0}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{item.shop_qty || 0}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee' }}>{item.unit_price ? formatCurrency(item.unit_price) : '—'}</td>
+                        <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{item.unit_price ? formatCurrency(total) : '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan={6} style={{ padding: '10px 12px', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>Grand Total</td>
+                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>
+                      {formatCurrency(roughItems.reduce((sum, item) => {
+                        const qty = (item.store_qty || 0) + (item.shop_qty || 0);
+                        return sum + qty * (item.unit_price || 0);
+                      }, 0))}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
             </>
           )}
         </Card>
