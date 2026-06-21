@@ -60,6 +60,18 @@ export default function MaterialOrder() {
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
   });
 
+  const { data: storeCatalog = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
+  });
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: ['vendors'],
+    queryFn: () => base44.entities.Vendor.list('name', 200),
+  });
+
+  const quote = quotes[0];
+
   const roughListQuery = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
     queryFn: () => base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number }),
@@ -74,17 +86,6 @@ export default function MaterialOrder() {
     enabled: !!latestRoughList?.id,
   });
 
-  const { data: storeCatalog = [] } = useQuery({
-    queryKey: ['storeCatalog'],
-    queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
-  });
-
-  const { data: vendors = [] } = useQuery({
-    queryKey: ['vendors'],
-    queryFn: () => base44.entities.Vendor.list('name', 200),
-  });
-
-  const quote = quotes[0];
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name);
 
