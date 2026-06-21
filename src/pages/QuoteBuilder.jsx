@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -67,6 +67,7 @@ export default function QuoteBuilder() {
   const { id } = useParams();
   const isNew = id === 'new';
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin' || user?.role === 'finance';
   const isEstimator = user?.role === 'scheduling';
@@ -460,6 +461,15 @@ export default function QuoteBuilder() {
       setReport_raw(prev => ({ ...prev, ...rData }));
     }
   }, [existingReport]);
+
+  // Scroll to section if ?tab= param is present (e.g. from Material Orders page)
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (!tab || isNew) return;
+    // Wait for the page to render before scrolling
+    const timer = setTimeout(() => scrollToSection(tab), 800);
+    return () => clearTimeout(timer);
+  }, [searchParams, isNew]);
 
   // On new quote, check if a template was pre-selected from Dashboard
   useEffect(() => {

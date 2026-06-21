@@ -256,10 +256,15 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             {quote.quote_date && <span>{format(new Date(quote.quote_date), 'MMM d, yyyy')}</span>}
           </div>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex gap-2 shrink-0 flex-wrap">
           <Link to={`/material-order/${quote.id}`}>
             <Button variant="outline" size="sm" className="gap-1.5">
               <Eye className="w-3.5 h-3.5" /> View PO
+            </Button>
+          </Link>
+          <Link to={`/quote/${quote.id}?tab=materials`}>
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <Package className="w-3.5 h-3.5" /> Materials
             </Button>
           </Link>
           {!isSalesRep && (
