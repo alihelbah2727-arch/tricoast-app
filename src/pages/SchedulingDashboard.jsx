@@ -180,8 +180,6 @@ export default function SchedulingDashboard() {
   // For scheduling users with assigned districts, track which of their districts are active
   const [activeDistricts, setActiveDistricts] = useState(null); // null = not yet initialized
   const [showDistrictFilter, setShowDistrictFilter] = useState(false); // toggle for multi-select dropdown
-  const [compactMode, setCompactMode] = useState(false); // toggle for compact list view
-  const [showFilters, setShowFilters] = useState(true); // toggle for filter panel visibility
   const [statusTab, setStatusTab] = useState(['Sold']);
   const [viewMode, setViewMode] = useState('my_districts'); // 'my_districts' | 'all_sold'
   const [actionFilter, setActionFilter] = useState('needs_action');
@@ -422,50 +420,37 @@ export default function SchedulingDashboard() {
         {calendarExpanded && <TradeCalendarView quotes={quotes} />}
       </div>
 
-      {/* View Controls */}
-      <div className="flex flex-wrap gap-2 mb-4 items-center justify-between">
-        <div className="flex gap-2">
-          <button
-            onClick={() => setActionFilter('needs_action')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              actionFilter === 'needs_action'
-                ? 'bg-amber-50 border-amber-300 text-amber-800'
-                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            Needs Action
-            <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
-              {needsActionCount}
-            </span>
-          </button>
-          <button
-            onClick={() => setActionFilter('actioned')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              actionFilter === 'actioned'
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            Actioned
-            <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
-              {actionedCount}
-            </span>
-          </button>
-        </div>
-        <Button
-          variant={compactMode ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setCompactMode(!compactMode)}
-          className="gap-1.5"
+      {/* Action Tabs */}
+      <div className="flex gap-2 mb-4">
+        <button
+          onClick={() => setActionFilter('needs_action')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+            actionFilter === 'needs_action'
+              ? 'bg-amber-50 border-amber-300 text-amber-800'
+              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+          }`}
         >
-          <Filter className="w-3.5 h-3.5" />
-          {compactMode ? 'Compact' : 'Detailed'} View
-        </Button>
+          <Clock className="w-4 h-4" />
+          Needs Action
+          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
+            {needsActionCount}
+          </span>
+        </button>
+        <button
+          onClick={() => setActionFilter('actioned')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+            actionFilter === 'actioned'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          Actioned
+          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
+            {actionedCount}
+          </span>
+        </button>
       </div>
-
-
 
       {/* View Mode Toggle — only for scheduling users with assigned districts */}
       {isScheduling && assignedDistricts.length > 0 && (
@@ -547,74 +532,50 @@ export default function SchedulingDashboard() {
         </div>
       )}
 
-      {/* Density Controls */}
-      <div className="flex items-center justify-between mb-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setShowFilters(!showFilters)}
-          className="gap-1.5 text-xs"
-        >
-          <Filter className="w-3.5 h-3.5" />
-          {showFilters ? 'Hide' : 'Show'} Filters
-        </Button>
-        <Button
-          variant={compactMode ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setCompactMode(!compactMode)}
-          className="gap-1.5 text-xs"
-        >
-          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${compactMode ? 'rotate-180' : ''}`} />
-          {compactMode ? 'Compact' : 'Comfortable'} Mode
-        </Button>
-      </div>
-
-      {/* Collapsible Filters */}
-      {showFilters && (
-        <Card className="p-4 mb-6">
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by customer, quote number, or renovation type..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className={compactMode ? 'h-8 text-sm' : 'pl-9'}
-              />
-            </div>
-            {allRegions.length > 1 && (
-              <Select value={regionFilter} onValueChange={setRegionFilter}>
-                <SelectTrigger className={`w-full sm:w-44 ${compactMode ? 'h-8 text-xs' : ''}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            {allDistricts.length > 1 && (
-              <Select value={districtFilter} onValueChange={setDistrictFilter}>
-                <SelectTrigger className={`w-full sm:w-44 ${compactMode ? 'h-8 text-xs' : ''}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            {allStores.length > 1 && (
-              <Select value={storeFilter} onValueChange={setStoreFilter}>
-                <SelectTrigger className={`w-full sm:w-44 ${compactMode ? 'h-8 text-xs' : ''}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
+      {/* Filters */}
+      <Card className="p-4 mb-6">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by customer, quote number, or renovation type..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
           </div>
-        </Card>
-      )}
+          {allRegions.length > 1 && (
+            <Select value={regionFilter} onValueChange={setRegionFilter}>
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          {allDistricts.length > 1 && (
+            <Select value={districtFilter} onValueChange={setDistrictFilter}>
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          {allStores.length > 1 && (
+            <Select value={storeFilter} onValueChange={setStoreFilter}>
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      </Card>
 
       {/* Content */}
       {isLoading ? (
@@ -634,72 +595,59 @@ export default function SchedulingDashboard() {
             return (
             <Card key={q.id} className={`overflow-hidden transition-all ${isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
               {/* Quote summary row */}
-              <div className={compactMode ? 'p-3 flex flex-col sm:flex-row sm:items-center gap-2' : 'p-5 flex flex-col sm:flex-row sm:items-center gap-4'}>
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className={`font-mono text-primary font-semibold ${compactMode ? 'text-xs' : 'text-xs'}`}>{q.quote_number}</p>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
                     {isStale && (
-                      <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
-                        <AlertTriangle className="w-2.5 h-2.5" />
-                        <span className="hidden sm:inline">Stale</span> ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
+                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
+                        <AlertTriangle className="w-3 h-3" />
+                        Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
                       </div>
                     )}
-                    <h3 className={compactMode ? 'text-sm font-semibold' : 'text-base font-semibold'}>{q.customer_name}</h3>
+                    <h3 className="text-base font-semibold">{q.customer_name}</h3>
                     <StatusPill status={q.status} />
                   </div>
-                  {!compactMode && (
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
-                      {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
-                      {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
-                      {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
-                      {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
-                    </div>
-                  )}
-                  {compactMode && (
-                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-xs text-muted-foreground">
-                      {q.renovation_type && <span className="flex items-center gap-1"><Wrench className="w-3 h-3" />{q.renovation_type}</span>}
-                      {q.sales_rep_name && <span className="flex items-center gap-1"><User className="w-3 h-3" />{q.sales_rep_name}</span>}
-                      {q.region && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{q.region}</span>}
-                    </div>
-                  )}
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
+                    {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
+                    {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
+                    {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
+                    {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                  {!compactMode && (
-                    <span className="text-xs text-muted-foreground hidden sm:block">
-                      Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
-                    </span>
-                  )}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs text-muted-foreground hidden sm:block">
+                    Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
+                  </span>
                   <Button
-                    size={compactMode ? 'sm' : 'sm'}
+                    size="sm"
                     variant={q.scheduling_notified ? 'outline' : 'default'}
-                    className={`gap-1.5 ${compactMode ? 'h-7 text-xs' : 'h-8 text-xs'} ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
+                    className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
                     disabled={togglingId === q.id}
                     onClick={() => toggleActioned(q)}
                   >
                     {q.scheduling_notified
-                      ? <><CheckCircle2 className={compactMode ? 'w-3 h-3' : 'w-3.5 h-3.5'} /> {compactMode ? 'Done' : 'Actioned'}</>
-                      : <><Clock className={compactMode ? 'w-3 h-3' : 'w-3.5 h-3.5'} /> {compactMode ? 'Action' : 'Mark Actioned'}</>
+                      ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</>
+                      : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>
                     }
                   </Button>
                   {canEditScopes && (
                     <Button
                       size="sm"
                       variant={expandedScope === q.id ? 'secondary' : 'outline'}
-                      className={`gap-1.5 ${compactMode ? 'h-7 text-xs' : 'h-8 text-xs'}`}
+                      className="gap-1.5 h-8 text-xs"
                       onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}
                     >
-                      <HardHat className={compactMode ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
-                      {!compactMode && 'Scope Documents'}
-                      {expandedScope === q.id ? <ChevronDown className={compactMode ? 'w-3 h-3' : 'w-3.5 h-3.5'} /> : <ChevronRight className={compactMode ? 'w-3 h-3' : 'w-3.5 h-3.5'} />}
+                      <HardHat className="w-3.5 h-3.5" />
+                      Scope Documents
+                      {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" className={`gap-1.5 ${compactMode ? 'h-7 text-xs' : 'h-8 text-xs'}`} onClick={() => openComments(q.id, q.quote_number)}>
-                    <MessageSquare className={compactMode ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
-                    {!compactMode && 'Comments'}
+                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}>
+                    <MessageSquare className="w-3.5 h-3.5" /> Comments
                   </Button>
-                  <Button size="sm" variant="outline" className={`gap-1.5 ${compactMode ? 'h-7 text-xs' : 'h-8 text-xs'}`} onClick={() => navigate(`/quote-preview/${q.id}`)}>
-                    <Eye className={compactMode ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
-                    {!compactMode && 'View Quote'}
+                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
+                    <Eye className="w-3.5 h-3.5" /> View Quote
                   </Button>
                   <SchedulingReadinessBadge
                     quote={q}
@@ -710,7 +658,7 @@ export default function SchedulingDashboard() {
 
               {/* Scope Details (inline quick view) */}
               {(servicesByQuote[q.id]?.length > 0) && expandedScope !== q.id && (
-                <div className={compactMode ? 'px-3 pb-3 border-t pt-2' : 'px-5 pb-4 border-t pt-3'}>
+                <div className="px-5 pb-4 border-t pt-3">
                   <ScopeSection
                     quoteId={q.id}
                     servicesByQuote={servicesByQuote}
@@ -721,7 +669,7 @@ export default function SchedulingDashboard() {
 
               {/* Full Scope Panel — admin/scheduling only */}
               {canEditScopes && expandedScope === q.id && (
-                <div className={compactMode ? 'border-t px-3 pb-3 pt-1 bg-muted/20' : 'border-t px-5 pb-5 pt-1 bg-muted/20'}>
+                <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
                   <ScopePanel
                     quote={q}
                     services={servicesByQuote[q.id] || []}
