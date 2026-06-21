@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, ArrowLeft, CalendarDays, MessageSquare } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, ArrowLeft, CalendarDays, MessageSquare, Filter, AlertTriangle } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import { toast } from 'sonner';
@@ -179,6 +179,7 @@ export default function SchedulingDashboard() {
   const [districtFilter, setDistrictFilter] = useState('All');
   // For scheduling users with assigned districts, track which of their districts are active
   const [activeDistricts, setActiveDistricts] = useState(null); // null = not yet initialized
+  const [showDistrictFilter, setShowDistrictFilter] = useState(false); // toggle for multi-select dropdown
   const [statusTab, setStatusTab] = useState(['Sold']);
   const [viewMode, setViewMode] = useState('my_districts'); // 'my_districts' | 'all_sold'
   const [actionFilter, setActionFilter] = useState('needs_action');
@@ -234,6 +235,7 @@ export default function SchedulingDashboard() {
   const needsActionCount = statusQuotes.filter(q => !q.scheduling_notified).length;
   const actionedCount = statusQuotes.filter(q => !!q.scheduling_notified).length;
 
+  const now = new Date();
   const filtered = statusQuotes.filter(q => {
     const matchSearch = !search ||
       q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -249,6 +251,20 @@ export default function SchedulingDashboard() {
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold';
     return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold;
   });
+
+  // Smart highlighting: identify quotes that need action and are stale (>48 hours since last update)
+  const staleQuoteIds = useMemo(() => {
+    if (actionFilter !== 'needs_action') return new Set();
+    const stale = new Set();
+    filtered.forEach(q => {
+      if (!q.scheduling_notified && q.updated_date) {
+        const updated = new Date(q.updated_date);
+        const hoursSinceUpdate = (now - updated) / (1000 * 60 * 60);
+        if (hoursSinceUpdate > 48) stale.add(q.id);
+      }
+    });
+    return stale;
+  }, [filtered, actionFilter]);
 
   const toggleActioned = async (q) => {
     setTogglingId(q.id);
@@ -464,40 +480,55 @@ export default function SchedulingDashboard() {
         </div>
       )}
 
-      {/* District Territory Filter — only shown to scheduling users with assigned districts */}
+      {/* District Territory Filter — Multi-select Dropdown (Contextual Nav) */}
       {isScheduling && assignedDistricts.length > 0 && viewMode === 'my_districts' && (
         <div className="mb-4">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Your Districts</p>
-          <div className="flex flex-wrap gap-2">
-            {assignedDistricts.map(d => {
-              const isActive = activeDistricts?.has(d);
-              return (
-                <button
-                  key={d}
-                  onClick={() => {
-                    setActiveDistricts(prev => {
-                      const next = new Set(prev);
-                      if (next.has(d)) { next.delete(d); } else { next.add(d); }
-                      return next;
-                    });
-                  }}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
-                    isActive
-                      ? 'bg-teal-500 text-white border-teal-500'
-                      : 'bg-card text-muted-foreground border-border hover:border-teal-400'
-                  }`}
-                >
-                  {d}
-                </button>
-              );
-            })}
-            <button
-              onClick={() => setActiveDistricts(new Set(assignedDistricts))}
-              className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all"
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowDistrictFilter(!showDistrictFilter)}
+              className="h-7 text-xs gap-1"
             >
-              Show All
-            </button>
+              <Filter className="w-3 h-3" />
+              {showDistrictFilter ? 'Hide' : 'Select'} Districts
+            </Button>
           </div>
+          {showDistrictFilter && (
+            <Card className="p-3">
+              <div className="flex flex-wrap gap-2">
+                {assignedDistricts.map(d => {
+                  const isActive = activeDistricts?.has(d);
+                  return (
+                    <button
+                      key={d}
+                      onClick={() => {
+                        setActiveDistricts(prev => {
+                          const next = new Set(prev);
+                          if (next.has(d)) { next.delete(d); } else { next.add(d); }
+                          return next;
+                        });
+                      }}
+                      className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
+                        isActive
+                          ? 'bg-teal-500 text-white border-teal-500'
+                          : 'bg-card text-muted-foreground border-border hover:border-teal-400'
+                      }`}
+                    >
+                      {d}
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => setActiveDistricts(new Set(assignedDistricts))}
+                  className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all"
+                >
+                  Show All
+                </button>
+              </div>
+            </Card>
+          )}
         </div>
       )}
 
@@ -559,13 +590,21 @@ export default function SchedulingDashboard() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {filtered.map(q => (
-            <Card key={q.id} className="overflow-hidden">
+          {filtered.map(q => {
+            const isStale = staleQuoteIds.has(q.id);
+            return (
+            <Card key={q.id} className={`overflow-hidden transition-all ${isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
               {/* Quote summary row */}
               <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 flex-wrap">
                     <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
+                    {isStale && (
+                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
+                        <AlertTriangle className="w-3 h-3" />
+                        Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
+                      </div>
+                    )}
                     <h3 className="text-base font-semibold">{q.customer_name}</h3>
                     <StatusPill status={q.status} />
                   </div>
@@ -644,7 +683,8 @@ export default function SchedulingDashboard() {
                 </div>
               )}
             </Card>
-          ))}
+          );
+          })}
         </div>
       )}
 
