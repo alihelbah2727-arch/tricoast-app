@@ -6,6 +6,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Send, Plus, Hammer, FileText } from 'lucide-react';
 import MessageBubble from '@/components/agent/MessageBubble';
 import RoughMaterialDetail from '@/components/roughmaterials/RoughMaterialDetail';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuth } from '@/lib/AuthContext';
 
 const AGENT_NAME = 'rough_materials_advisor';
 
@@ -16,9 +18,24 @@ export default function RoughMaterialsAdvisor() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [viewingReport, setViewingReport] = useState(null);
+  const [selectedQuote, setSelectedQuote] = useState('');
   const bottomRef = useRef(null);
   const autoStarted = useRef(false);
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const isSalesManager = user?.role === 'sales_manager';
+  const isSalesRep = user?.role === 'user';
+
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['quotes-rough-materials'],
+    queryFn: () => {
+      if (!user) return [];
+      if (isAdmin || isSalesManager) return base44.entities.Quote.list('-created_date', 500);
+      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
+    },
+    enabled: !!user,
+  });
 
   const { data: savedReports = [] } = useQuery({
     queryKey: ['roughMaterialLists'],
@@ -70,6 +87,7 @@ export default function RoughMaterialsAdvisor() {
 
   const startNewConversation = async () => {
     setViewingReport(null);
+    setSelectedQuote('');
     const conv = await base44.agents.createConversation({
       agent_name: AGENT_NAME,
       metadata: { name: `Session ${new Date().toLocaleDateString()}` },
@@ -77,6 +95,30 @@ export default function RoughMaterialsAdvisor() {
     setActiveConversation(conv);
     setMessages(conv.messages || []);
     setConversations(prev => [conv, ...prev]);
+  };
+
+  const handleQuoteSelection = async (quoteId) => {
+    if (!quoteId) {
+      setSelectedQuote('');
+      return;
+    }
+    const quote = quotes.find(q => q.id === quoteId);
+    if (!quote) return;
+    
+    setSelectedQuote(quoteId);
+    const conv = await base44.agents.createConversation({
+      agent_name: AGENT_NAME,
+      metadata: { name: `${quote.quote_number} - ${quote.customer_name}` },
+    });
+    setActiveConversation(conv);
+    setMessages(conv.messages || []);
+    setConversations(prev => [conv, ...prev]);
+    setSending(true);
+    await base44.agents.addMessage(conv, {
+      role: 'user',
+      content: `Generate rough materials for quote ${quote.quote_number}, renovation type: ${quote.renovation_type || 'N/A'}`,
+    });
+    setSending(false);
   };
 
   const selectConversation = async (conv) => {
@@ -195,8 +237,24 @@ export default function RoughMaterialsAdvisor() {
                       Tell me which quote you would like a rough materials list for.
                     </p>
                   </div>
-                  <Button onClick={startNewConversation} size="sm" className="gap-2 mt-1">
-                    <Plus className="w-4 h-4" /> Start a session
+                  <div className="w-full max-w-sm mt-2">
+                    <Select value={selectedQuote} onValueChange={handleQuoteSelection}>
+                      <SelectTrigger className="w-full h-10 text-sm">
+                        <SelectValue placeholder="Select a quote..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {quotes
+                          .filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')
+                          .map(q => (
+                            <SelectItem key={q.id} value={q.id}>
+                              {q.quote_number} - {q.customer_name} ({q.renovation_type})
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button onClick={startNewConversation} variant="outline" size="sm" className="gap-2 mt-1">
+                    <Plus className="w-4 h-4" /> Start blank session
                   </Button>
                 </div>
               )}
