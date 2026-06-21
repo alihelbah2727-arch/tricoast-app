@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Send, Headphones, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Send, Headphones, Loader2, AlertCircle, CheckCircle2, MessageSquare } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import MessageBubble from '@/components/agent/MessageBubble';
+import TicketList from '@/components/support/TicketList';
 
 const BUG_KEYWORDS = ['bug', 'broken', 'error', 'crash', 'not working', 'issue', 'problem', 'glitch', 'fails', 'failed', 'fix'];
 
@@ -30,6 +32,7 @@ export default function SupportChat() {
   const [directCategory, setDirectCategory] = useState('general');
   const [directSending, setDirectSending] = useState(false);
   const [directSent, setDirectSent] = useState(false);
+  const [activeTab, setActiveTab] = useState('chat');
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -130,21 +133,34 @@ export default function SupportChat() {
           </div>
           <div>
             <h1 className="text-2xl font-bold">App Support</h1>
-            <p className="text-sm text-muted-foreground">Chat with our support agent for help and bug reports</p>
+            <p className="text-sm text-muted-foreground">Get help with issues, bugs, and general questions</p>
           </div>
         </div>
         <Button
           variant="outline"
           size="sm"
           className="gap-2 border-orange-300 text-orange-700 hover:bg-orange-50"
-          onClick={() => { setDirectDialogOpen(true); setDirectSent(false); }}
+          onClick={() => { setDirectDialogOpen(true); setDirectSent(false); setActiveTab('tickets'); }}
         >
           <AlertCircle className="w-4 h-4" />
           Create Support Ticket
         </Button>
       </div>
 
-      <Card className="flex flex-col h-[70vh]">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="chat" className="gap-2">
+            <MessageSquare className="w-4 h-4" />
+            Chat
+          </TabsTrigger>
+          <TabsTrigger value="tickets" className="gap-2">
+            <AlertCircle className="w-4 h-4" />
+            My Tickets
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="chat" className="mt-4">
+          <Card className="flex flex-col h-[70vh]">
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {loading ? (
             <div className="flex justify-center items-center h-full">
@@ -183,7 +199,13 @@ export default function SupportChat() {
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </div>
-      </Card>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="tickets" className="mt-4">
+          <TicketList userEmail={user?.email} />
+        </TabsContent>
+      </Tabs>
 
       {/* Direct to Admin Dialog */}
       <Dialog open={directDialogOpen} onOpenChange={setDirectDialogOpen}>
