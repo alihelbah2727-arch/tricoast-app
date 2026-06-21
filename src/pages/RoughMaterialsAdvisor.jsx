@@ -192,7 +192,7 @@ export default function RoughMaterialsAdvisor() {
                   <div>
                     <p className="font-semibold text-sm">Ready to help with rough materials</p>
                     <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-                      Tell me the renovation type and I'll recommend the right rough materials by trade.
+                      Tell me which quote you would like a rough materials list for.
                     </p>
                   </div>
                   <Button onClick={startNewConversation} size="sm" className="gap-2 mt-1">
