@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import {
-  UserCheck, Users, FileText, FileSignature, TrendingUp, BarChart2,
+  UserCheck, Users, FileText, FileSignature, TrendingUp,
   ArrowRight, Star, Target, BookOpen, Library
 } from 'lucide-react';
 
@@ -44,7 +44,6 @@ const QUOTES_CONTRACTS_CARDS = [
 
 const PERFORMANCE_CARDS = [
   { title: 'Lead Performance', description: 'Analyse lead volume, conversion and rep performance.', icon: TrendingUp, path: '/lead-performance', color: 'bg-rose-100 text-rose-700' },
-  { title: 'Reporting', description: 'View financial reports, commissions and profitability.', icon: BarChart2, path: '/reporting', color: 'bg-cyan-100 text-cyan-700' },
 ];
 
 const MANAGER_OVERVIEW_CARDS = [
@@ -152,7 +151,7 @@ export default function SalesDashboard() {
             <h2 className="text-lg font-semibold">Performance</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {PERFORMANCE_CARDS.map(card => <NavCard key={card.path} {...card} />)}
+            <NavCard {...PERFORMANCE_CARDS[0]} />
           </div>
         </section>
       )}
