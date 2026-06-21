@@ -25,8 +25,8 @@ const KPI_CONFIG = {
     borderColor: 'border-red-200',
   },
   upcomingClosures: {
-    label: 'Upcoming Closures',
-    description: 'Projects closing in 7 days',
+    label: 'Projects Starting Soon',
+    description: 'Starting within 7 days',
     icon: Calendar,
     color: 'bg-emerald-500',
     bgColor: 'bg-emerald-50',
