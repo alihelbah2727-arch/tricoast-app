@@ -208,6 +208,18 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mt-1">This will appear at the bottom of emails you send from quotes.</p>
         </div>
 
+        {form.email_signature && (
+          <div>
+            <Label className="text-xs text-muted-foreground mb-2 block">Preview</Label>
+            <div className="border rounded-lg p-4 bg-white">
+              <div className="border-t border-gray-200 pt-4 text-sm text-gray-700 whitespace-pre-line font-sans">
+                {form.email_signature}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">This is how your signature will appear in quote emails.</p>
+          </div>
+        )}
+
         <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : 'Save Profile'}
