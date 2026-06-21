@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award, FileText, ListChecks } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -36,6 +37,7 @@ export default function Profile() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [activeTab, setActiveTab] = useState('profile');
   useEffect(() => {
     base44.auth.me().then(u => {
       if (u) {
@@ -148,14 +150,14 @@ export default function Profile() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3 mb-2">
         <div className="p-2.5 rounded-xl bg-primary/10">
           <UserCircle className="w-5 h-5 text-primary" />
         </div>
         <div>
           <h1 className="text-2xl font-bold">My Profile</h1>
-          <p className="text-sm text-muted-foreground">Update your personal info and email signature</p>
+          <p className="text-sm text-muted-foreground">Manage your account settings and preferences</p>
         </div>
       </div>
 
@@ -210,38 +212,35 @@ export default function Profile() {
         </Card>
       </div>
 
-      {/* Task/Escalation Quick-List */}
-      {hasItems && (
-        <Card className="p-5 border-amber-200 bg-amber-50/50">
-          <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600" />
-            <h2 className="font-semibold text-amber-900">Requires Your Attention</h2>
-            <Badge className="ml-auto bg-amber-100 text-amber-800">{myEscalations.length + myTickets.length}</Badge>
-          </div>
-          <div className="space-y-2">
-            {myEscalations.map(esc => (
-              <div key={esc.id} className="flex items-start gap-2 text-sm">
-                <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium text-amber-900">{esc.title}</p>
-                  <p className="text-amber-700 text-xs">{esc.customer_name} • {esc.priority} priority</p>
-                </div>
-              </div>
-            ))}
-            {myTickets.map(ticket => (
-              <div key={ticket.id} className="flex items-start gap-2 text-sm">
-                <Ticket className="w-4 h-4 text-amber-600 mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium text-amber-900">{ticket.type === 'bug' ? 'Bug Report' : 'Support Request'}</p>
-                  <p className="text-amber-700 text-xs truncate">{ticket.message}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+      {/* Tabs Navigation */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="profile" className="gap-2">
+            <UserCircle className="w-4 h-4" />
+            Profile
+          </TabsTrigger>
+          <TabsTrigger value="password" className="gap-2">
+            <Lock className="w-4 h-4" />
+            Password
+          </TabsTrigger>
+          <TabsTrigger value="logs" className="gap-2">
+            <FileText className="w-4 h-4" />
+            Email Logs
+          </TabsTrigger>
+          <TabsTrigger value="tasks" className="gap-2">
+            <ListChecks className="w-4 h-4" />
+            Tasks
+            {hasItems && (
+              <Badge className="ml-1 h-5 w-5 rounded-full bg-amber-500 text-white p-0 text-xs flex items-center justify-center">
+                {myEscalations.length + myTickets.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
 
-      <Card className="p-6 space-y-5">
+        {/* Profile Tab */}
+        <TabsContent value="profile" className="mt-4">
+          <Card className="p-6 space-y-5">
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Display Name</Label>
           <Input
@@ -289,14 +288,16 @@ export default function Profile() {
           </div>
         )}
 
-        <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? 'Saving...' : 'Save Profile'}
-        </Button>
-      </Card>
+            <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? 'Saving...' : 'Save Profile'}
+            </Button>
+          </Card>
+        </TabsContent>
 
-      {/* Change Password */}
-      <Card className="p-6 space-y-5">
+        {/* Password Tab */}
+        <TabsContent value="password" className="mt-4">
+          <Card className="p-6 space-y-5">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2.5 rounded-xl bg-primary/10">
             <Lock className="w-5 h-5 text-primary" />
@@ -365,14 +366,16 @@ export default function Profile() {
           </div>
         </div>
 
-        <Button onClick={handleChangePassword} disabled={changingPassword} className="w-full gap-2" variant="outline">
-          {changingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
-          {changingPassword ? 'Changing...' : 'Change Password'}
-        </Button>
-      </Card>
+            <Button onClick={handleChangePassword} disabled={changingPassword} className="w-full gap-2" variant="outline">
+              {changingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
+              {changingPassword ? 'Changing...' : 'Change Password'}
+            </Button>
+          </Card>
+        </TabsContent>
 
-        {/* Email Logs */}
-        <Card className="p-6 space-y-4">
+        {/* Email Logs Tab */}
+        <TabsContent value="logs" className="mt-4">
+          <Card className="p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-primary" />
@@ -456,6 +459,49 @@ export default function Profile() {
             </div>
           )}
         </Card>
-        </div>
-        );
-        }
+        </TabsContent>
+
+        {/* Tasks Tab */}
+        <TabsContent value="tasks" className="mt-4">
+          {hasItems ? (
+            <Card className="p-5 border-amber-200 bg-amber-50/50">
+              <div className="flex items-center gap-2 mb-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <h2 className="font-semibold text-amber-900">Requires Your Attention</h2>
+                <Badge className="ml-auto bg-amber-100 text-amber-800">{myEscalations.length + myTickets.length}</Badge>
+              </div>
+              <div className="space-y-2">
+                {myEscalations.map(esc => (
+                  <div key={esc.id} className="flex items-start gap-2 text-sm">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="font-medium text-amber-900">{esc.title}</p>
+                      <p className="text-amber-700 text-xs">{esc.customer_name} • {esc.priority} priority</p>
+                    </div>
+                  </div>
+                ))}
+                {myTickets.map(ticket => (
+                  <div key={ticket.id} className="flex items-start gap-2 text-sm">
+                    <Ticket className="w-4 h-4 text-amber-600 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="font-medium text-amber-900">{ticket.type === 'bug' ? 'Bug Report' : 'Support Request'}</p>
+                      <p className="text-amber-700 text-xs truncate">{ticket.message}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ) : (
+            <Card className="p-8">
+              <div className="flex flex-col items-center justify-center text-center">
+                <CheckCircle2 className="w-12 h-12 text-emerald-500 mb-3" />
+                <h3 className="font-semibold text-lg">All Caught Up!</h3>
+                <p className="text-muted-foreground text-sm mt-1">No pending tasks or escalations require your attention.</p>
+              </div>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
