@@ -124,7 +124,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
       customer_email: created.email || '',
       customer_phone: created.phone || '',
       customer_address: created.address || '',
-      lead_id: lead.id || prev.lead_id || '',
+      lead_id: newCust.lead_id || lead.id || prev.lead_id || '',
     }));
     setShowNewCustomer(false);
     setNewCust({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
