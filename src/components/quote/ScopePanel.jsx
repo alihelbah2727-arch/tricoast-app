@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Printer, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
+  FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
   Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle
 } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
@@ -52,6 +52,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [showLineAmounts, setShowLineAmounts] = useState(true);
   const [showTotals, setShowTotals] = useState(true);
 
+  const [generatingPdfTrade, setGeneratingPdfTrade] = useState(null);
   const [uploadingTrade, setUploadingTrade] = useState(null);
   const [uploadTypeMap, setUploadTypeMap] = useState({}); // trade -> attachment_type
   const [selectedContractors, setSelectedContractors] = useState({});
@@ -265,9 +266,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     });
   };
 
-  const printScope = (trade, itemsOverride) => {
+  const printScope = async (trade, itemsOverride) => {
     const items = itemsOverride || getTradeItems(trade);
-
     const html = buildTradeScopeHtml(quote, items, trade, {
       showPrices: showFinancials,
       showLineAmounts,
@@ -276,10 +276,23 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
       contractor: selectedContractors[trade] || null,
       contractorAssignedAt: contractorAssignedAt[trade] || null,
     });
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(html);
-    printWindow.document.close();
-    setTimeout(() => printWindow.print(), 250);
+    setGeneratingPdfTrade(trade);
+    try {
+      const res = await base44.functions.invoke('getTradeScopePdfUrl', {
+        html_content: html,
+        quote_number: quote.quote_number,
+        trade,
+      });
+      if (res.data?.file_url) {
+        window.open(res.data.file_url, '_blank');
+      } else {
+        toast.error('Failed to generate PDF');
+      }
+    } catch (e) {
+      toast.error('PDF generation failed');
+    } finally {
+      setGeneratingPdfTrade(null);
+    }
   };
 
   const handleToggleMgmtFee = async () => {
@@ -346,12 +359,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                 size="sm"
                 variant="outline"
                 className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
-                onClick={() => {
+                onClick={async () => {
                   const html = buildGeneralLabourHtml();
-                  const w = window.open('', '_blank');
-                  w.document.write(html);
-                  w.document.close();
-                  setTimeout(() => w.print(), 250);
+                  setGeneratingPdfTrade('General Labour');
+                  try {
+                    const res = await base44.functions.invoke('getTradeScopePdfUrl', {
+                      html_content: html,
+                      quote_number: quote.quote_number,
+                      trade: 'General Labour',
+                    });
+                    if (res.data?.file_url) window.open(res.data.file_url, '_blank');
+                    else toast.error('Failed to generate PDF');
+                  } catch { toast.error('PDF generation failed'); }
+                  finally { setGeneratingPdfTrade(null); }
                 }}
                 title="Print full scope without pricing or totals"
               >
@@ -405,8 +425,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   )}
                 </div>
                 <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0}>
-                    <Printer className="w-3.5 h-3.5" /> Print
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0 || generatingPdfTrade === trade}>
+                    {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+                    {generatingPdfTrade === trade ? 'Generating...' : 'PDF'}
                   </Button>
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { const tradeItems = getTradeItems(trade); sendScopeItemsRef.current = tradeItems; setSendScopeItems(tradeItems); setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
@@ -814,8 +835,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   </div>
 
                   <div className="flex justify-end gap-2 border-t pt-3">
-                    <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => printScope(trade, edits)} disabled={edits.length === 0}>
-                      <Printer className="w-3.5 h-3.5" /> Print
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => printScope(trade, edits)} disabled={edits.length === 0 || generatingPdfTrade === trade}>
+                      {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+                      {generatingPdfTrade === trade ? 'Generating...' : 'PDF'}
                     </Button>
                     <Button size="sm" className="gap-1.5 text-xs" onClick={() => saveItems(trade)} disabled={savingTrade === trade}>
                       {savingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
