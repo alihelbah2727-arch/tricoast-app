@@ -81,10 +81,13 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     const lineTotal = basePrice + itemMgmt;
 
     const displayTotal = hideMgmtFeeFromItems ? basePrice : lineTotal;
+    const displayName = s.line_item_name || '';
+    const displayDesc = scopeDesc && scopeDesc !== displayName ? scopeDesc : '';
     return `<div class="item">
       <div class="item-header">
         <div class="item-left">
-          ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
+          ${displayName ? `<div class="item-name">${displayName}</div>` : ''}
+          ${displayDesc ? `<div class="item-desc">${displayDesc}</div>` : ''}
           ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
           ${!hideMgmtFeeFromItems && itemMgmt > 0 ? `<div class="item-mgmt">MGMT Fee (25%): ${fmt(itemMgmt)}</div>` : ''}
         </div>
