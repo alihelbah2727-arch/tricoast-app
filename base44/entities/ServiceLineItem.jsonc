@@ -12,17 +12,11 @@
     },
     "category": {
       "type": "string",
-      "enum": [
-        "Labour",
-        "Plumbing",
-        "Electrical",
-        "HVAC",
-        "Custom"
-      ]
+      "description": "Service category (e.g. Plumbing, Electrical, HVAC, Labour, or catalog section name)"
     },
     "service_type": {
       "type": "string",
-      "description": "Service type from catalog (e.g. Labour, Plumbing, Electrical, HVAC)"
+      "description": "Service type from catalog (e.g. Labour, Plumbing, Electrical, HVAC, or catalog section name)"
     },
     "line_item_name": {
       "type": "string"
@@ -127,7 +121,6 @@
   },
   "required": [
     "quote_id",
-    "category",
     "line_item_name"
   ]
 }

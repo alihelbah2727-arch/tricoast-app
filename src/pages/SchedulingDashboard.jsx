@@ -29,14 +29,18 @@ const CATEGORY_CONFIG = {
   Custom:     { icon: Wrench,   color: 'bg-purple-50 text-purple-700 border-purple-200' },
 };
 
-function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
+function ScopeSection({ quoteId, onItemsUpdated }) {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editValues, setEditValues] = useState({});
   const [saving, setSaving] = useState(false);
-  const items = servicesByQuote[quoteId] || [];
 
-  if (items.length === 0) return null;
+  const { data: items = [], refetch } = useQuery({
+    queryKey: ['scope-section-items', quoteId],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quoteId }),
+    enabled: open,
+    staleTime: 30000,
+  });
 
   const grouped = items.reduce((acc, item) => {
     const cat = item.category || 'Custom';
@@ -64,6 +68,7 @@ function ScopeSection({ quoteId, servicesByQuote, onItemsUpdated }) {
     setSaving(false);
     setEditingId(null);
     setEditValues({});
+    refetch();
     if (onItemsUpdated) onItemsUpdated();
     toast.success('Scope details saved');
   };
@@ -208,10 +213,15 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.Quote.list('-updated_date', 500),
   });
 
-  const { data: allServiceItems = [], isLoading: loadingServices } = useQuery({
-    queryKey: ['scheduling-service-lines'],
-    queryFn: () => base44.entities.ServiceLineItem.list(null, 2000),
-    enabled: quotes.length > 0,
+  // Fetch service lines per-quote on demand (too many total items to bulk-fetch)
+  const { data: allServiceItems = [] } = useQuery({
+    queryKey: ['scheduling-service-lines', expandedScope],
+    queryFn: async () => {
+      if (!expandedScope) return [];
+      return base44.entities.ServiceLineItem.filter({ quote_id: expandedScope });
+    },
+    enabled: !!expandedScope,
+    staleTime: 0,
   });
 
   const servicesByQuote = useMemo(() => {
@@ -275,7 +285,7 @@ export default function SchedulingDashboard() {
     setTogglingId(null);
   };
 
-  const isLoading = loadingQuotes || loadingServices;
+  const isLoading = loadingQuotes;
 
   const [calendarExpanded, setCalendarExpanded] = useState(false);
   const [capacityExpanded, setCapacityExpanded] = useState(false);
@@ -657,12 +667,11 @@ export default function SchedulingDashboard() {
               </div>
 
               {/* Scope Details (inline quick view) */}
-              {(servicesByQuote[q.id]?.length > 0) && expandedScope !== q.id && (
+              {expandedScope !== q.id && (
                 <div className="px-5 pb-4 border-t pt-3">
                   <ScopeSection
                     quoteId={q.id}
-                    servicesByQuote={servicesByQuote}
-                    onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scheduling-service-lines'] })}
+                    onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scope-section-items', q.id] })}
                   />
                 </div>
               )}
