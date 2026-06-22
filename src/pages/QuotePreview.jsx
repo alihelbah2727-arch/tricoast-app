@@ -644,9 +644,14 @@ export default function QuotePreview() {
 
       const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
 
-      // Generate the quote PDF and attach it
-      const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
-      const pdfUrl = pdfRes.data?.file_url;
+      // Generate the quote PDF and attach it (gracefully skip if PDF generation fails)
+      let pdfUrl = null;
+      try {
+        const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
+        pdfUrl = pdfRes.data?.file_url || null;
+      } catch (pdfErr) {
+        console.warn('PDF generation failed, sending without attachment:', pdfErr.message);
+      }
 
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
