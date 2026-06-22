@@ -121,6 +121,11 @@ export default function Vendors() {
                       {s.compliance_status && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${COMPLIANCE_STYLES[s.compliance_status] || COMPLIANCE_STYLES.Pending}`}>{s.compliance_status}</span>}
                       {s.region && <span className="text-xs text-muted-foreground">{s.region}</span>}
                     </div>
+                    {s.installer_name && (
+                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                        <span className="font-medium">Lead Tech:</span> {s.installer_name}{s.installer_trade ? ` · ${s.installer_trade}` : ''}
+                      </p>
+                    )}
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                 </div>

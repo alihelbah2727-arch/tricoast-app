@@ -311,11 +311,16 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           </div>
         )}
         {subcontractor.installer_name && (
-          <div className="mt-2 pt-2 border-t flex flex-wrap gap-x-4 gap-y-1">
-            <span className="text-xs font-medium text-muted-foreground">Installer:</span>
-            <span className="text-xs text-foreground font-semibold">{subcontractor.installer_name}</span>
-            {subcontractor.installer_email && <a href={`mailto:${subcontractor.installer_email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{subcontractor.installer_email}</a>}
-            {subcontractor.installer_phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{subcontractor.installer_phone}</span>}
+          <div className="mt-2 pt-2 border-t">
+            <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1"><UserCircle className="w-3 h-3" />Primary Installer</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <span className="text-xs text-foreground font-semibold">{subcontractor.installer_name}</span>
+              {subcontractor.installer_trade && (
+                <span className={`text-xs font-medium px-1.5 py-0 rounded ${TRADE_COLORS[subcontractor.installer_trade] || TRADE_COLORS.General}`}>{subcontractor.installer_trade}</span>
+              )}
+              {subcontractor.installer_email && <a href={`mailto:${subcontractor.installer_email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{subcontractor.installer_email}</a>}
+              {subcontractor.installer_phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{subcontractor.installer_phone}</span>}
+            </div>
           </div>
         )}
         {subcontractor.notes && <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">{subcontractor.notes}</p>}

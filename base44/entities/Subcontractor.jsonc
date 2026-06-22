@@ -58,13 +58,11 @@
     },
     "onboarding_completed_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date onboarding was marked complete"
+      "format": "date"
     },
     "welcome_email_sent": {
       "type": "boolean",
-      "default": false,
-      "description": "Whether the welcome email has been sent"
+      "default": false
     },
     "compliance_status": {
       "type": "string",
@@ -78,19 +76,32 @@
     },
     "installer_name": {
       "type": "string",
-      "description": "Name of the assigned installer"
+      "description": "Primary installer full name"
+    },
+    "installer_trade": {
+      "type": "string",
+      "enum": [
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General",
+        "Tile",
+        "Carpentry",
+        "Multiple"
+      ],
+      "description": "Trade specialty of the primary installer"
     },
     "installer_email": {
       "type": "string",
-      "description": "Email of the assigned installer"
+      "description": "Primary installer email"
     },
     "installer_phone": {
       "type": "string",
-      "description": "Phone number of the assigned installer"
+      "description": "Primary installer phone"
     },
     "installer": {
       "type": "object",
-      "description": "Additional installer details",
+      "description": "Additional installer details (legacy)",
       "properties": {
         "name": {
           "type": "string"
@@ -111,13 +122,11 @@
     },
     "liability_insurance_expiry": {
       "type": "string",
-      "format": "date",
-      "description": "Expiry date of liability insurance"
+      "format": "date"
     },
     "wsib_expiry": {
       "type": "string",
-      "format": "date",
-      "description": "Expiry date of WSIB/WCB certificate"
+      "format": "date"
     },
     "license_number": {
       "type": "string",
@@ -130,7 +139,6 @@
     "documents": {
       "type": "array",
       "default": [],
-      "description": "Certifications, insurance, and compliance documents",
       "items": {
         "type": "object",
         "properties": {
