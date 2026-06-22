@@ -35,7 +35,7 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
 
   const selectedQuotes = eligibleQuotes.filter(q => selectedIds.includes(q.id));
   const combinedTotal = selectedQuotes.reduce((s, q) => s + (q.total || 0), 0);
-  const lockedCustomerName = selectedQuotes.length > 0 ? selectedQuotes[0].customer_name : null;
+  const lockedCustomerName = null;
 
   const handleMerge = async () => {
     if (selectedIds.length < 2) {
