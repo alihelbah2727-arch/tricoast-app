@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck, Users } from 'lucide-react';
+import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck, Users, Upload } from 'lucide-react';
+import BulkInstallerUploadDialog from '@/components/subcontractors/BulkInstallerUploadDialog';
 
 const COMPLIANCE_STYLES = {
   Active:  'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -29,6 +30,7 @@ export default function Vendors() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
   const [formDialog, setFormDialog] = useState(null); // null | 'create' | subcontractor obj
+  const [bulkDialog, setBulkDialog] = useState(false);
 
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],
@@ -80,9 +82,14 @@ export default function Vendors() {
               <Building2 className="w-5 h-5 text-primary" />
               <h1 className="text-lg font-bold">Subcontractors</h1>
             </div>
-            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setFormDialog('create')}>
-              <Plus className="w-3.5 h-3.5" /> Add
-            </Button>
+            <div className="flex gap-1.5">
+              <Button size="sm" variant="outline" className="gap-1 h-8 text-xs" onClick={() => setBulkDialog(true)}>
+                <Upload className="w-3.5 h-3.5" /> Bulk
+              </Button>
+              <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setFormDialog('create')}>
+                <Plus className="w-3.5 h-3.5" /> Add
+              </Button>
+            </div>
           </div>
 
           <div className="relative">
@@ -152,6 +159,11 @@ export default function Vendors() {
         )}
       </div>
 
+      <BulkInstallerUploadDialog
+        open={bulkDialog}
+        onClose={() => setBulkDialog(false)}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['subcontractors'] })}
+      />
       <SubcontractorFormDialog
         open={!!formDialog}
         onClose={() => setFormDialog(null)}
