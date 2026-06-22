@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -8,9 +8,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
+import CredentialBadge from '@/components/vendors/CredentialBadge';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
 
@@ -99,6 +101,116 @@ function InstallerSection({ subcontractor, updateMutation }) {
   );
 }
 
+function ComplianceSection({ subcontractor }) {
+  const queryClient = useQueryClient();
+  const [credDialog, setCredDialog] = useState(null);
+  const [sendingRenewal, setSendingRenewal] = useState(null);
+
+  const { data: credentials = [] } = useQuery({
+    queryKey: ['credentials', subcontractor.id],
+    queryFn: () => base44.entities.VendorCredential.filter({ owner_id: subcontractor.id }),
+    enabled: !!subcontractor.id,
+  });
+
+  const createCred = useMutation({
+    mutationFn: (data) => base44.entities.VendorCredential.create({ ...data, owner_id: subcontractor.id, owner_type: 'subcontractor', owner_name: subcontractor.name }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['credentials', subcontractor.id] }); toast.success('Credential added'); setCredDialog(null); },
+  });
+
+  const updateCred = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.VendorCredential.update(id, data),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['credentials', subcontractor.id] }); toast.success('Credential updated'); setCredDialog(null); },
+  });
+
+  const deleteCred = useMutation({
+    mutationFn: (id) => base44.entities.VendorCredential.delete(id),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['credentials', subcontractor.id] }); toast.success('Credential removed'); },
+  });
+
+  const handleSave = (form) => {
+    if (credDialog && credDialog !== 'create') updateCred.mutate({ id: credDialog.id, data: form });
+    else createCred.mutate(form);
+  };
+
+  const handleRequestRenewal = async (cred) => {
+    if (!subcontractor.email) { toast.error('No email on file for this subcontractor.'); return; }
+    setSendingRenewal(cred.id);
+    const credLabel = cred.credential_type + (cred.credential_label ? ` — ${cred.credential_label}` : '');
+    const expiryStr = cred.expiry_date ? new Date(cred.expiry_date).toLocaleDateString('en-CA', { dateStyle: 'long' }) : 'N/A';
+    await base44.integrations.Core.SendEmail({
+      to: subcontractor.email,
+      subject: `Action Required: Please Renew Your ${credLabel}`,
+      body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;"><h2>Credential Renewal Required</h2><p>Dear ${subcontractor.name},</p><p>Your <strong>${credLabel}</strong> expires on <strong>${expiryStr}</strong>. Please renew it and send us a copy.</p><p>Thank you,<br/>Tricoast Renovations Operations Team</p></div>`,
+    });
+    toast.success(`Renewal request sent to ${subcontractor.email}`);
+    setSendingRenewal(null);
+  };
+
+  const expiredCount = credentials.filter(c => c.status === 'Expired').length;
+  const expiringCount = credentials.filter(c => c.status === 'Expiring Soon').length;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <h4 className="text-sm font-semibold">Credentials &amp; Documents</h4>
+          {(expiredCount > 0 || expiringCount > 0) && (
+            <span className="flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+              <AlertTriangle className="w-3 h-3" />
+              {expiredCount > 0 ? `${expiredCount} expired` : `${expiringCount} expiring`}
+            </span>
+          )}
+        </div>
+        <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setCredDialog('create')}>
+          <Plus className="w-3 h-3" /> Add
+        </Button>
+      </div>
+
+      {credentials.length === 0 ? (
+        <p className="text-sm text-muted-foreground italic">No credentials on file.</p>
+      ) : (
+        <div className="space-y-2">
+          {credentials.map(c => (
+            <div key={c.id} className="flex items-start justify-between gap-3 p-3 rounded-lg border bg-card">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium">{c.credential_type}{c.credential_label ? ` — ${c.credential_label}` : ''}</span>
+                  <CredentialBadge status={c.status} />
+                </div>
+                {c.issuing_authority && <p className="text-xs text-muted-foreground mt-0.5">Issuer: {c.issuing_authority}{c.credential_number ? ` · #${c.credential_number}` : ''}</p>}
+                {c.expiry_date && c.status !== 'No Expiry' && <p className="text-xs text-muted-foreground">Expires: {format(new Date(c.expiry_date), 'MMM d, yyyy')}</p>}
+                {c.document_url && (
+                  <a href={c.document_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1">
+                    <FileText className="w-3 h-3" /> View Document
+                  </a>
+                )}
+              </div>
+              <div className="flex gap-0.5 shrink-0 items-start">
+                {(c.status === 'Expired' || c.status === 'Expiring Soon') && subcontractor.email && (
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-amber-700 hover:bg-amber-50" onClick={() => handleRequestRenewal(c)} disabled={sendingRenewal === c.id}>
+                    {sendingRenewal === c.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} Request
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setCredDialog(c)}><Pencil className="w-3 h-3" /></Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteCred.mutate(c.id)}><Trash2 className="w-3 h-3" /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <CredentialFormDialog
+        open={!!credDialog}
+        onClose={() => setCredDialog(null)}
+        onSave={handleSave}
+        credential={credDialog !== 'create' ? credDialog : null}
+        ownerName={subcontractor.name}
+        isSaving={createCred.isPending || updateCred.isPending}
+      />
+    </div>
+  );
+}
+
 export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClose }) {
   const queryClient = useQueryClient();
   const [uploadingDoc, setUploadingDoc] = useState(false);
@@ -160,11 +272,16 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
       <Tabs defaultValue="installer" className="flex-1 flex flex-col overflow-hidden">
         <TabsList className="mx-5 mt-4 mb-0 shrink-0">
           <TabsTrigger value="installer" className="gap-1.5"><UserCircle className="w-3.5 h-3.5" />Installer</TabsTrigger>
+          <TabsTrigger value="compliance" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance</TabsTrigger>
           <TabsTrigger value="documents" className="gap-1.5"><FileText className="w-3.5 h-3.5" />Documents ({(subcontractor.documents || []).length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="installer" className="flex-1 overflow-y-auto p-5 mt-0">
           <InstallerSection subcontractor={subcontractor} updateMutation={updateMutation} />
+        </TabsContent>
+
+        <TabsContent value="compliance" className="flex-1 overflow-y-auto p-5 mt-0">
+          <ComplianceSection subcontractor={subcontractor} />
         </TabsContent>
 
         <TabsContent value="documents" className="flex-1 overflow-y-auto p-5 mt-0 space-y-3">
