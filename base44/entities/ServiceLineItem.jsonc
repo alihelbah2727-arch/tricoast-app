@@ -13,6 +13,7 @@
     "category": {
       "type": "string",
       "enum": [
+        "Labour",
         "Plumbing",
         "Electrical",
         "HVAC",
@@ -21,7 +22,7 @@
     },
     "service_type": {
       "type": "string",
-      "description": "Service type from catalog (e.g. Plumbing, Electrical, HVAC)"
+      "description": "Service type from catalog (e.g. Labour, Plumbing, Electrical, HVAC)"
     },
     "line_item_name": {
       "type": "string"

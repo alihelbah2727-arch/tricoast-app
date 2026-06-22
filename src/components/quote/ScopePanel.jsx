@@ -85,7 +85,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   });
 
   const validServices = services
-    .filter(s => (s.category || s.service_type) && s.line_item_name && !s.is_optional)
+    .filter(s => s.line_item_name && s.line_item_name.trim() !== '' && !s.is_optional)
     .map(s => ({ ...s, category: s.category || s.service_type }))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
