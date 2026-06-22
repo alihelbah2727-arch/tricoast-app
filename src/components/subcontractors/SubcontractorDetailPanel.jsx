@@ -8,13 +8,15 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users } from 'lucide-react';
+import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
 import CredentialBadge from '@/components/vendors/CredentialBadge';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
+
 
 const TRADE_COLORS = {
   Plumbing:    'bg-blue-50 text-blue-700',
@@ -97,6 +99,101 @@ function InstallerSection({ subcontractor, updateMutation }) {
           <Check className="w-3.5 h-3.5" /> Save
         </Button>
       </div>
+    </div>
+  );
+}
+
+function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
+  const installers = subcontractor.installers || [];
+  const [adding, setAdding] = useState(false);
+  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '' });
+  const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
+
+  const handleAdd = () => {
+    if (!newForm.name.trim()) return;
+    updateMutation.mutate({ installers: [...installers, newForm] }, {
+      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '' }); }
+    });
+  };
+
+  const handleRemove = (idx) => {
+    updateMutation.mutate({ installers: installers.filter((_, i) => i !== idx) }, {
+      onSuccess: () => toast.success('Installer removed'),
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-semibold">Installers / Technicians</h4>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={onBulkUpload}>
+            <Upload className="w-3 h-3" /> Bulk Upload
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setAdding(a => !a)}>
+            <Plus className="w-3 h-3" /> Add One
+          </Button>
+        </div>
+      </div>
+
+      {adding && (
+        <div className="rounded-lg border p-4 bg-muted/10 space-y-3">
+          <p className="text-xs font-medium text-muted-foreground">New Installer</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Full Name *</Label>
+              <Input value={newForm.name} onChange={e => setN('name', e.target.value)} placeholder="Jane Doe" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Trade</Label>
+              <Select value={newForm.trade} onValueChange={v => setN('trade', v)}>
+                <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                <SelectContent>{TRADES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Email</Label>
+              <Input type="email" value={newForm.email} onChange={e => setN('email', e.target.value)} placeholder="installer@company.com" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Phone</Label>
+              <Input value={newForm.phone} onChange={e => setN('phone', e.target.value)} placeholder="(416) 555-0000" />
+            </div>
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
+            <Button size="sm" onClick={handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
+              <Check className="w-3.5 h-3.5 mr-1" /> Save
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {installers.length === 0 && !adding ? (
+        <p className="text-sm text-muted-foreground italic">No installers added yet. Upload a CSV or add one manually.</p>
+      ) : (
+        <div className="space-y-2">
+          {installers.map((inst, idx) => (
+            <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-lg border bg-card">
+              <div className="flex items-center gap-3 min-w-0">
+                <UserCircle className="w-5 h-5 text-muted-foreground shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-semibold">{inst.name}</p>
+                    {inst.trade && <span className={`text-xs px-1.5 py-0 rounded ${TRADE_COLORS[inst.trade] || 'bg-slate-50 text-slate-700'}`}>{inst.trade}</span>}
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                    {inst.email && <a href={`mailto:${inst.email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{inst.email}</a>}
+                    {inst.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{inst.phone}</span>}
+                  </div>
+                  {inst.notes && <p className="text-xs text-muted-foreground mt-0.5 italic">{inst.notes}</p>}
+                </div>
+              </div>
+              <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive shrink-0"><Trash2 className="w-3.5 h-3.5" /></button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -215,6 +312,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
   const queryClient = useQueryClient();
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
+  const [bulkDialog, setBulkDialog] = useState(false);
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.update(subcontractor.id, data),
@@ -329,13 +427,18 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
       {/* Tabs */}
       <Tabs defaultValue="installer" className="flex-1 flex flex-col overflow-hidden">
         <TabsList className="mx-5 mt-4 mb-0 shrink-0">
-          <TabsTrigger value="installer" className="gap-1.5"><UserCircle className="w-3.5 h-3.5" />Installer</TabsTrigger>
+          <TabsTrigger value="installer" className="gap-1.5"><UserCircle className="w-3.5 h-3.5" />Primary</TabsTrigger>
+          <TabsTrigger value="all_installers" className="gap-1.5"><Users className="w-3.5 h-3.5" />Installers ({(subcontractor.installers || []).length})</TabsTrigger>
           <TabsTrigger value="compliance" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance</TabsTrigger>
           <TabsTrigger value="documents" className="gap-1.5"><FileText className="w-3.5 h-3.5" />Documents ({(subcontractor.documents || []).length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="installer" className="flex-1 overflow-y-auto p-5 mt-0">
           <InstallerSection subcontractor={subcontractor} updateMutation={updateMutation} />
+        </TabsContent>
+
+        <TabsContent value="all_installers" className="flex-1 overflow-y-auto p-5 mt-0">
+          <InstallerRoster subcontractor={subcontractor} updateMutation={updateMutation} onBulkUpload={() => setBulkDialog(true)} />
         </TabsContent>
 
         <TabsContent value="compliance" className="flex-1 overflow-y-auto p-5 mt-0">
@@ -375,6 +478,19 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           </div>
         </TabsContent>
       </Tabs>
+
+      <BulkInstallersUploadDialog
+        open={bulkDialog}
+        onClose={() => setBulkDialog(false)}
+        subcontractorName={subcontractor.name}
+        isSaving={updateMutation.isPending}
+        onSave={(newInstallers) => {
+          const existing = subcontractor.installers || [];
+          updateMutation.mutate({ installers: [...existing, ...newInstallers] }, {
+            onSuccess: () => { toast.success(`${newInstallers.length} installer(s) added`); setBulkDialog(false); }
+          });
+        }}
+      />
     </div>
   );
 }

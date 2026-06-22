@@ -99,6 +99,31 @@
       "type": "string",
       "description": "Primary installer phone"
     },
+    "installers": {
+      "type": "array",
+      "default": [],
+      "description": "All installers/technicians associated with this subcontractor company",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "trade": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "installer": {
       "type": "object",
       "description": "Additional installer details (legacy)",
