@@ -1,0 +1,98 @@
+{
+  "name": "Subcontractor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Subcontractor or company name"
+    },
+    "trade": {
+      "type": "string",
+      "enum": [
+        "Plumbing",
+        "Electrical",
+        "HVAC",
+        "General",
+        "Tile",
+        "Carpentry",
+        "Multiple"
+      ],
+      "description": "Trade type this subcontractor covers"
+    },
+    "contact_person": {
+      "type": "string",
+      "description": "Primary contact person"
+    },
+    "email": {
+      "type": "string",
+      "description": "Primary contact email"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Primary contact phone"
+    },
+    "address": {
+      "type": "string",
+      "description": "Physical address"
+    },
+    "region": {
+      "type": "string",
+      "description": "Region this subcontractor operates in"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "onboarding_status": {
+      "type": "string",
+      "enum": [
+        "Onboarding",
+        "Active"
+      ],
+      "default": "Onboarding",
+      "description": "Whether this subcontractor has completed the onboarding process"
+    },
+    "onboarding_completed_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date onboarding was marked complete"
+    },
+    "welcome_email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the welcome email has been sent"
+    },
+    "documents": {
+      "type": "array",
+      "default": [],
+      "description": "Certifications, insurance, and compliance documents",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "file_type": {
+            "type": "string"
+          },
+          "uploaded_date": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
