@@ -50,7 +50,8 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
       setSelectedIds([]);
       navigate(`/quote/${res.data.mergedQuoteId}`);
     } catch (err) {
-      toast.error(err.message || 'Merge failed');
+      const msg = err?.response?.data?.error || err?.message || 'Merge failed';
+      toast.error(msg);
     } finally {
       setMerging(false);
     }

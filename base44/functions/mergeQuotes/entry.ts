@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
       sales_rep_email: primary.sales_rep_email,
       sales_rep_phone: primary.sales_rep_phone,
       quote_date: new Date().toISOString().split('T')[0],
-      status: 'In-progress',
+      status: 'New',
       notes,
       management_fee_enabled: quotes.some(q => q.management_fee_enabled),
       condo_charge_enabled: quotes.some(q => q.condo_charge_enabled),
