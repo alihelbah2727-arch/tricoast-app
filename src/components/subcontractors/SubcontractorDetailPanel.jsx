@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
@@ -265,6 +265,44 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           {subcontractor.phone && <span className="text-sm text-muted-foreground flex items-center gap-1"><Phone className="w-3.5 h-3.5" />{subcontractor.phone}</span>}
           {subcontractor.address && <span className="text-sm text-muted-foreground flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{subcontractor.address}</span>}
         </div>
+        {/* Compliance quick-view */}
+        {(subcontractor.liability_insurance_expiry || subcontractor.wsib_expiry || subcontractor.license_number || subcontractor.hst_number) && (
+          <div className="mt-2 pt-2 border-t">
+            <p className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1"><ShieldCheck className="w-3 h-3" />Compliance</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {subcontractor.liability_insurance_expiry && (() => {
+                const d = new Date(subcontractor.liability_insurance_expiry);
+                const daysLeft = Math.ceil((d - new Date()) / 86400000);
+                const expired = daysLeft < 0;
+                const soon = daysLeft >= 0 && daysLeft <= 30;
+                return (
+                  <span className={`text-xs flex items-center gap-1 ${expired ? 'text-red-600 font-medium' : soon ? 'text-amber-600 font-medium' : 'text-muted-foreground'}`}>
+                    <CalendarClock className="w-3 h-3" />
+                    Liability Ins: {d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    {expired && ' (Expired)'}
+                    {soon && ` (${daysLeft}d)`}
+                  </span>
+                );
+              })()}
+              {subcontractor.wsib_expiry && (() => {
+                const d = new Date(subcontractor.wsib_expiry);
+                const daysLeft = Math.ceil((d - new Date()) / 86400000);
+                const expired = daysLeft < 0;
+                const soon = daysLeft >= 0 && daysLeft <= 30;
+                return (
+                  <span className={`text-xs flex items-center gap-1 ${expired ? 'text-red-600 font-medium' : soon ? 'text-amber-600 font-medium' : 'text-muted-foreground'}`}>
+                    <CalendarClock className="w-3 h-3" />
+                    WSIB: {d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    {expired && ' (Expired)'}
+                    {soon && ` (${daysLeft}d)`}
+                  </span>
+                );
+              })()}
+              {subcontractor.license_number && <span className="text-xs text-muted-foreground">License: {subcontractor.license_number}</span>}
+              {subcontractor.hst_number && <span className="text-xs text-muted-foreground">HST: {subcontractor.hst_number}</span>}
+            </div>
+          </div>
+        )}
         {subcontractor.installer_name && (
           <div className="mt-2 pt-2 border-t flex flex-wrap gap-x-4 gap-y-1">
             <span className="text-xs font-medium text-muted-foreground">Installer:</span>

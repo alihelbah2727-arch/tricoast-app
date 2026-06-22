@@ -66,9 +66,21 @@
       "default": false,
       "description": "Whether the welcome email has been sent"
     },
+    "installer_name": {
+      "type": "string",
+      "description": "Name of the assigned installer"
+    },
+    "installer_email": {
+      "type": "string",
+      "description": "Email of the assigned installer"
+    },
+    "installer_phone": {
+      "type": "string",
+      "description": "Phone number of the assigned installer"
+    },
     "installer": {
       "type": "object",
-      "description": "The installer associated with this subcontractor",
+      "description": "Additional installer details",
       "properties": {
         "name": {
           "type": "string"
@@ -86,6 +98,24 @@
           "type": "string"
         }
       }
+    },
+    "liability_insurance_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Expiry date of liability insurance"
+    },
+    "wsib_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Expiry date of WSIB/WCB certificate"
+    },
+    "license_number": {
+      "type": "string",
+      "description": "Primary trade license number"
+    },
+    "hst_number": {
+      "type": "string",
+      "description": "HST registration number"
     },
     "documents": {
       "type": "array",

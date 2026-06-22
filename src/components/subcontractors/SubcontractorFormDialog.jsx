@@ -7,17 +7,34 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
-const EMPTY = { name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '' };
+const EMPTY = {
+  name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
+  installer_name: '', installer_email: '', installer_phone: '',
+  liability_insurance_expiry: '', wsib_expiry: '', license_number: '', hst_number: '',
+};
 
 export default function SubcontractorFormDialog({ open, onClose, onSave, subcontractor, isSaving }) {
   const [form, setForm] = useState(EMPTY);
 
   useEffect(() => {
     if (open) {
-      setForm(subcontractor
-        ? { name: subcontractor.name || '', trade: subcontractor.trade || '', contact_person: subcontractor.contact_person || '', email: subcontractor.email || '', phone: subcontractor.phone || '', address: subcontractor.address || '', region: subcontractor.region || '', notes: subcontractor.notes || '' }
-        : EMPTY
-      );
+      setForm(subcontractor ? {
+        name: subcontractor.name || '',
+        trade: subcontractor.trade || '',
+        contact_person: subcontractor.contact_person || '',
+        email: subcontractor.email || '',
+        phone: subcontractor.phone || '',
+        address: subcontractor.address || '',
+        region: subcontractor.region || '',
+        notes: subcontractor.notes || '',
+        installer_name: subcontractor.installer_name || '',
+        installer_email: subcontractor.installer_email || '',
+        installer_phone: subcontractor.installer_phone || '',
+        liability_insurance_expiry: subcontractor.liability_insurance_expiry || '',
+        wsib_expiry: subcontractor.wsib_expiry || '',
+        license_number: subcontractor.license_number || '',
+        hst_number: subcontractor.hst_number || '',
+      } : EMPTY);
     }
   }, [open, subcontractor]);
 
@@ -68,6 +85,48 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
             <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} placeholder="Additional notes..." />
+          </div>
+
+          {/* Compliance */}
+          <div className="pt-1 border-t space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground">Compliance</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Liability Insurance Expiry</Label>
+                <Input type="date" value={form.liability_insurance_expiry} onChange={e => set('liability_insurance_expiry', e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">WSIB/WCB Expiry</Label>
+                <Input type="date" value={form.wsib_expiry} onChange={e => set('wsib_expiry', e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">License Number</Label>
+                <Input value={form.license_number} onChange={e => set('license_number', e.target.value)} placeholder="e.g. LIC-12345" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">HST Number</Label>
+                <Input value={form.hst_number} onChange={e => set('hst_number', e.target.value)} placeholder="e.g. 123456789RT0001" />
+              </div>
+            </div>
+          </div>
+
+          {/* Assigned Installer */}
+          <div className="pt-1 border-t space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground">Assigned Installer</p>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Installer Name</Label>
+              <Input value={form.installer_name} onChange={e => set('installer_name', e.target.value)} placeholder="e.g. John Smith" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Installer Email</Label>
+                <Input type="email" value={form.installer_email} onChange={e => set('installer_email', e.target.value)} placeholder="installer@email.com" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Installer Phone</Label>
+                <Input value={form.installer_phone} onChange={e => set('installer_phone', e.target.value)} placeholder="(416) 555-0000" />
+              </div>
+            </div>
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
