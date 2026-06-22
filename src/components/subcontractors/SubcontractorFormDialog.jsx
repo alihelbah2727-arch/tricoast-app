@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
 const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
+  compliance_status: 'Pending',
   installer_name: '', installer_email: '', installer_phone: '',
   liability_insurance_expiry: '', wsib_expiry: '', license_number: '', hst_number: '',
 };
@@ -32,6 +33,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         installer_phone: subcontractor.installer_phone || '',
         liability_insurance_expiry: subcontractor.liability_insurance_expiry || '',
         wsib_expiry: subcontractor.wsib_expiry || '',
+        compliance_status: subcontractor.compliance_status || 'Pending',
         license_number: subcontractor.license_number || '',
         hst_number: subcontractor.hst_number || '',
       } : EMPTY);
@@ -90,6 +92,17 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
           {/* Compliance */}
           <div className="pt-1 border-t space-y-3">
             <p className="text-xs font-semibold text-muted-foreground">Compliance</p>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Compliance Status</Label>
+              <Select value={form.compliance_status} onValueChange={v => set('compliance_status', v)}>
+                <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Active">Active</SelectItem>
+                  <SelectItem value="Pending">Pending</SelectItem>
+                  <SelectItem value="Expired">Expired</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Liability Insurance Expiry</Label>

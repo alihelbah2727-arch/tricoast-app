@@ -4,6 +4,12 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck, Users } from 'lucide-react';
+
+const COMPLIANCE_STYLES = {
+  Active:  'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Pending: 'bg-amber-50 text-amber-700 border-amber-200',
+  Expired: 'bg-red-50 text-red-700 border-red-200',
+};
 import { toast } from 'sonner';
 import SubcontractorFormDialog from '@/components/subcontractors/SubcontractorFormDialog';
 import SubcontractorDetailPanel from '@/components/subcontractors/SubcontractorDetailPanel';
@@ -112,6 +118,7 @@ export default function Vendors() {
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       {s.trade && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${tradeCls}`}>{s.trade}</span>}
+                      {s.compliance_status && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${COMPLIANCE_STYLES[s.compliance_status] || COMPLIANCE_STYLES.Pending}`}>{s.compliance_status}</span>}
                       {s.region && <span className="text-xs text-muted-foreground">{s.region}</span>}
                     </div>
                   </div>

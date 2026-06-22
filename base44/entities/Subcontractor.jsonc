@@ -66,6 +66,16 @@
       "default": false,
       "description": "Whether the welcome email has been sent"
     },
+    "compliance_status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Pending",
+        "Expired"
+      ],
+      "default": "Pending",
+      "description": "Overall certification/compliance status of this subcontractor"
+    },
     "installer_name": {
       "type": "string",
       "description": "Name of the assigned installer"
