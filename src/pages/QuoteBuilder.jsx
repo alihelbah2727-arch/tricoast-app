@@ -295,10 +295,14 @@ export default function QuoteBuilder() {
       }
     }
 
-    // Create new service lines
+    // Create new service lines — preserve approval_status for already-approved/rejected custom items
     for (const s of validServices) {
       const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
-      await base44.entities.ServiceLineItem.create({ ...sData, quote_id: quoteId, is_optional: s.is_optional ?? false });
+      // If this custom item was already approved or rejected, keep that status so it doesn't re-trigger approval
+      const preservedApprovalStatus = s.is_custom && (s.approval_status === 'Approved' || s.approval_status === 'Rejected')
+        ? s.approval_status
+        : sData.approval_status;
+      await base44.entities.ServiceLineItem.create({ ...sData, approval_status: preservedApprovalStatus, quote_id: quoteId, is_optional: s.is_optional ?? false });
     }
 
     // Save material lines - filter blank rows

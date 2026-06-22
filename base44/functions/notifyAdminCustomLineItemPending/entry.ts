@@ -6,7 +6,7 @@ Deno.serve(async (req) => {
     const { event, data } = await req.json();
 
     if (!data || !data.is_custom || data.approval_status !== 'Pending') {
-      return Response.json({ message: 'Not a pending custom line item' });
+      return Response.json({ message: 'Not a pending custom line item, skipped' });
     }
 
     // Fetch the quote details

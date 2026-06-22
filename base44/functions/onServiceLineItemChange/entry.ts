@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   if (eventType === 'update' && newStatus === oldStatus) {
     return Response.json({ ok: true, skipped: 'status unchanged' });
   }
-  // For create, only act on Pending status
+  // For create, only act on Pending status (Approved/Rejected on create = re-save of existing approved item)
   if (eventType === 'create' && newStatus !== 'Pending') {
     return Response.json({ ok: true, skipped: 'not pending on create' });
   }
