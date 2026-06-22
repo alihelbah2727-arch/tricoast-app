@@ -155,7 +155,7 @@ export default function Vendors() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Building2 className="w-5 h-5 text-primary" />
-              <h1 className="text-lg font-bold">Subcontractors</h1>
+              <h1 className="text-lg font-bold">Vendors</h1>
             </div>
             <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setShowOnboarding(true)}>
               <Plus className="w-3.5 h-3.5" /> Add
@@ -167,7 +167,7 @@ export default function Vendors() {
               className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium py-1.5 rounded-md transition-colors ${view === 'vendors' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
             >
               <Building2 className="w-3 h-3" />
-              <span className="leading-tight">Subcontractors</span>
+              <span className="leading-tight">Vendors</span>
             </button>
             <button
               onClick={() => setView('compliance')}
@@ -207,7 +207,7 @@ export default function Vendors() {
 
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search subcontractors..." className="pl-8 h-8 text-sm" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search vendors..." className="pl-8 h-8 text-sm" />
           </div>
         </div>
 
@@ -217,7 +217,7 @@ export default function Vendors() {
           ) : filtered.length === 0 ? (
             <div className="text-center py-12">
               <Building2 className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground">{search ? 'No results' : 'No subcontractors yet'}</p>
+              <p className="text-sm text-muted-foreground">{search ? 'No results' : 'No vendors yet'}</p>
             </div>
           ) : (
             filtered.map(v => {
