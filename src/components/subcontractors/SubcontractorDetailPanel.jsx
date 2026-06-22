@@ -265,6 +265,14 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           {subcontractor.phone && <span className="text-sm text-muted-foreground flex items-center gap-1"><Phone className="w-3.5 h-3.5" />{subcontractor.phone}</span>}
           {subcontractor.address && <span className="text-sm text-muted-foreground flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{subcontractor.address}</span>}
         </div>
+        {subcontractor.installer_name && (
+          <div className="mt-2 pt-2 border-t flex flex-wrap gap-x-4 gap-y-1">
+            <span className="text-xs font-medium text-muted-foreground">Installer:</span>
+            <span className="text-xs text-foreground font-semibold">{subcontractor.installer_name}</span>
+            {subcontractor.installer_email && <a href={`mailto:${subcontractor.installer_email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{subcontractor.installer_email}</a>}
+            {subcontractor.installer_phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{subcontractor.installer_phone}</span>}
+          </div>
+        )}
         {subcontractor.notes && <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">{subcontractor.notes}</p>}
       </div>
 
