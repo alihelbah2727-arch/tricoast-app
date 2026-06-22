@@ -273,11 +273,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   <>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1.5 block">Allowance</label>
-                      <Input type="number" min="0" step="0.01" className="h-9 text-sm w-full" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                      <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                     </div>
                     <div>
                       <label className="text-xs text-muted-foreground mb-1.5 block">Unit Price</label>
-                      <Input type="number" min="0" step="0.01" className="h-9 text-sm w-full" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                      <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                     </div>
                   </>
                 ) : null}
@@ -297,7 +297,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1.5 block">AFS Unit Price</label>
-                    <Input type="number" min="0" step="0.01" className="h-9 text-sm w-full" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)} onBlur={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
                   </div>
                   <div>
                     {(() => {
