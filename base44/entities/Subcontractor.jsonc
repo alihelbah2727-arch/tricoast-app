@@ -66,6 +66,27 @@
       "default": false,
       "description": "Whether the welcome email has been sent"
     },
+    "installer": {
+      "type": "object",
+      "description": "The installer associated with this subcontractor",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "trade": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
     "documents": {
       "type": "array",
       "default": [],
