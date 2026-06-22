@@ -100,7 +100,8 @@ const AuthenticatedApp = () => {
         <Route path="/signed-contracts" element={<SignedContracts />} />
         <Route path="/payment-alerts" element={<PaymentAlerts />} />
         <Route path="/payment-holds" element={<PaymentHolds />} />
-        <Route path="/vendors" element={<Vendors />} />
+        <Route path="/subcontractors" element={<Vendors />} />
+        <Route path="/vendors" element={<PurchasingVendors />} />
         <Route path="/sales-reps" element={<SalesReps />} />
         <Route path="/sales-rep/:email" element={<SalesRepProfile />} />
         <Route path="/contractor-dashboard" element={<ContractorDashboard />} />
@@ -122,7 +123,7 @@ const AuthenticatedApp = () => {
         <Route path="/hr/compliance" element={<CompliancePage />} />
         <Route path="/hr/legal" element={<LegalPage />} />
         <Route path="/hr/documents" element={<DocumentRepository />} />
-        <Route path="/purchasing-vendors" element={<PurchasingVendors />} />
+
         <Route path="/rough-materials-advisor" element={<RoughMaterialsAdvisor />} />
         <Route path="/support" element={<SupportChat />} />
         <Route path="/support-tickets" element={<SupportTickets />} />

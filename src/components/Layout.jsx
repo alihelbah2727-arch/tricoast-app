@@ -142,11 +142,11 @@ export default function Layout() {
     if (item.hideFromSalesRep && isUser) return false;
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
     if (item.adminOrEstimator && isUser && !isSalesManager) return false;
-    if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/vendors', '/profile', '/support'].includes(item.path)) return false;
+    if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/profile', '/support'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/vendors', '/operations', '/profile', '/reporting', '/support'].includes(item.path)) return false;
-    if (isDataAdmin && item.path && !['/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support'].includes(item.path)) return false;
+    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support'].includes(item.path)) return false;
     return true;
   };
 
