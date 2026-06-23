@@ -156,6 +156,9 @@ export default function Reporting() {
   }, [quotes, filterRegion]);
 
   const soldQuotes = useMemo(() => regionFilteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [regionFilteredQuotes]);
+  
+  // All sold quotes (not region-filtered) for contractor reporting
+  const allSoldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
 
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
@@ -430,7 +433,7 @@ export default function Reporting() {
 
       {activeTab === 'finance' && <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} />}
       {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />}
-      {activeTab === 'contractors' && <ContractorWorkloadPanel soldQuotes={soldQuotes} reports={reports} allServiceLines={allServiceLines} />}
+      {activeTab === 'contractors' && <ContractorWorkloadPanel soldQuotes={allSoldQuotes} reports={reports} allServiceLines={allServiceLines} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'competitor' && <QuoteComparisonAnalytics />}
 
