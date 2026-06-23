@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
+import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
@@ -496,6 +497,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         <TabsList className="mx-5 mt-4 mb-0 shrink-0">
           <TabsTrigger value="installer" className="gap-1.5"><UserCircle className="w-3.5 h-3.5" />Primary</TabsTrigger>
           <TabsTrigger value="all_installers" className="gap-1.5"><Users className="w-3.5 h-3.5" />Installers ({(subcontractor.installers || []).length})</TabsTrigger>
+          <TabsTrigger value="calendar" className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" />Calendar</TabsTrigger>
           <TabsTrigger value="compliance" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance</TabsTrigger>
           <TabsTrigger value="documents" className="gap-1.5"><FileText className="w-3.5 h-3.5" />Documents ({(subcontractor.documents || []).length})</TabsTrigger>
         </TabsList>
@@ -506,6 +508,10 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
 
         <TabsContent value="all_installers" className="flex-1 overflow-y-auto p-5 mt-0">
           <InstallerRoster subcontractor={subcontractor} updateMutation={updateMutation} onBulkUpload={() => setBulkDialog(true)} />
+        </TabsContent>
+
+        <TabsContent value="calendar" className="flex-1 overflow-y-auto p-5 mt-0">
+          <InstallerCalendar subcontractor={subcontractor} />
         </TabsContent>
 
         <TabsContent value="compliance" className="flex-1 overflow-y-auto p-5 mt-0">
