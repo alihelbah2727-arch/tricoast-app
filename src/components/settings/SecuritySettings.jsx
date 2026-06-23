@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Lock, Save, AlertCircle } from 'lucide-react';
+import { Lock, Save, AlertCircle, Unlock } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function SecuritySettings() {
@@ -60,6 +60,24 @@ export default function SecuritySettings() {
     onError: (err) => {
       console.error('Failed to save passcode:', err);
       toast.error('Failed to update security settings');
+    },
+  });
+
+  const unlockMutation = useMutation({
+    mutationFn: async () => {
+      if (passcodes.length === 0) return;
+      return base44.entities.AppPasscode.update(passcodes[0].id, {
+        failed_attempts: 0,
+        locked_until: null,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['appPasscode'] });
+      toast.success('User lockout cleared successfully');
+    },
+    onError: (err) => {
+      console.error('Failed to unlock:', err);
+      toast.error('Failed to clear lockout');
     },
   });
 
@@ -182,11 +200,42 @@ export default function SecuritySettings() {
       </form>
 
       {passcodes.length > 0 && (
-        <div className="mt-6 pt-6 border-t">
-          <p className="text-xs text-muted-foreground">
-            <strong>Note:</strong> All users must enter this passcode after logging in. After {maxAttempts} failed attempts, access is locked for {lockoutDuration} minutes.
-          </p>
-        </div>
+        <>
+          <div className="mt-6 pt-6 border-t">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold">Current Status</h3>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => unlockMutation.mutate()}
+                disabled={unlockMutation.isPending}
+                className="gap-2"
+              >
+                <Unlock className="w-4 h-4" />
+                {unlockMutation.isPending ? 'Clearing...' : 'Clear Lockout'}
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <span className="text-muted-foreground">Failed Attempts:</span>{' '}
+                <span className="font-medium">{passcodes[0].failed_attempts || 0} / {maxAttempts}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Lockout Status:</span>{' '}
+                <span className={`font-medium ${passcodes[0].locked_until ? 'text-destructive' : 'text-emerald-600'}`}>
+                  {passcodes[0].locked_until ? 'Locked' : 'Active'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 pt-6 border-t">
+            <p className="text-xs text-muted-foreground">
+              <strong>Note:</strong> All users must enter this passcode after logging in. After {maxAttempts} failed attempts, access is locked for {lockoutDuration} minutes.
+            </p>
+          </div>
+        </>
       )}
     </Card>
   );
