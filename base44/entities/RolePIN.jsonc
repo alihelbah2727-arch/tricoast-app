@@ -1,0 +1,31 @@
+{
+  "name": "RolePIN",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "User role this PIN applies to (e.g. admin, consultant, project_manager)"
+    },
+    "pin_hash": {
+      "type": "string",
+      "description": "Hashed PIN value (never store plain text)"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this role PIN is currently enforced"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of admin who configured this PIN"
+    },
+    "last_updated_by_email": {
+      "type": "string",
+      "description": "Email of admin who last updated this PIN"
+    }
+  },
+  "required": [
+    "role",
+    "pin_hash"
+  ]
+}

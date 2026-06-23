@@ -69,6 +69,7 @@ export default function SecuritySettings() {
       return base44.entities.AppPasscode.update(passcodes[0].id, {
         failed_attempts: 0,
         locked_until: null,
+        locked_user_email: null,
       });
     },
     onSuccess: () => {
