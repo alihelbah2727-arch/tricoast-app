@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Upload, FileText, X, CheckCircle, AlertTriangle, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
+const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
+
 // Parse CSV text into array of objects using first row as headers
 function parseCSV(text) {
   const lines = text.trim().split('\n').filter(l => l.trim());
@@ -19,19 +21,28 @@ function parseCSV(text) {
 }
 
 // Normalize a parsed row into our installer shape
-function normalizeRow(row) {
+function normalizeRow(row, allSubcontractors = []) {
+  const name = row.name || row['full name'] || row['installer name'] || '';
+  const tradeRaw = row.trade || row['trade specialty'] || '';
+  const trade = TRADES.find(t => t.toLowerCase() === tradeRaw.toLowerCase()) || '';
+  
+  const vendorName = row.vendor_name || row['subcontractor'] || row['company'] || '';
+  const vendor = vendorName ? allSubcontractors.find(s => s.name.toLowerCase() === vendorName.toLowerCase()) : null;
+  
   return {
-    name: row.name || row['full name'] || row['installer name'] || '',
-    trade: row.trade || row['trade specialty'] || '',
+    name,
+    trade,
     email: row.email || row['email address'] || '',
     phone: row.phone || row['phone number'] || row.cell || '',
     notes: row.notes || row.note || '',
+    vendor_id: vendor?.id || '',
+    _vendor_name: vendorName || '',
   };
 }
 
-const SAMPLE_CSV = `name,trade,email,phone,notes\nJohn Smith,Plumbing,john@example.com,(416) 555-0001,Lead plumber\nSarah Lee,Electrical,sarah@example.com,(416) 555-0002,`;
+const SAMPLE_CSV = `name,trade,email,phone,vendor_name,notes\nJohn Smith,Plumbing,john@example.com,(416) 555-0001,ABC Plumbing Co,Lead plumber\nSarah Lee,Electrical,sarah@example.com,(416) 555-0002,XYZ Electric Ltd,`;
 
-export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSaving, subcontractorName }) {
+export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSaving, subcontractorName, allSubcontractors = [] }) {
   const [parsed, setParsed] = useState([]);
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
@@ -51,7 +62,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
       try {
         const rows = parseCSV(ev.target.result);
         if (rows.length === 0) { setError('No valid rows found. Make sure the file has a "name" column.'); return; }
-        setParsed(rows.map(normalizeRow));
+        setParsed(rows.map(r => normalizeRow(r, allSubcontractors)));
       } catch {
         setError('Could not parse file. Please use a CSV format.');
       }
@@ -71,13 +82,16 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
 
   const handleSave = () => {
     if (parsed.length === 0) return;
-    onSave(parsed);
+    onSave(parsed.map(({ _vendor_name, ...rest }) => rest));
   };
 
   const TRADE_COLORS = {
-    Plumbing: 'bg-blue-50 text-blue-700', Electrical: 'bg-amber-50 text-amber-700',
-    HVAC: 'bg-purple-50 text-purple-700', General: 'bg-slate-50 text-slate-700',
-    Tile: 'bg-teal-50 text-teal-700', Carpentry: 'bg-orange-50 text-orange-700',
+    Carpentry: 'bg-orange-50 text-orange-700', Countertops: 'bg-amber-50 text-amber-700',
+    Electrical: 'bg-amber-50 text-amber-700', Glass: 'bg-blue-50 text-blue-700',
+    HVAC: 'bg-purple-50 text-purple-700', Labour: 'bg-slate-50 text-slate-700',
+    Multiple: 'bg-gray-50 text-gray-700', Painting: 'bg-pink-50 text-pink-700',
+    Plumbing: 'bg-blue-50 text-blue-700', Remediation: 'bg-teal-50 text-teal-700',
+    Tile: 'bg-teal-50 text-teal-700',
   };
 
   return (
@@ -95,7 +109,8 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                 <Upload className="w-8 h-8 text-muted-foreground/50" />
                 <div className="text-center">
                   <p className="text-sm font-medium">Click to upload a CSV file</p>
-                  <p className="text-xs text-muted-foreground mt-1">Columns: name, trade, email, phone, notes</p>
+                  <p className="text-xs text-muted-foreground mt-1">Columns: name, trade, email, phone, vendor_name, notes</p>
+                  <p className="text-xs text-muted-foreground mt-1">Valid trades: {TRADES.join(', ')}</p>
                 </div>
                 <input ref={fileRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFile} />
               </label>
@@ -125,6 +140,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                       <th className="text-left px-3 py-2 font-medium">Trade</th>
                       <th className="text-left px-3 py-2 font-medium">Email</th>
                       <th className="text-left px-3 py-2 font-medium">Phone</th>
+                      <th className="text-left px-3 py-2 font-medium">Subcontractor</th>
                       <th className="px-2 py-2"></th>
                     </tr>
                   </thead>
@@ -139,6 +155,15 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                         </td>
                         <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
                         <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
+                        <td className="px-3 py-2 text-muted-foreground">
+                          {r._vendor_name ? (
+                            r.vendor_id
+                              ? <span className="text-emerald-700 font-medium">{r._vendor_name}</span>
+                              : <span className="text-amber-600" title="Subcontractor not found in existing records">{r._vendor_name} ⚠</span>
+                          ) : subcontractorName ? (
+                            <span className="text-emerald-700 font-medium">{subcontractorName}</span>
+                          ) : '—'}
+                        </td>
                         <td className="px-2 py-2">
                           <button onClick={() => removeRow(i)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
                         </td>

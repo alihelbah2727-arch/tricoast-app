@@ -603,6 +603,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         onClose={() => setBulkDialog(false)}
         subcontractorName={subcontractor.name}
         isSaving={updateMutation.isPending}
+        allSubcontractors={allSubcontractors}
         onSave={(newInstallers) => {
           const existing = subcontractor.installers || [];
           updateMutation.mutate({ installers: [...existing, ...newInstallers] }, {
