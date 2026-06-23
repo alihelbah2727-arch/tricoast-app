@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 
 const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
-const ONBOARDING_STATUSES = ['Onboarding', 'Active'];
 
 function parseCSV(text) {
   const lines = text.trim().split('\n').filter(Boolean);
@@ -49,9 +48,6 @@ function normalizeRow(row, allSubcontractors = []) {
   const tradeRaw = get('trade', 'trade_type', 'specialty');
   const trade = TRADES.find(t => t.toLowerCase() === tradeRaw.toLowerCase()) || '';
 
-  const onboardingRaw = get('onboarding_status', 'status', 'onboarding');
-  const onboarding_status = onboardingRaw ? ONBOARDING_STATUSES.find(s => s.toLowerCase() === onboardingRaw.toLowerCase()) : 'Onboarding';
-
   const parentName = get('parent_subcontractor', 'parent_company', 'parent');
   const parent = parentName ? allSubcontractors.find(s => s.name.toLowerCase() === parentName.toLowerCase()) : null;
 
@@ -66,7 +62,6 @@ function normalizeRow(row, allSubcontractors = []) {
     license_number: get('license_number', 'license'),
     hst_number: get('hst_number', 'hst', 'gst'),
     notes: get('notes', 'note'),
-    onboarding_status,
     is_active: true,
     compliance_status: 'Pending',
     ...(parent ? { parent_subcontractor_id: parent.id } : {}),
@@ -75,12 +70,12 @@ function normalizeRow(row, allSubcontractors = []) {
 }
 
 function downloadTemplate() {
-  const headers = ['name', 'trade', 'contact_person', 'email', 'phone', 'address', 'region', 'license_number', 'hst_number', 'onboarding_status', 'parent_subcontractor', 'notes'];
+  const headers = ['name', 'trade', 'contact_person', 'email', 'phone', 'address', 'region', 'license_number', 'hst_number', 'parent_subcontractor', 'notes'];
   const examples = [
     headers.join(','),
-    ['ABC Plumbing Co', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', 'Active', '', 'Preferred vendor'].join(','),
-    ['XYZ Electric Ltd', 'Electrical', 'Jane Doe', 'jane@xyzelectric.com', '416-555-0002', '456 Oak Ave', 'Ontario', 'LIC-67890', '987654321RT0001', 'Onboarding', '', ''].join(','),
-    ['Pro Carpentry', 'Carpentry', 'Mike Brown', 'mike@procarpentry.com', '416-555-0003', '789 Pine Rd', 'Ontario', '', '', 'Active', '', ''].join(','),
+    ['ABC Plumbing Co', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', '', 'Preferred vendor'].join(','),
+    ['XYZ Electric Ltd', 'Electrical', 'Jane Doe', 'jane@xyzelectric.com', '416-555-0002', '456 Oak Ave', 'Ontario', 'LIC-67890', '987654321RT0001', '', ''].join(','),
+    ['Pro Carpentry', 'Carpentry', 'Mike Brown', 'mike@procarpentry.com', '416-555-0003', '789 Pine Rd', 'Ontario', '', '', '', ''].join(','),
   ];
   const csv = examples.join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -174,7 +169,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
                 <table className="text-xs w-full">
                   <thead className="bg-muted/50">
                     <tr>
-                      {['Name', 'Trade', 'Contact', 'Email', 'Phone', 'Region', 'Status', 'Parent', ''].map(h => (
+                      {['Name', 'Trade', 'Contact', 'Email', 'Phone', 'Region', 'Parent', ''].map(h => (
                         <th key={h} className="text-left px-3 py-2 font-medium text-muted-foreground whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
@@ -188,11 +183,6 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
                         <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{row.email || '—'}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{row.phone || '—'}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{row.region || '—'}</td>
-                        <td className="px-3 py-2">
-                          <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${row.onboarding_status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
-                            {row.onboarding_status}
-                          </span>
-                        </td>
                         <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                           {row._parent_name ? (
                             row.parent_subcontractor_id
@@ -215,7 +205,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
 
           {rows.length === 0 && !fileName && (
             <div className="space-y-2 text-xs text-muted-foreground">
-              <p>Upload a CSV or Excel (.xlsx) file with columns: <span className="font-mono">name, trade, contact_person, email, phone, address, region, license_number, hst_number, onboarding_status, notes</span>.</p>
+              <p>Upload a CSV or Excel (.xlsx) file with columns: <span className="font-mono">name, trade, contact_person, email, phone, address, region, license_number, hst_number, notes</span>.</p>
               <p>Valid trade values: <span className="font-medium">Carpentry, Countertops, Electrical, Glass, HVAC, Labour, Multiple, Painting, Plumbing, Remediation, Tile</span>.</p>
               <p>Download the template to get started.</p>
             </div>
