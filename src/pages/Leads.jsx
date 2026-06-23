@@ -90,6 +90,20 @@ export default function Leads() {
     enabled: !!currentUser,
   });
 
+  // Fetch all quotes (to display on lead cards)
+  const { data: allQuotes = [] } = useQuery({
+    queryKey: ['quotes-for-leads'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+    enabled: !!currentUser,
+  });
+
+  // Fetch all activity logs (to display on lead cards)
+  const { data: allActivityLogs = [] } = useQuery({
+    queryKey: ['activity-logs-for-leads'],
+    queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 500),
+    enabled: !!currentUser,
+  });
+
   // Fetch stores for the form
   const { data: stores = [] } = useQuery({
     queryKey: ['stores'],
@@ -377,10 +391,27 @@ export default function Leads() {
             const children = filtered.filter(l => l.parent_lead_id === lead.id);
             return (
               <div key={lead.id} className="flex flex-col gap-2">
-                <LeadCard lead={lead} isAdmin={isAdmin} onOpen={setSelectedLead} onEdit={openEdit} onDelete={id => deleteMutation.mutate(id)} />
+                <LeadCard
+                  lead={lead}
+                  isAdmin={isAdmin}
+                  onOpen={setSelectedLead}
+                  onEdit={openEdit}
+                  onDelete={id => deleteMutation.mutate(id)}
+                  quotes={allQuotes.filter(q => q.lead_id === lead.id)}
+                  activityLogs={allActivityLogs.filter(a => a.quote_id && allQuotes.some(q => q.lead_id === lead.id && q.id === a.quote_id))}
+                />
                 {children.map(child => (
                   <div key={child.id} className="ml-4 pl-3 border-l-2 border-primary/30">
-                    <LeadCard lead={child} isAdmin={isAdmin} onOpen={setSelectedLead} onEdit={openEdit} onDelete={id => deleteMutation.mutate(id)} isChild />
+                    <LeadCard
+                      lead={child}
+                      isAdmin={isAdmin}
+                      onOpen={setSelectedLead}
+                      onEdit={openEdit}
+                      onDelete={id => deleteMutation.mutate(id)}
+                      isChild
+                      quotes={allQuotes.filter(q => q.lead_id === child.id)}
+                      activityLogs={allActivityLogs.filter(a => a.quote_id && allQuotes.some(q => q.lead_id === child.id && q.id === a.quote_id))}
+                    />
                   </div>
                 ))}
               </div>
