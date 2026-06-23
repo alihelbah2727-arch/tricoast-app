@@ -52,16 +52,8 @@ export default function ContractorReport() {
   const [photoLightbox, setPhotoLightbox] = useState(null); // { photos, index }
 
   const { data: contractors = [], isLoading: loadingContractors } = useQuery({
-    queryKey: ['contractors-db'],
-    queryFn: () => base44.entities.Contractor.list(),
-  });
-
-  const { data: spContractors = [], isLoading: loadingSP } = useQuery({
-    queryKey: ['contractors-sp'],
-    queryFn: async () => {
-      const res = await base44.functions.invoke('getSharePointContractors', {});
-      return res.data.contractors || [];
-    },
+    queryKey: ['subcontractors-db'],
+    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 500),
   });
 
   const { data: quotes = [] } = useQuery({
@@ -79,15 +71,7 @@ export default function ContractorReport() {
     queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
   });
 
-  // Merge DB + SP contractors
-  const allContractors = useMemo(() => {
-    const merged = [...contractors];
-    const existingNames = new Set(contractors.map(c => c.name?.toLowerCase()));
-    for (const sp of spContractors) {
-      if (!existingNames.has(sp.name?.toLowerCase())) merged.push({ ...sp, _fromSP: true });
-    }
-    return merged;
-  }, [contractors, spContractors]);
+  const allContractors = useMemo(() => contractors, [contractors]);
 
   const activeQuotes = useMemo(() =>
     quotes.filter(q => ['In-progress', 'Sent', 'Sold', 'Sold Paid in Full'].includes(q.status)),
@@ -180,7 +164,7 @@ export default function ContractorReport() {
   }, [contractorStats, search, tradeFilter, quoteSearch]);
 
   const trades = useMemo(() => [...new Set(allContractors.map(c => c.trade).filter(Boolean))], [allContractors]);
-  const isLoading = loadingContractors || loadingSP;
+  const isLoading = loadingContractors;
 
   // Pending assignments: scopes on sold quotes with no contractor assigned
   // A "scope" here means a service line item that has assigned_scopes but no assigned_contractor_name
@@ -501,7 +485,7 @@ export default function ContractorReport() {
                                     className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-white rounded-full items-center justify-center hidden group-hover/photo:flex"
                                     onClick={async () => {
                                       const updated = c.report_photos.filter((_, i) => i !== pi);
-                                      await base44.entities.Contractor.update(c.id, { report_photos: updated });
+                                      await base44.entities.Subcontractor.update(c.id, { report_photos: updated });
                                       queryClient.invalidateQueries({ queryKey: ['contractors-db'] });
                                     }}
                                   >
