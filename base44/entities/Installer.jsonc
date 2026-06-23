@@ -43,6 +43,21 @@
     "restriction_reason": {
       "type": "string",
       "description": "Reason for restriction (e.g. expired credentials, missing documents)"
+    },
+    "liability_insurance_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Liability insurance expiry date"
+    },
+    "wsib_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "WSIB expiry date"
+    },
+    "license_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Trade license expiry date"
     }
   },
   "required": [

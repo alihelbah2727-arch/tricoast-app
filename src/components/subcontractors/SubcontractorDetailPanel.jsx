@@ -107,7 +107,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const installers = subcontractor.installers || [];
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '' });
+  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
 
   const handleAdd = () => {
@@ -133,7 +133,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
   const startEdit = (idx) => {
     setEditing(idx);
-    setNewForm(installers[idx]);
+    setNewForm({ ...installers[idx], liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '' });
     setAdding(false);
   };
 
@@ -174,9 +174,21 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               <Label className="text-xs text-muted-foreground mb-1 block">Phone</Label>
               <Input value={newForm.phone} onChange={e => setN('phone', e.target.value)} placeholder="(416) 555-0000" />
             </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Liability Insurance Expiry</Label>
+              <Input type="date" value={newForm.liability_insurance_expiry} onChange={e => setN('liability_insurance_expiry', e.target.value)} />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">WSIB Expiry</Label>
+              <Input type="date" value={newForm.wsib_expiry} onChange={e => setN('wsib_expiry', e.target.value)} />
+            </div>
+            <div className="col-span-2">
+              <Label className="text-xs text-muted-foreground mb-1 block">License Expiry</Label>
+              <Input type="date" value={newForm.license_expiry} onChange={e => setN('license_expiry', e.target.value)} />
+            </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '' }); }}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }}>Cancel</Button>
             <Button size="sm" onClick={editing !== null ? handleSave : handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
               <Check className="w-3.5 h-3.5 mr-1" /> Save
             </Button>
@@ -202,6 +214,43 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                     {inst.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{inst.phone}</span>}
                   </div>
                   {inst.notes && <p className="text-xs text-muted-foreground mt-0.5 italic">{inst.notes}</p>}
+                  {(() => {
+                    const expiries = [];
+                    if (inst.liability_insurance_expiry) {
+                      const d = new Date(inst.liability_insurance_expiry);
+                      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+                      expiries.push({ label: 'Liability Ins', date: d, daysLeft });
+                    }
+                    if (inst.wsib_expiry) {
+                      const d = new Date(inst.wsib_expiry);
+                      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+                      expiries.push({ label: 'WSIB', date: d, daysLeft });
+                    }
+                    if (inst.license_expiry) {
+                      const d = new Date(inst.license_expiry);
+                      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+                      expiries.push({ label: 'License', date: d, daysLeft });
+                    }
+                    return expiries.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        {expiries.map((exp, idx) => {
+                          const expired = exp.daysLeft < 0;
+                          const soon = exp.daysLeft >= 0 && exp.daysLeft <= 30;
+                          return (
+                            <span key={idx} className={`text-xs px-1.5 py-0.5 rounded font-medium ${
+                              expired ? 'bg-red-50 text-red-700' : 
+                              soon ? 'bg-amber-50 text-amber-700' : 
+                              'bg-emerald-50 text-emerald-700'
+                            }`}>
+                              {exp.label}: {exp.date.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                              {expired && ' ⚠️'}
+                              {soon && !expired && ` (${exp.daysLeft}d)`}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
               </div>
               <div className="flex gap-0.5 shrink-0">
