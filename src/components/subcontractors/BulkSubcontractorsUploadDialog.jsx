@@ -50,7 +50,7 @@ function normalizeRow(row, allSubcontractors = []) {
   const trade = TRADES.find(t => t.toLowerCase() === tradeRaw.toLowerCase()) || '';
 
   const onboardingRaw = get('onboarding_status', 'status', 'onboarding');
-  const onboarding_status = ONBOARDING_STATUSES.find(s => s.toLowerCase() === onboardingRaw.toLowerCase()) || 'Onboarding';
+  const onboarding_status = onboardingRaw ? ONBOARDING_STATUSES.find(s => s.toLowerCase() === onboardingRaw.toLowerCase()) : 'Onboarding';
 
   const parentName = get('parent_subcontractor', 'parent_company', 'parent');
   const parent = parentName ? allSubcontractors.find(s => s.name.toLowerCase() === parentName.toLowerCase()) : null;
