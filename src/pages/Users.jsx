@@ -60,9 +60,9 @@ export default function UsersPage() {
   });
 
   const ROLE_KEYS = {
-    'Consultant': 'user', 'Sales Manager': 'sales_manager', 'Scheduling': 'scheduling',
-    'PO Orderer': 'po_orderer', 'Project Manager': 'project_manager', 'Contractor': 'contractor',
-    'Finance': 'finance', 'Admin': 'admin',
+    'Admin': 'admin', 'User': 'user', 'Sales Manager': 'sales_manager',
+    'Finance': 'finance', 'Scheduling': 'scheduling', 'PO Orderer': 'po_orderer',
+    'Contract Admin': 'contract_admin', 'Data Admin': 'data_admin',
   };
 
   const filtered = users.filter(user => {
@@ -251,15 +251,15 @@ export default function UsersPage() {
                          <SelectValue />
                        </SelectTrigger>
                        <SelectContent>
-                        <SelectItem value="user">Consultant</SelectItem>
-                        <SelectItem value="sales_manager">Sales Manager</SelectItem>
-                        <SelectItem value="scheduling">Scheduling</SelectItem>
-                        <SelectItem value="po_orderer">PO Orderer</SelectItem>
-                        <SelectItem value="project_manager">Project Manager</SelectItem>
-                        <SelectItem value="contractor">Contractor</SelectItem>
-                        <SelectItem value="finance">Finance</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        </SelectContent>
+                         <SelectItem value="admin">Admin</SelectItem>
+                         <SelectItem value="user">User</SelectItem>
+                         <SelectItem value="sales_manager">Sales Manager</SelectItem>
+                         <SelectItem value="finance">Finance</SelectItem>
+                         <SelectItem value="scheduling">Scheduling</SelectItem>
+                         <SelectItem value="po_orderer">PO Orderer</SelectItem>
+                         <SelectItem value="contract_admin">Contract Admin</SelectItem>
+                         <SelectItem value="data_admin">Data Admin</SelectItem>
+                       </SelectContent>
                       </Select>
                     </td>
                     <td className="px-4 py-3">
@@ -446,14 +446,14 @@ export default function UsersPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                   <SelectItem value="user">Consultant</SelectItem>
+                   <SelectItem value="admin">Admin</SelectItem>
+                   <SelectItem value="user">User</SelectItem>
                    <SelectItem value="sales_manager">Sales Manager</SelectItem>
+                   <SelectItem value="finance">Finance</SelectItem>
                    <SelectItem value="scheduling">Scheduling</SelectItem>
                    <SelectItem value="po_orderer">PO Orderer</SelectItem>
-                   <SelectItem value="project_manager">Project Manager</SelectItem>
-                   <SelectItem value="contractor">Contractor</SelectItem>
-                   <SelectItem value="finance">Finance</SelectItem>
-                   <SelectItem value="admin">Admin</SelectItem>
+                   <SelectItem value="contract_admin">Contract Admin</SelectItem>
+                   <SelectItem value="data_admin">Data Admin</SelectItem>
                  </SelectContent>
               </Select>
             </div>
