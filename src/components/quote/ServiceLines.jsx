@@ -1196,9 +1196,14 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                     <div className="flex items-center justify-between">
                       {item.service_type && <span className="text-xs text-muted-foreground bg-muted rounded px-1.5 py-0.5">{item.service_type}</span>}
                       {!hidePrices && item.unit_price > 0 && (
-                        <span className="text-xs font-semibold text-amber-700 ml-auto mr-2">
-                          Total: ${(item.unit_price * (item.quantity || 1)).toFixed(2)}
-                        </span>
+                        <div className="flex items-center gap-3 ml-auto mr-2">
+                          <span className="text-xs font-semibold text-amber-700">
+                            Total: ${(item.unit_price * (item.quantity || 1)).toFixed(2)}
+                          </span>
+                          <span className="text-xs text-amber-600 font-medium">
+                            (~${((item.unit_price * (item.quantity || 1)) * 0.00899).toFixed(2)}/mo)
+                          </span>
+                        </div>
                       )}
                       {!readOnly && (
                         <Button
