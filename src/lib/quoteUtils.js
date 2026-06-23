@@ -195,6 +195,7 @@ export function formatCurrency(val) {
 export function generateQuoteHTML(quote, serviceItems, materialItems) {
   const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
   const validServices = serviceItems.filter(s => s.line_item_name && !s.is_optional);
+  const optionalServices = serviceItems.filter(s => s.line_item_name && s.is_optional);
   const validMaterials = materialItems.filter(m => m.material);
   
   // Group services by category
@@ -294,6 +295,28 @@ export function generateQuoteHTML(quote, serviceItems, materialItems) {
       </div>
     </div>
   `).join('') : ''}
+
+  ${optionalServices.length > 0 ? `
+  <div style="font-weight: 700; font-size: 13px; color: #F26522; margin: 16px 0 8px;">Optional Items (Not Included in Total)</div>
+  ${optionalServices.map(s => {
+    const total = (s.unit_price || 0) * (s.quantity || 1);
+    const monthly = total * 0.00899;
+    return `
+    <div style="background: #fff8f0; border: 1px solid #ffd89b; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px;">
+      <div style="font-weight: 600; font-size: 13px; color: #1B2A4A; margin-bottom: 4px;">${s.line_item_name || ''}</div>
+      ${s.description ? `<div style="font-size: 12px; color: #666; margin-bottom: 6px;">${s.description}</div>` : ''}
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 12px; color: #F26522; font-weight: 600;">
+          Total: $${total.toFixed(2)}
+        </span>
+        <span style="font-size: 11px; color: #F26522; font-weight: 500;">
+          (~$${monthly.toFixed(2)}/mo)
+        </span>
+      </div>
+    </div>
+    `;
+  }).join('')}
+  ` : ''}
 
   ${validMaterials.length > 0 ? `
   <div style="font-weight: 700; font-size: 13px; color: #1B2A4A; margin-bottom: 8px;">Material Allowances</div>

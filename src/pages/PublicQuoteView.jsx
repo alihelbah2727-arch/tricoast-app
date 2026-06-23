@@ -121,6 +121,7 @@ export default function PublicQuoteView() {
   );
 
   const validServices = services.filter(s => s.line_item_name && !s.is_optional);
+  const optionalServices = services.filter(s => s.line_item_name && s.is_optional);
   const validMaterials = materials.filter(m => m.material);
   const grouped = {};
   validServices.forEach(s => {
@@ -198,6 +199,33 @@ export default function PublicQuoteView() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Optional Items */}
+          {optionalServices.length > 0 && (
+            <div style={{ marginBottom: '24px' }}>
+              <div style={{ fontWeight: '700', fontSize: '13px', color: '#F26522', marginBottom: '8px' }}>Optional Items (Not Included in Total)</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {optionalServices.map((s, i) => {
+                  const total = (s.unit_price || 0) * (s.quantity || 1);
+                  const monthly = total * 0.00899;
+                  return (
+                    <div key={i} style={{ background: '#fff8f0', border: '1px solid #ffd89b', borderRadius: '8px', padding: '12px 14px' }}>
+                      <div style={{ fontWeight: '600', fontSize: '13px', color: '#1B2A4A', marginBottom: '4px' }}>{s.line_item_name}</div>
+                      {s.description && <div style={{ fontSize: '12px', color: '#666', marginBottom: '6px' }}>{s.description}</div>}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '12px', color: '#F26522', fontWeight: '600' }}>
+                          Total: {formatCurrency(total)}
+                        </span>
+                        <span style={{ fontSize: '11px', color: '#F26522', fontWeight: '500' }}>
+                          (~{formatCurrency(monthly)}/mo)
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
