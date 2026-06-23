@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart2, AlertTriangle, DollarSign, FileText, PenLine, ShieldAlert, BookOpen } from 'lucide-react';
+import { BarChart2, AlertTriangle, DollarSign, FileText, PenLine, ShieldAlert, BookOpen, HardHat } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +25,14 @@ const PAYMENT_OPS_CARDS = [
     path: '/payment-summary',
     color: 'text-emerald-600',
     bg: 'bg-emerald-50',
+  },
+  {
+    label: 'Subcontractor Payments',
+    description: 'Manage and track payments owed to subcontractors.',
+    icon: HardHat,
+    path: '/subcontractor-payments',
+    color: 'text-amber-600',
+    bg: 'bg-amber-50',
   },
   {
     label: 'Signed Contracts',
