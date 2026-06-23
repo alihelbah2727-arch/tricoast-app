@@ -1,0 +1,17 @@
+{
+  "name": "AppPasscode",
+  "type": "object",
+  "properties": {
+    "passcode": {
+      "type": "string",
+      "description": "The passcode for security verification"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the admin who set this passcode"
+    }
+  },
+  "required": [
+    "passcode"
+  ]
+}
