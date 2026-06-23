@@ -1,6 +1,7 @@
-import React from 'react';
-import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Mail, Phone, MapPin, UserCheck, Pencil, Trash2, PhoneCall, CalendarClock, GitBranch, CalendarCheck, Send, CalendarPlus, HardHat, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDateDisplay, formatDateWithTime } from '@/lib/dateUtils';
+import { format } from 'date-fns';
 
 const STATUS_COLORS = {
   New: { bg: '#eff6ff', text: '#1d4ed8', dot: '#3b82f6' },
@@ -12,6 +13,18 @@ const STATUS_COLORS = {
   'No Opportunity': { bg: '#f8fafc', text: '#475569', dot: '#94a3b8' },
 };
 
+const ACTION_LABELS = {
+  quote_created: 'Quote created',
+  quote_updated: 'Quote updated',
+  status_changed: 'Status changed',
+  materials_updated: 'Materials updated',
+  services_updated: 'Services updated',
+  custom_item_pending: 'Custom item pending',
+  custom_item_approved: 'Custom item approved',
+  custom_item_rejected: 'Custom item rejected',
+  materials_complete: 'Materials complete',
+};
+
 function getInitials(name) {
   if (!name) return '?';
   const parts = name.trim().split(' ');
@@ -19,9 +32,26 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isChild = false }) {
+export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isChild = false, quotes = [], activityLogs = [] }) {
+  const [showActivity, setShowActivity] = useState(false);
   const statusStyle = STATUS_COLORS[lead.status] || { bg: '#f8fafc', text: '#475569', dot: '#94a3b8' };
   const initials = getInitials(lead.customer_name);
+
+  // Derive quote-related info
+  const sentQuote = quotes.find(q => ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status));
+  const quoteSentDate = sentQuote?.updated_date || sentQuote?.quote_date;
+
+  // Lead received date
+  const leadReceivedDate = lead.date_lead_captured || lead.created_date;
+
+  // Contractors assigned across all quotes (unique names)
+  const contractors = [...new Set(
+    quotes.flatMap(q => [q.assigned_contractor_name].filter(Boolean))
+  )];
+  // Also pull from service line items via quote data if available
+  const contractorDisplay = contractors.length > 0 ? contractors.join(', ') : null;
+
+  const recentLogs = activityLogs.slice(0, 5);
 
   return (
     <div
@@ -101,16 +131,38 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
           )}
         </div>
 
+        {/* Date & contractor info row */}
+        <div className="ml-10 mb-2 flex flex-wrap gap-1.5">
+          {leadReceivedDate && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+              <CalendarPlus className="w-3 h-3 shrink-0 text-slate-500" />
+              Received: {formatDateDisplay(leadReceivedDate)}
+            </span>
+          )}
+          {quoteSentDate && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+              <Send className="w-3 h-3 shrink-0" />
+              Sent: {formatDateDisplay(quoteSentDate)}
+            </span>
+          )}
+          {contractorDisplay && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-md">
+              <HardHat className="w-3 h-3 shrink-0" />
+              <span className="truncate max-w-[120px]">{contractorDisplay}</span>
+            </span>
+          )}
+        </div>
+
         {/* Site visit badge */}
-         {lead.site_visit_date && (
-           <div className="ml-10 mb-2 inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-             <CalendarCheck className="w-3 h-3 shrink-0" />
-             {formatDateDisplay(lead.site_visit_date)}
-             {lead.quote_created_from_site_visit && (
-               <span className="ml-0.5 bg-emerald-600 text-white text-[9px] px-1 py-0.5 rounded-full leading-none">Quote</span>
-             )}
-           </div>
-         )}
+        {lead.site_visit_date && (
+          <div className="ml-10 mb-2 inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+            <CalendarCheck className="w-3 h-3 shrink-0" />
+            {formatDateDisplay(lead.site_visit_date)}
+            {lead.quote_created_from_site_visit && (
+              <span className="ml-0.5 bg-emerald-600 text-white text-[9px] px-1 py-0.5 rounded-full leading-none">Quote</span>
+            )}
+          </div>
+        )}
 
         {/* Footer: store + assigned rep */}
         <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/60 ml-10">
@@ -152,6 +204,34 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
         {/* Notes */}
         {lead.notes && (
           <p className="text-[10px] text-slate-400 mt-1.5 italic line-clamp-2 ml-10">{lead.notes}</p>
+        )}
+
+        {/* Activity Log Toggle */}
+        {recentLogs.length > 0 && (
+          <div className="mt-2 pt-1.5 border-t border-slate-200/60" onClick={e => e.stopPropagation()}>
+            <button
+              className="flex items-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-700 transition-colors w-full"
+              onClick={() => setShowActivity(a => !a)}
+            >
+              <History className="w-3 h-3" />
+              Quote Activity ({recentLogs.length})
+              {showActivity ? <ChevronUp className="w-3 h-3 ml-auto" /> : <ChevronDown className="w-3 h-3 ml-auto" />}
+            </button>
+            {showActivity && (
+              <div className="mt-1 space-y-1 max-h-32 overflow-y-auto">
+                {recentLogs.map((log, i) => (
+                  <div key={i} className="flex items-start gap-1.5 text-[10px] p-1.5 rounded bg-white/50 border border-slate-200/60">
+                    <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-primary/50 mt-1" />
+                    <div className="min-w-0">
+                      <span className="font-medium text-slate-700">{ACTION_LABELS[log.action] || log.action}</span>
+                      {log.description && <p className="text-slate-500 truncate">{log.description}</p>}
+                      {log.created_date && <p className="text-slate-400">{formatDateWithTime(log.created_date)}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Conversation timeline */}
