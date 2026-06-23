@@ -237,7 +237,7 @@ export default function ContractorReport() {
             <HardHat className="w-5 h-5 text-secondary" />
           </div>
           <div>
-            <h1 className="text-xl font-bold">Contractor Report</h1>
+            <h1 className="text-xl font-bold">Subcontractor Report</h1>
             <p className="text-sm text-muted-foreground">Project assignments, financials & workload</p>
           </div>
         </div>
