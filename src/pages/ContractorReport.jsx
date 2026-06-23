@@ -107,12 +107,8 @@ export default function ContractorReport() {
       const assignments = contractorAssignmentMap[c.name] || {};
       const assignedQuoteIds = Object.keys(assignments);
       const assignedQuotes = activeQuotes.filter(q => assignedQuoteIds.includes(q.id));
-      const regionMatched = assignedQuotes.length === 0 && c.region
-        ? activeQuotes.filter(q => q.region && q.region.toLowerCase().includes(c.region.toLowerCase()))
-        : [];
-      const matched = assignedQuotes.length > 0 ? assignedQuotes : regionMatched;
 
-      const jobs = matched.map(q => {
+      const jobs = assignedQuotes.map(q => {
         const report = reportMap[q.id];
         const assignedTrade = assignments[q.id] || c.trade;
         let tradeCost = 0;
@@ -360,7 +356,7 @@ export default function ContractorReport() {
       ) : (
         <div className="space-y-3">
           {filtered.map((c, idx) => {
-            const colors = TRADE_COLORS[c.trade] || { bg: 'bg-slate-50', text: 'text-slate-700', dot: 'bg-slate-400', bar: 'bg-slate-400' };
+            const colors = TRADE_COLORS[c.trade] || TRADE_COLORS.Labour || { bg: 'bg-slate-50', text: 'text-slate-700', dot: 'bg-slate-400', bar: 'bg-slate-400' };
             const isExpanded = expandedContractor === (c.id || idx);
 
             // Filter jobs by quote search if active
