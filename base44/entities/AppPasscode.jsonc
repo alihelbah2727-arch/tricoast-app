@@ -9,6 +9,26 @@
     "created_by_email": {
       "type": "string",
       "description": "Email of the admin who set this passcode"
+    },
+    "max_attempts": {
+      "type": "number",
+      "default": 3,
+      "description": "Maximum failed attempts before lockout"
+    },
+    "lockout_duration_minutes": {
+      "type": "number",
+      "default": 15,
+      "description": "Lockout duration in minutes after max attempts"
+    },
+    "failed_attempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Current failed attempt count"
+    },
+    "locked_until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp when lockout expires"
     }
   },
   "required": [

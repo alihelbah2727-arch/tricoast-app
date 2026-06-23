@@ -14,6 +14,8 @@ export default function SecuritySettings() {
   const [confirmPasscode, setConfirmPasscode] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
   const [error, setError] = useState('');
+  const [maxAttempts, setMaxAttempts] = useState(3);
+  const [lockoutDuration, setLockoutDuration] = useState(15);
 
   const { data: passcodes = [] } = useQuery({
     queryKey: ['appPasscode'],
@@ -23,22 +25,29 @@ export default function SecuritySettings() {
   useEffect(() => {
     if (passcodes.length > 0) {
       setPasscode(passcodes[0].passcode || '');
+      setMaxAttempts(passcodes[0].max_attempts || 3);
+      setLockoutDuration(passcodes[0].lockout_duration_minutes || 15);
     }
   }, [passcodes]);
 
   const saveMutation = useMutation({
-    mutationFn: async (newPasscode) => {
+    mutationFn: async ({ newPasscode, newMaxAttempts, newLockoutDuration }) => {
       const user = await base44.auth.me();
+      const updateData = {
+        max_attempts: newMaxAttempts,
+        lockout_duration_minutes: newLockoutDuration,
+      };
       if (passcodes.length > 0) {
-        return base44.entities.AppPasscode.update(passcodes[0].id, {
-          passcode: newPasscode,
-          updated_by_email: user.email,
-          updated_date: new Date().toISOString(),
-        });
+        if (newPasscode) {
+          updateData.passcode = newPasscode;
+        }
+        return base44.entities.AppPasscode.update(passcodes[0].id, updateData);
       } else {
         return base44.entities.AppPasscode.create({
           passcode: newPasscode,
           created_by_email: user.email,
+          max_attempts: newMaxAttempts,
+          lockout_duration_minutes: newLockoutDuration,
         });
       }
     },
@@ -46,11 +55,11 @@ export default function SecuritySettings() {
       queryClient.invalidateQueries({ queryKey: ['appPasscode'] });
       setPasscode('');
       setConfirmPasscode('');
-      toast.success('Passcode updated successfully');
+      toast.success('Security settings updated successfully');
     },
     onError: (err) => {
       console.error('Failed to save passcode:', err);
-      toast.error('Failed to update passcode');
+      toast.error('Failed to update security settings');
     },
   });
 
@@ -58,22 +67,21 @@ export default function SecuritySettings() {
     e.preventDefault();
     setError('');
 
-    if (!passcode) {
-      setError('Passcode is required');
-      return;
-    }
-
-    if (passcode.length < 4) {
+    if (passcode && passcode.length < 4) {
       setError('Passcode must be at least 4 characters');
       return;
     }
 
-    if (passcode !== confirmPasscode) {
+    if (passcode && passcode !== confirmPasscode) {
       setError('Passcodes do not match');
       return;
     }
 
-    saveMutation.mutate(passcode);
+    saveMutation.mutate({
+      newPasscode: passcode,
+      newMaxAttempts: maxAttempts,
+      newLockoutDuration: lockoutDuration,
+    });
   };
 
   return (
@@ -128,6 +136,34 @@ export default function SecuritySettings() {
           </Label>
         </div>
 
+        <div className="pt-4 border-t">
+          <h3 className="text-sm font-semibold mb-3">Lockout Settings</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="maxAttempts">Max Failed Attempts</Label>
+              <Input
+                id="maxAttempts"
+                type="number"
+                min="1"
+                max="10"
+                value={maxAttempts}
+                onChange={(e) => setMaxAttempts(parseInt(e.target.value) || 3)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lockoutDuration">Lockout Duration (minutes)</Label>
+              <Input
+                id="lockoutDuration"
+                type="number"
+                min="1"
+                max="120"
+                value={lockoutDuration}
+                onChange={(e) => setLockoutDuration(parseInt(e.target.value) || 15)}
+              />
+            </div>
+          </div>
+        </div>
+
         {error && (
           <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
             <AlertCircle className="w-4 h-4" />
@@ -137,18 +173,18 @@ export default function SecuritySettings() {
 
         <Button
           type="submit"
-          disabled={saveMutation.isPending || !passcode || !confirmPasscode}
+          disabled={saveMutation.isPending}
           className="gap-2"
         >
           <Save className="w-4 h-4" />
-          {saveMutation.isPending ? 'Saving...' : 'Save Passcode'}
+          {saveMutation.isPending ? 'Saving...' : 'Save Settings'}
         </Button>
       </form>
 
       {passcodes.length > 0 && (
         <div className="mt-6 pt-6 border-t">
           <p className="text-xs text-muted-foreground">
-            <strong>Note:</strong> All users must enter this passcode after logging in to access the application.
+            <strong>Note:</strong> All users must enter this passcode after logging in. After {maxAttempts} failed attempts, access is locked for {lockoutDuration} minutes.
           </p>
         </div>
       )}

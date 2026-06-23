@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Lock, AlertCircle } from 'lucide-react';
+import { Lock, AlertCircle, Timer } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 export default function PasscodeGate() {
@@ -16,15 +16,73 @@ export default function PasscodeGate() {
   const [passcode, setPasscode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [lockoutTime, setLockoutTime] = useState(null);
+  const [timeRemaining, setTimeRemaining] = useState(0);
+
+  useEffect(() => {
+    const checkLockout = async () => {
+      try {
+        const passcodes = await base44.entities.AppPasscode.filter({});
+        if (passcodes.length > 0 && passcodes[0].locked_until) {
+          const lockedUntil = new Date(passcodes[0].locked_until);
+          const now = new Date();
+          if (lockedUntil > now) {
+            setLockoutTime(lockedUntil);
+            const seconds = Math.ceil((lockedUntil - now) / 1000);
+            setTimeRemaining(seconds);
+          } else {
+            // Lockout expired, reset attempts
+            await base44.entities.AppPasscode.update(passcodes[0].id, {
+              failed_attempts: 0,
+              locked_until: null,
+            });
+            setLockoutTime(null);
+            setTimeRemaining(0);
+          }
+        }
+      } catch (err) {
+        console.error('Lockout check error:', err);
+      }
+    };
+    checkLockout();
+  }, []);
+
+  useEffect(() => {
+    if (lockoutTime && timeRemaining > 0) {
+      const timer = setInterval(() => {
+        setTimeRemaining((prev) => {
+          if (prev <= 1) {
+            setLockoutTime(null);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [lockoutTime, timeRemaining]);
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
 
+    if (lockoutTime) {
+      setError('Too many failed attempts. Please wait before trying again.');
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const passcodes = await base44.entities.AppPasscode.filter({});
-      const storedPasscode = passcodes.length > 0 ? passcodes[0].passcode : null;
+      const passcodeRecord = passcodes.length > 0 ? passcodes[0] : null;
+      const storedPasscode = passcodeRecord?.passcode;
 
       if (!storedPasscode) {
         setError('Passcode not configured. Please contact an administrator.');
@@ -32,8 +90,16 @@ export default function PasscodeGate() {
         return;
       }
 
+      const maxAttempts = passcodeRecord.max_attempts || 3;
+      const lockoutDuration = passcodeRecord.lockout_duration_minutes || 15;
+      const currentAttempts = passcodeRecord.failed_attempts || 0;
+
       if (passcode === storedPasscode) {
         await base44.auth.updateMe({ passcode_verified: true });
+        await base44.entities.AppPasscode.update(passcodeRecord.id, {
+          failed_attempts: 0,
+          locked_until: null,
+        });
         setIsPasscodeVerified(true);
         toast({
           title: 'Passcode Verified',
@@ -41,7 +107,22 @@ export default function PasscodeGate() {
         });
         navigate('/');
       } else {
-        setError('Incorrect passcode. Please try again.');
+        const newAttempts = currentAttempts + 1;
+        if (newAttempts >= maxAttempts) {
+          const lockedUntil = new Date(Date.now() + lockoutDuration * 60 * 1000);
+          await base44.entities.AppPasscode.update(passcodeRecord.id, {
+            failed_attempts: newAttempts,
+            locked_until: lockedUntil.toISOString(),
+          });
+          setLockoutTime(lockedUntil);
+          setTimeRemaining(lockoutDuration * 60);
+          setError(`Too many failed attempts. Locked for ${lockoutDuration} minutes.`);
+        } else {
+          await base44.entities.AppPasscode.update(passcodeRecord.id, {
+            failed_attempts: newAttempts,
+          });
+          setError(`Incorrect passcode. ${maxAttempts - newAttempts} attempt(s) remaining.`);
+        }
       }
     } catch (err) {
       setError('An error occurred. Please try again.');
@@ -77,6 +158,16 @@ export default function PasscodeGate() {
           </div>
         )}
 
+        {lockoutTime && timeRemaining > 0 && (
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-3">
+            <Timer className="w-5 h-5 text-amber-600" />
+            <div>
+              <p className="text-sm font-medium text-amber-800">Account Locked</p>
+              <p className="text-xs text-amber-700">Time remaining: {formatTime(timeRemaining)}</p>
+            </div>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="passcode">Passcode</Label>
@@ -86,7 +177,7 @@ export default function PasscodeGate() {
               placeholder="Enter passcode"
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
-              disabled={isLoading}
+              disabled={isLoading || lockoutTime}
               className="text-center tracking-widest"
               autoComplete="off"
             />
@@ -99,8 +190,8 @@ export default function PasscodeGate() {
             </div>
           )}
 
-          <Button type="submit" className="w-full" disabled={isLoading || !passcode}>
-            {isLoading ? 'Verifying...' : 'Verify Passcode'}
+          <Button type="submit" className="w-full" disabled={isLoading || !passcode || lockoutTime}>
+            {isLoading ? 'Verifying...' : lockoutTime ? 'Locked' : 'Verify Passcode'}
           </Button>
         </form>
 
