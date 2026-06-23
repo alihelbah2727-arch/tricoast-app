@@ -2,6 +2,10 @@
   "name": "Lead",
   "type": "object",
   "properties": {
+    "lead_number": {
+      "type": "string",
+      "description": "Sequential lead number (e.g. 1001, 1002, ...)"
+    },
     "booking_id": {
       "type": "string",
       "description": "External Booking ID No from the Home Depot lead email (e.g. 701697076)"

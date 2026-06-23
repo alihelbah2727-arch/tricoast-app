@@ -174,7 +174,17 @@ export default function Leads() {
     setShowForm(true);
   };
 
-  const openEdit = (lead) => {
+  const openEdit = async (lead) => {
+    // Fetch lead number if not present (for backwards compatibility)
+    let leadNumber = lead.lead_number;
+    if (!leadNumber && lead.id) {
+      try {
+        const res = await base44.functions.invoke('generateLeadNumber');
+        leadNumber = res.data.lead_number;
+      } catch (err) {
+        console.error('Failed to generate lead number for existing lead:', err);
+      }
+    }
     setEditingLead(lead);
     setForm({
       booking_id: lead.booking_id || '',
@@ -192,6 +202,7 @@ export default function Leads() {
       status: lead.status || 'New',
       notes: lead.notes || '',
       source: lead.source || '',
+      lead_number: leadNumber || '',
     });
     setShowForm(true);
   };
@@ -220,7 +231,7 @@ export default function Leads() {
     }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.customer_name.trim()) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form });
@@ -249,6 +260,15 @@ export default function Leads() {
           !l.parent_lead_id // only link to top-level leads
         )
       : null;
+
+    // Generate lead number for new leads
+    let leadNumber = null;
+    try {
+      const res = await base44.functions.invoke('generateLeadNumber');
+      leadNumber = res.data.lead_number;
+    } catch (err) {
+      console.error('Failed to generate lead number:', err);
+    }
 
     createMutation.mutate({
       ...form,
@@ -454,6 +474,12 @@ export default function Leads() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
+              {form.lead_number && (
+                <div className="col-span-2">
+                  <Label>Lead Number</Label>
+                  <Input value={form.lead_number} readOnly className="bg-muted/50 font-mono" />
+                </div>
+              )}
               <div className="col-span-2">
                 <Label>Customer Name *</Label>
                 <Input value={form.customer_name} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
