@@ -71,6 +71,7 @@ import DocumentTemplates from '@/pages/DocumentTemplates';
 import InstallerMatching from '@/pages/InstallerMatching';
 import PasscodeGate from '@/pages/PasscodeGate';
 import SecurityActivityLog from '@/pages/SecurityActivityLog';
+import RolePINManagement from '@/pages/RolePINManagement';
 
 const AuthenticatedApp = () => {
   return (
@@ -138,6 +139,7 @@ const AuthenticatedApp = () => {
         <Route path="/document-templates" element={<DocumentTemplates />} />
         <Route path="/installer-matching" element={<InstallerMatching />} />
         <Route path="/security-logs" element={<SecurityActivityLog />} />
+        <Route path="/role-pin-management" element={<RolePINManagement />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -16,8 +16,8 @@ import NotificationRulesSettings from '@/components/settings/NotificationRulesSe
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
 import SecuritySettings from '@/components/settings/SecuritySettings';
-import RolePINSettings from '@/components/settings/RolePINSettings';
 import { GitCompare } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const TABS = [
   { id: 'reno', label: 'Renovation Types', icon: List },
@@ -199,8 +199,29 @@ export default function SettingsPage() {
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
       {activeTab === 'security' && (
-        <div className="space-y-8">
-          <RolePINSettings />
+        <div className="space-y-6">
+          <Card className="p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Shield className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold">Role PIN Management</h2>
+                <p className="text-sm text-muted-foreground">
+                  Configure and manage PINs for each user role
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              Use the dedicated PIN management page to add, edit, or remove role-based PINs.
+            </p>
+            <Link to="/role-pin-management">
+              <Button className="gap-2">
+                <Shield className="w-4 h-4" />
+                Open PIN Manager
+              </Button>
+            </Link>
+          </Card>
           <SecuritySettings />
         </div>
       )}
