@@ -360,7 +360,7 @@ export default function ContractorReport() {
       ) : (
         <div className="space-y-3">
           {filtered.map((c, idx) => {
-            const colors = TRADE_COLORS[c.trade] || TRADE_COLORS.General;
+            const colors = TRADE_COLORS[c.trade] || { bg: 'bg-slate-50', text: 'text-slate-700', dot: 'bg-slate-400', bar: 'bg-slate-400' };
             const isExpanded = expandedContractor === (c.id || idx);
 
             // Filter jobs by quote search if active
