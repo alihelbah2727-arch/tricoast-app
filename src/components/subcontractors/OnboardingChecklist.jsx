@@ -106,15 +106,16 @@ export default function OnboardingChecklist({ subcontractor }) {
   const confirmSendEmail = async () => {
     setSendingStep(emailDialogStep.key);
     setEmailDialogStep(null);
-    await base44.functions.invoke('sendEmail', {
+    await base44.functions.invoke('sendOnboardingEmail', {
       to: subcontractor.email,
       subject: emailPreview.subject,
       body: emailPreview.body,
+      subcontractor_name: subcontractor.name,
     });
     // Auto-mark as done if it's a send action
     const updated = { ...checklist, [emailDialogStep.key]: true };
     updateMutation.mutate({ onboarding_checklist: updated });
-    toast.success(`Email sent to ${subcontractor.email}`);
+    toast.success(`Admins notified to forward onboarding email to ${subcontractor.email}`);
     setSendingStep(null);
   };
 
