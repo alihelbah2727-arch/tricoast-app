@@ -40,7 +40,6 @@ function normalizeRow(row) {
   return {
     name,
     trade,
-    parent_company_name: get('parent_company', 'parent_company_name', 'parent', 'sub_company'),
     contact_person: get('contact_person', 'contact', 'primary_contact'),
     email: get('email', 'contact_email'),
     phone: get('phone', 'phone_number', 'contact_phone'),
@@ -56,8 +55,8 @@ function normalizeRow(row) {
 }
 
 function downloadTemplate() {
-  const headers = ['name', 'parent_company', 'trade', 'contact_person', 'email', 'phone', 'address', 'region', 'license_number', 'hst_number', 'onboarding_status', 'notes'];
-  const example = ['ABC Plumbing Co', '', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', 'Active', 'Preferred vendor'];
+  const headers = ['name', 'trade', 'contact_person', 'email', 'phone', 'address', 'region', 'license_number', 'hst_number', 'onboarding_status', 'notes'];
+  const example = ['ABC Plumbing Co', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', 'Active', 'Preferred vendor'];
   const csv = [headers.join(','), example.join(',')].join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
@@ -68,7 +67,7 @@ function downloadTemplate() {
   URL.revokeObjectURL(url);
 }
 
-export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, isSaving, subcontractors = [] }) {
+export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, isSaving }) {
   const [rows, setRows] = useState([]);
   const [errors, setErrors] = useState([]);
   const [fileName, setFileName] = useState('');
@@ -148,7 +147,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
                 <table className="text-xs w-full">
                   <thead className="bg-muted/50">
                     <tr>
-                      {['Name', 'Sub Company', 'Trade', 'Contact', 'Email', 'Region', 'Status', ''].map(h => (
+                      {['Name', 'Trade', 'Contact', 'Email', 'Phone', 'Region', 'Status', ''].map(h => (
                         <th key={h} className="text-left px-3 py-2 font-medium text-muted-foreground whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
@@ -157,16 +156,10 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
                     {rows.map((row, idx) => (
                       <tr key={idx} className="border-t hover:bg-muted/20">
                         <td className="px-3 py-2 font-medium whitespace-nowrap">{row.name}</td>
-                        <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
-                          {row.parent_company_name
-                            ? (subcontractors.find(s => s.name.toLowerCase() === row.parent_company_name.toLowerCase())
-                                ? <span className="text-emerald-700">{row.parent_company_name}</span>
-                                : <span className="text-amber-600" title="Parent not found — will be skipped">{row.parent_company_name} ⚠</span>)
-                            : '—'}
-                        </td>
                         <td className="px-3 py-2 whitespace-nowrap">{row.trade || '—'}</td>
                         <td className="px-3 py-2 whitespace-nowrap">{row.contact_person || '—'}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{row.email || '—'}</td>
+                        <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{row.phone || '—'}</td>
                         <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{row.region || '—'}</td>
                         <td className="px-3 py-2">
                           <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${row.onboarding_status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
@@ -188,7 +181,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
 
           {rows.length === 0 && !fileName && (
             <p className="text-xs text-muted-foreground">
-              Upload a CSV with columns: <span className="font-mono">name, parent_company, trade, contact_person, email, phone, address, region, license_number, hst_number, onboarding_status, notes</span>. Download the template to get started.
+              Upload a CSV with columns: <span className="font-mono">name, trade, contact_person, email, phone, address, region, license_number, hst_number, onboarding_status, notes</span>. Download the template to get started.
             </p>
           )}
         </div>

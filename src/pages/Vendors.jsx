@@ -186,18 +186,8 @@ export default function Vendors() {
       <BulkSubcontractorsUploadDialog
         open={bulkDialog}
         onClose={() => setBulkDialog(false)}
-        onSave={(rows) => {
-          const resolved = rows.map(({ parent_company_name, ...row }) => {
-            if (parent_company_name) {
-              const parent = subcontractors.find(s => s.name.toLowerCase() === parent_company_name.toLowerCase());
-              if (parent) row.parent_subcontractor_id = parent.id;
-            }
-            return row;
-          });
-          bulkMutation.mutate(resolved);
-        }}
+        onSave={(rows) => bulkMutation.mutate(rows)}
         isSaving={bulkMutation.isPending}
-        subcontractors={subcontractors}
       />
 
       <SubcontractorFormDialog
