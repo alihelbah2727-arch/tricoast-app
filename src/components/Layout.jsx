@@ -55,7 +55,6 @@ const NAV_GROUPS = [
       { path: '/email-logs', label: 'Email Logs', icon: Mail },
       { path: '/settings', label: 'Settings', icon: Settings },
       { path: '/system-docs', label: 'SOPs', icon: BookOpen },
-      { path: '/installer-matching', label: 'Installer Matching', icon: UserCog },
     ],
   },
   {
