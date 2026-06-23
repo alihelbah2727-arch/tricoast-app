@@ -140,6 +140,13 @@ export default function PasscodeGate() {
             locked_until: lockedUntil.toISOString(),
             details: `Account locked after ${newAttempts} failed attempts`,
           });
+          base44.functions.invoke('notifyPinLockout', {
+            user_email: user.email,
+            user_name: user.full_name,
+            user_role: user.role,
+            failed_attempts: newAttempts,
+            locked_until: lockedUntil.toISOString(),
+          }).catch(err => console.error('Failed to send lockout notification:', err));
           setLockoutTime(lockedUntil);
           setTimeRemaining(lockoutDuration * 60);
           setError(`Too many failed attempts. Locked for ${lockoutDuration} minutes.`);
