@@ -23,13 +23,14 @@ import ContactContractorDialog from '@/components/contractor/ContactContractorDi
 import ContractorInvoiceDialog from '@/components/contractor/ContractorInvoiceDialog';
 
 const TRADE_COLORS = {
+  General:      { bg: 'bg-slate-50',   text: 'text-slate-700',   dot: 'bg-slate-400',   bar: 'bg-slate-400' },
   Carpentry:    { bg: 'bg-amber-50',   text: 'text-amber-700',   dot: 'bg-amber-400',   bar: 'bg-amber-400' },
   Countertops:  { bg: 'bg-stone-50',   text: 'text-stone-700',   dot: 'bg-stone-400',   bar: 'bg-stone-400' },
   Electrical:   { bg: 'bg-yellow-50',  text: 'text-yellow-700',  dot: 'bg-yellow-400',  bar: 'bg-yellow-400' },
   Glass:        { bg: 'bg-cyan-50',    text: 'text-cyan-700',    dot: 'bg-cyan-400',    bar: 'bg-cyan-400' },
   HVAC:         { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400', bar: 'bg-emerald-400' },
   Labour:       { bg: 'bg-slate-50',   text: 'text-slate-700',   dot: 'bg-slate-400',   bar: 'bg-slate-400' },
-  Multiple:     { bg: 'bg-purple-50',  text: 'text-purple-700',  dot: 'bg-purple-400',  bar: 'bg-purple-400' },
+  Multiple:     { bg: 'bg-purple-50',  text: 'text-purple-700',  dot: 'bg-purple-400',   bar: 'bg-purple-400' },
   Painting:     { bg: 'bg-rose-50',    text: 'text-rose-700',    dot: 'bg-rose-400',    bar: 'bg-rose-400' },
   Plumbing:     { bg: 'bg-blue-50',    text: 'text-blue-700',    dot: 'bg-blue-400',    bar: 'bg-blue-400' },
   Remediation:  { bg: 'bg-orange-50',  text: 'text-orange-700',  dot: 'bg-orange-400',  bar: 'bg-orange-400' },
