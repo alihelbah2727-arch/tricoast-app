@@ -19,7 +19,7 @@ function parseCSV(text) {
   });
 }
 
-function normalizeRow(row) {
+function normalizeRow(row, allSubcontractors = []) {
   const get = (...keys) => {
     for (const k of keys) {
       const val = row[k] || row[k.replace(/ /g, '_')] || row[k.replace(/_/g, ' ')];
@@ -37,6 +37,9 @@ function normalizeRow(row) {
   const onboardingRaw = get('onboarding_status', 'status', 'onboarding');
   const onboarding_status = ONBOARDING_STATUSES.find(s => s.toLowerCase() === onboardingRaw.toLowerCase()) || 'Onboarding';
 
+  const parentName = get('parent_subcontractor', 'parent_company', 'parent');
+  const parent = parentName ? allSubcontractors.find(s => s.name.toLowerCase() === parentName.toLowerCase()) : null;
+
   return {
     name,
     trade,
@@ -51,12 +54,14 @@ function normalizeRow(row) {
     onboarding_status,
     is_active: true,
     compliance_status: 'Pending',
+    ...(parent ? { parent_subcontractor_id: parent.id } : {}),
+    _parent_name: parentName || '',
   };
 }
 
 function downloadTemplate() {
-  const headers = ['name', 'trade', 'contact_person', 'email', 'phone', 'address', 'region', 'license_number', 'hst_number', 'onboarding_status', 'notes'];
-  const example = ['ABC Plumbing Co', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', 'Active', 'Preferred vendor'];
+  const headers = ['name', 'trade', 'contact_person', 'email', 'phone', 'address', 'region', 'license_number', 'hst_number', 'onboarding_status', 'parent_subcontractor', 'notes'];
+  const example = ['ABC Plumbing Co', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', 'Active', '', 'Preferred vendor'];
   const csv = [headers.join(','), example.join(',')].join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
@@ -67,7 +72,7 @@ function downloadTemplate() {
   URL.revokeObjectURL(url);
 }
 
-export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, isSaving }) {
+export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, isSaving, allSubcontractors = [] }) {
   const [rows, setRows] = useState([]);
   const [errors, setErrors] = useState([]);
   const [fileName, setFileName] = useState('');
@@ -82,7 +87,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
       const normalized = [];
       const errs = [];
       parsed.forEach((row, i) => {
-        const n = normalizeRow(row);
+        const n = normalizeRow(row, allSubcontractors);
         if (!n) errs.push(`Row ${i + 2}: missing required "name" field`);
         else normalized.push(n);
       });
@@ -95,7 +100,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
 
   const handleSubmit = () => {
     if (!rows.length) return;
-    onSave(rows);
+    onSave(rows.map(({ _parent_name, ...rest }) => rest));
   };
 
   const removeRow = (idx) => setRows(r => r.filter((_, i) => i !== idx));
@@ -147,7 +152,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
                 <table className="text-xs w-full">
                   <thead className="bg-muted/50">
                     <tr>
-                      {['Name', 'Trade', 'Contact', 'Email', 'Phone', 'Region', 'Status', ''].map(h => (
+                      {['Name', 'Trade', 'Contact', 'Email', 'Phone', 'Region', 'Status', 'Parent', ''].map(h => (
                         <th key={h} className="text-left px-3 py-2 font-medium text-muted-foreground whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
@@ -165,6 +170,13 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
                           <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${row.onboarding_status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
                             {row.onboarding_status}
                           </span>
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                          {row._parent_name ? (
+                            row.parent_subcontractor_id
+                              ? <span className="text-emerald-700 font-medium">{row._parent_name}</span>
+                              : <span className="text-amber-600" title="Parent not found in existing records">{row._parent_name} ⚠</span>
+                          ) : '—'}
                         </td>
                         <td className="px-2 py-2">
                           <button onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive">

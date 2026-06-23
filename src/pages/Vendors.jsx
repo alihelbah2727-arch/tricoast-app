@@ -188,6 +188,7 @@ export default function Vendors() {
         onClose={() => setBulkDialog(false)}
         onSave={(rows) => bulkMutation.mutate(rows)}
         isSaving={bulkMutation.isPending}
+        allSubcontractors={subcontractors}
       />
 
       <SubcontractorFormDialog
