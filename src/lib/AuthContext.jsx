@@ -1,7 +1,8 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
+import { useInactivityTimeout } from '@/hooks/useInactivityTimeout';
 
 const AuthContext = createContext();
 
@@ -14,10 +15,35 @@ export const AuthProvider = ({ children }) => {
   const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
   const [isPasscodeVerified, setIsPasscodeVerified] = useState(false);
+  const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+  const handleSessionTimeout = useCallback(async () => {
+    console.log('Session timeout: requiring passcode re-verification');
+    setIsPasscodeVerified(false);
+    try {
+      await base44.auth.updateMe({ passcode_verified: false });
+    } catch (error) {
+      console.error('Failed to update passcode_verified on timeout:', error);
+    }
+  }, []);
+
+  const { resetTimer, clearTimer } = useInactivityTimeout({
+    onTimeout: handleSessionTimeout,
+    timeoutMs: SESSION_TIMEOUT_MS,
+    isEnabled: isAuthenticated && isPasscodeVerified
+  });
 
   useEffect(() => {
     checkAppState();
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && isPasscodeVerified) {
+      resetTimer();
+    } else {
+      clearTimer();
+    }
+  }, [isAuthenticated, isPasscodeVerified, resetTimer, clearTimer]);
 
   const checkAppState = async () => {
     try {
@@ -125,6 +151,7 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     setIsAuthenticated(false);
     setIsPasscodeVerified(false);
+    clearTimer();
     
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect
