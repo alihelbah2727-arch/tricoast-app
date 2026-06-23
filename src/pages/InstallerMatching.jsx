@@ -77,6 +77,51 @@ export default function InstallerMatching() {
     URL.revokeObjectURL(url);
   };
 
+  const downloadReport = () => {
+    const headers = ['Subcontractor Name', 'Installer Name', 'Trade', 'Email', 'Phone', 'License Expiry', 'Entuitive ID', 'Match Status'];
+    const rows = [headers.join(',')];
+    
+    report.groupedMatches.forEach(group => {
+      group.installers.forEach(installer => {
+        const entuitiveId = installer.notes?.match(/EntuitiveID: (\d+)/)?.[1] || '';
+        rows.push([
+          `"${group.subcontractorName}"`,
+          `"${installer.name}"`,
+          installer.trade,
+          installer.email,
+          installer.phone,
+          installer.license_expiry,
+          entuitiveId,
+          'Matched'
+        ].join(','));
+      });
+    });
+
+    report.noMatches.forEach(item => {
+      item.installers.forEach(installer => {
+        rows.push([
+          `"${item.companyName}"`,
+          `"${installer.name}"`,
+          installer.trade,
+          installer.email,
+          installer.phone,
+          installer.license_expiry || '',
+          installer.entuitiveId || '',
+          'Unmatched'
+        ].join(','));
+      });
+    });
+
+    const csv = rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `installer_matching_report_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
@@ -84,9 +129,16 @@ export default function InstallerMatching() {
           <h1 className="text-2xl font-bold">Installer Matching</h1>
           <p className="text-muted-foreground">Match installers from Excel to subcontractors</p>
         </div>
-        <Button variant="outline" onClick={downloadTemplate} className="gap-2">
-          <Download className="w-4 h-4" /> Download Template
-        </Button>
+        <div className="flex gap-2">
+          {report && (
+            <Button variant="outline" onClick={downloadReport} className="gap-2">
+              <Download className="w-4 h-4" /> Download Report
+            </Button>
+          )}
+          <Button variant="outline" onClick={downloadTemplate} className="gap-2">
+            <Download className="w-4 h-4" /> Download Template
+          </Button>
+        </div>
       </div>
 
       {!report && (
