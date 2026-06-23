@@ -11,11 +11,13 @@ import { Link } from 'react-router-dom';
 
 const DEFAULT_ROLES = [
   'admin',
-  'consultant',
-  'project_manager',
-  'finance',
+  'sales_manager',
+  'user',
   'scheduling',
-  'purchase_orderer',
+  'po_orderer',
+  'project_manager',
+  'contractor',
+  'finance',
 ];
 
 export default function RolePINManagement() {
