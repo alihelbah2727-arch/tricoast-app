@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Lock, Save, AlertCircle, Unlock, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
-const DEFAULT_ROLES = ['admin', 'consultant', 'project_manager', 'finance', 'operations'];
+const DEFAULT_ROLES = ['admin', 'consultant', 'project_manager', 'finance', 'scheduling', 'purchase_orderer'];
 
 export default function RolePINSettings() {
   const queryClient = useQueryClient();
