@@ -66,6 +66,7 @@ import SupportChat from '@/pages/SupportChat';
 import SupportTickets from '@/pages/SupportTickets';
 import TemplateLibrary from '@/pages/TemplateLibrary.jsx';
 import StaleQuotes from '@/pages/StaleQuotes';
+import DocumentTemplates from '@/pages/DocumentTemplates';
 
 const AuthenticatedApp = () => {
   return (
@@ -129,6 +130,7 @@ const AuthenticatedApp = () => {
         <Route path="/support-tickets" element={<SupportTickets />} />
         <Route path="/template-library" element={<TemplateLibrary />} />
         <Route path="/stale-quotes" element={<StaleQuotes />} />
+        <Route path="/document-templates" element={<DocumentTemplates />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
