@@ -69,6 +69,7 @@ import TemplateLibrary from '@/pages/TemplateLibrary.jsx';
 import StaleQuotes from '@/pages/StaleQuotes';
 import DocumentTemplates from '@/pages/DocumentTemplates';
 import InstallerMatching from '@/pages/InstallerMatching';
+import PasscodeGate from '@/pages/PasscodeGate';
 
 const AuthenticatedApp = () => {
   return (
@@ -152,6 +153,11 @@ function App() {
         <Routes>
           <Route path="/sign-contract/:id" element={<SignContract />} />
           <Route path="/public-quote/:id" element={<PublicQuoteView />} />
+          <Route path="/passcode-gate" element={
+            <AuthProvider>
+              <PasscodeGate />
+            </AuthProvider>
+          } />
           <Route path="/*" element={
             <AuthProvider>
               <AuthenticatedApp />

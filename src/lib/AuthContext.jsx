@@ -13,6 +13,7 @@ export const AuthProvider = ({ children }) => {
   const [authError, setAuthError] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
+  const [isPasscodeVerified, setIsPasscodeVerified] = useState(false);
 
   useEffect(() => {
     checkAppState();
@@ -96,6 +97,7 @@ export const AuthProvider = ({ children }) => {
       const currentUser = await base44.auth.me();
       setUser(currentUser);
       setIsAuthenticated(true);
+      setIsPasscodeVerified(currentUser.passcode_verified === true);
       // Record first sign-in date if not already set
       if (!currentUser.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
@@ -106,6 +108,7 @@ export const AuthProvider = ({ children }) => {
       console.error('User auth check failed:', error);
       setIsLoadingAuth(false);
       setIsAuthenticated(false);
+      setIsPasscodeVerified(false);
       setAuthChecked(true);
       
       // If user auth fails, it might be an expired token
@@ -121,6 +124,7 @@ export const AuthProvider = ({ children }) => {
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
+    setIsPasscodeVerified(false);
     
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect
@@ -145,6 +149,8 @@ export const AuthProvider = ({ children }) => {
       authError,
       appPublicSettings,
       authChecked,
+      isPasscodeVerified,
+      setIsPasscodeVerified,
       logout,
       navigateToLogin,
       checkUserAuth,

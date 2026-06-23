@@ -15,6 +15,7 @@ import PaymentNotificationSettings from '@/components/settings/PaymentNotificati
 import NotificationRulesSettings from '@/components/settings/NotificationRulesSettings';
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
+import SecuritySettings from '@/components/settings/SecuritySettings';
 import { GitCompare } from 'lucide-react';
 
 const TABS = [
@@ -24,6 +25,7 @@ const TABS = [
   { id: 'stores', label: 'Store Catalog', icon: Store },
   { id: 'notifications', label: 'Notifications', icon: Settings },
   { id: 'competing', label: 'Quote Comparison', icon: GitCompare },
+  { id: 'security', label: 'Security', icon: Settings },
   { id: 'system', label: 'System', icon: RefreshCw },
 ];
 
@@ -195,6 +197,7 @@ export default function SettingsPage() {
         </div>
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
+      {activeTab === 'security' && <SecuritySettings />}
       {activeTab === 'system' && (
         <div className="space-y-6">
           <SoftwareUpdatePanel />
