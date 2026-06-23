@@ -1,25 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
 import InstallerDirectory from '@/components/hr/InstallerDirectory';
 
 const REGIONS = ['All Regions', 'Ontario', 'British Columbia', 'Calgary', 'Edmonton', 'National'];
 
 export default function InstallerDirectoryPage() {
-  const navigate = useNavigate();
   const [selectedRegion, setSelectedRegion] = useState('All Regions');
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/hr')}>
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold">External Installers</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Browse contractor and installer profiles across all regions.</p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold">External Installers</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Browse contractor and installer profiles across all regions.</p>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">

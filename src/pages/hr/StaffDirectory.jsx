@@ -1,26 +1,19 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Building2, HardHat, Briefcase } from 'lucide-react';
+import { Building2, HardHat, Briefcase } from 'lucide-react';
 import EmployeeDirectory from '@/components/hr/EmployeeDirectory';
 
 const REGIONS = ['All Regions', 'Ontario', 'British Columbia', 'Calgary', 'Edmonton', 'National'];
 
 export default function StaffDirectory() {
-  const navigate = useNavigate();
   const [selectedRegion, setSelectedRegion] = useState('All Regions');
   const [staffTypeFilter, setStaffTypeFilter] = useState('all');
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/hr')}>
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold">Internal Staff Directory</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">View and manage all internal employee records.</p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold">Internal Staff Directory</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">View and manage all internal employee records.</p>
       </div>
 
       <div className="flex flex-wrap gap-4 items-center">
