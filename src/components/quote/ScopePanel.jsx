@@ -61,8 +61,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [lightboxImages, setLightboxImages] = useState(null); // { images, index }
 
   const { data: contractors = [] } = useQuery({
-    queryKey: ['contractors'],
-    queryFn: () => base44.entities.Contractor.list(null, 200),
+    queryKey: ['subcontractors-scope'],
+    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
   });
 
   // Fetch restricted installers to prevent assignment
@@ -522,7 +522,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       const itemMgmtFee = item.include_management_fee ?? false;
                       const displayUnitPrice = itemMgmtFee ? unitPrice * 1.25 : unitPrice;
                       const displayTotal = displayUnitPrice * qty;
-                      const lineContractors = contractors.filter(c => c.trade === trade || c.trade === 'All' || c.trade === 'General' || !c.trade);
+                      const lineContractors = contractors.filter(c => c.trade === trade || c.trade === 'Multiple' || !c.trade);
                       return (
                         <div key={idx} className={`rounded-lg p-2 border space-y-1.5 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
                           {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
@@ -703,18 +703,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     >
                       <option value="">— Select contractor —</option>
                       {contractors
-                        .filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && !restrictedNames.has(c.name))
+                        .filter(c => (c.trade === trade || c.trade === 'Multiple') && !restrictedNames.has(c.name))
                         .map(c => (
-                          <option key={c.name} value={c.name}>{c.name}</option>
-                        ))}
-                      {contractors.filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && restrictedNames.has(c.name)).length > 0 && (
+                           <option key={c.name} value={c.name}>{c.name}</option>
+                         ))}
+                        {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length > 0 && (
                         <option disabled>— Non-compliant contractors hidden —</option>
-                      )}
-                    </select>
-                    {contractors.filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && restrictedNames.has(c.name)).length > 0 && (
+                        )}
+                        </select>
+                        {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length > 0 && (
                       <p className="text-xs text-red-600 flex items-center gap-1">
                         <AlertCircle className="w-3 h-3" />
-                        {contractors.filter(c => (c.trade === trade || c.trade === 'All' || c.trade === 'General') && restrictedNames.has(c.name)).length} non-compliant contractor(s) cannot be assigned
+                        {contractors.filter(c => (c.trade === trade || c.trade === 'Multiple') && restrictedNames.has(c.name)).length} non-compliant subcontractor(s) cannot be assigned
                       </p>
                     )}
                     </div>
