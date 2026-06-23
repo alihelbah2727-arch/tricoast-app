@@ -309,6 +309,11 @@ export default function Leads() {
           <p className="text-sm text-muted-foreground mt-1">
             {filtered.length} {isAdmin ? 'total' : 'assigned'} leads
           </p>
+          {filtered.length > 0 && filtered[0].lead_number && (
+            <p className="text-xs text-muted-foreground mt-1">
+              Lead numbers: #{filtered[0].lead_number} - #{filtered[filtered.length - 1].lead_number}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {/* View toggle */}
