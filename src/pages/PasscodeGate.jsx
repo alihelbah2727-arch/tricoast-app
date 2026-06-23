@@ -124,6 +124,13 @@ export default function PasscodeGate() {
             failed_attempts: newAttempts,
             locked_until: lockedUntil.toISOString(),
           });
+          await base44.entities.PINLockout.create({
+            user_email: user.email,
+            user_role: user.role,
+            failed_attempts: newAttempts,
+            locked_until: lockedUntil.toISOString(),
+            is_active: true,
+          });
           await base44.entities.SecurityAuditLog.create({
             user_email: user.email,
             user_name: user.full_name,

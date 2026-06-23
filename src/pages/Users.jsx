@@ -38,6 +38,11 @@ export default function UsersPage() {
     },
   });
 
+  const { data: lockouts = [] } = useQuery({
+    queryKey: ['pinLockouts'],
+    queryFn: () => base44.entities.PINLockout.filter({ is_active: true }),
+  });
+
   const { data: stores = [] } = useQuery({
     queryKey: ['sharepoint-stores'],
     queryFn: async () => {
@@ -161,7 +166,14 @@ export default function UsersPage() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">User Management</h1>
-          <p className="text-sm text-muted-foreground">{users.length} users assigned</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-muted-foreground">{users.length} users assigned</p>
+            {lockouts.length > 0 && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-medium">
+                {lockouts.length} locked out
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -228,9 +240,20 @@ export default function UsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(user => (
-                  <tr key={user.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 text-sm font-medium">{user.full_name || '—'}</td>
+                {filtered.map(user => {
+                  const isLocked = lockouts.some(l => l.user_email === user.email);
+                  return (
+                  <tr key={user.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isLocked ? 'bg-destructive/5' : ''}`}>
+                    <td className="px-4 py-3 text-sm font-medium">
+                      <div className="flex items-center gap-2">
+                        {user.full_name || '—'}
+                        {isLocked && (
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-destructive text-destructive-foreground font-medium">
+                            Locked
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-sm">{user.email}</td>
                     <td className="px-4 py-3 text-sm">{user.phone || '—'}</td>
                     <td className="px-4 py-3">
@@ -393,7 +416,8 @@ export default function UsersPage() {
                       </Button>
                     </td>
                   </tr>
-                ))}
+                );
+              })}
               </tbody>
             </table>
           </div>
