@@ -219,6 +219,8 @@ export default function QuoteBuilder() {
     if (!quote.quote_date) errors.push('Quote date is required');
     if (!quote.sales_rep_name) errors.push('Sales rep name is required');
     if (!quote.region) errors.push('Region is required');
+    if (!quote.store_number) errors.push('Store is required');
+    if (!quote.lead_id) errors.push('Lead ID is required');
     if (!report.site_visit_date) errors.push('Site visit date is required');
     if (serviceItems.length === 0) errors.push('At least one service line item is required');
 
