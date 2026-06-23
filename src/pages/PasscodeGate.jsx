@@ -22,9 +22,9 @@ export default function PasscodeGate() {
   useEffect(() => {
     const checkLockout = async () => {
       try {
-        const passcodes = await base44.entities.AppPasscode.filter({});
-        if (passcodes.length > 0 && passcodes[0].locked_until) {
-          const lockedUntil = new Date(passcodes[0].locked_until);
+        const rolePins = await base44.entities.RolePIN.filter({ role: user.role, is_active: true });
+        if (rolePins.length > 0 && rolePins[0].locked_until) {
+          const lockedUntil = new Date(rolePins[0].locked_until);
           const now = new Date();
           if (lockedUntil > now) {
             setLockoutTime(lockedUntil);
@@ -32,7 +32,7 @@ export default function PasscodeGate() {
             setTimeRemaining(seconds);
           } else {
             // Lockout expired, reset attempts
-            await base44.entities.AppPasscode.update(passcodes[0].id, {
+            await base44.entities.RolePIN.update(rolePins[0].id, {
               failed_attempts: 0,
               locked_until: null,
             });
@@ -45,7 +45,7 @@ export default function PasscodeGate() {
       }
     };
     checkLockout();
-  }, []);
+  }, [user?.role]);
 
   useEffect(() => {
     if (lockoutTime && timeRemaining > 0) {
@@ -80,54 +80,55 @@ export default function PasscodeGate() {
     }
 
     try {
-      const passcodes = await base44.entities.AppPasscode.filter({});
-      const passcodeRecord = passcodes.length > 0 ? passcodes[0] : null;
-      const storedPasscode = passcodeRecord?.passcode;
+      const rolePins = await base44.entities.RolePIN.filter({ role: user.role, is_active: true });
+      const rolePinRecord = rolePins.length > 0 ? rolePins[0] : null;
+      const storedPinHash = rolePinRecord?.pin_hash;
 
-      if (!storedPasscode) {
-        setError('Passcode not configured. Please contact an administrator.');
+      if (!storedPinHash) {
+        setError('PIN not configured for your role. Please contact an administrator.');
         setIsLoading(false);
         return;
       }
 
-      const maxAttempts = passcodeRecord.max_attempts || 3;
-      const lockoutDuration = passcodeRecord.lockout_duration_minutes || 15;
-      const currentAttempts = passcodeRecord.failed_attempts || 0;
+      const maxAttempts = rolePinRecord.max_attempts || 3;
+      const lockoutDuration = rolePinRecord.lockout_duration_minutes || 15;
+      const currentAttempts = rolePinRecord.failed_attempts || 0;
 
-      if (passcode === storedPasscode) {
+      // Simple hash comparison (in production, use proper hashing)
+      const inputHash = btoa(passcode);
+      
+      if (inputHash === storedPinHash) {
         await base44.auth.updateMe({ passcode_verified: true });
-        await base44.entities.AppPasscode.update(passcodeRecord.id, {
+        await base44.entities.RolePIN.update(rolePinRecord.id, {
           failed_attempts: 0,
           locked_until: null,
-          locked_user_email: null,
         });
         await base44.entities.SecurityAuditLog.create({
           user_email: user.email,
           user_name: user.full_name,
           user_role: user.role,
-          event_type: 'passcode_verification_success',
-          details: 'Passcode verification successful',
+          event_type: 'pin_verification_success',
+          details: `PIN verification successful for role: ${user.role}`,
         });
         setIsPasscodeVerified(true);
         toast({
-          title: 'Passcode Verified',
-          description: 'You have successfully verified your passcode.',
+          title: 'PIN Verified',
+          description: 'You have successfully verified your PIN.',
         });
         navigate('/');
       } else {
         const newAttempts = currentAttempts + 1;
         if (newAttempts >= maxAttempts) {
           const lockedUntil = new Date(Date.now() + lockoutDuration * 60 * 1000);
-          await base44.entities.AppPasscode.update(passcodeRecord.id, {
+          await base44.entities.RolePIN.update(rolePinRecord.id, {
             failed_attempts: newAttempts,
             locked_until: lockedUntil.toISOString(),
-            locked_user_email: user.email,
           });
           await base44.entities.SecurityAuditLog.create({
             user_email: user.email,
             user_name: user.full_name,
             user_role: user.role,
-            event_type: 'passcode_lockout',
+            event_type: 'pin_lockout',
             failed_attempts: newAttempts,
             locked_until: lockedUntil.toISOString(),
             details: `Account locked after ${newAttempts} failed attempts`,
@@ -136,23 +137,23 @@ export default function PasscodeGate() {
           setTimeRemaining(lockoutDuration * 60);
           setError(`Too many failed attempts. Locked for ${lockoutDuration} minutes.`);
         } else {
-          await base44.entities.AppPasscode.update(passcodeRecord.id, {
+          await base44.entities.RolePIN.update(rolePinRecord.id, {
             failed_attempts: newAttempts,
           });
           await base44.entities.SecurityAuditLog.create({
             user_email: user.email,
             user_name: user.full_name,
             user_role: user.role,
-            event_type: 'passcode_verification_failed',
+            event_type: 'pin_verification_failed',
             failed_attempts: newAttempts,
             details: `Failed attempt ${newAttempts} of ${maxAttempts}`,
           });
-          setError(`Incorrect passcode. ${maxAttempts - newAttempts} attempt(s) remaining.`);
+          setError(`Incorrect PIN. ${maxAttempts - newAttempts} attempt(s) remaining.`);
         }
       }
     } catch (err) {
       setError('An error occurred. Please try again.');
-      console.error('Passcode verification error:', err);
+      console.error('PIN verification error:', err);
     } finally {
       setIsLoading(false);
     }
@@ -172,8 +173,13 @@ export default function PasscodeGate() {
           </div>
           <h1 className="text-2xl font-bold">Security Verification</h1>
           <p className="text-muted-foreground mt-2">
-            Enter your passcode to continue
+            Enter your role-based PIN to continue
           </p>
+          {user && (
+            <p className="text-xs text-muted-foreground mt-1">
+              Role: <span className="font-medium capitalize">{user.role}</span>
+            </p>
+          )}
         </div>
 
         {user && (
@@ -196,16 +202,17 @@ export default function PasscodeGate() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="passcode">Passcode</Label>
+            <Label htmlFor="pin">Role PIN</Label>
             <Input
-              id="passcode"
+              id="pin"
               type="password"
-              placeholder="Enter passcode"
+              placeholder="Enter PIN"
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
               disabled={isLoading || lockoutTime}
               className="text-center tracking-widest"
               autoComplete="off"
+              maxLength={8}
             />
           </div>
 
@@ -217,7 +224,7 @@ export default function PasscodeGate() {
           )}
 
           <Button type="submit" className="w-full" disabled={isLoading || !passcode || lockoutTime}>
-            {isLoading ? 'Verifying...' : lockoutTime ? 'Locked' : 'Verify Passcode'}
+            {isLoading ? 'Verifying...' : lockoutTime ? 'Locked' : 'Verify PIN'}
           </Button>
         </form>
 

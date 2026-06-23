@@ -16,6 +16,7 @@ import NotificationRulesSettings from '@/components/settings/NotificationRulesSe
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
 import SecuritySettings from '@/components/settings/SecuritySettings';
+import RolePINSettings from '@/components/settings/RolePINSettings';
 import { GitCompare } from 'lucide-react';
 
 const TABS = [
@@ -197,7 +198,12 @@ export default function SettingsPage() {
         </div>
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
-      {activeTab === 'security' && <SecuritySettings />}
+      {activeTab === 'security' && (
+        <div className="space-y-8">
+          <RolePINSettings />
+          <SecuritySettings />
+        </div>
+      )}
       {activeTab === 'system' && (
         <div className="space-y-6">
           <SoftwareUpdatePanel />
