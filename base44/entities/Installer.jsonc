@@ -63,6 +63,16 @@
       "type": "string",
       "format": "date",
       "description": "Trade license expiry date"
+    },
+    "capacity": {
+      "type": "integer",
+      "default": 5,
+      "description": "Maximum number of jobs this installer can handle simultaneously"
+    },
+    "current_job_count": {
+      "type": "integer",
+      "default": 0,
+      "description": "Current number of active jobs assigned to this installer"
     }
   },
   "required": [

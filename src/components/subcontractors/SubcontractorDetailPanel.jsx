@@ -33,7 +33,7 @@ const TRADE_COLORS = {
 function InstallerSection({ subcontractor, updateMutation }) {
   const installer = subcontractor.installer || {};
   const [editing, setEditing] = useState(!installer.name);
-  const [form, setForm] = useState({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '' });
+  const [form, setForm] = useState({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '', capacity: installer.capacity ?? 5, current_job_count: installer.current_job_count ?? 0 });
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -51,10 +51,18 @@ function InstallerSection({ subcontractor, updateMutation }) {
             <UserCircle className="w-5 h-5 text-muted-foreground" />
             <div>
               <p className="text-sm font-semibold">{installer.name}</p>
-              {installer.trade && <span className={`text-xs font-medium px-1.5 py-0 rounded ${TRADE_COLORS[installer.trade] || TRADE_COLORS.General}`}>{installer.trade}</span>}
+              <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                {installer.trade && <span className={`text-xs font-medium px-1.5 py-0 rounded ${TRADE_COLORS[installer.trade] || TRADE_COLORS.General}`}>{installer.trade}</span>}
+                {form.capacity && (
+                  <span className="text-xs px-1.5 py-0 rounded bg-slate-100 text-slate-700 flex items-center gap-1">
+                    <Users className="w-3 h-3" />
+                    {form.current_job_count || 0}/{form.capacity} jobs
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <Button variant="outline" size="sm" className="gap-1.5 h-7 text-xs" onClick={() => { setForm({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '' }); setEditing(true); }}>
+          <Button variant="outline" size="sm" className="gap-1.5 h-7 text-xs" onClick={() => { setForm({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '', capacity: installer.capacity ?? 5, current_job_count: installer.current_job_count ?? 0 }); setEditing(true); }}>
             <Pencil className="w-3 h-3" /> Edit
           </Button>
         </div>
@@ -95,6 +103,16 @@ function InstallerSection({ subcontractor, updateMutation }) {
         <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
         <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} placeholder="Additional notes..." />
       </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1 block">Job Capacity</Label>
+          <Input type="number" value={form.capacity} onChange={e => set('capacity', parseInt(e.target.value) || 0)} placeholder="5" min="0" />
+        </div>
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1 block">Current Jobs</Label>
+          <Input type="number" value={form.current_job_count} onChange={e => set('current_job_count', parseInt(e.target.value) || 0)} placeholder="0" min="0" />
+        </div>
+      </div>
       <div className="flex gap-2 justify-end">
         {installer.name && <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>}
         <Button size="sm" className="gap-1.5" onClick={handleSave} disabled={!form.name.trim() || updateMutation.isPending}>
@@ -109,13 +127,13 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const installers = subcontractor.installers || [];
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' });
+  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
 
   const handleAdd = () => {
     if (!newForm.name.trim()) return;
     updateMutation.mutate({ installers: [...installers, newForm] }, {
-      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '' }); }
+      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }
     });
   };
 
@@ -123,7 +141,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     if (!newForm.name.trim()) return;
     const updated = installers.map((inst, i) => i === editing ? newForm : inst);
     updateMutation.mutate({ installers: updated }, {
-      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '' }); }
+      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }
     });
   };
 
@@ -135,7 +153,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
   const startEdit = (idx) => {
     setEditing(idx);
-    setNewForm({ ...installers[idx], liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '' });
+    setNewForm({ ...installers[idx], capacity: installers[idx].capacity ?? 5, current_job_count: installers[idx].current_job_count ?? 0, liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '' });
     setAdding(false);
   };
 
@@ -188,9 +206,14 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               <Label className="text-xs text-muted-foreground mb-1 block">License Expiry</Label>
               <Input type="date" value={newForm.license_expiry} onChange={e => setN('license_expiry', e.target.value)} />
             </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Job Capacity</Label>
+              <Input type="number" value={newForm.capacity} onChange={e => setN('capacity', parseInt(e.target.value) || 0)} placeholder="5" min="0" />
+              <p className="text-xs text-muted-foreground mt-1">Max simultaneous jobs</p>
+            </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }}>Cancel</Button>
             <Button size="sm" onClick={editing !== null ? handleSave : handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
               <Check className="w-3.5 h-3.5 mr-1" /> Save
             </Button>
@@ -207,15 +230,21 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               <div className="flex items-center gap-3 min-w-0">
                 <UserCircle className="w-5 h-5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-semibold">{inst.name}</p>
-                    {inst.trade && <span className={`text-xs px-1.5 py-0 rounded ${TRADE_COLORS[inst.trade] || 'bg-slate-50 text-slate-700'}`}>{inst.trade}</span>}
-                  </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
-                    {inst.email && <a href={`mailto:${inst.email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{inst.email}</a>}
-                    {inst.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{inst.phone}</span>}
-                  </div>
-                  {inst.notes && <p className="text-xs text-muted-foreground mt-0.5 italic">{inst.notes}</p>}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-sm font-semibold">{inst.name}</p>
+                  {inst.trade && <span className={`text-xs px-1.5 py-0 rounded ${TRADE_COLORS[inst.trade] || 'bg-slate-50 text-slate-700'}`}>{inst.trade}</span>}
+                  {inst.capacity && (
+                    <span className="text-xs px-1.5 py-0 rounded bg-slate-100 text-slate-700 flex items-center gap-1">
+                      <Users className="w-3 h-3" />
+                      {inst.current_job_count || 0}/{inst.capacity} jobs
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                  {inst.email && <a href={`mailto:${inst.email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{inst.email}</a>}
+                  {inst.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{inst.phone}</span>}
+                </div>
+                {inst.notes && <p className="text-xs text-muted-foreground mt-0.5 italic">{inst.notes}</p>}
                   {(() => {
                     const expiries = [];
                     if (inst.liability_insurance_expiry) {

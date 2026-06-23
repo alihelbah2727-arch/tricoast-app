@@ -8,13 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2 } from 'lucide-react';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry'];
-const EMPTY = { name: '', trade: '', email: '', phone: '', notes: '' };
+const EMPTY = { name: '', trade: '', email: '', phone: '', notes: '', capacity: 5 };
 
 export default function InstallerFormDialog({ open, onClose, onSave, installer, vendorName, isSaving }) {
   const [form, setForm] = useState(EMPTY);
 
   useEffect(() => {
-    if (installer) setForm({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '' });
+    if (installer) setForm({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '', capacity: installer.capacity ?? 5 });
     else setForm(EMPTY);
   }, [installer, open]);
 
@@ -51,6 +51,11 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
             <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} placeholder="Certifications, notes..." />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Job Capacity</Label>
+            <Input type="number" value={form.capacity} onChange={e => set('capacity', parseInt(e.target.value) || 0)} placeholder="5" min="0" />
+            <p className="text-xs text-muted-foreground mt-1">Max simultaneous jobs this installer can handle</p>
           </div>
         </div>
         <DialogFooter>
