@@ -9,18 +9,10 @@ import {
 } from 'recharts';
 
 const TRADE_COLORS = {
-  Carpentry: 'bg-amber-50 text-amber-700 border-amber-200',
-  Countertops: 'bg-stone-50 text-stone-700 border-stone-200',
-  Electrical: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-  Glass: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-  HVAC: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Labour: 'bg-slate-50 text-slate-700 border-slate-200',
-  Multiple: 'bg-purple-50 text-purple-700 border-purple-200',
-  Painting: 'bg-rose-50 text-rose-700 border-rose-200',
   Plumbing: 'bg-blue-50 text-blue-700 border-blue-200',
-  Remediation: 'bg-orange-50 text-orange-700 border-orange-200',
-  Tile: 'bg-teal-50 text-teal-700 border-teal-200',
-  General: 'bg-slate-50 text-slate-700 border-slate-200',
+  Electrical: 'bg-yellow-50 text-yellow-700 border-yellow-200',
+  HVAC: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  General: 'bg-purple-50 text-purple-700 border-purple-200',
 };
 
 const TRADE_SCOPE_KEYS = {
@@ -33,68 +25,27 @@ const TRADE_SCOPE_KEYS = {
 export default function ContractorWorkloadPanel({ soldQuotes, reports = [], allServiceLines = [] }) {
   const [expanded, setExpanded] = useState({});
 
-  const { data: subcontractors = [], isLoading: loadingSubcontractors } = useQuery({
-    queryKey: ['subcontractors-reporting'],
-    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 500),
+  const { data: contractors = [], isLoading } = useQuery({
+    queryKey: ['contractors-workload'],
+    queryFn: async () => {
+      const res = await base44.functions.invoke('getSharePointContractors', {});
+      return res.data.contractors || [];
+    },
   });
 
-  const { data: installers = [], isLoading: loadingInstallers } = useQuery({
-    queryKey: ['installers-reporting'],
-    queryFn: () => base44.entities.Installer.filter({ is_active: true }, null, 500),
-  });
-
-  // Build contractor list from subcontractors + installers
-  const contractors = useMemo(() => {
-    // Create vendor lookup map for installers
-    const vendorMap = {};
-    installers.forEach(i => {
-      if (i.vendor_id) {
-        if (!vendorMap[i.vendor_id]) vendorMap[i.vendor_id] = [];
-        vendorMap[i.vendor_id].push(i);
-      }
-    });
-
-    // Map subcontractors with their installers
-    return subcontractors.map(s => ({
-      ...s,
-      installers: vendorMap[s.id] || [],
-      installer_count: (vendorMap[s.id] || []).length,
-    }));
-  }, [subcontractors, installers]);
-
-  // Build contractor assignment map from service lines
-  const contractorAssignmentMap = useMemo(() => {
-    const map = {};
-    allServiceLines.forEach(s => {
-      if (s.assigned_contractor_name && s.assigned_contractor_trade && s.quote_id) {
-        if (!map[s.assigned_contractor_name]) map[s.assigned_contractor_name] = {};
-        map[s.assigned_contractor_name][s.quote_id] = s.assigned_contractor_trade;
-      }
-    });
-    return map;
-  }, [allServiceLines]);
-
-  // Map contractors to their active projects
+  // Map contractors to their active projects based on region matching
   const contractorWorkload = useMemo(() => {
-    return contractors.map(c => {
-      const assignments = contractorAssignmentMap[c.name] || {};
-      const assignedQuoteIds = Object.keys(assignments);
-      const assignedQuotes = soldQuotes.filter(q => assignedQuoteIds.includes(q.id));
-      
-      // Fallback to region matching if no direct assignments
-      const regionMatched = assignedQuotes.length === 0 && c.region
-        ? soldQuotes.filter(q => q.region && q.region.toLowerCase().includes(c.region.toLowerCase()))
-        : [];
-      
-      const matched = assignedQuotes.length > 0 ? assignedQuotes : regionMatched;
-      
-      return { 
-        ...c, 
-        activeProjects: matched,
-        isDirectAssignment: assignedQuotes.length > 0,
-      };
-    }).sort((a, b) => b.activeProjects.length - a.activeProjects.length);
-  }, [contractors, soldQuotes, contractorAssignmentMap]);
+    return contractors
+      .filter(c => c.active !== false)
+      .map(c => {
+        const activeProjects = soldQuotes.filter(q =>
+          q.region && c.region &&
+          q.region.toLowerCase().includes(c.region.toLowerCase())
+        );
+        return { ...c, activeProjects };
+      })
+      .sort((a, b) => b.activeProjects.length - a.activeProjects.length);
+  }, [contractors, soldQuotes]);
 
   const toggleExpand = (name) => setExpanded(prev => ({ ...prev, [name]: !prev[name] }));
 
@@ -153,7 +104,7 @@ export default function ContractorWorkloadPanel({ soldQuotes, reports = [], allS
       .slice(0, 15);
   }, [soldQuotes, reports, allServiceLines]);
 
-  if (loadingSubcontractors || loadingInstallers) {
+  if (isLoading) {
     return (
       <div className="flex justify-center py-12">
         <div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" />
