@@ -223,7 +223,12 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         <div className="px-6 pt-6 pb-4 border-b">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold">{lead.customer_name}</h2>
+              <div className="flex items-center gap-2 mb-1">
+                <h2 className="text-lg font-bold">{lead.customer_name}</h2>
+                {lead.lead_number && (
+                  <span className="text-xs font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">#{lead.lead_number}</span>
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
                 {lead.renovation_type && (
                   <span className="text-xs text-muted-foreground">{lead.renovation_type}</span>
