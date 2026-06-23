@@ -5,8 +5,9 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Lock, Save, AlertCircle, Unlock } from 'lucide-react';
+import { Lock, Save, AlertCircle, Unlock, FileText } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 
 export default function SecuritySettings() {
   const queryClient = useQueryClient();
@@ -201,10 +202,16 @@ export default function SecuritySettings() {
       </form>
 
       {passcodes.length > 0 && (
-        <>
-          <div className="mt-6 pt-6 border-t">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold">Current Status</h3>
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold">Current Status</h3>
+            <div className="flex gap-2">
+              <Link to="/security-logs">
+                <Button variant="outline" size="sm" className="gap-2">
+                  <FileText className="w-4 h-4" />
+                  View Activity Logs
+                </Button>
+              </Link>
               <Button
                 type="button"
                 variant="outline"
@@ -217,34 +224,35 @@ export default function SecuritySettings() {
                 {unlockMutation.isPending ? 'Clearing...' : 'Clear Lockout'}
               </Button>
             </div>
-            <div className="space-y-3 text-sm">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <span className="text-muted-foreground">Failed Attempts:</span>{' '}
-                  <span className="font-medium">{passcodes[0].failed_attempts || 0} / {maxAttempts}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Lockout Status:</span>{' '}
-                  <span className={`font-medium ${passcodes[0].locked_until ? 'text-destructive' : 'text-emerald-600'}`}>
-                    {passcodes[0].locked_until ? 'Locked' : 'Active'}
-                  </span>
-                </div>
+          </div>
+          
+          <div className="space-y-3 text-sm">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <span className="text-muted-foreground">Failed Attempts:</span>{' '}
+                <span className="font-medium">{passcodes[0].failed_attempts || 0} / {maxAttempts}</span>
               </div>
-              {passcodes[0].locked_user_email && (
-                <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20">
-                  <span className="text-muted-foreground">Locked User:</span>{' '}
-                  <span className="font-medium text-destructive">{passcodes[0].locked_user_email}</span>
-                </div>
-              )}
+              <div>
+                <span className="text-muted-foreground">Lockout Status:</span>{' '}
+                <span className={`font-medium ${passcodes[0].locked_until ? 'text-destructive' : 'text-emerald-600'}`}>
+                  {passcodes[0].locked_until ? 'Locked' : 'Active'}
+                </span>
+              </div>
             </div>
+            {passcodes[0].locked_user_email && (
+              <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20">
+                <span className="text-muted-foreground">Locked User:</span>{' '}
+                <span className="font-medium text-destructive">{passcodes[0].locked_user_email}</span>
+              </div>
+            )}
           </div>
 
-          <div className="mt-6 pt-6 border-t">
+          <div className="pt-6 border-t">
             <p className="text-xs text-muted-foreground">
               <strong>Note:</strong> All users must enter this passcode after logging in. After {maxAttempts} failed attempts, access is locked for {lockoutDuration} minutes.
             </p>
           </div>
-        </>
+        </div>
       )}
     </Card>
   );

@@ -1,0 +1,263 @@
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { 
+  Shield, 
+  Search, 
+  AlertCircle, 
+  CheckCircle, 
+  Lock, 
+  Clock,
+  Filter,
+  Download
+} from 'lucide-react';
+import { format } from 'date-fns';
+
+const EVENT_TYPE_CONFIG = {
+  passcode_verification_success: { 
+    label: 'Successful Login', 
+    icon: CheckCircle, 
+    color: 'bg-emerald-500',
+    textColor: 'text-emerald-700',
+    bg: 'bg-emerald-50'
+  },
+  passcode_verification_failed: { 
+    label: 'Failed Attempt', 
+    icon: AlertCircle, 
+    color: 'bg-amber-500',
+    textColor: 'text-amber-700',
+    bg: 'bg-amber-50'
+  },
+  passcode_lockout: { 
+    label: 'Account Locked', 
+    icon: Lock, 
+    color: 'bg-red-500',
+    textColor: 'text-red-700',
+    bg: 'bg-red-50'
+  },
+  passcode_bypass_enabled: { 
+    label: 'Bypass Enabled', 
+    icon: Shield, 
+    color: 'bg-blue-500',
+    textColor: 'text-blue-700',
+    bg: 'bg-blue-50'
+  },
+  passcode_bypass_disabled: { 
+    label: 'Bypass Disabled', 
+    icon: Shield, 
+    color: 'bg-blue-500',
+    textColor: 'text-blue-700',
+    bg: 'bg-blue-50'
+  },
+  passcode_changed: { 
+    label: 'PIN Changed', 
+    icon: Shield, 
+    color: 'bg-purple-500',
+    textColor: 'text-purple-700',
+    bg: 'bg-purple-50'
+  },
+  login: { 
+    label: 'Login', 
+    icon: Clock, 
+    color: 'bg-slate-500',
+    textColor: 'text-slate-700',
+    bg: 'bg-slate-50'
+  },
+};
+
+export default function SecurityActivityLog() {
+  const [searchEmail, setSearchEmail] = useState('');
+  const [filterEventType, setFilterEventType] = useState('all');
+
+  const { data: logs = [], isLoading } = useQuery({
+    queryKey: ['securityAuditLogs', searchEmail, filterEventType],
+    queryFn: async () => {
+      let query = {};
+      if (searchEmail) {
+        query.user_email = { $regex: searchEmail, $options: 'i' };
+      }
+      const allLogs = await base44.entities.SecurityAuditLog.filter(query, '-created_date', 500);
+      if (filterEventType !== 'all') {
+        return allLogs.filter(log => log.event_type === filterEventType);
+      }
+      return allLogs;
+    },
+  });
+
+  const handleExport = () => {
+    const headers = ['Timestamp', 'User Email', 'User Name', 'Role', 'Event Type', 'Failed Attempts', 'Details'];
+    const rows = logs.map(log => [
+      log.created_date ? format(new Date(log.created_date), 'yyyy-MM-dd HH:mm:ss') : '',
+      log.user_email,
+      log.user_name || '',
+      log.user_role || '',
+      log.event_type,
+      log.failed_attempts || 0,
+      log.details || '',
+    ]);
+    
+    const csvContent = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `security-logs-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="max-w-7xl">
+      <div className="flex items-center gap-3 mb-8">
+        <div className="p-2.5 rounded-xl bg-primary/10">
+          <Shield className="w-5 h-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">Security Activity Log</h1>
+          <p className="text-sm text-muted-foreground">Track all authentication and security events</p>
+        </div>
+      </div>
+
+      <Card className="p-6 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="space-y-2">
+            <Label htmlFor="searchEmail">Search by Email</Label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                id="searchEmail"
+                placeholder="user@example.com"
+                value={searchEmail}
+                onChange={(e) => setSearchEmail(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="filterType">Filter by Event Type</Label>
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <select
+                id="filterType"
+                value={filterEventType}
+                onChange={(e) => setFilterEventType(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm pl-10"
+              >
+                <option value="all">All Events</option>
+                <option value="passcode_verification_success">Successful Logins</option>
+                <option value="passcode_verification_failed">Failed Attempts</option>
+                <option value="passcode_lockout">Lockouts</option>
+                <option value="passcode_changed">PIN Changes</option>
+              </select>
+            </div>
+          </div>
+          <div className="flex items-end">
+            <Button onClick={handleExport} variant="outline" className="gap-2 w-full">
+              <Download className="w-4 h-4" />
+              Export CSV
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex gap-4 text-sm">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-emerald-500" />
+            <span>Successful: {logs.filter(l => l.event_type === 'passcode_verification_success').length}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-amber-500" />
+            <span>Failed: {logs.filter(l => l.event_type === 'passcode_verification_failed').length}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-red-500" />
+            <span>Lockouts: {logs.filter(l => l.event_type === 'passcode_lockout').length}</span>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Timestamp</TableHead>
+              <TableHead>User</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead>Event</TableHead>
+              <TableHead>Failed Attempts</TableHead>
+              <TableHead>Details</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-8">
+                  <div className="flex justify-center">
+                    <div className="w-6 h-6 border-4 border-muted border-t-primary rounded-full animate-spin" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : logs.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  No security events found
+                </TableCell>
+              </TableRow>
+            ) : (
+              logs.map((log) => {
+                const config = EVENT_TYPE_CONFIG[log.event_type] || EVENT_TYPE_CONFIG.login;
+                const Icon = config.icon;
+                
+                return (
+                  <TableRow key={log.id}>
+                    <TableCell className="font-mono text-sm">
+                      {log.created_date ? format(new Date(log.created_date), 'MMM dd, HH:mm') : '-'}
+                    </TableCell>
+                    <TableCell>
+                      <div>
+                        <div className="font-medium">{log.user_email}</div>
+                        {log.user_name && (
+                          <div className="text-xs text-muted-foreground">{log.user_name}</div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="capitalize">
+                        {log.user_role || 'N/A'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className={`flex items-center gap-2 px-2 py-1 rounded-md w-fit ${config.bg}`}>
+                        <Icon className={`w-4 h-4 ${config.textColor}`} />
+                        <span className={`text-sm font-medium ${config.textColor}`}>
+                          {config.label}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {log.failed_attempts ? (
+                        <Badge variant={log.failed_attempts >= 3 ? 'destructive' : 'secondary'}>
+                          {log.failed_attempts}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
+                      {log.details || '-'}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
+  );
+}

@@ -70,6 +70,7 @@ import StaleQuotes from '@/pages/StaleQuotes';
 import DocumentTemplates from '@/pages/DocumentTemplates';
 import InstallerMatching from '@/pages/InstallerMatching';
 import PasscodeGate from '@/pages/PasscodeGate';
+import SecurityActivityLog from '@/pages/SecurityActivityLog';
 
 const AuthenticatedApp = () => {
   return (
@@ -136,6 +137,7 @@ const AuthenticatedApp = () => {
         <Route path="/stale-quotes" element={<StaleQuotes />} />
         <Route path="/document-templates" element={<DocumentTemplates />} />
         <Route path="/installer-matching" element={<InstallerMatching />} />
+        <Route path="/security-logs" element={<SecurityActivityLog />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

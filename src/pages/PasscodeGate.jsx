@@ -101,6 +101,13 @@ export default function PasscodeGate() {
           locked_until: null,
           locked_user_email: null,
         });
+        await base44.entities.SecurityAuditLog.create({
+          user_email: user.email,
+          user_name: user.full_name,
+          user_role: user.role,
+          event_type: 'passcode_verification_success',
+          details: 'Passcode verification successful',
+        });
         setIsPasscodeVerified(true);
         toast({
           title: 'Passcode Verified',
@@ -116,12 +123,29 @@ export default function PasscodeGate() {
             locked_until: lockedUntil.toISOString(),
             locked_user_email: user.email,
           });
+          await base44.entities.SecurityAuditLog.create({
+            user_email: user.email,
+            user_name: user.full_name,
+            user_role: user.role,
+            event_type: 'passcode_lockout',
+            failed_attempts: newAttempts,
+            locked_until: lockedUntil.toISOString(),
+            details: `Account locked after ${newAttempts} failed attempts`,
+          });
           setLockoutTime(lockedUntil);
           setTimeRemaining(lockoutDuration * 60);
           setError(`Too many failed attempts. Locked for ${lockoutDuration} minutes.`);
         } else {
           await base44.entities.AppPasscode.update(passcodeRecord.id, {
             failed_attempts: newAttempts,
+          });
+          await base44.entities.SecurityAuditLog.create({
+            user_email: user.email,
+            user_name: user.full_name,
+            user_role: user.role,
+            event_type: 'passcode_verification_failed',
+            failed_attempts: newAttempts,
+            details: `Failed attempt ${newAttempts} of ${maxAttempts}`,
           });
           setError(`Incorrect passcode. ${maxAttempts - newAttempts} attempt(s) remaining.`);
         }
