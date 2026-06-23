@@ -76,8 +76,13 @@ function normalizeRow(row, allSubcontractors = []) {
 
 function downloadTemplate() {
   const headers = ['name', 'trade', 'contact_person', 'email', 'phone', 'address', 'region', 'license_number', 'hst_number', 'onboarding_status', 'parent_subcontractor', 'notes'];
-  const example = ['ABC Plumbing Co', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', 'Active', '', 'Preferred vendor'];
-  const csv = [headers.join(','), example.join(',')].join('\n');
+  const examples = [
+    headers.join(','),
+    ['ABC Plumbing Co', 'Plumbing', 'John Smith', 'john@abcplumbing.com', '416-555-0001', '123 Main St Toronto', 'Ontario', 'LIC-12345', '123456789RT0001', 'Active', '', 'Preferred vendor'].join(','),
+    ['XYZ Electric Ltd', 'Electrical', 'Jane Doe', 'jane@xyzelectric.com', '416-555-0002', '456 Oak Ave', 'Ontario', 'LIC-67890', '987654321RT0001', 'Onboarding', '', ''].join(','),
+    ['Pro Carpentry', 'Carpentry', 'Mike Brown', 'mike@procarpentry.com', '416-555-0003', '789 Pine Rd', 'Ontario', '', '', 'Active', '', ''].join(','),
+  ];
+  const csv = examples.join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -209,9 +214,11 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
           )}
 
           {rows.length === 0 && !fileName && (
-            <p className="text-xs text-muted-foreground">
-              Upload a CSV or Excel (.xlsx) file with columns: <span className="font-mono">name, trade, contact_person, email, phone, address, region, license_number, hst_number, onboarding_status, notes</span>. Download the template to get started.
-            </p>
+            <div className="space-y-2 text-xs text-muted-foreground">
+              <p>Upload a CSV or Excel (.xlsx) file with columns: <span className="font-mono">name, trade, contact_person, email, phone, address, region, license_number, hst_number, onboarding_status, notes</span>.</p>
+              <p>Valid trade values: <span className="font-medium">Carpentry, Countertops, Electrical, Glass, HVAC, Labour, Multiple, Painting, Plumbing, Remediation, Tile</span>.</p>
+              <p>Download the template to get started.</p>
+            </div>
           )}
         </div>
 
