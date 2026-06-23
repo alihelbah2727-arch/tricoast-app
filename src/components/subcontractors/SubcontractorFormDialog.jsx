@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 
-const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour', 'Tile', 'Carpentry', 'Multiple'];
+const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
 const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
   compliance_status: 'Pending', parent_subcontractor_id: '',

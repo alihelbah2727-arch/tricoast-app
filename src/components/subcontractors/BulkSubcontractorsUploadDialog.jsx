@@ -5,7 +5,7 @@ import { Upload, Download, X, Loader2, AlertTriangle, CheckCircle2 } from 'lucid
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 
-const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour', 'Tile', 'Carpentry', 'Multiple'];
+const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
 const ONBOARDING_STATUSES = ['Onboarding', 'Active'];
 
 function parseCSV(text) {

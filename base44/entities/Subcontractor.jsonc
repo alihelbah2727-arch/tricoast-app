@@ -13,13 +13,17 @@
     "trade": {
       "type": "string",
       "enum": [
-        "Plumbing",
+        "Carpentry",
+        "Countertops",
         "Electrical",
+        "Glass",
         "HVAC",
         "Labour",
-        "Tile",
-        "Carpentry",
-        "Multiple"
+        "Multiple",
+        "Painting",
+        "Plumbing",
+        "Remediation",
+        "Tile"
       ],
       "description": "Trade type this subcontractor covers"
     },
@@ -97,13 +101,17 @@
     "installer_trade": {
       "type": "string",
       "enum": [
-        "Plumbing",
+        "Carpentry",
+        "Countertops",
         "Electrical",
+        "Glass",
         "HVAC",
         "Labour",
-        "Tile",
-        "Carpentry",
-        "Multiple"
+        "Multiple",
+        "Painting",
+        "Plumbing",
+        "Remediation",
+        "Tile"
       ],
       "description": "Trade specialty of the primary installer"
     },

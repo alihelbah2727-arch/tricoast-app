@@ -13,12 +13,17 @@
     "trade": {
       "type": "string",
       "enum": [
-        "Plumbing",
+        "Carpentry",
+        "Countertops",
         "Electrical",
+        "Glass",
         "HVAC",
-        "General",
-        "Tile",
-        "Carpentry"
+        "Labour",
+        "Multiple",
+        "Painting",
+        "Plumbing",
+        "Remediation",
+        "Tile"
       ],
       "description": "Trade specialty"
     },

@@ -6,12 +6,17 @@ import { Input } from '@/components/ui/input';
 import { Search, Phone, Mail, AlertTriangle, CheckCircle, Building2 } from 'lucide-react';
 
 const TRADE_COLORS = {
-  Plumbing: 'bg-blue-50 text-blue-700',
-  Electrical: 'bg-amber-50 text-amber-700',
-  HVAC: 'bg-teal-50 text-teal-700',
-  General: 'bg-slate-100 text-slate-700',
-  Tile: 'bg-purple-50 text-purple-700',
-  Carpentry: 'bg-orange-50 text-orange-700',
+  Carpentry:    'bg-amber-50 text-amber-700',
+  Countertops:  'bg-stone-50 text-stone-700',
+  Electrical:   'bg-yellow-50 text-yellow-700',
+  Glass:        'bg-cyan-50 text-cyan-700',
+  HVAC:         'bg-emerald-50 text-emerald-700',
+  Labour:       'bg-slate-50 text-slate-700',
+  Multiple:     'bg-purple-50 text-purple-700',
+  Painting:     'bg-rose-50 text-rose-700',
+  Plumbing:     'bg-blue-50 text-blue-700',
+  Remediation:  'bg-orange-50 text-orange-700',
+  Tile:         'bg-teal-50 text-teal-700',
 };
 
 export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
@@ -67,7 +72,7 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
         </div>
         <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={filterTrade} onChange={e => setFilterTrade(e.target.value)}>
           <option value="">All Trades</option>
-          {['Plumbing','Electrical','HVAC','General','Tile','Carpentry'].map(t => <option key={t} value={t}>{t}</option>)}
+          {['Carpentry','Countertops','Electrical','Glass','HVAC','Labour','Multiple','Painting','Plumbing','Remediation','Tile'].map(t => <option key={t} value={t}>{t}</option>)}
         </select>
         <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">All Statuses</option>
