@@ -383,7 +383,10 @@ export default function QuotePreview() {
 
     const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesListHtml = optionalServiceItems.length > 0
-      ? optionalServiceItems.map(s => `<div style="display:flex;justify-content:space-between;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><span style="color:#555;">${s.description || s.line_item_name}</span>${s.unit_price > 0 ? `<span style="font-weight:700;margin-left:12px;white-space:nowrap;">${(s.unit_price).toFixed(2)}</span>` : ''}</div>`).join('')
+      ? optionalServiceItems.map(s => {
+          const itemMonthly = s.unit_price > 0 ? s.unit_price * 0.00899 : 0;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:white;border-radius:4px;border:1px solid #d9eeff;margin-top:4px;font-size:11px;"><div style="flex:1;"><div style="color:#555;">${s.description || s.line_item_name}</div>${itemMonthly > 0 ? `<div style="font-size:10px;color:#666;margin-top:2px;">~$${itemMonthly.toFixed(2)}/mo</div>` : ''}</div>${s.unit_price > 0 ? `<div style="text-align:right;margin-left:12px;white-space:nowrap;"><div style="font-weight:700;color:#1B2A4A;">$${(s.unit_price).toFixed(2)}</div></div>` : ''}</div>`;
+        }).join('')
       : '';
     const optionalTotal = optionalServiceItems.reduce((sum, s) => sum + (s.unit_price || 0), 0);
     const optionalMonthly = optionalTotal > 0 ? optionalTotal * 0.00899 : 0;
@@ -1072,16 +1075,24 @@ export default function QuotePreview() {
               <h3 style={{ fontSize: '13px', fontWeight: '700', marginBottom: '10px', color: '#1B2A4A' }}>Optional Line Items</h3>
               {optionalServices.length > 0 && (
                 <div style={{ marginBottom: quote.optional_line_items ? '12px' : '0' }}>
-                  {optionalServices.map((s, i) => (
-                    <div key={s.id || i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', borderBottom: i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
-                      <span style={{ color: '#555' }}>{s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name}</span>
-                      {s.unit_price > 0 && (
-                        <span style={{ fontWeight: '600', color: '#1B2A4A', marginLeft: '12px', whiteSpace: 'nowrap' }}>
-                          {(s.unit_price).toFixed(2)}
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                  {optionalServices.map((s, i) => {
+                    const itemMonthly = s.unit_price > 0 ? s.unit_price * 0.00899 : 0;
+                    return (
+                      <div key={s.id || i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderBottom: i < optionalServices.length - 1 ? '1px solid #d9eeff' : 'none', fontSize: '11px' }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ color: '#555' }}>{s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name}</div>
+                          {itemMonthly > 0 && (
+                            <div style={{ fontSize: '10px', color: '#666', marginTop: '2px' }}>~${itemMonthly.toFixed(2)}/mo</div>
+                          )}
+                        </div>
+                        {s.unit_price > 0 && (
+                          <div style={{ textAlign: 'right', marginLeft: '12px', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: '600', color: '#1B2A4A' }}>${(s.unit_price).toFixed(2)}</div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
               {quote.optional_line_items && (
