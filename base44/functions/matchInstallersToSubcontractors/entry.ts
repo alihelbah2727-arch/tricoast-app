@@ -37,13 +37,13 @@ Deno.serve(async (req) => {
     const unmatchedCompanies = new Map();
 
     data.forEach((row, idx) => {
-      const companyName = (row['Company Name'] || '').trim();
-      const firstName = (row['First Name'] || '').trim();
-      const lastName = (row['Last Name'] || '').trim();
+      const companyName = String(row['Company Name'] || '').trim();
+      const firstName = String(row['First Name'] || '').trim();
+      const lastName = String(row['Last Name'] || '').trim();
       const badgeExpiry = row['Badge EXPIRY date'] || '';
-      const cell = (row['Cell'] || '').trim();
-      const email = (row['Email'] || '').trim();
-      const trade = (row['Type of Trade'] || 'General').trim();
+      const cell = String(row['Cell'] || '').trim();
+      const email = String(row['Email'] || '').trim();
+      const trade = String(row['Type of Trade'] || 'General').trim();
 
       if (!companyName || !firstName) {
         warnings.push({ row: idx + 2, reason: 'Missing company name or first name' });
@@ -145,7 +145,14 @@ function normalizeTrade(trade) {
 
 function parseExpiry(expiryStr) {
   if (!expiryStr) return '';
-  const date = new Date(expiryStr);
-  if (isNaN(date.getTime())) return '';
-  return date.toISOString().split('T')[0];
+  // Excel dates might be numbers or strings
+  let dateObj;
+  if (typeof expiryStr === 'number') {
+    // Excel serial date
+    dateObj = new Date(Math.round((expiryStr - 25569) * 86400 * 1000));
+  } else {
+    dateObj = new Date(expiryStr);
+  }
+  if (isNaN(dateObj.getTime())) return '';
+  return dateObj.toISOString().split('T')[0];
 }
