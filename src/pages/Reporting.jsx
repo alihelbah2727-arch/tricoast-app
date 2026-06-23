@@ -426,7 +426,7 @@ export default function Reporting() {
         </div>
       </div>
 
-      {activeTab === 'finance' && <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} />}
+      {activeTab === 'finance' && <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />}
       {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'competitor' && <QuoteComparisonAnalytics />}

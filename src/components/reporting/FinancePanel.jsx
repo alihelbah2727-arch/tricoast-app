@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { CheckCircle2, Clock, AlertCircle, X } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users } from 'lucide-react';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -16,8 +16,29 @@ function PaymentStatusBadge({ received, outstanding }) {
   return <span className="flex items-center gap-1 text-red-500 text-xs font-medium"><AlertCircle className="w-3.5 h-3.5" /> Unpaid</span>;
 }
 
-export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
+export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allServiceLines = [] }) {
   const [selectedRenoType, setSelectedRenoType] = useState(null);
+
+  // Subcontractor cost breakdown
+  const subcontractorCosts = useMemo(() => {
+    const map = {};
+    allServiceLines.forEach(s => {
+      if (!s.assigned_contractor_name || !s.quote_id) return;
+      const contractor = s.assigned_contractor_name;
+      if (!map[contractor]) {
+        map[contractor] = { contractor, trades: {}, totalCost: 0, jobCount: 0 };
+      }
+      const trade = s.assigned_contractor_trade || 'General';
+      const prices = s.scope_labour_prices || {};
+      const cost = (prices[trade] || 0) * (s.quantity || 1);
+      map[contractor].trades[trade] = (map[contractor].trades[trade] || 0) + cost;
+      map[contractor].totalCost += cost;
+      map[contractor].jobCount += 1;
+    });
+    return Object.values(map).sort((a, b) => b.totalCost - a.totalCost);
+  }, [allServiceLines]);
+
+  const totalSubcontractorCosts = subcontractorCosts.reduce((sum, c) => sum + c.totalCost, 0);
 
   const filteredQuotes = useMemo(() => {
     if (!selectedRenoType) return [];
@@ -110,6 +131,54 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows }) {
             <Bar dataKey="profit" name="Profit" fill="#10b981" radius={[4, 4, 0, 0]} onClick={(data) => setSelectedRenoType(data.type)} style={{ cursor: 'pointer' }} />
           </BarChart>
         </ResponsiveContainer>
+      </Card>
+
+      {/* Subcontractor Costs */}
+      <Card className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Wrench className="w-4 h-4 text-slate-500" />
+            <h3 className="text-sm font-semibold">Subcontractor Costs</h3>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="text-sm font-bold text-amber-600">{formatCurrency(totalSubcontractorCosts)}</p>
+          </div>
+        </div>
+        {subcontractorCosts.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-8">No subcontractor assignments found.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b text-muted-foreground bg-muted/30">
+                  <th className="text-left py-2 px-3 font-medium">Contractor</th>
+                  <th className="text-center py-2 px-3 font-medium">Trades</th>
+                  <th className="text-right py-2 px-3 font-medium">Jobs</th>
+                  <th className="text-right py-2 px-3 font-medium">Total Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subcontractorCosts.map((c, idx) => (
+                  <tr key={c.contractor} className={`border-b hover:bg-muted/20 transition-colors`}>
+                    <td className="py-2 px-3 font-medium">{c.contractor}</td>
+                    <td className="py-2 px-3">
+                      <div className="flex gap-1 flex-wrap justify-center">
+                        {Object.entries(c.trades).map(([trade, cost]) => (
+                          <span key={trade} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-medium">
+                            {trade}: {formatCurrency(cost)}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-2 px-3 text-right text-muted-foreground">{c.jobCount}</td>
+                    <td className="py-2 px-3 text-right font-semibold text-amber-600">{formatCurrency(c.totalCost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
       {/* Filtered Quotes Dialog */}
