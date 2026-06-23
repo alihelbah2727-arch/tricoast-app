@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck, Users, GitBranch } from 'lucide-react';
+import { Building2, Plus, Search, Upload, ChevronRight, GitBranch } from 'lucide-react';
 
 const COMPLIANCE_STYLES = {
   Active:  'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -13,6 +13,7 @@ const COMPLIANCE_STYLES = {
 import { toast } from 'sonner';
 import SubcontractorFormDialog from '@/components/subcontractors/SubcontractorFormDialog';
 import SubcontractorDetailPanel from '@/components/subcontractors/SubcontractorDetailPanel';
+import BulkSubcontractorsUploadDialog from '@/components/subcontractors/BulkSubcontractorsUploadDialog';
 
 const TRADE_COLORS = {
   Plumbing:    'bg-blue-50 text-blue-700 border-blue-200',
@@ -29,6 +30,7 @@ export default function Vendors() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
   const [formDialog, setFormDialog] = useState(null); // null | 'create' | subcontractor obj
+  const [bulkDialog, setBulkDialog] = useState(false);
 
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],
@@ -63,6 +65,16 @@ export default function Vendors() {
     }
   };
 
+  const bulkMutation = useMutation({
+    mutationFn: (rows) => Promise.all(rows.map(row => base44.entities.Subcontractor.create(row))),
+    onSuccess: (results) => {
+      queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+      toast.success(`${results.length} subcontractor(s) imported successfully`);
+      setBulkDialog(false);
+    },
+    onError: () => toast.error('Some records failed to import'),
+  });
+
   const filtered = subcontractors.filter(s =>
     !search ||
     s.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -92,9 +104,14 @@ export default function Vendors() {
               <Building2 className="w-5 h-5 text-primary" />
               <h1 className="text-lg font-bold">Subcontractors</h1>
             </div>
-            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setFormDialog('create')}>
-              <Plus className="w-3.5 h-3.5" /> Add
-            </Button>
+            <div className="flex gap-1.5">
+              <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setBulkDialog(true)}>
+                <Upload className="w-3.5 h-3.5" /> Bulk
+              </Button>
+              <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setFormDialog('create')}>
+                <Plus className="w-3.5 h-3.5" /> Add
+              </Button>
+            </div>
           </div>
 
           <div className="relative">
@@ -165,6 +182,13 @@ export default function Vendors() {
           </div>
         )}
       </div>
+
+      <BulkSubcontractorsUploadDialog
+        open={bulkDialog}
+        onClose={() => setBulkDialog(false)}
+        onSave={(rows) => bulkMutation.mutate(rows)}
+        isSaving={bulkMutation.isPending}
+      />
 
       <SubcontractorFormDialog
         open={!!formDialog}
