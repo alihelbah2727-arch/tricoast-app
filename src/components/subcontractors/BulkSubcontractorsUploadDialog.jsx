@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Upload, Download, X, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import * as XLSX from 'xlsx';
 
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour', 'Tile', 'Carpentry', 'Multiple'];
 const ONBOARDING_STATUSES = ['Onboarding', 'Active'];
@@ -16,6 +17,20 @@ function parseCSV(text) {
     const row = {};
     headers.forEach((h, i) => { row[h] = vals[i] || ''; });
     return row;
+  });
+}
+
+function parseExcel(buffer) {
+  const workbook = XLSX.read(buffer, { type: 'array' });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const raw = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+  return raw.map(row => {
+    const normalized = {};
+    Object.keys(row).forEach(k => {
+      const key = k.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/__+/g, '_');
+      normalized[key] = String(row[k] ?? '').trim();
+    });
+    return normalized;
   });
 }
 
@@ -81,9 +96,10 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
+    const isExcel = file.name.match(/\.(xlsx|xls)$/i);
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const parsed = parseCSV(ev.target.result);
+      const parsed = isExcel ? parseExcel(ev.target.result) : parseCSV(ev.target.result);
       const normalized = [];
       const errs = [];
       parsed.forEach((row, i) => {
@@ -94,7 +110,8 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
       setRows(normalized);
       setErrors(errs);
     };
-    reader.readAsText(file);
+    if (isExcel) reader.readAsArrayBuffer(file);
+    else reader.readAsText(file);
     e.target.value = '';
   };
 
@@ -119,8 +136,8 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
           <div className="flex items-center gap-3">
             <label className="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-muted rounded-lg py-5 cursor-pointer hover:border-primary/50 transition-colors text-sm text-muted-foreground hover:text-foreground">
               <Upload className="w-4 h-4" />
-              {fileName ? fileName : 'Click to upload CSV file'}
-              <input type="file" accept=".csv" className="hidden" onChange={handleFile} />
+              {fileName ? fileName : 'Click to upload CSV or Excel file'}
+              <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleFile} />
             </label>
             <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={downloadTemplate}>
               <Download className="w-3.5 h-3.5" /> Template
@@ -193,7 +210,7 @@ export default function BulkSubcontractorsUploadDialog({ open, onClose, onSave, 
 
           {rows.length === 0 && !fileName && (
             <p className="text-xs text-muted-foreground">
-              Upload a CSV with columns: <span className="font-mono">name, trade, contact_person, email, phone, address, region, license_number, hst_number, onboarding_status, notes</span>. Download the template to get started.
+              Upload a CSV or Excel (.xlsx) file with columns: <span className="font-mono">name, trade, contact_person, email, phone, address, region, license_number, hst_number, onboarding_status, notes</span>. Download the template to get started.
             </p>
           )}
         </div>
