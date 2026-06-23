@@ -468,7 +468,7 @@ export default function ContractorReport() {
                     ) : (
                       <>
                         {/* Work Progress Photos */}
-                        {c.report_photos?.length > 0 && (
+                        {(c.report_photos && c.report_photos.length > 0) && (
                           <div className="p-4 border-b bg-muted/10">
                             <div className="flex items-center justify-between mb-2">
                               <div className="flex items-center gap-1.5">
@@ -565,10 +565,15 @@ export default function ContractorReport() {
                                         {job.assignedTrade}
                                       </span>
                                     )}
+                                    {!job.assignedTrade && (
+                                      <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
+                                        —
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="px-4 py-2.5 text-xs">
                                     <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[job.status] || 'bg-slate-100 text-slate-700'}`}>
-                                      {job.status}
+                                      {job.status || '—'}
                                     </span>
                                   </td>
                                   <td className="px-4 py-2.5 text-xs text-muted-foreground hidden lg:table-cell">
