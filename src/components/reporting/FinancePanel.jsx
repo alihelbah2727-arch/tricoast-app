@@ -3,8 +3,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts';
+import { CheckCircle2, Clock, AlertCircle, X, Wrench, Users, TrendingUp } from 'lucide-react';
 
 function PaymentStatusBadge({ received, outstanding }) {
   if (outstanding <= 0) {
@@ -39,6 +39,35 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
   }, [allServiceLines]);
 
   const totalSubcontractorCosts = subcontractorCosts.reduce((sum, c) => sum + c.totalCost, 0);
+
+  // Installer/Subcontractor analytics
+  const installerAnalytics = useMemo(() => {
+    const tradeBreakdown = {};
+    const installerByTrade = {};
+    
+    allServiceLines.forEach(item => {
+      if (!item.assigned_contractor_name || !item.quote_id) return;
+      const trade = item.assigned_contractor_trade || 'Labour';
+      const contractor = item.assigned_contractor_name;
+      
+      if (!tradeBreakdown[trade]) {
+        tradeBreakdown[trade] = { trade, cost: 0, jobs: 0, contractors: new Set() };
+      }
+      tradeBreakdown[trade].contractors.add(contractor);
+      const prices = item.scope_labour_prices || {};
+      const cost = (prices[trade] || 0) * (item.quantity || 1);
+      tradeBreakdown[trade].cost += cost;
+      tradeBreakdown[trade].jobs += 1;
+      
+      if (!installerByTrade[trade]) installerByTrade[trade] = new Set();
+      installerByTrade[trade].add(contractor);
+    });
+    
+    return {
+      byTrade: Object.values(tradeBreakdown),
+      totalInstallers: new Set(Object.values(installerByTrade).flatMap(s => Array.from(s))).size,
+    };
+  }, [allServiceLines]);
 
   const filteredQuotes = useMemo(() => {
     if (!selectedRenoType) return [];
@@ -133,53 +162,95 @@ export default function FinancePanel({ soldQuotes, reportMap, combinedRows, allS
         </ResponsiveContainer>
       </Card>
 
-      {/* Subcontractor Costs */}
-      <Card className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Wrench className="w-4 h-4 text-slate-500" />
-            <h3 className="text-sm font-semibold">Subcontractor Costs</h3>
+      {/* Subcontractor & Installer Analytics */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Wrench className="w-4 h-4 text-slate-500" />
+              <h3 className="text-sm font-semibold">Subcontractor Costs</h3>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Total</p>
+              <p className="text-sm font-bold text-amber-600">{formatCurrency(totalSubcontractorCosts)}</p>
+            </div>
           </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">Total</p>
-            <p className="text-sm font-bold text-amber-600">{formatCurrency(totalSubcontractorCosts)}</p>
-          </div>
-        </div>
-        {subcontractorCosts.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-8">No subcontractor assignments found.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b text-muted-foreground bg-muted/30">
-                  <th className="text-left py-2 px-3 font-medium">Contractor</th>
-                  <th className="text-center py-2 px-3 font-medium">Trades</th>
-                  <th className="text-right py-2 px-3 font-medium">Jobs</th>
-                  <th className="text-right py-2 px-3 font-medium">Total Cost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {subcontractorCosts.map((c, idx) => (
-                  <tr key={c.contractor} className={`border-b hover:bg-muted/20 transition-colors`}>
-                    <td className="py-2 px-3 font-medium">{c.contractor}</td>
-                    <td className="py-2 px-3">
-                      <div className="flex gap-1 flex-wrap justify-center">
-                        {Object.entries(c.trades).map(([trade, cost]) => (
-                          <span key={trade} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-medium">
-                            {trade}: {formatCurrency(cost)}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="py-2 px-3 text-right text-muted-foreground">{c.jobCount}</td>
-                    <td className="py-2 px-3 text-right font-semibold text-amber-600">{formatCurrency(c.totalCost)}</td>
+          {subcontractorCosts.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No subcontractor assignments found.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b text-muted-foreground bg-muted/30">
+                    <th className="text-left py-2 px-3 font-medium">Contractor</th>
+                    <th className="text-center py-2 px-3 font-medium">Trades</th>
+                    <th className="text-right py-2 px-3 font-medium">Jobs</th>
+                    <th className="text-right py-2 px-3 font-medium">Total Cost</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {subcontractorCosts.map((c, idx) => (
+                    <tr key={c.contractor} className={`border-b hover:bg-muted/20 transition-colors`}>
+                      <td className="py-2 px-3 font-medium">{c.contractor}</td>
+                      <td className="py-2 px-3">
+                        <div className="flex gap-1 flex-wrap justify-center">
+                          {Object.entries(c.trades).map(([trade, cost]) => (
+                            <span key={trade} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-medium">
+                              {trade}: {formatCurrency(cost)}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 text-right text-muted-foreground">{c.jobCount}</td>
+                      <td className="py-2 px-3 text-right font-semibold text-amber-600">{formatCurrency(c.totalCost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-slate-500" />
+              <h3 className="text-sm font-semibold">Installer Workforce Analytics</h3>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Active Installers</p>
+              <p className="text-sm font-bold text-primary">{installerAnalytics.totalInstallers}</p>
+            </div>
           </div>
-        )}
-      </Card>
+          {installerAnalytics.byTrade.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">No installer data available.</p>
+          ) : (
+            <div className="space-y-3">
+              <ResponsiveContainer width="100%" height={180}>
+                <BarChart data={installerAnalytics.byTrade} margin={{ left: 8, right: 16, bottom: 40 }}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="trade" tick={{ fontSize: 10 }} angle={-25} textAnchor="end" />
+                  <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={v => formatCurrency(v)} />
+                  <Bar dataKey="cost" name="Total Cost" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                {installerAnalytics.byTrade.map(t => (
+                  <div key={t.trade} className="p-3 rounded-lg bg-muted/30 border">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-muted-foreground">{t.trade}</span>
+                      <span className="text-xs text-primary font-medium">{t.contractors.size} installers</span>
+                    </div>
+                    <p className="text-sm font-bold text-foreground">{formatCurrency(t.cost)}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{t.jobs} assignments</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
 
       {/* Filtered Quotes Dialog */}
       <Dialog open={!!selectedRenoType} onOpenChange={() => setSelectedRenoType(null)}>
