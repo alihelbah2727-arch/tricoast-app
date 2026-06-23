@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Lock, Save, AlertCircle, Unlock, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
-const DEFAULT_ROLES = ['admin', 'consultant', 'project_manager', 'finance', 'operations'];
+const DEFAULT_ROLES = ['admin', 'consultant', 'project_manager', 'finance', 'scheduling_purchase_orderer'];
 
 export default function RolePINSettings() {
   const queryClient = useQueryClient();
@@ -138,7 +138,9 @@ export default function RolePINSettings() {
             <div key={role} className="p-4 border rounded-lg space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-medium capitalize">{role.replace(/_/g, ' ')}</h3>
+                  <h3 className="font-medium capitalize">
+                    {role === 'scheduling_purchase_orderer' ? 'Scheduling & Purchase Orderer' : role.replace(/_/g, ' ')}
+                  </h3>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     {hasPin ? (
                       <>
