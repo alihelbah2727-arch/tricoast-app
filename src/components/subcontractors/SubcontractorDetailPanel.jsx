@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2 } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import { toast } from 'sonner';
@@ -376,7 +376,7 @@ function ComplianceSection({ subcontractor }) {
   );
 }
 
-export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClose }) {
+export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClose, allSubcontractors = [] }) {
   const queryClient = useQueryClient();
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
@@ -490,6 +490,40 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           </div>
         )}
         {subcontractor.notes && <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">{subcontractor.notes}</p>}
+
+        {/* Parent company */}
+        {subcontractor.parent_subcontractor_id && (() => {
+          const parent = allSubcontractors.find(s => s.id === subcontractor.parent_subcontractor_id);
+          return parent ? (
+            <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Building2 className="w-3 h-3" />
+              <span>Part of:</span>
+              <span className="font-semibold text-foreground">{parent.name}</span>
+            </div>
+          ) : null;
+        })()}
+
+        {/* Child subcontractors */}
+        {(() => {
+          const children = allSubcontractors.filter(s => s.parent_subcontractor_id === subcontractor.id);
+          if (children.length === 0) return null;
+          return (
+            <div className="mt-2 pt-2 border-t">
+              <p className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1">
+                <GitBranch className="w-3 h-3" /> Child Subcontractors ({children.length})
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {children.map(child => (
+                  <span key={child.id} className="text-xs bg-muted px-2 py-1 rounded-md flex items-center gap-1">
+                    <Building2 className="w-3 h-3 text-muted-foreground" />
+                    {child.name}
+                    {child.trade && <span className="text-muted-foreground">· {child.trade}</span>}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Tabs */}

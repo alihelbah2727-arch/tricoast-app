@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Subcontractor or company name"
     },
+    "parent_subcontractor_id": {
+      "type": "string",
+      "description": "ID of the parent subcontractor company (if this is a child/branch)"
+    },
     "trade": {
       "type": "string",
       "enum": [

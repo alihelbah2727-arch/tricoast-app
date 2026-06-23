@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck, Users } from 'lucide-react';
+import { Building2, Plus, Search, UserCircle, AlertTriangle, ChevronRight, ShieldCheck, Users, GitBranch } from 'lucide-react';
 
 const COMPLIANCE_STYLES = {
   Active:  'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -70,6 +70,18 @@ export default function Vendors() {
     (s.region || '').toLowerCase().includes(search.toLowerCase())
   );
 
+  // Build display order: parents first, then their children indented beneath them
+  const parents = filtered.filter(s => !s.parent_subcontractor_id);
+  const orderedList = [];
+  parents.forEach(parent => {
+    orderedList.push({ ...parent, _isChild: false });
+    const children = filtered.filter(s => s.parent_subcontractor_id === parent.id);
+    children.forEach(child => orderedList.push({ ...child, _isChild: true }));
+  });
+  // Also include any children whose parent is filtered out (show them at top-level)
+  const orphanChildren = filtered.filter(s => s.parent_subcontractor_id && !parents.some(p => p.id === s.parent_subcontractor_id));
+  orphanChildren.forEach(c => orderedList.push({ ...c, _isChild: false }));
+
   return (
     <div className="flex h-[calc(100vh-80px)] overflow-hidden gap-0">
       {/* Left: Subcontractor list */}
@@ -100,18 +112,19 @@ export default function Vendors() {
               <p className="text-sm text-muted-foreground">{search ? 'No results' : 'No subcontractors yet'}</p>
             </div>
           ) : (
-            filtered.map(s => {
+            orderedList.map(s => {
               const isSelected = selected?.id === s.id;
               const tradeCls = TRADE_COLORS[s.trade] || TRADE_COLORS.General;
               return (
                 <div
                   key={s.id}
                   onClick={() => setSelected(s)}
-                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer border-b hover:bg-muted/30 transition-colors ${isSelected ? 'bg-primary/5 border-l-2 border-l-primary' : ''}`}
+                  className={`flex items-center gap-3 cursor-pointer border-b hover:bg-muted/30 transition-colors ${isSelected ? 'bg-primary/5 border-l-2 border-l-primary' : ''} ${s._isChild ? 'pl-8 pr-4 py-2.5 bg-muted/10' : 'px-4 py-3'}`}
                 >
+                  {s._isChild && <GitBranch className="w-3.5 h-3.5 text-muted-foreground shrink-0 -ml-1" />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-semibold truncate">{s.name}</p>
+                      <p className={`truncate ${s._isChild ? 'text-sm' : 'text-sm font-semibold'}`}>{s.name}</p>
                       {s.onboarding_status === 'Onboarding' && (
                         <span className="text-xs font-medium px-1.5 py-0 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Onboarding</span>
                       )}
@@ -142,6 +155,7 @@ export default function Vendors() {
             subcontractor={subcontractors.find(s => s.id === selected.id) || selected}
             onEdit={(s) => setFormDialog(s)}
             onClose={() => setSelected(null)}
+            allSubcontractors={subcontractors}
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground">

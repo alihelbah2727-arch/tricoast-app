@@ -6,16 +6,25 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+
 const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour', 'Tile', 'Carpentry', 'Multiple'];
 const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
-  compliance_status: 'Pending',
-  installer_name: '', installer_email: '', installer_phone: '', installer_trade: '',
+  compliance_status: 'Pending', parent_subcontractor_id: '',
+        installer_name: '', installer_email: '', installer_phone: '', installer_trade: '',
   liability_insurance_expiry: '', wsib_expiry: '', license_number: '', hst_number: '',
 };
 
 export default function SubcontractorFormDialog({ open, onClose, onSave, subcontractor, isSaving }) {
   const [form, setForm] = useState(EMPTY);
+
+  const { data: allSubcontractors = [] } = useQuery({
+    queryKey: ['subcontractors'],
+    queryFn: () => base44.entities.Subcontractor.list('name', 500),
+    enabled: open,
+  });
 
   useEffect(() => {
     if (open) {
@@ -35,6 +44,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         liability_insurance_expiry: subcontractor.liability_insurance_expiry || '',
         wsib_expiry: subcontractor.wsib_expiry || '',
         compliance_status: subcontractor.compliance_status || 'Pending',
+        parent_subcontractor_id: subcontractor.parent_subcontractor_id || '',
         license_number: subcontractor.license_number || '',
         hst_number: subcontractor.hst_number || '',
       } : EMPTY);
@@ -53,6 +63,23 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Company Name *</Label>
             <Input value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. ABC Plumbing Inc." />
+          </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Parent Company (optional)</Label>
+            <Select
+              value={form.parent_subcontractor_id || 'none'}
+              onValueChange={v => set('parent_subcontractor_id', v === 'none' ? '' : v)}
+            >
+              <SelectTrigger><SelectValue placeholder="No parent (top-level)" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">— No parent (top-level) —</SelectItem>
+                {allSubcontractors
+                  .filter(s => s.id !== subcontractor?.id)
+                  .filter(s => !s.parent_subcontractor_id) // only top-level companies as parents
+                  .map(s => <SelectItem key={s.id} value={s.id}>{s.name}{s.trade ? ` · ${s.trade}` : ''}</SelectItem>)
+                }
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
