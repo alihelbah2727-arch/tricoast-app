@@ -106,7 +106,7 @@ export default function OnboardingChecklist({ subcontractor }) {
   const confirmSendEmail = async () => {
     setSendingStep(emailDialogStep.key);
     setEmailDialogStep(null);
-    await base44.integrations.Core.SendEmail({
+    await base44.functions.invoke('sendEmail', {
       to: subcontractor.email,
       subject: emailPreview.subject,
       body: emailPreview.body,
