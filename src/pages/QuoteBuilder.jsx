@@ -329,6 +329,15 @@ export default function QuoteBuilder() {
       await base44.entities.QuoteReport.create(reportData);
     }
 
+    // Sync site visit date to lead if it exists
+    if (quoteData.lead_id && report.site_visit_date) {
+      try {
+        await base44.entities.Lead.update(quoteData.lead_id, { site_visit_date: report.site_visit_date });
+      } catch (e) {
+        console.log('Could not sync site visit date to lead:', e);
+      }
+    }
+
     queryClient.invalidateQueries({ queryKey: ['quotes'] });
     queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['serviceLines', quoteId] });
