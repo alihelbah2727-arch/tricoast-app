@@ -74,29 +74,26 @@ export default function ContractorWorkloadPanel({ soldQuotes, reports = [], allS
     return map;
   }, [allServiceLines]);
 
-  // Map contractors to their active projects - only include those with sold jobs
+  // Map contractors to their active projects
   const contractorWorkload = useMemo(() => {
-    return contractors
-      .map(c => {
-        const assignments = contractorAssignmentMap[c.name] || {};
-        const assignedQuoteIds = Object.keys(assignments);
-        const assignedQuotes = soldQuotes.filter(q => assignedQuoteIds.includes(q.id));
-        
-        // Fallback to region matching if no direct assignments
-        const regionMatched = assignedQuotes.length === 0 && c.region
-          ? soldQuotes.filter(q => q.region && q.region.toLowerCase().includes(c.region.toLowerCase()))
-          : [];
-        
-        const matched = assignedQuotes.length > 0 ? assignedQuotes : regionMatched;
-        
-        return { 
-          ...c, 
-          activeProjects: matched,
-          isDirectAssignment: assignedQuotes.length > 0,
-        };
-      })
-      .filter(c => c.activeProjects.length > 0) // Only show contractors with sold jobs
-      .sort((a, b) => b.activeProjects.length - a.activeProjects.length);
+    return contractors.map(c => {
+      const assignments = contractorAssignmentMap[c.name] || {};
+      const assignedQuoteIds = Object.keys(assignments);
+      const assignedQuotes = soldQuotes.filter(q => assignedQuoteIds.includes(q.id));
+      
+      // Fallback to region matching if no direct assignments
+      const regionMatched = assignedQuotes.length === 0 && c.region
+        ? soldQuotes.filter(q => q.region && q.region.toLowerCase().includes(c.region.toLowerCase()))
+        : [];
+      
+      const matched = assignedQuotes.length > 0 ? assignedQuotes : regionMatched;
+      
+      return { 
+        ...c, 
+        activeProjects: matched,
+        isDirectAssignment: assignedQuotes.length > 0,
+      };
+    }).sort((a, b) => b.activeProjects.length - a.activeProjects.length);
   }, [contractors, soldQuotes, contractorAssignmentMap]);
 
   const toggleExpand = (name) => setExpanded(prev => ({ ...prev, [name]: !prev[name] }));
