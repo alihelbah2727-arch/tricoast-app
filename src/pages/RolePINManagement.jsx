@@ -33,6 +33,11 @@ export default function RolePINManagement() {
     queryFn: () => base44.entities.RolePIN.filter({}),
   });
 
+  const { data: lockouts = [], refetch: refetchLockouts } = useQuery({
+    queryKey: ['pinLockouts'],
+    queryFn: () => base44.entities.PINLockout.filter({ is_active: true }),
+  });
+
   useEffect(() => {
     const pinsMap = {};
     existingPins.forEach((pin) => {
@@ -109,6 +114,21 @@ export default function RolePINManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rolePins'] });
       toast.success('Failed attempts cleared');
+    },
+  });
+
+  const unlockUserMutation = useMutation({
+    mutationFn: async (lockoutId) => {
+      return base44.entities.PINLockout.update(lockoutId, {
+        failed_attempts: 0,
+        locked_until: null,
+        is_active: false,
+      });
+    },
+    onSuccess: () => {
+      refetchLockouts();
+      queryClient.invalidateQueries({ queryKey: ['rolePins'] });
+      toast.success('User unlocked successfully');
     },
   });
 
@@ -375,6 +395,49 @@ export default function RolePINManagement() {
           );
         })}
       </div>
+
+      {lockouts.length > 0 && (
+        <Card className="p-5 mt-6 border-destructive/50 bg-destructive/5">
+          <div className="flex items-center gap-2 mb-4">
+            <AlertCircle className="w-5 h-5 text-destructive" />
+            <h3 className="font-semibold text-destructive">Locked Users</h3>
+          </div>
+          <div className="space-y-3">
+            {lockouts.map((lockout) => (
+              <div key={lockout.id} className="flex items-center justify-between p-3 bg-white rounded-lg border">
+                <div className="flex-1">
+                  <p className="font-medium text-sm">{lockout.user_email}</p>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+                    <span className="capitalize">{lockout.user_role?.replace(/_/g, ' ') || 'Unknown'} role</span>
+                    <span>•</span>
+                    <span>{lockout.failed_attempts} failed attempts</span>
+                    <span>•</span>
+                    <span>
+                      Locked until:{' '}
+                      {new Date(lockout.locked_until).toLocaleString('en-CA', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => unlockUserMutation.mutate(lockout.id)}
+                  className="gap-2"
+                  disabled={unlockUserMutation.isPending}
+                >
+                  <Unlock className="w-4 h-4" />
+                  Unlock User
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card className="p-5 mt-6 bg-muted/30">
         <h3 className="font-semibold mb-2 flex items-center gap-2">
