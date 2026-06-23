@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2 } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
+import OnboardingChecklist from '@/components/subcontractors/OnboardingChecklist';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import CredentialFormDialog from '@/components/vendors/CredentialFormDialog';
@@ -527,14 +528,25 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="installer" className="flex-1 flex flex-col overflow-hidden">
-        <TabsList className="mx-5 mt-4 mb-0 shrink-0">
+      <Tabs defaultValue={subcontractor.onboarding_status === 'Onboarding' ? 'onboarding' : 'installer'} className="flex-1 flex flex-col overflow-hidden">
+        <TabsList className="mx-5 mt-4 mb-0 shrink-0 flex-wrap h-auto gap-1">
+          {subcontractor.onboarding_status === 'Onboarding' && (
+            <TabsTrigger value="onboarding" className="gap-1.5 bg-blue-50 text-blue-700 data-[state=active]:bg-blue-100">
+              <ClipboardList className="w-3.5 h-3.5" />Onboarding
+            </TabsTrigger>
+          )}
           <TabsTrigger value="installer" className="gap-1.5"><UserCircle className="w-3.5 h-3.5" />Primary</TabsTrigger>
           <TabsTrigger value="all_installers" className="gap-1.5"><Users className="w-3.5 h-3.5" />Installers ({(subcontractor.installers || []).length})</TabsTrigger>
           <TabsTrigger value="calendar" className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" />Calendar</TabsTrigger>
           <TabsTrigger value="compliance" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance</TabsTrigger>
           <TabsTrigger value="documents" className="gap-1.5"><FileText className="w-3.5 h-3.5" />Documents ({(subcontractor.documents || []).length})</TabsTrigger>
         </TabsList>
+
+        {subcontractor.onboarding_status === 'Onboarding' && (
+          <TabsContent value="onboarding" className="flex-1 overflow-y-auto p-5 mt-0">
+            <OnboardingChecklist subcontractor={subcontractor} />
+          </TabsContent>
+        )}
 
         <TabsContent value="installer" className="flex-1 overflow-y-auto p-5 mt-0">
           <InstallerSection subcontractor={subcontractor} updateMutation={updateMutation} />

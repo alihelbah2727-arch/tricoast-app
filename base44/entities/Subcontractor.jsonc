@@ -64,6 +64,18 @@
       "type": "string",
       "format": "date"
     },
+    "onboarding_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Map of onboarding step keys to boolean completion status",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "onboarding_notes": {
+      "type": "string",
+      "description": "Admin notes specific to the onboarding process"
+    },
     "welcome_email_sent": {
       "type": "boolean",
       "default": false
