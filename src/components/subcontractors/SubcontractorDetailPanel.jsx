@@ -106,6 +106,7 @@ function InstallerSection({ subcontractor, updateMutation }) {
 function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const installers = subcontractor.installers || [];
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '' });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
 
@@ -116,10 +117,24 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     });
   };
 
+  const handleSave = () => {
+    if (!newForm.name.trim()) return;
+    const updated = installers.map((inst, i) => i === editing ? newForm : inst);
+    updateMutation.mutate({ installers: updated }, {
+      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '' }); }
+    });
+  };
+
   const handleRemove = (idx) => {
     updateMutation.mutate({ installers: installers.filter((_, i) => i !== idx) }, {
       onSuccess: () => toast.success('Installer removed'),
     });
+  };
+
+  const startEdit = (idx) => {
+    setEditing(idx);
+    setNewForm(installers[idx]);
+    setAdding(false);
   };
 
   return (
@@ -136,9 +151,9 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
         </div>
       </div>
 
-      {adding && (
+      {(adding || editing !== null) && (
         <div className="rounded-lg border p-4 bg-muted/10 space-y-3">
-          <p className="text-xs font-medium text-muted-foreground">New Installer</p>
+          <p className="text-xs font-medium text-muted-foreground">{editing !== null ? 'Edit Installer' : 'New Installer'}</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Full Name *</Label>
@@ -161,8 +176,8 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
-            <Button size="sm" onClick={handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
+            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '' }); }}>Cancel</Button>
+            <Button size="sm" onClick={editing !== null ? handleSave : handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
               <Check className="w-3.5 h-3.5 mr-1" /> Save
             </Button>
           </div>
@@ -189,7 +204,10 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                   {inst.notes && <p className="text-xs text-muted-foreground mt-0.5 italic">{inst.notes}</p>}
                 </div>
               </div>
-              <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive shrink-0"><Trash2 className="w-3.5 h-3.5" /></button>
+              <div className="flex gap-0.5 shrink-0">
+                <button onClick={() => startEdit(idx)} className="text-muted-foreground hover:text-foreground"><Pencil className="w-3.5 h-3.5" /></button>
+                <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+              </div>
             </div>
           ))}
         </div>
