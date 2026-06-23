@@ -16,7 +16,6 @@ import ReportingTable from '@/components/reporting/ReportingTable';
 import FinancePanel from '@/components/reporting/FinancePanel';
 import CommissionsPanel from '@/components/reporting/CommissionsPanel';
 import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
-import ContractorWorkloadPanel from '@/components/reporting/ContractorWorkloadPanel';
 import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
 import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChart';
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
@@ -421,7 +420,6 @@ export default function Reporting() {
             <button onClick={() => setActiveTab('sales')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Sales</button>
             <button onClick={() => setActiveTab('finance')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Finance</button>
             <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
-            <button onClick={() => setActiveTab('contractors')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'contractors' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Contractors</button>
             <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
             <button onClick={() => setActiveTab('competitor')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'competitor' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Competitor Quotes</button>
           </div>
@@ -430,7 +428,6 @@ export default function Reporting() {
 
       {activeTab === 'finance' && <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} />}
       {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />}
-      {activeTab === 'contractors' && <ContractorWorkloadPanel soldQuotes={soldQuotes} reports={reports} allServiceLines={allServiceLines} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'competitor' && <QuoteComparisonAnalytics />}
 
