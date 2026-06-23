@@ -146,7 +146,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     }
     if (!selectedContractors[trade]) {
       const tradeItems = getTradeItems(trade);
-      const withContractor = tradeItems.find(s => s.assigned_contractor_name && s.assigned_contractor_trade === trade);
+      const withContractor = tradeItems.find(s => s.assigned_contractor_name);
       if (withContractor) {
         const matched = contractors.find(c => c.name === withContractor.assigned_contractor_name);
         setSelectedContractors(prev => ({ ...prev, [trade]: matched || { name: withContractor.assigned_contractor_name } }));
@@ -211,12 +211,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
         }
       } else if (item.id) {
         // Regular service line items: update scope description, prices, and contractor
+        const contractorName = item.assigned_contractor_name || (selectedContractors[trade]?.name || null);
         await base44.entities.ServiceLineItem.update(item.id, {
           scope_description: item.scope_description,
           scope_labour_prices: item.scope_labour_prices,
           quantity: item.quantity,
-          assigned_contractor_name: item.assigned_contractor_name || null,
-          assigned_contractor_trade: item.assigned_contractor_name ? trade : null,
+          assigned_contractor_name: contractorName,
+          assigned_contractor_trade: contractorName ? trade : null,
         });
       }
     }
@@ -687,15 +688,32 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                         setSelectedContractors(prev => ({ ...prev, [trade]: chosen }));
                         if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
                         else setContractorAssignedAt(prev => { const n = { ...prev }; delete n[trade]; return n; });
+
+                        // Also update editItems so Save Changes persists the contractor
+                        setEditItems(prev => {
+                          const arr = prev[trade] || [];
+                          return {
+                            ...prev,
+                            [trade]: arr.map(item => ({ ...item, assigned_contractor_name: chosen?.name || null })),
+                          };
+                        });
+
                         const tradeItems = getTradeItems(trade);
                         if (tradeItems.length > 0) {
                           setSavingContractor(trade);
-                          await Promise.all(tradeItems.map((s, i) =>
-                            base44.entities.ServiceLineItem.update(s.id, {
-                              assigned_contractor_name: i === 0 ? (chosen?.name || null) : null,
-                              assigned_contractor_trade: i === 0 ? (chosen ? trade : null) : null,
-                            })
-                          ));
+                          await Promise.all(tradeItems.map((s) => {
+                            if (s._scopeOnly && s.id) {
+                              return base44.entities.ScopeLineItem.update(s.id, {
+                                assigned_contractor_name: chosen?.name || null,
+                              });
+                            } else if (s.id) {
+                              return base44.entities.ServiceLineItem.update(s.id, {
+                                assigned_contractor_name: chosen?.name || null,
+                                assigned_contractor_trade: chosen ? trade : null,
+                              });
+                            }
+                            return Promise.resolve();
+                          }));
                           setSavingContractor(null);
                           toast.success(chosen ? `${chosen.name} assigned to ${trade}` : `${trade} contractor removed`);
                         }
