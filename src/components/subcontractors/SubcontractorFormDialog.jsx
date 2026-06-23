@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry', 'Multiple'];
+const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour', 'Tile', 'Carpentry', 'Multiple'];
 const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
   compliance_status: 'Pending',
