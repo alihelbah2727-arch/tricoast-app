@@ -99,6 +99,7 @@ export default function PasscodeGate() {
         await base44.entities.AppPasscode.update(passcodeRecord.id, {
           failed_attempts: 0,
           locked_until: null,
+          locked_user_email: null,
         });
         setIsPasscodeVerified(true);
         toast({
@@ -113,6 +114,7 @@ export default function PasscodeGate() {
           await base44.entities.AppPasscode.update(passcodeRecord.id, {
             failed_attempts: newAttempts,
             locked_until: lockedUntil.toISOString(),
+            locked_user_email: user.email,
           });
           setLockoutTime(lockedUntil);
           setTimeRemaining(lockoutDuration * 60);

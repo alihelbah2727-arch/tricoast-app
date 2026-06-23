@@ -216,17 +216,25 @@ export default function SecuritySettings() {
                 {unlockMutation.isPending ? 'Clearing...' : 'Clear Lockout'}
               </Button>
             </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <span className="text-muted-foreground">Failed Attempts:</span>{' '}
-                <span className="font-medium">{passcodes[0].failed_attempts || 0} / {maxAttempts}</span>
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <span className="text-muted-foreground">Failed Attempts:</span>{' '}
+                  <span className="font-medium">{passcodes[0].failed_attempts || 0} / {maxAttempts}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Lockout Status:</span>{' '}
+                  <span className={`font-medium ${passcodes[0].locked_until ? 'text-destructive' : 'text-emerald-600'}`}>
+                    {passcodes[0].locked_until ? 'Locked' : 'Active'}
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-muted-foreground">Lockout Status:</span>{' '}
-                <span className={`font-medium ${passcodes[0].locked_until ? 'text-destructive' : 'text-emerald-600'}`}>
-                  {passcodes[0].locked_until ? 'Locked' : 'Active'}
-                </span>
-              </div>
+              {passcodes[0].locked_user_email && (
+                <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20">
+                  <span className="text-muted-foreground">Locked User:</span>{' '}
+                  <span className="font-medium text-destructive">{passcodes[0].locked_user_email}</span>
+                </div>
+              )}
             </div>
           </div>
 

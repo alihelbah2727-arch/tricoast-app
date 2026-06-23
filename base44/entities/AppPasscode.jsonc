@@ -29,6 +29,10 @@
       "type": "string",
       "format": "date-time",
       "description": "ISO timestamp when lockout expires"
+    },
+    "locked_user_email": {
+      "type": "string",
+      "description": "Email of the user who is currently locked out"
     }
   },
   "required": [
