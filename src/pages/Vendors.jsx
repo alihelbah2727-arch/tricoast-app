@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, ChevronRight, GitBranch } from 'lucide-react';
+import { Building2, Plus, Search, Upload, ChevronRight, GitBranch, ShieldCheck, AlertTriangle, CheckCircle } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
 
 const COMPLIANCE_STYLES = {
   Active:  'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -40,6 +41,21 @@ export default function Vendors() {
     queryKey: ['subcontractors'],
     queryFn: () => base44.entities.Subcontractor.list('name', 500),
   });
+
+  const { data: credentials = [] } = useQuery({
+    queryKey: ['subcontractor-credentials'],
+    queryFn: () => base44.entities.VendorCredential.filter({ owner_type: 'subcontractor' }),
+  });
+
+  // Calculate compliance metrics
+  const complianceMetrics = useMemo(() => {
+    const active = credentials.filter(c => c.status === 'Active').length;
+    const expiringSoon = credentials.filter(c => c.status === 'Expiring Soon').length;
+    const expired = credentials.filter(c => c.status === 'Expired').length;
+    const total = credentials.length;
+    const complianceRate = total > 0 ? Math.round((active / total) * 100) : 0;
+    return { active, expiringSoon, expired, total, complianceRate };
+  }, [credentials]);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.create(data),
@@ -116,6 +132,54 @@ export default function Vendors() {
                 <Plus className="w-3.5 h-3.5" /> Add
               </Button>
             </div>
+          </div>
+
+          {/* Compliance Metrics */}
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            <Card className="border-emerald-200 bg-emerald-50/50">
+              <CardContent className="p-2.5">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  <div>
+                    <p className="text-xs font-medium text-emerald-700">Active</p>
+                    <p className="text-lg font-bold text-emerald-700">{complianceMetrics.active}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-amber-200 bg-amber-50/50">
+              <CardContent className="p-2.5">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  <div>
+                    <p className="text-xs font-medium text-amber-700">Expiring</p>
+                    <p className="text-lg font-bold text-amber-700">{complianceMetrics.expiringSoon}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-red-200 bg-red-50/50">
+              <CardContent className="p-2.5">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-red-600" />
+                  <div>
+                    <p className="text-xs font-medium text-red-700">Expired</p>
+                    <p className="text-lg font-bold text-red-700">{complianceMetrics.expired}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-blue-200 bg-blue-50/50">
+              <CardContent className="p-2.5">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-600" />
+                  <div>
+                    <p className="text-xs font-medium text-blue-700">Compliance</p>
+                    <p className="text-lg font-bold text-blue-700">{complianceMetrics.complianceRate}%</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="relative">
