@@ -1682,43 +1682,86 @@ export default function QuoteBuilder() {
       </AlertDialog>
 
       {/* Bottom Actions */}
-      <div className="flex justify-end gap-3 pb-8 flex-wrap">
-        <Button variant="outline" onClick={() => safeNavigate('/')}>Cancel</Button>
-        {!isNew && (
+      <div className="flex justify-end gap-2 pb-8 flex-wrap items-center">
+        <Button variant="outline" onClick={() => safeNavigate('/')}>
+          <ArrowLeft className="w-4 h-4" /> Back
+        </Button>
+        {isNew && (
+          <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
+            <Upload className="w-4 h-4" /> Load Template
+          </Button>
+        )}
+        {(isSalesRep || isAdmin) && !isSold && (
+          <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
+            <Calculator className="w-4 h-4" />
+          </Button>
+        )}
+        {!isNew && (isAdmin || isSalesRep) && !isSold && (
           <>
-            {(isAdmin || isPOOrderer) && (
-              <>
-                <Button variant="outline" onClick={exportCSV} className="gap-2">
-                  <FileDown className="w-4 h-4" /> Export CSV
-                </Button>
+            <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
+              <ClipboardList className="w-4 h-4" /> Add from Catalog
+            </Button>
+            <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
+              <FileText className="w-4 h-4" /> Save as Template
+            </Button>
+            <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
+              <GitBranch className="w-4 h-4" /> Save Version
+            </Button>
+          </>
+        )}
+        {!isNew && (
+          <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
+            <MessageSquare className="w-4 h-4" /> Comments
+          </Button>
+        )}
+        {!isNew && (isAdmin || isPOOrderer) && (
+          <>
+            <Button variant="outline" onClick={exportCSV} className="gap-2">
+              <FileDown className="w-4 h-4" /> Export CSV
+            </Button>
+            <Button variant="outline" onClick={() => navigate(`/material-order/${id}`)} className="gap-2">
+              <Package className="w-4 h-4" /> Material List
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
+              className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+            >
+              <Hammer className="w-4 h-4" /> Rough Materials
+            </Button>
+            {isSold && (
+              quote.materials_completion_notified ? (
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
+                  <CheckCircle2 className="w-4 h-4" /> PO Notified
+                </div>
+              ) : (
                 <Button
                   variant="outline"
-                  onClick={() => navigate(`/material-order/${id}`)}
-                  className="gap-2"
+                  onClick={handleAlertMaterialsComplete}
+                  disabled={alertingMaterials || !canAlertMaterials}
+                  className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                  title={!canAlertMaterials ? 'Requires all materials to have name, SKU, price/allowance + at least one drawing/photo' : 'Alert PO orderers that materials are complete'}
                 >
-                  <Package className="w-4 h-4" /> Material List
-                   </Button>
-                   {(isAdmin || isPOOrderer) && (
-                  <Button
-                    variant="outline"
-                    onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
-                    className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                  >
-                    <Hammer className="w-4 h-4" /> Rough Materials
-                  </Button>
-                )}
-              </>
-            )}
-            {quote.status !== 'Cancelled' && (
-              <Button
-                variant="outline"
-                onClick={() => navigate(`/quote-preview/${id}`)}
-                className="gap-2"
-              >
-                <Eye className="w-4 h-4" /> Preview
-              </Button>
+                  {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
+                  {alertingMaterials ? 'Notifying...' : 'Alert Materials Complete'}
+                </Button>
+              )
             )}
           </>
+        )}
+        {!isNew && quote.status !== 'Cancelled' && (
+          <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
+            <Eye className="w-4 h-4" /> Preview
+          </Button>
+        )}
+        {!isNew && user?.role === 'admin' && quote.status !== 'Cancelled' && (
+          <Button
+            variant="outline"
+            onClick={() => setShowCancelDialog(true)}
+            className="gap-2 border-red-300 text-red-700 hover:bg-red-50"
+          >
+            <AlertCircle className="w-4 h-4" /> Cancel Quote
+          </Button>
         )}
         {!isPOOrderer && (
           <Button onClick={saveQuote} disabled={saving} className="gap-2">
