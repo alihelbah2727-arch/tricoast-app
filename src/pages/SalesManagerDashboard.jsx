@@ -199,6 +199,15 @@ export default function SalesManagerDashboard() {
   }, [filteredQuotes]);
 
   const [showAgingDetail, setShowAgingDetail] = useState(false);
+  const [showUnsignedDetail, setShowUnsignedDetail] = useState(false);
+
+  const unsignedContractQuotes = useMemo(() => {
+    const soldStatuses = ['Sold', 'Sold Paid in Full'];
+    return quotes
+      .filter(q => soldStatuses.includes(q.status))
+      .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
+      .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
+  }, [quotes]);
 
   // Pipeline funnel
   const pipelineStats = useMemo(() => {
@@ -319,6 +328,78 @@ export default function SalesManagerDashboard() {
           )}
         </div>
       </Card>
+
+      {/* Unsigned Contracts Alert Panel */}
+      {unsignedContractQuotes.length > 0 && (
+        <Card className="border-l-4 border-l-red-500 overflow-hidden">
+          <button
+            className="w-full px-5 py-4 flex items-center justify-between hover:bg-muted/20 transition-colors"
+            onClick={() => setShowUnsignedDetail(v => !v)}
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-1.5 rounded-lg bg-red-100">
+                <FileClock className="w-4 h-4 text-red-600" />
+              </div>
+              <div className="text-left">
+                <p className="font-semibold text-sm text-red-700">
+                  {unsignedContractQuotes.length} Sold Job{unsignedContractQuotes.length !== 1 ? 's' : ''} — Incomplete Contract Signatures
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  These sold jobs are missing rep signature, customer signature, or signed contract PDF. Click to review.
+                </p>
+              </div>
+            </div>
+            <span className="text-xs text-red-600 font-medium shrink-0 ml-4">
+              {showUnsignedDetail ? 'Hide ▲' : 'Show ▼'}
+            </span>
+          </button>
+
+          {showUnsignedDetail && (
+            <div className="border-t overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b bg-red-50">
+                  <tr>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-red-800">Customer</th>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-red-800">Quote #</th>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-red-800">Consultant</th>
+                    <th className="text-right px-5 py-2.5 font-medium text-xs text-red-800">Total</th>
+                    <th className="text-left px-5 py-2.5 font-medium text-xs text-red-800">What's Missing</th>
+                    <th className="text-center px-5 py-2.5 font-medium text-xs text-red-800">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {unsignedContractQuotes.map(q => {
+                    const missing = [];
+                    if (!q.rep_signature) missing.push('Rep signature');
+                    if (!q.customer_signature) missing.push('Customer signature');
+                    if (!q.signed_contract_url) missing.push('Signed PDF');
+                    return (
+                      <tr key={q.id} className="hover:bg-red-50/50">
+                        <td className="px-5 py-3 font-medium">{q.customer_name}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{q.quote_number || '—'}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                        <td className="px-5 py-3 text-right font-medium">{formatCurrency(q.total || 0)}</td>
+                        <td className="px-5 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {missing.map((m, i) => (
+                              <span key={i} className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">{m}</span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3 text-center">
+                          <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="gap-1.5 text-xs">
+                            Open <ArrowRight className="w-3 h-3" />
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Aging Quotes Alert Panel */}
       {agingQuotes.length > 0 && (
