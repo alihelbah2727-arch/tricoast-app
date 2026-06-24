@@ -114,7 +114,7 @@ export default function Customers() {
 
   const openCreate = () => {
     setEditingCustomer(null);
-    setForm({ name: '', email: '', phone: '', address: '', region: currentUser?.region || '' });
+    setForm({ name: '', email: '', phone: '', address: '', region: currentUser?.region || '', lead_id: '' });
     setIsPrivateLead(false);
     setPrivateLeadNumber('');
     setShowForm(true);
@@ -148,7 +148,7 @@ export default function Customers() {
   };
 
   const handleSubmit = () => {
-    if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) return;
+    if (!form.name.trim() || !form.email.trim() || !form.phone.trim() || !form.lead_id.trim()) return;
     if (editingCustomer) {
       updateMutation.mutate({ id: editingCustomer.id, data: form });
     } else {
@@ -354,13 +354,13 @@ export default function Customers() {
               </div>
             )}
             <div>
-              <Label>Lead ID</Label>
+              <Label>Lead ID <span className="text-destructive">*</span></Label>
               <Input value={form.lead_id} onChange={e => setForm(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.name.trim() || !form.email.trim() || !form.phone.trim() || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.name.trim() || !form.email.trim() || !form.phone.trim() || (!editingCustomer && !form.lead_id.trim()) || createMutation.isPending || updateMutation.isPending}>
               {editingCustomer ? 'Save Changes' : 'Create Customer'}
             </Button>
           </DialogFooter>
