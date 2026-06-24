@@ -50,6 +50,18 @@ export default function PaymentSummary() {
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
   });
 
+  // Add-on quotes (renovation_type === 'AFS Add-on') keyed by parent_quote_id
+  const addonQuoteMap = useMemo(() => {
+    const map = {};
+    quotes.forEach(q => {
+      if (q.renovation_type === 'AFS Add-on' && q.parent_quote_id) {
+        if (!map[q.parent_quote_id]) map[q.parent_quote_id] = [];
+        map[q.parent_quote_id].push(q);
+      }
+    });
+    return map;
+  }, [quotes]);
+
   const reportMap = useMemo(() => {
     const map = {};
     reports.forEach(r => { map[r.quote_id] = r; });
@@ -157,6 +169,10 @@ export default function PaymentSummary() {
         p1EmailSentAt: r.payment_1_email_sent_at,
         p2Verified: r.payment_2_verified || false,
         p3Verified: r.payment_3_verified || false,
+        addonQuotes: addonQuoteMap[q.id] || [],
+        addonTotal: (addonQuoteMap[q.id] || []).reduce((s, a) => s + (a.total || 0), 0),
+        addonPaymentDate: r.addon_payment_date || null,
+        addonPaymentVerified: r.addon_payment_verified || false,
         collected,
         pending,
         outstanding,
@@ -176,7 +192,7 @@ export default function PaymentSummary() {
         })(),
       };
     });
-  }, [quotes, reportMap]);
+  }, [quotes, reportMap, addonQuoteMap]);
 
   const allReps = useMemo(() => [...new Set(rows.map(r => r.salesRepName).filter(n => n !== '—'))].sort(), [rows]);
 
@@ -413,7 +429,7 @@ export default function PaymentSummary() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" style={{ minWidth: '1400px' }}>
+            <table className="w-full text-sm" style={{ minWidth: '1620px' }}>
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
@@ -425,6 +441,7 @@ export default function PaymentSummary() {
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Outstanding</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[280px]">Payment Dates</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Verified</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Add-on Payment</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Consultant Payout</th>
                 </tr>
@@ -501,6 +518,38 @@ export default function PaymentSummary() {
                         )}
                       </div>
                     </td>
+                    {/* Add-on Payment Column */}
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                      {row.addonQuotes.length === 0 ? (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      ) : (
+                        <div className="flex flex-col gap-1.5 min-w-[200px]">
+                          <div className="text-xs text-muted-foreground font-medium">
+                            {row.addonQuotes.length} add-on · <span className="font-semibold text-foreground">{formatCurrency(row.addonTotal)}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="date"
+                              value={row.addonPaymentDate || ''}
+                              onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
+                              className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                            />
+                            <button
+                              title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
+                              onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                row.addonPaymentVerified
+                                  ? 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+                                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                              }`}
+                            >
+                              <ShieldCheck className="w-3 h-3" />
+                              Add-on
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
                         <StatusBadge received={row.collected} outstanding={row.outstanding} />
@@ -565,7 +614,7 @@ export default function PaymentSummary() {
                   <td className="px-4 py-3 text-right text-sm font-bold">{formatCurrency(kpis.totalProjected)}</td>
                   <td className="px-4 py-3 text-right text-sm font-bold text-emerald-600">{formatCurrency(kpis.totalCollected)}</td>
                   <td className="px-4 py-3 text-right text-sm font-bold text-amber-600">{formatCurrency(kpis.totalOutstanding)}</td>
-                  <td colSpan={4} />
+                  <td colSpan={5} />
                 </tr>
               </tfoot>
             </table>

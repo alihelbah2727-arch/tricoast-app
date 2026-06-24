@@ -96,6 +96,16 @@
       "default": 0,
       "description": "Commission amount paid to the sales rep upon verification of payment 3"
     },
+    "addon_payment_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the add-on contract payment was received"
+    },
+    "addon_payment_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the add-on contract payment has been verified by finance"
+    },
     "site_visit_date": {
       "type": "string",
       "format": "date"
