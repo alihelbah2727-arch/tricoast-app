@@ -3,10 +3,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { event, data } = await req.json();
+    const { event, data, old_data } = await req.json();
 
     if (!data || !data.is_custom || data.approval_status !== 'Pending') {
       return Response.json({ message: 'Not a pending custom line item, skipped' });
+    }
+
+    // For update events, only notify if status changed TO Pending (e.g., approved -> pending)
+    if (event.type === 'update') {
+      const oldApprovalStatus = old_data?.approval_status;
+      if (oldApprovalStatus === 'Pending') {
+        return Response.json({ message: 'Already was Pending, skipped' });
+      }
     }
 
     // Fetch the quote details
@@ -25,13 +33,13 @@ Deno.serve(async (req) => {
       description: `Custom line item "${data.line_item_name}" submitted for approval`,
     });
 
-    // Get all admin and estimator users
+    // Get all admin users
     const allUsers = await base44.asServiceRole.entities.User.list();
     const recipients = allUsers.filter(u => u.role === 'admin');
     const recipientEmails = recipients.map(u => u.email).filter(Boolean);
 
     if (recipientEmails.length === 0) {
-      return Response.json({ message: 'No admin/estimator emails found' });
+      return Response.json({ message: 'No admin emails found' });
     }
 
     // Send in-app notifications

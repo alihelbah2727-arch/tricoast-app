@@ -12,66 +12,45 @@ Deno.serve(async (req) => {
     const approvalStatus = data.approval_status;
     const oldApprovalStatus = old_data?.approval_status;
 
-    // For create events: notify if status is Pending
-    // For update events: notify only if approval_status changed
+    // For update events: only notify if approval_status actually changed
     if (event.type === 'update' && approvalStatus === oldApprovalStatus) {
       return Response.json({ success: true });
     }
 
+    // Skip if not Pending on create
     if (event.type === 'create' && approvalStatus !== 'Pending') {
       return Response.json({ success: true });
     }
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('microsoft_teams');
-
+    // Notify admins when custom line item is Pending (created or changed back to Pending)
     if (approvalStatus === 'Pending') {
-      // Notify admins
       const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
-
+      
       for (const admin of admins) {
-        const userRes = await fetch('https://graph.microsoft.com/v1.0/me', {
-          headers: { 'Authorization': `Bearer ${accessToken}` }
+        await base44.asServiceRole.entities.Notification.create({
+          user_email: admin.email,
+          type: 'approval',
+          message: `Custom line item "${data.line_item_name}" on quote ${data.quote_id} requires your approval.`,
+          quote_id: data.quote_id,
+          read: false,
         });
-        const user = await userRes.json();
-
-        if (user.id) {
-          await fetch(`https://graph.microsoft.com/v1.0/chats/${user.id}/messages`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${accessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              contentType: 'html',
-              content: `<p><strong>Custom Line Item Pending Approval</strong></p><p>Line Item: ${data.line_item_name}<br/>Created By: ${data.created_by}<br/>Unit Price: $${(data.unit_price || 0).toFixed(2)}</p>`
-            })
-          });
-        }
       }
-    } else if (approvalStatus === 'Approved') {
-      // Notify sales rep/creator
-      if (data.created_by) {
-        const creators = await base44.asServiceRole.entities.User.filter({ email: data.created_by });
+    } 
+    // Notify creator when approved
+    else if (approvalStatus === 'Approved' && data.created_by) {
+      const creators = await base44.asServiceRole.entities.User.filter({ email: data.created_by });
+      
+      if (creators.length > 0) {
+        const quote = await base44.asServiceRole.entities.Quote.filter({ id: data.quote_id }).then(r => r[0]);
         
-        if (creators.length > 0) {
-          const userRes = await fetch('https://graph.microsoft.com/v1.0/me', {
-            headers: { 'Authorization': `Bearer ${accessToken}` }
+        for (const creator of creators) {
+          await base44.asServiceRole.entities.Notification.create({
+            user_email: creator.email,
+            type: 'approval',
+            message: `Your custom line item "${data.line_item_name}" has been approved${quote ? ` for quote ${quote.quote_number}` : ''}.`,
+            quote_id: data.quote_id,
+            read: false,
           });
-          const user = await userRes.json();
-
-          if (user.id) {
-            await fetch(`https://graph.microsoft.com/v1.0/chats/${user.id}/messages`, {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${accessToken}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                contentType: 'html',
-                content: `<p><strong>Custom Line Item Approved</strong></p><p>Line Item: ${data.line_item_name}<br/>Approved Unit Price: $${(data.approved_unit_price || data.unit_price || 0).toFixed(2)}</p>`
-              })
-            });
-          }
         }
       }
     }
