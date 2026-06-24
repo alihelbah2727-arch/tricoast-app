@@ -21,18 +21,16 @@ export default function UnifiedScopeMaterialsView({ quote }) {
     materials: false,
   });
 
-  const { data: serviceItems = [], isLoading: loadingServices, refetch: refetchServices } = useQuery({
+  const { data: serviceItems = [], isLoading: loadingServices } = useQuery({
     queryKey: ['scope-items', quote.id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    staleTime: 5000,
   });
 
-  const { data: materialItems = [], isLoading: loadingMaterials, refetch: refetchMaterials } = useQuery({
+  const { data: materialItems = [], isLoading: loadingMaterials } = useQuery({
     queryKey: ['materials-items', quote.id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    staleTime: 5000,
   });
 
   const isLoading = loadingServices || loadingMaterials;
@@ -58,7 +56,10 @@ export default function UnifiedScopeMaterialsView({ quote }) {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="p-4 text-center text-sm text-muted-foreground">Loading scope and materials...</div>
+        <div className="flex items-center gap-2 p-4 text-center text-sm text-muted-foreground">
+          <div className="w-4 h-4 border-2 border-muted border-t-primary rounded-full animate-spin" />
+          Loading scope and materials...
+        </div>
       </div>
     );
   }
@@ -100,7 +101,10 @@ export default function UnifiedScopeMaterialsView({ quote }) {
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
           {serviceItems.length === 0 ? (
-            <p className="text-sm text-muted-foreground pl-9">No scope items</p>
+            <div className="pl-9 space-y-2">
+              <p className="text-sm text-muted-foreground">No scope items found</p>
+              <p className="text-xs text-muted-foreground">Add services in the Quote Builder</p>
+            </div>
           ) : (
             <div className="space-y-3 pl-9">
               {Object.entries(groupedServices).map(([trade, items]) => {
@@ -153,7 +157,10 @@ export default function UnifiedScopeMaterialsView({ quote }) {
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-3">
           {materialItems.length === 0 ? (
-            <p className="text-sm text-muted-foreground pl-9">No materials</p>
+            <div className="pl-9 space-y-2">
+              <p className="text-sm text-muted-foreground">No materials found</p>
+              <p className="text-xs text-muted-foreground">Add materials in the Quote Builder</p>
+            </div>
           ) : (
             <div className="space-y-3 pl-9">
               {/* Received Materials */}
