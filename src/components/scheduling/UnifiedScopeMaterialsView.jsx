@@ -17,8 +17,8 @@ const TRADE_CONFIG = {
 
 export default function UnifiedScopeMaterialsView({ quote }) {
   const [expandedSections, setExpandedSections] = useState({
-    scope: true,
-    materials: true,
+    scope: false,
+    materials: false,
   });
 
   const { data: serviceItems = [] } = useQuery({
