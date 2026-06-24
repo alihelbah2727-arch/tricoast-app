@@ -204,16 +204,10 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   );
 }
 
-function ComplianceSection({ subcontractor }) {
+function ComplianceSection({ subcontractor, credentials = [] }) {
   const queryClient = useQueryClient();
   const [credDialog, setCredDialog] = useState(null);
   const [sendingRenewal, setSendingRenewal] = useState(null);
-
-  const { data: credentials = [] } = useQuery({
-    queryKey: ['credentials', subcontractor.id],
-    queryFn: () => base44.entities.VendorCredential.filter({ owner_id: subcontractor.id }),
-    enabled: !!subcontractor.id,
-  });
 
   const createCred = useMutation({
     mutationFn: (data) => base44.entities.VendorCredential.create({ ...data, owner_id: subcontractor.id, owner_type: 'subcontractor', owner_name: subcontractor.name }),
@@ -319,6 +313,12 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
   const [bulkDialog, setBulkDialog] = useState(false);
+
+  const { data: credentials = [] } = useQuery({
+    queryKey: ['credentials', subcontractor.id],
+    queryFn: () => base44.entities.VendorCredential.filter({ owner_id: subcontractor.id }),
+    enabled: !!subcontractor.id,
+  });
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.update(subcontractor.id, data),
@@ -474,8 +474,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           )}
           <TabsTrigger value="all_installers" className="gap-1.5"><Users className="w-3.5 h-3.5" />Installers ({(subcontractor.installers || []).length})</TabsTrigger>
           <TabsTrigger value="calendar" className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" />Calendar</TabsTrigger>
-          <TabsTrigger value="compliance" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance</TabsTrigger>
-          <TabsTrigger value="documents" className="gap-1.5"><FileText className="w-3.5 h-3.5" />Documents ({(subcontractor.documents || []).length})</TabsTrigger>
+          <TabsTrigger value="compliance_docs" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance & Documents ({credentials.length + (subcontractor.documents || []).length})</TabsTrigger>
         </TabsList>
 
         {subcontractor.onboarding_status === 'Onboarding' && (
@@ -492,40 +491,47 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           <InstallerCalendar subcontractor={subcontractor} />
         </TabsContent>
 
-        <TabsContent value="compliance" className="flex-1 overflow-y-auto p-5 mt-0">
-          <ComplianceSection subcontractor={subcontractor} />
-        </TabsContent>
-
-        <TabsContent value="documents" className="flex-1 overflow-y-auto p-5 mt-0 space-y-3">
-          {(subcontractor.documents || []).length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">No documents uploaded yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {(subcontractor.documents || []).map((doc, idx) => (
-                <div key={idx} className="flex items-center gap-2 p-2.5 rounded-lg border bg-muted/20 text-sm">
-                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{doc.label || doc.name}</p>
-                    {doc.uploaded_date && <p className="text-xs text-muted-foreground">{format(new Date(doc.uploaded_date), 'MMM d, yyyy')}</p>}
-                  </div>
-                  <a href={doc.url} target="_blank" rel="noreferrer" className="text-primary hover:text-primary/80 shrink-0"><ExternalLink className="w-3.5 h-3.5" /></a>
-                  <button onClick={() => removeDoc(idx)} className="text-destructive hover:text-destructive/80 shrink-0"><X className="w-3.5 h-3.5" /></button>
-                </div>
-              ))}
+        <TabsContent value="compliance_docs" className="flex-1 overflow-y-auto p-5 mt-0 space-y-6">
+          <ComplianceSection subcontractor={subcontractor} credentials={credentials} />
+          
+          <div className="pt-6 border-t">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-sm font-semibold flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                Company Documents
+              </h4>
             </div>
-          )}
-          <div className="flex gap-2 pt-1">
-            <input
-              className="flex-1 h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              value={docLabel}
-              onChange={e => setDocLabel(e.target.value)}
-              placeholder="Label (e.g. Insurance, WSIB)"
-            />
-            <label className={`flex items-center gap-1.5 px-3 py-2 rounded-md border text-sm cursor-pointer transition-colors ${uploadingDoc ? 'opacity-50 pointer-events-none' : 'hover:bg-muted/60'}`}>
-              {uploadingDoc ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              Upload
-              <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onChange={handleDocUpload} />
-            </label>
+            
+            {(subcontractor.documents || []).length === 0 ? (
+              <p className="text-sm text-muted-foreground italic">No documents uploaded yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {(subcontractor.documents || []).map((doc, idx) => (
+                  <div key={idx} className="flex items-center gap-2 p-2.5 rounded-lg border bg-muted/20 text-sm">
+                    <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{doc.label || doc.name}</p>
+                      {doc.uploaded_date && <p className="text-xs text-muted-foreground">{format(new Date(doc.uploaded_date), 'MMM d, yyyy')}</p>}
+                    </div>
+                    <a href={doc.url} target="_blank" rel="noreferrer" className="text-primary hover:text-primary/80 shrink-0"><ExternalLink className="w-3.5 h-3.5" /></a>
+                    <button onClick={() => removeDoc(idx)} className="text-destructive hover:text-destructive/80 shrink-0"><X className="w-3.5 h-3.5" /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2 pt-3">
+              <input
+                className="flex-1 h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                value={docLabel}
+                onChange={e => setDocLabel(e.target.value)}
+                placeholder="Label (e.g. Insurance, WSIB)"
+              />
+              <label className={`flex items-center gap-1.5 px-3 py-2 rounded-md border text-sm cursor-pointer transition-colors ${uploadingDoc ? 'opacity-50 pointer-events-none' : 'hover:bg-muted/60'}`}>
+                {uploadingDoc ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                Upload
+                <input type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onChange={handleDocUpload} />
+              </label>
+            </div>
           </div>
         </TabsContent>
       </Tabs>
