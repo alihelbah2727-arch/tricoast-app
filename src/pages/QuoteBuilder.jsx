@@ -352,6 +352,7 @@ export default function QuoteBuilder() {
     // Allow the next refetch to reload local state with fresh DB IDs
     initialServicesLoaded.current = false;
     initialMaterialsLoaded.current = false;
+    quoteLoaded.current = false;
 
     // Send documentation flagged notification if status just became flagged (Sold quotes only)
     if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
@@ -421,15 +422,16 @@ export default function QuoteBuilder() {
       const q = existingQuote[0];
       // Ensure customer_name is always populated — fall back to whatever is stored
       setQuote_raw({
-        quote_number: generateQuoteNumber(),
+        quote_number: '',
         customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
-        store_number: '', store_name: '', district: '',
+        store_number: '', store_name: '', district: '', region: '',
         renovation_type: '', sales_rep_name: '', sales_rep_email: '',
         quote_date: formatDateISO(new Date()),
         status: 'New', notes: '', optional_line_items: '',
         management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
         ...q,
         customer_name: q.customer_name || '',
+        region: q.region || '',
       });
       setHasUnsavedChanges(false);
     }
