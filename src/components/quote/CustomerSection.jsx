@@ -273,13 +273,13 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
               )}
             </div>
             <div>
-              <Label>Lead ID</Label>
+              <Label>Lead ID <span className="text-destructive">*</span></Label>
               <Input value={newCust.lead_id} onChange={e => setNewCust(p => ({ ...p, lead_id: e.target.value }))} placeholder="Lead ID" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowNewCustomer(false)}>Cancel</Button>
-            <Button onClick={createCustomer} disabled={!newCust.name.trim() || !newCust.email.trim() || !newCust.phone.trim()}>Create</Button>
+            <Button onClick={createCustomer} disabled={!newCust.name.trim() || !newCust.email.trim() || !newCust.phone.trim() || !newCust.lead_id.trim()}>Create</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
