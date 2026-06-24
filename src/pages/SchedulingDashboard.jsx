@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Card } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -358,6 +358,56 @@ export default function SchedulingDashboard() {
           {`${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''}`}
         </p>
       </div>
+
+      {/* At-a-Glance Metrics */}
+      {!loadingQuotes && quotes.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-teal-50">
+                <CalendarDays className="w-5 h-5 text-teal-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-medium">Total Projects</p>
+                <p className="text-2xl font-bold">{statusQuotes.length}</p>
+              </div>
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-amber-50">
+                <Clock className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-medium">Needs Action</p>
+                <p className="text-2xl font-bold">{needsActionCount}</p>
+              </div>
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-emerald-50">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-medium">Actioned</p>
+                <p className="text-2xl font-bold">{actionedCount}</p>
+              </div>
+            </div>
+          </Card>
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-50">
+                <HardHat className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-medium">Ready to Schedule</p>
+                <p className="text-2xl font-bold">{statusQuotes.filter(q => q.scheduling_ready).length}</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {/* Smart Summary */}
       {!loadingQuotes && quotes.length > 0 && (
