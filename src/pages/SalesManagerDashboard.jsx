@@ -12,7 +12,7 @@ import {
   ResponsiveContainer, Cell, PieChart, Pie, ScatterChart, Scatter
 } from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature } from 'lucide-react';
+import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature, FileClock } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
 
@@ -437,7 +437,7 @@ export default function SalesManagerDashboard() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="reps">
-        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-5">
+        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-6">
           <TabsTrigger value="reps">Consultants Performance</TabsTrigger>
           <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
           <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
@@ -448,6 +448,16 @@ export default function SalesManagerDashboard() {
                 {quotes.filter(q => q.customer_signature).length}
               </span>
             )}
+          </TabsTrigger>
+          <TabsTrigger value="unsigned" className="flex items-center gap-1.5">
+            <FileClock className="w-3.5 h-3.5" /> Unsigned
+            {(() => {
+              const soldStatuses = ['Sold', 'Sold Paid in Full'];
+              const count = quotes.filter(q => soldStatuses.includes(q.status) && (!q.customer_signature || !q.rep_signature || !q.signed_contract_url)).length;
+              return count > 0 ? (
+                <span className="ml-1 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">{count}</span>
+              ) : null;
+            })()}
           </TabsTrigger>
           <TabsTrigger value="commissions" className="flex items-center gap-1.5">
             <DollarSign className="w-3.5 h-3.5" /> Commissions
@@ -887,6 +897,89 @@ export default function SalesManagerDashboard() {
             selectedRegion={selectedRegion}
             selectedDistrict={selectedDistrict}
           />
+        </TabsContent>
+
+        {/* Unsigned Contracts Tab */}
+        <TabsContent value="unsigned" className="space-y-4 mt-4">
+          {(() => {
+            const soldStatuses = ['Sold', 'Sold Paid in Full'];
+            const unsignedQuotes = quotes
+              .filter(q => soldStatuses.includes(q.status))
+              .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
+              .filter(q => !selectedRegion || q.region === selectedRegion)
+              .filter(q => !selectedDistrict || q.district === selectedDistrict)
+              .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
+              .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
+
+            const getMissingReasons = (q) => {
+              const reasons = [];
+              if (!q.rep_signature) reasons.push({ label: 'Rep signature missing', color: 'bg-red-100 text-red-700' });
+              if (!q.customer_signature) reasons.push({ label: 'Customer signature missing', color: 'bg-orange-100 text-orange-700' });
+              if (!q.signed_contract_url) reasons.push({ label: 'Signed contract PDF not uploaded', color: 'bg-amber-100 text-amber-700' });
+              return reasons;
+            };
+
+            return (
+              <Card className="overflow-hidden">
+                <div className="px-5 py-4 border-b flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <FileClock className="w-4 h-4 text-red-600" />
+                    <h2 className="font-semibold text-sm">Sold Jobs — Incomplete Signatures</h2>
+                    <span className="text-xs text-muted-foreground">({unsignedQuotes.length} requiring attention)</span>
+                  </div>
+                </div>
+                {unsignedQuotes.length === 0 ? (
+                  <div className="p-10 text-center">
+                    <FileSignature className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                    <p className="text-sm font-medium text-emerald-700">All sold jobs are fully signed!</p>
+                    <p className="text-xs text-muted-foreground mt-1">No missing signatures or contract documents.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="border-b bg-muted/30">
+                        <tr>
+                          <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
+                          <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
+                          <th className="text-left px-5 py-3 font-medium text-xs">Consultant</th>
+                          <th className="text-left px-5 py-3 font-medium text-xs">Region</th>
+                          <th className="text-right px-5 py-3 font-medium text-xs">Total</th>
+                          <th className="text-left px-5 py-3 font-medium text-xs">Missing / Reason</th>
+                          <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {unsignedQuotes.map(q => {
+                          const reasons = getMissingReasons(q);
+                          return (
+                            <tr key={q.id} className="hover:bg-red-50/30">
+                              <td className="px-5 py-3 font-medium">{q.customer_name}</td>
+                              <td className="px-5 py-3 text-muted-foreground">{q.quote_number || '—'}</td>
+                              <td className="px-5 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                              <td className="px-5 py-3 text-muted-foreground">{q.region || '—'}</td>
+                              <td className="px-5 py-3 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
+                              <td className="px-5 py-3">
+                                <div className="flex flex-wrap gap-1">
+                                  {reasons.map((r, i) => (
+                                    <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${r.color}`}>{r.label}</span>
+                                  ))}
+                                </div>
+                              </td>
+                              <td className="px-5 py-3 text-center">
+                                <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="gap-1.5 text-xs">
+                                  Open <ArrowRight className="w-3 h-3" />
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
         </TabsContent>
 
         {/* Signed Contracts Tab */}
