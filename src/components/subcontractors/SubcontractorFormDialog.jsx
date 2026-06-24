@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Paperclip, X, Upload } from 'lucide-react';
 
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 
 const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
 const EMPTY = {
@@ -18,12 +20,47 @@ const EMPTY = {
 
 export default function SubcontractorFormDialog({ open, onClose, onSave, subcontractor, isSaving }) {
   const [form, setForm] = useState(EMPTY);
+  const [uploading, setUploading] = useState({ wsib: false, license: false });
+  const wsibInputRef = useRef(null);
+  const licenseInputRef = useRef(null);
 
   const { data: allSubcontractors = [] } = useQuery({
     queryKey: ['subcontractors'],
     queryFn: () => base44.entities.Subcontractor.list('name', 500),
     enabled: open,
   });
+
+  const handleFileUpload = async (file, type) => {
+    if (!file) return;
+    
+    const isWSIB = type === 'wsib';
+    setUploading(prev => ({ ...prev, [type]: true }));
+    
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setForm(f => ({
+        ...f,
+        [isWSIB ? 'wsib_document_url' : 'license_document_url']: file_url,
+        [isWSIB ? 'wsib_document_name' : 'license_document_name']: file.name,
+      }));
+      toast.success(`${isWSIB ? 'WSIB' : 'Business license'} document uploaded`);
+    } catch (error) {
+      toast.error(`Failed to upload ${isWSIB ? 'WSIB' : 'license'} document`);
+    } finally {
+      setUploading(prev => ({ ...prev, [type]: false }));
+    }
+  };
+
+  const handleRemoveDocument = (type) => {
+    const isWSIB = type === 'wsib';
+    setForm(f => ({
+      ...f,
+      [isWSIB ? 'wsib_document_url' : 'license_document_url']: '',
+      [isWSIB ? 'wsib_document_name' : 'license_document_name']: '',
+    }));
+    if (isWSIB && wsibInputRef.current) wsibInputRef.current.value = '';
+    if (!isWSIB && licenseInputRef.current) licenseInputRef.current.value = '';
+  };
 
   useEffect(() => {
     if (open) {
@@ -42,6 +79,10 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         parent_subcontractor_id: subcontractor.parent_subcontractor_id || '',
         license_number: subcontractor.license_number || '',
         hst_number: subcontractor.hst_number || '',
+        wsib_document_url: subcontractor.wsib_document_url || '',
+        wsib_document_name: subcontractor.wsib_document_name || '',
+        license_document_url: subcontractor.license_document_url || '',
+        license_document_name: subcontractor.license_document_name || '',
       } : EMPTY);
     }
   }, [open, subcontractor]);
@@ -130,10 +171,66 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Liability Insurance Expiry</Label>
                 <Input type="date" value={form.liability_insurance_expiry} onChange={e => set('liability_insurance_expiry', e.target.value)} />
+                <div className="mt-2">
+                  <Label className="text-xs text-muted-foreground mb-1 block">Liability Insurance Document</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      ref={licenseInputRef}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={e => handleFileUpload(e.target.files[0], 'license')}
+                      disabled={uploading.license}
+                      className="text-xs"
+                    />
+                    {uploading.license && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
+                  </div>
+                  {form.license_document_name && (
+                    <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                      <Paperclip className="w-3 h-3 text-emerald-600" />
+                      <span className="text-emerald-700 truncate flex-1">{form.license_document_name}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-100"
+                        onClick={() => handleRemoveDocument('license')}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">WSIB/WCB Expiry</Label>
                 <Input type="date" value={form.wsib_expiry} onChange={e => set('wsib_expiry', e.target.value)} />
+                <div className="mt-2">
+                  <Label className="text-xs text-muted-foreground mb-1 block">WSIB Document</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      ref={wsibInputRef}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={e => handleFileUpload(e.target.files[0], 'wsib')}
+                      disabled={uploading.wsib}
+                      className="text-xs"
+                    />
+                    {uploading.wsib && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
+                  </div>
+                  {form.wsib_document_name && (
+                    <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                      <Paperclip className="w-3 h-3 text-emerald-600" />
+                      <span className="text-emerald-700 truncate flex-1">{form.wsib_document_name}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-100"
+                        onClick={() => handleRemoveDocument('wsib')}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">License Number</Label>

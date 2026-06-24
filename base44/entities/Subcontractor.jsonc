@@ -177,6 +177,22 @@
       "type": "string",
       "format": "date"
     },
+    "wsib_document_url": {
+      "type": "string",
+      "description": "URL to uploaded WSIB/WCB insurance document"
+    },
+    "wsib_document_name": {
+      "type": "string",
+      "description": "Filename of uploaded WSIB document"
+    },
+    "license_document_url": {
+      "type": "string",
+      "description": "URL to uploaded business license document"
+    },
+    "license_document_name": {
+      "type": "string",
+      "description": "Filename of uploaded license document"
+    },
     "license_number": {
       "type": "string",
       "description": "Primary trade license number"
