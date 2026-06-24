@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight, AlertTriangle, EyeOff } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
@@ -1008,12 +1009,27 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   )}
                 </div>
                 {!readOnly && (
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  <>
+                    <Switch
+                      checked={item.is_hidden_from_subcontractor || false}
+                      onCheckedChange={(checked) => updateRow(idx, 'is_hidden_from_subcontractor', checked)}
+                      className="data-[state=checked]:bg-amber-600"
+                      title="Hide from subcontractor scope documents"
+                    />
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
+
+            {item.is_hidden_from_subcontractor && (
+              <div className="mt-2 flex items-center gap-2 text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-200">
+                <EyeOff className="w-3 h-3" />
+                <span>Hidden from subcontractor scope documents</span>
+              </div>
+            )}
 
             <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
