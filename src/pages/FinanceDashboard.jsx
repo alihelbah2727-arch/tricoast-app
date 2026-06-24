@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart2, DollarSign, FileText, PenLine, ShieldAlert, BookOpen, HardHat, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { BarChart2, AlertTriangle, DollarSign, FileText, PenLine, ShieldAlert, BookOpen, HardHat } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
@@ -111,22 +110,15 @@ function TileGrid({ cards, unsignedSoldCount, nonCompliantCount }) {
 }
 
 export default function FinanceDashboard() {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('operations');
 
-  const { data: unsignedSoldQuotes = [] } = useQuery({
+  const { data: unsignedSoldCount = 0 } = useQuery({
     queryKey: ['unsigned-sold-contracts'],
     queryFn: async () => {
-      const soldStatuses = ['Sold', 'Sold Paid in Full'];
-      const allSold = await Promise.all(
-        soldStatuses.map(s => base44.entities.Quote.filter({ status: s }, '-created_date', 500))
-      );
-      return allSold.flat().filter(q =>
-        q.is_active !== false && (!q.customer_signature || !q.rep_signature || !q.signed_contract_url)
-      ).sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
+      const soldQuotes = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500);
+      return soldQuotes.filter(q => q.is_active !== false && !q.signed_contract_url && !q.customer_signature).length;
     },
   });
-  const unsignedSoldCount = unsignedSoldQuotes.length;
 
   const { data: nonCompliantCount = 0 } = useQuery({
     queryKey: ['finance-non-compliant'],
@@ -184,55 +176,6 @@ export default function FinanceDashboard() {
       {activeTab === 'operations' && (
         <div className="space-y-8">
           <TileGrid cards={PAYMENT_OPS_CARDS} unsignedSoldCount={unsignedSoldCount} nonCompliantCount={nonCompliantCount} />
-          {unsignedSoldCount > 0 && (
-            <Card className="overflow-hidden">
-              <div className="px-5 py-3 border-b bg-amber-50 flex items-center justify-between">
-                <p className="text-sm font-semibold text-amber-800">Unsigned Sold Jobs ({unsignedSoldCount})</p>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b bg-muted/40">
-                    <tr>
-                      <th className="text-left px-5 py-2.5 font-medium text-xs text-muted-foreground">Customer</th>
-                      <th className="text-left px-5 py-2.5 font-medium text-xs text-muted-foreground">Quote #</th>
-                      <th className="text-left px-5 py-2.5 font-medium text-xs text-muted-foreground">Consultant</th>
-                      <th className="text-right px-5 py-2.5 font-medium text-xs text-muted-foreground">Total</th>
-                      <th className="text-left px-5 py-2.5 font-medium text-xs text-muted-foreground">What's Missing</th>
-                      <th className="text-center px-5 py-2.5 font-medium text-xs text-muted-foreground">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {unsignedSoldQuotes.map(q => {
-                      const missing = [];
-                      if (!q.rep_signature) missing.push('Rep signature');
-                      if (!q.customer_signature) missing.push('Customer signature');
-                      if (!q.signed_contract_url) missing.push('Signed PDF');
-                      return (
-                        <tr key={q.id} className="hover:bg-muted/20">
-                          <td className="px-5 py-3 font-medium">{q.customer_name}</td>
-                          <td className="px-5 py-3 text-muted-foreground">{q.quote_number || '—'}</td>
-                          <td className="px-5 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                          <td className="px-5 py-3 text-right font-medium">${(q.total || 0).toLocaleString('en-CA', { minimumFractionDigits: 0 })}</td>
-                          <td className="px-5 py-3">
-                            <div className="flex flex-wrap gap-1">
-                              {missing.map((m, i) => (
-                                <span key={i} className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">{m}</span>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="px-5 py-3 text-center">
-                            <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="gap-1.5 text-xs">
-                              Open <ArrowRight className="w-3 h-3" />
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          )}
           <SecondPaymentReminders />
         </div>
       )}
