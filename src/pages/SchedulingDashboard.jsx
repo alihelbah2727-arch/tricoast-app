@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, CalendarDays, MessageSquare, Filter, AlertTriangle } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, CalendarDays, MessageSquare, Filter, AlertTriangle, LayoutList, Calendar } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import { toast } from 'sonner';
@@ -182,14 +182,17 @@ export default function SchedulingDashboard() {
   const [regionFilter, setRegionFilter] = useState('All');
   const [storeFilter, setStoreFilter] = useState('All');
   const [districtFilter, setDistrictFilter] = useState('All');
-  // For scheduling users with assigned districts, track which of their districts are active
-  const [activeDistricts, setActiveDistricts] = useState(null); // null = not yet initialized
-  const [showDistrictFilter, setShowDistrictFilter] = useState(false); // toggle for multi-select dropdown
+  const [activeDistricts, setActiveDistricts] = useState(null);
+  const [showDistrictFilter, setShowDistrictFilter] = useState(false);
   const [statusTab, setStatusTab] = useState(['Sold']);
-  const [viewMode, setViewMode] = useState('my_districts'); // 'my_districts' | 'all_sold'
+  const [viewMode, setViewMode] = useState('my_districts');
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
+  const [viewTab, setViewTab] = useState('list');
+  const [capacityExpanded, setCapacityExpanded] = useState(false);
+  const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
+
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -198,7 +201,6 @@ export default function SchedulingDashboard() {
   const assignedDistricts = user?.assigned_districts || [];
   const { openComments } = useCommentSidebar();
 
-  // Initialize activeDistricts for scheduling users once user loads
   useEffect(() => {
     if (user && isScheduling && assignedDistricts.length > 0 && activeDistricts === null) {
       setActiveDistricts(new Set(assignedDistricts));
@@ -213,7 +215,6 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.Quote.list('-updated_date', 500),
   });
 
-  // Fetch service lines per-quote on demand (too many total items to bulk-fetch)
   const { data: allServiceItems = [] } = useQuery({
     queryKey: ['scheduling-service-lines', expandedScope],
     queryFn: async () => {
@@ -255,14 +256,11 @@ export default function SchedulingDashboard() {
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
     const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
-    // For scheduling users in 'my_districts' mode, filter by their districts
     const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || !activeDistricts || activeDistricts.has(q.district);
-    // In 'all_sold' mode, only show Sold status
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold';
     return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold;
   });
 
-  // Smart highlighting: identify quotes that need action and are stale (>48 hours since last update)
   const staleQuoteIds = useMemo(() => {
     if (actionFilter !== 'needs_action') return new Set();
     const stale = new Set();
@@ -287,11 +285,6 @@ export default function SchedulingDashboard() {
 
   const isLoading = loadingQuotes;
 
-  const [calendarExpanded, setCalendarExpanded] = useState(false);
-  const [capacityExpanded, setCapacityExpanded] = useState(false);
-  const [ganttExpanded, setGanttExpanded] = useState(false);
-  const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null); // quote to send general labour for
-
   const { data: contractors = [] } = useQuery({
     queryKey: ['contractors-scheduling'],
     queryFn: () => base44.entities.Contractor.list(null, 200),
@@ -302,7 +295,6 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.QuoteReport.list(null, 500),
   });
 
-  // Build maps from quoteReports
   const payment1ByQuote = useMemo(() => {
     const map = {};
     quoteReports.forEach(r => { if (r.quote_id && r.payment_1_date) map[r.quote_id] = r.payment_1_date; });
@@ -333,9 +325,7 @@ export default function SchedulingDashboard() {
     enabled: quotes.length > 0,
   });
 
-  // Build map of quote_id -> earliest PO ordered date (finished or rough vendor order date)
   const poOrderedByQuote = useMemo(() => {
-    // Map materialOrderId -> earliest vendor order date
     const orderDateMap = {};
     materialOrders.forEach(mo => {
       const dates = [mo.finished_vendor_order_date, mo.rough_vendor_order_date].filter(Boolean);
@@ -343,7 +333,6 @@ export default function SchedulingDashboard() {
       const earliest = dates.sort()[0];
       orderDateMap[mo.id] = earliest;
     });
-    // Map quote_id -> earliest PO date via material line items
     const map = {};
     materialLineItems.forEach(item => {
       if (!item.quote_id || !item.material_order_id) return;
@@ -389,309 +378,335 @@ export default function SchedulingDashboard() {
         </div>
       )}
 
-      {/* Gantt Chart */}
+      {/* View Tabs */}
       {!loadingQuotes && quotes.length > 0 && (
+        <div className="flex gap-2 mb-6">
+          <button
+            onClick={() => setViewTab('list')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              viewTab === 'list'
+                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+            }`}
+          >
+            <LayoutList className="w-4 h-4" />
+            List View
+          </button>
+          <button
+            onClick={() => setViewTab('gantt')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              viewTab === 'gantt'
+                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+            }`}
+          >
+            <CalendarDays className="w-4 h-4" />
+            Gantt Chart
+          </button>
+          <button
+            onClick={() => setViewTab('calendar')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+              viewTab === 'calendar'
+                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            Calendar
+          </button>
+        </div>
+      )}
+
+      {/* Gantt Chart View */}
+      {viewTab === 'gantt' && !loadingQuotes && quotes.length > 0 && (
         <div className="mb-8">
-          <button
-            onClick={() => setGanttExpanded(e => !e)}
-            className="flex items-center gap-2 mb-3 w-full text-left group"
-          >
-            <CalendarDays className="w-4 h-4 text-blue-500" />
-            <h2 className="text-sm font-bold text-foreground">Gantt Chart</h2>
-            {ganttExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
-          </button>
-          {ganttExpanded && (
-            <div className="bg-card border rounded-xl p-4">
-              <GanttChart
-                quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)}
-                payment1ByQuote={payment1ByQuote}
-                payment2ByQuote={payment2ByQuote}
-                poOrderedByQuote={poOrderedByQuote}
-                contractSignedByQuote={contractSignedByQuote}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Master Calendar */}
-      <div className="mb-8">
-        <button
-          onClick={() => setCalendarExpanded(e => !e)}
-          className="flex items-center gap-2 mb-3 w-full text-left group"
-        >
-          <CalendarDays className="w-4 h-4 text-teal-600" />
-          <h2 className="text-sm font-bold text-foreground">Job Start Date Calendar</h2>
-          {calendarExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
-        </button>
-        {calendarExpanded && <TradeCalendarView quotes={quotes} />}
-      </div>
-
-      {/* Action Tabs */}
-      <div className="flex gap-2 mb-4">
-        <button
-          onClick={() => setActionFilter('needs_action')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-            actionFilter === 'needs_action'
-              ? 'bg-amber-50 border-amber-300 text-amber-800'
-              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          Needs Action
-          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
-            {needsActionCount}
-          </span>
-        </button>
-        <button
-          onClick={() => setActionFilter('actioned')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-            actionFilter === 'actioned'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-              : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-          }`}
-        >
-          <CheckCircle2 className="w-4 h-4" />
-          Actioned
-          <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
-            {actionedCount}
-          </span>
-        </button>
-      </div>
-
-      {/* View Mode Toggle — only for scheduling users with assigned districts */}
-      {isScheduling && assignedDistricts.length > 0 && (
-        <div className="flex gap-2 mb-4">
-          <button
-            onClick={() => setViewMode('my_districts')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              viewMode === 'my_districts'
-                ? 'bg-teal-50 border-teal-300 text-teal-800'
-                : 'bg-card border-border text-muted-foreground hover:border-teal-300'
-            }`}
-          >
-            <MapPin className="w-4 h-4" />
-            My Districts
-          </button>
-          <button
-            onClick={() => setViewMode('all_sold')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              viewMode === 'all_sold'
-                ? 'bg-blue-50 border-blue-300 text-blue-800'
-                : 'bg-card border-border text-muted-foreground hover:border-blue-300'
-            }`}
-          >
-            <Eye className="w-4 h-4" />
-            All Sold Jobs
-          </button>
-        </div>
-      )}
-
-      {/* District Territory Filter — Multi-select Dropdown (Contextual Nav) */}
-      {isScheduling && assignedDistricts.length > 0 && viewMode === 'my_districts' && (
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDistrictFilter(!showDistrictFilter)}
-              className="h-7 text-xs gap-1"
-            >
-              <Filter className="w-3 h-3" />
-              {showDistrictFilter ? 'Hide' : 'Select'} Districts
-            </Button>
-          </div>
-          {showDistrictFilter && (
-            <Card className="p-3">
-              <div className="flex flex-wrap gap-2">
-                {assignedDistricts.map(d => {
-                  const isActive = activeDistricts?.has(d);
-                  return (
-                    <button
-                      key={d}
-                      onClick={() => {
-                        setActiveDistricts(prev => {
-                          const next = new Set(prev);
-                          if (next.has(d)) { next.delete(d); } else { next.add(d); }
-                          return next;
-                        });
-                      }}
-                      className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
-                        isActive
-                          ? 'bg-teal-500 text-white border-teal-500'
-                          : 'bg-card text-muted-foreground border-border hover:border-teal-400'
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={() => setActiveDistricts(new Set(assignedDistricts))}
-                  className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all"
-                >
-                  Show All
-                </button>
-              </div>
-            </Card>
-          )}
-        </div>
-      )}
-
-      {/* Filters */}
-      <Card className="p-4 mb-6">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by customer, quote number, or renovation type..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-9"
+          <div className="bg-card border rounded-xl p-4">
+            <GanttChart
+              quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)}
+              payment1ByQuote={payment1ByQuote}
+              payment2ByQuote={payment2ByQuote}
+              poOrderedByQuote={poOrderedByQuote}
+              contractSignedByQuote={contractSignedByQuote}
             />
           </div>
-          {allRegions.length > 1 && (
-            <Select value={regionFilter} onValueChange={setRegionFilter}>
-              <SelectTrigger className="w-full sm:w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-          {allDistricts.length > 1 && (
-            <Select value={districtFilter} onValueChange={setDistrictFilter}>
-              <SelectTrigger className="w-full sm:w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-          {allStores.length > 1 && (
-            <Select value={storeFilter} onValueChange={setStoreFilter}>
-              <SelectTrigger className="w-full sm:w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
         </div>
-      </Card>
+      )}
 
-      {/* Content */}
-      {isLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      {/* Calendar View */}
+      {viewTab === 'calendar' && !loadingQuotes && quotes.length > 0 && (
+        <div className="mb-8">
+          <div className="bg-card border rounded-xl p-4">
+            <TradeCalendarView quotes={quotes} />
+          </div>
         </div>
-      ) : filtered.length === 0 ? (
-        <Card className="p-12 text-center">
-          <CalendarClock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-          <p className="text-muted-foreground font-medium">No projects found</p>
-          <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          {filtered.map(q => {
-            const isStale = staleQuoteIds.has(q.id);
-            return (
-            <Card key={q.id} className={`overflow-hidden transition-all ${isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
-              {/* Quote summary row */}
-              <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
-                    {isStale && (
-                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
-                        <AlertTriangle className="w-3 h-3" />
-                        Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
-                      </div>
-                    )}
-                    <h3 className="text-base font-semibold">{q.customer_name}</h3>
-                    <StatusPill status={q.status} />
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
-                    {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
-                    {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
-                    {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
-                    {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs text-muted-foreground hidden sm:block">
-                    Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
-                  </span>
-                  <Button
-                    size="sm"
-                    variant={q.scheduling_notified ? 'outline' : 'default'}
-                    className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
-                    disabled={togglingId === q.id}
-                    onClick={() => toggleActioned(q)}
-                  >
-                    {q.scheduling_notified
-                      ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</>
-                      : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>
-                    }
-                  </Button>
-                  {canEditScopes && (
-                    <Button
-                      size="sm"
-                      variant={expandedScope === q.id ? 'secondary' : 'outline'}
-                      className="gap-1.5 h-8 text-xs"
-                      onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}
-                    >
-                      <HardHat className="w-3.5 h-3.5" />
-                      Scope Documents
-                      {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                    </Button>
-                  )}
-                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}>
-                    <MessageSquare className="w-3.5 h-3.5" /> Comments
-                  </Button>
-                  <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
-                    <Eye className="w-3.5 h-3.5" /> View Quote
-                  </Button>
-                  <SchedulingReadinessBadge
-                    quote={q}
-                    onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
-                  />
-                </div>
+      )}
+
+      {/* Action Tabs */}
+      {viewTab === 'list' && (
+        <>
+          <div className="flex gap-2 mb-4">
+            <button
+              onClick={() => setActionFilter('needs_action')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                actionFilter === 'needs_action'
+                  ? 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+              }`}
+            >
+              <Clock className="w-4 h-4" />
+              Needs Action
+              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
+                {needsActionCount}
+              </span>
+            </button>
+            <button
+              onClick={() => setActionFilter('actioned')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                actionFilter === 'actioned'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Actioned
+              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
+                {actionedCount}
+              </span>
+            </button>
+          </div>
+
+          {/* View Mode Toggle */}
+          {isScheduling && assignedDistricts.length > 0 && (
+            <div className="flex gap-2 mb-4">
+              <button
+                onClick={() => setViewMode('my_districts')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                  viewMode === 'my_districts'
+                    ? 'bg-teal-50 border-teal-300 text-teal-800'
+                    : 'bg-card border-border text-muted-foreground hover:border-teal-300'
+                }`}
+              >
+                <MapPin className="w-4 h-4" />
+                My Districts
+              </button>
+              <button
+                onClick={() => setViewMode('all_sold')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                  viewMode === 'all_sold'
+                    ? 'bg-blue-50 border-blue-300 text-blue-800'
+                    : 'bg-card border-border text-muted-foreground hover:border-blue-300'
+                }`}
+              >
+                <Eye className="w-4 h-4" />
+                All Sold Jobs
+              </button>
+            </div>
+          )}
+
+          {/* District Territory Filter */}
+          {isScheduling && assignedDistricts.length > 0 && viewMode === 'my_districts' && (
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowDistrictFilter(!showDistrictFilter)}
+                  className="h-7 text-xs gap-1"
+                >
+                  <Filter className="w-3 h-3" />
+                  {showDistrictFilter ? 'Hide' : 'Select'} Districts
+                </Button>
               </div>
-
-              {/* Scope Details (inline quick view) */}
-              {expandedScope !== q.id && (
-                <div className="px-5 pb-4 border-t pt-3">
-                  <ScopeSection
-                    quoteId={q.id}
-                    onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scope-section-items', q.id] })}
-                  />
-                </div>
+              {showDistrictFilter && (
+                <Card className="p-3">
+                  <div className="flex flex-wrap gap-2">
+                    {assignedDistricts.map(d => {
+                      const isActive = activeDistricts?.has(d);
+                      return (
+                        <button
+                          key={d}
+                          onClick={() => {
+                            setActiveDistricts(prev => {
+                              const next = new Set(prev);
+                              if (next.has(d)) { next.delete(d); } else { next.add(d); }
+                              return next;
+                            });
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
+                            isActive
+                              ? 'bg-teal-500 text-white border-teal-500'
+                              : 'bg-card text-muted-foreground border-border hover:border-teal-400'
+                          }`}
+                        >
+                          {d}
+                        </button>
+                      );
+                    })}
+                    <button
+                      onClick={() => setActiveDistricts(new Set(assignedDistricts))}
+                      className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all"
+                    >
+                      Show All
+                    </button>
+                  </div>
+                </Card>
               )}
+            </div>
+          )}
 
-              {/* Full Scope Panel — admin/scheduling only */}
-              {canEditScopes && expandedScope === q.id && (
-                <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
-                  <ScopePanel
-                    quote={q}
-                    services={servicesByQuote[q.id] || []}
-                    buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
-                    onSendGeneralLabour={() => setGeneralLabourSendQuote(q)}
-                    onQuoteUpdate={async (data) => {
-                      await base44.entities.Quote.update(q.id, data);
-                      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-                    }}
-                  />
-                </div>
+          {/* Filters */}
+          <Card className="p-4 mb-6">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by customer, quote number, or renovation type..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+              {allRegions.length > 1 && (
+                <Select value={regionFilter} onValueChange={setRegionFilter}>
+                  <SelectTrigger className="w-full sm:w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               )}
+              {allDistricts.length > 1 && (
+                <Select value={districtFilter} onValueChange={setDistrictFilter}>
+                  <SelectTrigger className="w-full sm:w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+              {allStores.length > 1 && (
+                <Select value={storeFilter} onValueChange={setStoreFilter}>
+                  <SelectTrigger className="w-full sm:w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          </Card>
+
+          {/* List Content */}
+          {isLoading ? (
+            <div className="flex justify-center py-20">
+              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <Card className="p-12 text-center">
+              <CalendarClock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+              <p className="text-muted-foreground font-medium">No projects found</p>
+              <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
             </Card>
-          );
-          })}
-        </div>
+          ) : (
+            <div className="space-y-4">
+              {filtered.map(q => {
+                const isStale = staleQuoteIds.has(q.id);
+                return (
+                <Card key={q.id} className={`overflow-hidden transition-all ${isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
+                  <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
+                        {isStale && (
+                          <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
+                            <AlertTriangle className="w-3 h-3" />
+                            Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
+                          </div>
+                        )}
+                        <h3 className="text-base font-semibold">{q.customer_name}</h3>
+                        <StatusPill status={q.status} />
+                      </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
+                        {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
+                        {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
+                        {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
+                        {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs text-muted-foreground hidden sm:block">
+                        Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant={q.scheduling_notified ? 'outline' : 'default'}
+                        className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
+                        disabled={togglingId === q.id}
+                        onClick={() => toggleActioned(q)}
+                      >
+                        {q.scheduling_notified
+                          ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</>
+                          : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>
+                        }
+                      </Button>
+                      {canEditScopes && (
+                        <Button
+                          size="sm"
+                          variant={expandedScope === q.id ? 'secondary' : 'outline'}
+                          className="gap-1.5 h-8 text-xs"
+                          onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}
+                        >
+                          <HardHat className="w-3.5 h-3.5" />
+                          Scope Documents
+                          {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                        </Button>
+                      )}
+                      <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}>
+                        <MessageSquare className="w-3.5 h-3.5" /> Comments
+                      </Button>
+                      <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
+                        <Eye className="w-3.5 h-3.5" /> View Quote
+                      </Button>
+                      <SchedulingReadinessBadge
+                        quote={q}
+                        onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
+                      />
+                    </div>
+                  </div>
+
+                  {expandedScope !== q.id && (
+                    <div className="px-5 pb-4 border-t pt-3">
+                      <ScopeSection
+                        quoteId={q.id}
+                        onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scope-section-items', q.id] })}
+                      />
+                    </div>
+                  )}
+
+                  {canEditScopes && expandedScope === q.id && (
+                    <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
+                      <ScopePanel
+                        quote={q}
+                        services={servicesByQuote[q.id] || []}
+                        buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
+                        onSendGeneralLabour={() => setGeneralLabourSendQuote(q)}
+                        onQuoteUpdate={async (data) => {
+                          await base44.entities.Quote.update(q.id, data);
+                          queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                        }}
+                      />
+                    </div>
+                  )}
+                </Card>
+              );
+              })}
+            </div>
+          )}
+        </>
       )}
 
       {generalLabourSendQuote && (
