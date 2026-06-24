@@ -465,14 +465,16 @@ export default function PaymentSummary() {
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex flex-col gap-1.5 min-w-[260px]">
                         {[
-                          { amount: row.p1, date: row.p1Date, field: 'payment_1_date', label: 'P1 (40%)' },
-                          { amount: row.p2, date: row.p2Date, field: 'payment_2_date', label: 'P2 (40%)' },
-                          { amount: row.p3, date: row.p3Date, field: 'payment_3_date', label: 'P3 (20%)' },
+                          { amount: row.p1, date: row.p1Date, field: 'payment_1_date', label: 'P1' },
+                          { amount: row.p2, date: row.p2Date, field: 'payment_2_date', label: 'P2' },
+                          { amount: row.p3, date: row.p3Date, field: 'payment_3_date', label: 'P3' },
                         ].map((m, i) => {
                           if (!m.amount) return null;
                           return (
                             <div key={i} className="flex items-center gap-2">
-                              <span className={`text-xs font-semibold w-14 shrink-0 ${m.date ? 'text-emerald-600' : 'text-amber-600'}`}>{m.label}</span>
+                              <span className={`text-xs font-semibold w-24 shrink-0 ${m.date ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                {m.label} · {formatCurrency(m.amount)}
+                              </span>
                               <input
                                 type="date"
                                 value={m.date || ''}
@@ -505,7 +507,7 @@ export default function PaymentSummary() {
                                 }`}
                               >
                                 <ShieldCheck className="w-3 h-3" />
-                                {m.label}
+                                {m.label} {formatCurrency(m.amount)}
                               </button>
                             );
                           })}
