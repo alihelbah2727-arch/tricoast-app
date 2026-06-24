@@ -281,6 +281,29 @@ export default function SchedulingDashboard() {
     return stale;
   }, [filtered, actionFilter]);
 
+  // Map quoteId -> payment urgency badge info
+  const paymentUrgencyByQuote = useMemo(() => {
+    const map = {};
+    const nowMs = now.getTime();
+    quoteReports.forEach(r => {
+      if (!r.payment_1_verified || !r.quote_id) return;
+      const sentAt = r.payment_1_email_sent_at || r.payment_1_date;
+      if (!sentAt) return;
+      const days = Math.floor((nowMs - new Date(sentAt).getTime()) / (1000 * 60 * 60 * 24));
+      const quote = quotes.find(q => q.id === r.quote_id);
+      if (!quote) return;
+      const hasStart = quote.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v);
+      if (days >= 60 && !hasStart) {
+        map[r.quote_id] = { days, label: 'CRITICAL', emoji: '🚨', color: 'bg-red-100 text-red-800 border-red-300' };
+      } else if (days >= 30 && !hasStart) {
+        map[r.quote_id] = { days, label: 'Urgent', emoji: '🔴', color: 'bg-orange-100 text-orange-800 border-orange-300' };
+      } else if (days >= 5 && !quote.scheduling_notified) {
+        map[r.quote_id] = { days, label: 'Overdue', emoji: '⚠️', color: 'bg-amber-100 text-amber-800 border-amber-300' };
+      }
+    });
+    return map;
+  }, [quoteReports, quotes]);
+
   const toggleActioned = async (q) => {
     setTogglingId(q.id);
     const newVal = !q.scheduling_notified;
@@ -699,13 +722,20 @@ export default function SchedulingDashboard() {
             <div className="space-y-4">
               {filtered.map(q => {
                 const isStale = staleQuoteIds.has(q.id);
+                const urgency = paymentUrgencyByQuote[q.id];
                 return (
-                <Card key={q.id} className={`overflow-hidden transition-all ${isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
+                <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
                   <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 flex-wrap">
                         <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
-                        {isStale && (
+                        {urgency && (
+                          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
+                            <span>{urgency.emoji}</span>
+                            {urgency.label} — {urgency.days}d unscheduled
+                          </div>
+                        )}
+                        {isStale && !urgency && (
                           <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
                             <AlertTriangle className="w-3 h-3" />
                             Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
