@@ -865,7 +865,7 @@ export default function QuoteBuilder() {
                 onClick={() => navigate(`/material-order/${id}`)}
                 className="gap-2"
               >
-                <Package className="w-4 h-4" /> Purchase Order
+                <Package className="w-4 h-4" /> Material List
               </Button>
               {(isAdmin || isPOOrderer) && (
                 <Button
@@ -1635,9 +1635,9 @@ export default function QuoteBuilder() {
                   onClick={() => navigate(`/material-order/${id}`)}
                   className="gap-2"
                 >
-                  <Package className="w-4 h-4" /> Purchase Order
-                </Button>
-                {(isAdmin || isPOOrderer) && (
+                  <Package className="w-4 h-4" /> Material List
+                   </Button>
+                   {(isAdmin || isPOOrderer) && (
                   <Button
                     variant="outline"
                     onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
