@@ -92,6 +92,15 @@
       "type": "boolean",
       "default": false,
       "description": "Manual highlight flag for PO line items"
+    },
+    "po_sent_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date when this material was included in a sent PO"
+    },
+    "po_sent_to": {
+      "type": "string",
+      "description": "Email address the PO was sent to"
     }
   },
   "required": [

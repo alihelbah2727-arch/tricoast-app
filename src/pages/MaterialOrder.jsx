@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -40,6 +40,7 @@ export default function MaterialOrder() {
   const [sendToEmail, setSendToEmail] = useState('');
   const [sendCcEmails, setSendCcEmails] = useState([]);
   const [sendingPO, setSendingPO] = useState(false);
+  const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -88,6 +89,16 @@ export default function MaterialOrder() {
 
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name);
+
+  // Separate materials into already sent and not yet sent
+  const alreadySentMaterials = useMemo(() => 
+    validMaterials.filter(m => m.po_sent_date),
+    [validMaterials]
+  );
+  const notSentMaterials = useMemo(() => 
+    validMaterials.filter(m => !m.po_sent_date),
+    [validMaterials]
+  );
 
   const toggleHighlight = async (materialId) => {
     const isHighlighted = highlightedIds.has(materialId);
@@ -139,17 +150,25 @@ export default function MaterialOrder() {
     }
     setSendingPO(true);
     try {
-      const totalAmount = poType === 'finished' 
-        ? validMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
-        : validServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
+      // Get selected materials or all valid materials if none selected
+      const itemsToSend = selectedMaterialIds.size > 0 
+        ? validMaterials.filter(m => selectedMaterialIds.has(m.id))
+        : validMaterials;
       
-      const items = poType === 'finished' ? validMaterials : validServices;
-      const itemsHtml = items.map((m, i) => `
+      if (itemsToSend.length === 0) {
+        toast.error('No materials selected to send');
+        setSendingPO(false);
+        return;
+      }
+
+      const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
+      
+      const itemsHtml = itemsToSend.map((m, i) => `
         <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
           <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.material || m.line_item_name}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || m.description || '—'}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || m.total_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || '—'}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
         </tr>
       `).join('');
 
@@ -178,11 +197,22 @@ export default function MaterialOrder() {
         subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`, 
         body 
       });
+
+      // Mark selected materials as sent
+      const now = new Date().toISOString();
+      await Promise.all(itemsToSend.map(m => 
+        base44.entities.MaterialLineItem.update(m.id, { 
+          po_sent_date: now,
+          po_sent_to: sendToEmail
+        })
+      ));
+
       toast.success(`PO sent to ${recipients.join(', ')}`);
       setShowSendDialog(false);
       setSelectedVendorId('');
       setSendToEmail('');
       setSendCcEmails([]);
+      setSelectedMaterialIds(new Set());
     } catch (error) {
       toast.error('Failed to send PO');
     } finally {
@@ -369,50 +399,115 @@ export default function MaterialOrder() {
             <p className="text-center text-muted-foreground py-12">No materials on this quote</p>
           ) : (
             <>
-              <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '16px' }}>
-                <thead>
-                  <tr>
-                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
-                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>SKU</th>
-                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Store</th>
-                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
-                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
-                    <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {validMaterials.map((m, i) => (
-                    <tr key={i} style={{ background: highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa'), borderLeft: highlightedIds.has(m.id) ? '4px solid #eab308' : 'none' }}>
-                      <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{m.material}</td>
-                      <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
-                      <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
-                      <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
-                      <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
-                      <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(m.unit_price)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={5} style={{ padding: '10px 12px', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>Total</td>
-                    <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>
-                      {formatCurrency(validMaterials.reduce((s, m) => s + ((m.unit_price || 0) * (m.quantity || 1)), 0))}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
+              {/* Already Sent Materials */}
+              {alreadySentMaterials.length > 0 && (
+                <>
+                  <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A', marginTop: '24px', marginBottom: '12px' }}>Already Sent ({alreadySentMaterials.length})</h3>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '16px', opacity: 0.7 }}>
+                    <thead>
+                      <tr>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>SKU</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Store</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Sent To</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {alreadySentMaterials.map((m, i) => (
+                        <tr key={i} style={{ background: i % 2 === 0 ? '#f0f0f0' : '#e8e8e8' }}>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{m.material}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(m.unit_price)}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#666' }}>{m.po_sent_to || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+
+              {/* Not Yet Sent Materials */}
+              {notSentMaterials.length > 0 && (
+                <>
+                  {alreadySentMaterials.length > 0 && (
+                    <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#1B2A4A', marginTop: '24px', marginBottom: '12px' }}>Not Yet Sent ({notSentMaterials.length})</h3>
+                  )}
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '16px' }}>
+                    <thead>
+                      <tr>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Material</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>SKU</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Store</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Description</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
+                        <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {notSentMaterials.map((m, i) => (
+                        <tr key={i} style={{ background: highlightedIds.has(m.id) ? '#fef08a' : (i % 2 === 0 ? 'white' : '#f8f9fa'), borderLeft: highlightedIds.has(m.id) ? '4px solid #eab308' : 'none' }}>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', borderBottom: '1px solid #eee', fontWeight: '500' }}>{m.material}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', fontFamily: 'monospace', color: '#555' }}>{m.sku || '—'}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#555' }}>{m.store || '—'}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '11px', color: '#666', borderBottom: '1px solid #eee' }}>{m.description}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
+                          <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(m.unit_price)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={5} style={{ padding: '10px 12px', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>Total</td>
+                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: '700', background: '#1B2A4A', color: 'white', fontSize: '12px' }}>
+                          {formatCurrency(notSentMaterials.reduce((s, m) => s + ((m.unit_price || 0) * (m.quantity || 1)), 0))}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </>
+              )}
             </>
           )}
           </Card>
 
-          {validMaterials.length > 0 && (
+          {notSentMaterials.length > 0 && (
           <Card className="p-4 mt-4">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-sm font-semibold">Select Materials to Send</h4>
+              {selectedMaterialIds.size > 0 && (
+                <p className="text-xs text-muted-foreground">{selectedMaterialIds.size} selected</p>
+              )}
+            </div>
             <div className="space-y-2">
-              {validMaterials.map(m => (
+              {notSentMaterials.map(m => (
                 <div key={m.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 gap-4">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{m.material}</p>
-                    <p className="text-xs text-muted-foreground">{m.sku || 'No SKU'}</p>
+                  <div className="flex items-center gap-3 flex-1">
+                    <input
+                      type="checkbox"
+                      checked={selectedMaterialIds.has(m.id)}
+                      onChange={() => {
+                        setSelectedMaterialIds(prev => {
+                          const next = new Set(prev);
+                          if (next.has(m.id)) {
+                            next.delete(m.id);
+                          } else {
+                            next.add(m.id);
+                          }
+                          return next;
+                        });
+                      }}
+                      className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{m.material}</p>
+                      <p className="text-xs text-muted-foreground">{m.sku || 'No SKU'}</p>
+                    </div>
                   </div>
                   {m.source === 'Online' && (
                     <Select
@@ -563,13 +658,19 @@ export default function MaterialOrder() {
             <div className="bg-muted/50 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
               <p className="text-sm font-medium">{quote.quote_number} — {quote.customer_name}</p>
-              <p className="text-xs text-muted-foreground">{poType === 'finished' ? 'Finished Materials' : 'Rough Materials'} PO</p>
+              <p className="text-xs text-muted-foreground">Finished Materials PO</p>
               <p className="text-sm font-semibold mt-1">
-                Total: {formatCurrency(poType === 'finished' 
-                  ? validMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
-                  : validServices.reduce((sum, s) => sum + (s.total_price || 0), 0)
+                Total: {formatCurrency(
+                  selectedMaterialIds.size > 0 
+                    ? notSentMaterials.filter(m => selectedMaterialIds.has(m.id)).reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
+                    : notSentMaterials.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0)
                 )}
               </p>
+              {selectedMaterialIds.size > 0 ? (
+                <p className="text-xs text-primary mt-1">{selectedMaterialIds.size} materials selected</p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">All {notSentMaterials.length} unsent materials will be sent</p>
+              )}
             </div>
           </div>
           <DialogFooter>
