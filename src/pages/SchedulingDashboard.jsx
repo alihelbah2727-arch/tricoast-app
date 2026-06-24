@@ -21,6 +21,7 @@ import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSumma
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
 import GanttChart from '@/components/scheduling/GanttChart';
+import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -680,10 +681,7 @@ export default function SchedulingDashboard() {
 
                   {expandedScope !== q.id && (
                     <div className="px-5 pb-4 border-t pt-3">
-                      <ScopeSection
-                        quoteId={q.id}
-                        onItemsUpdated={() => queryClient.invalidateQueries({ queryKey: ['scope-section-items', q.id] })}
-                      />
+                      <UnifiedScopeMaterialsView quote={q} />
                     </div>
                   )}
 
