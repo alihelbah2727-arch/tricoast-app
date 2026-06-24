@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
 
     // Fetch scheduling users to notify
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' || u.role === 'admin');
+    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling');
 
     const promises = [];
 
