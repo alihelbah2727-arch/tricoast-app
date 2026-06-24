@@ -18,7 +18,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 export default function SignedContracts() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isAdmin = user?.role === 'admin' || user?.role === 'finance';
+  const isAdmin = user?.role === 'admin' || user?.role === 'finance' || user?.role === 'sales_manager';
   const isSalesRep = user?.role === 'user';
 
   const [activeTab, setActiveTab] = useState('signed');
@@ -119,6 +119,14 @@ export default function SignedContracts() {
     if (!dateStr) return null;
     const diff = Math.floor((new Date() - new Date(dateStr)) / (1000 * 60 * 60 * 24));
     return diff;
+  };
+
+  const getUnsignedReason = (q) => {
+    const reasons = [];
+    if (!q.rep_signature) reasons.push('Rep has not signed');
+    if (!q.customer_signature && !q.signed_contract_url) reasons.push('Customer has not signed');
+    if (!q.signed_contract_url && !q.customer_signature && !q.rep_signature) return 'No signatures collected yet';
+    return reasons.join(' · ') || 'Unknown';
   };
 
   const urgencyLevel = (days) => {
@@ -336,6 +344,7 @@ export default function SignedContracts() {
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Urgency</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Why Unsigned</th>
                       <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
                     </tr>
                   </thead>
@@ -367,6 +376,9 @@ export default function SignedContracts() {
                               <Clock className="w-3 h-3" />
                               {days !== null ? `${days}d` : '—'}
                             </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="text-xs text-muted-foreground">{getUnsignedReason(q)}</span>
                           </td>
                           <td className="px-4 py-3 text-right">
                             <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
