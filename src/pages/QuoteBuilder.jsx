@@ -1105,6 +1105,27 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 space-y-6">
+              {/* Property Type & Condo Toggle */}
+              <div className="flex flex-wrap items-center gap-6 pb-4 border-b">
+                <div className="flex items-center gap-3">
+                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Property Type</Label>
+                  <Select value={quote.property_type || 'Home'} onValueChange={v => setQuote(p => ({ ...p, property_type: v }))}>
+                    <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Home">Home</SelectItem>
+                      <SelectItem value="Town House">Town House</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Condo Property</Label>
+                  <Switch
+                    checked={!!quote.condo_charge_enabled}
+                    onCheckedChange={v => setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>

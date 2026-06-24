@@ -61,6 +61,15 @@
         "Tile Install"
       ]
     },
+    "property_type": {
+      "type": "string",
+      "enum": [
+        "Home",
+        "Town House"
+      ],
+      "default": "Home",
+      "description": "Whether the property is a home or town house"
+    },
     "sales_rep_name": {
       "type": "string"
     },
