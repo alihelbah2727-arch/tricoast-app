@@ -1736,8 +1736,7 @@ export default function QuoteBuilder() {
             <AlertDialogDescription>
               Does the strata require permits for this renovation?
               <br /><br />
-              If yes, a <strong>General Permit</strong> service item will be added automatically:
-              Unit Price <strong>$400</strong> · Labour Cost <strong>$250</strong>.
+              If yes, a <strong>General Permit</strong> service item will be added automatically.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
