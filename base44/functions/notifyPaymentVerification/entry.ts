@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   // Fetch internal users to notify
   const allUsers = await base44.asServiceRole.entities.User.list();
   const targetUsers = allUsers.filter(u =>
-    u.role === 'scheduling' || u.role === 'po_orderer' || u.role === 'admin' || u.role === 'finance'
+    u.role === 'scheduling' || u.role === 'po_orderer'
   );
 
   // Determine coordinator based on quote district
