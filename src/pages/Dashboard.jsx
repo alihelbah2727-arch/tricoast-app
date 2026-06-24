@@ -69,8 +69,10 @@ export default function Dashboard() {
     queryFn: () => {
       if (!user) return [];
       if (isAdmin || isSalesManager || isEstimator || isPurchaser || isFinance) return base44.entities.Quote.list('-created_date', 500);
-      // Sales rep: only their own quotes
-      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
+      // Sales rep: only their own quotes (case-insensitive email match)
+      return base44.entities.Quote.list('-created_date', 500).then(all =>
+        all.filter(q => q.sales_rep_email?.toLowerCase() === user.email?.toLowerCase())
+      );
     },
     enabled: !!user,
   });
