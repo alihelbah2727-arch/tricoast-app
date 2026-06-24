@@ -43,7 +43,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   const hstRate = quote.tax_rate || 13;
   const condoEnabled = quote.condo_charge_enabled ?? false;
 
-  const filteredItems = items.filter(s => s.line_item_name && !s.is_hidden_from_subcontractor);
+  const filteredItems = items.filter(s => s.line_item_name);
 
   const baseTotal = filteredItems.reduce((sum, s) => {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);
