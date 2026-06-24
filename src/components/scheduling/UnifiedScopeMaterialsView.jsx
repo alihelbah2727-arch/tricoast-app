@@ -21,17 +21,31 @@ export default function UnifiedScopeMaterialsView({ quote }) {
     materials: false,
   });
 
-  const { data: serviceItems = [], isLoading: loadingServices } = useQuery({
+  const { data: serviceItems = [], isLoading: loadingServices, error: serviceError } = useQuery({
     queryKey: ['scope-items', quote.id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
-    staleTime: 5000,
+    queryFn: async () => {
+      const items = await base44.entities.ServiceLineItem.filter({ quote_id: quote.id });
+      console.log(`[UnifiedScopeMaterialsView] Fetched ${items.length} service items for quote ${quote.quote_number} (${quote.id})`);
+      return items;
+    },
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
-  const { data: materialItems = [], isLoading: loadingMaterials } = useQuery({
+  const { data: materialItems = [], isLoading: loadingMaterials, error: materialError } = useQuery({
     queryKey: ['materials-items', quote.id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
-    staleTime: 5000,
+    queryFn: async () => {
+      const items = await base44.entities.MaterialLineItem.filter({ quote_id: quote.id });
+      console.log(`[UnifiedScopeMaterialsView] Fetched ${items.length} material items for quote ${quote.quote_number} (${quote.id})`);
+      return items;
+    },
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
+
+  // Debug errors
+  if (serviceError) console.error('[UnifiedScopeMaterialsView] Service items error:', serviceError);
+  if (materialError) console.error('[UnifiedScopeMaterialsView] Material items error:', materialError);
 
   const isLoading = loadingServices || loadingMaterials;
 
