@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
 
-const TRADES = ['Plumbing', 'Electrical', 'HVAC', 'General', 'Tile', 'Carpentry'];
+const INSTALLER_TRADES = ['Carpentry', 'Countertops', 'Glass', 'Labour', 'Multiple', 'Painting', 'Remediation', 'Tile'];
 const EMPTY = { name: '', trade: '', email: '', phone: '', notes: '', capacity: 5 };
 
 export default function InstallerFormDialog({ open, onClose, onSave, installer, vendorName, isSaving }) {
@@ -35,7 +35,7 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
             <Label className="text-xs text-muted-foreground mb-1.5 block">Trade</Label>
             <Select value={form.trade} onValueChange={v => set('trade', v)}>
               <SelectTrigger><SelectValue placeholder="Select trade" /></SelectTrigger>
-              <SelectContent>{TRADES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              <SelectContent>{INSTALLER_TRADES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="grid grid-cols-2 gap-3">

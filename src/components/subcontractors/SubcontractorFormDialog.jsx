@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
+const SUBCONTRACTOR_TRADES = ['General Contractor', 'Plumbing', 'Electrical', 'HVAC'];
 const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
   compliance_status: 'Pending', parent_subcontractor_id: '',
@@ -122,7 +122,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
               <Label className="text-xs text-muted-foreground mb-1.5 block">Trade</Label>
               <Select value={form.trade} onValueChange={v => set('trade', v)}>
                 <SelectTrigger><SelectValue placeholder="Select trade" /></SelectTrigger>
-                <SelectContent>{TRADES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                <SelectContent>{SUBCONTRACTOR_TRADES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
