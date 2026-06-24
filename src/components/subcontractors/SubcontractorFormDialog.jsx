@@ -13,7 +13,6 @@ const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labo
 const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
   compliance_status: 'Pending', parent_subcontractor_id: '',
-        installer_name: '', installer_email: '', installer_phone: '', installer_trade: '',
   liability_insurance_expiry: '', wsib_expiry: '', license_number: '', hst_number: '',
 };
 
@@ -37,10 +36,6 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         address: subcontractor.address || '',
         region: subcontractor.region || '',
         notes: subcontractor.notes || '',
-        installer_name: subcontractor.installer_name || '',
-        installer_email: subcontractor.installer_email || '',
-        installer_phone: subcontractor.installer_phone || '',
-        installer_trade: subcontractor.installer_trade || '',
         liability_insurance_expiry: subcontractor.liability_insurance_expiry || '',
         wsib_expiry: subcontractor.wsib_expiry || '',
         compliance_status: subcontractor.compliance_status || 'Pending',
@@ -151,33 +146,6 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
             </div>
           </div>
 
-          {/* Primary Installer */}
-          <div className="pt-1 border-t space-y-3">
-            <p className="text-xs font-semibold text-muted-foreground">Primary Installer (Lead Technician)</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Full Name</Label>
-                <Input value={form.installer_name} onChange={e => set('installer_name', e.target.value)} placeholder="e.g. John Smith" />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Trade Specialty</Label>
-                <Select value={form.installer_trade} onValueChange={v => set('installer_trade', v)}>
-                  <SelectTrigger><SelectValue placeholder="Select trade" /></SelectTrigger>
-                  <SelectContent>{TRADES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
-                <Input type="email" value={form.installer_email} onChange={e => set('installer_email', e.target.value)} placeholder="installer@email.com" />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Phone</Label>
-                <Input value={form.installer_phone} onChange={e => set('installer_phone', e.target.value)} placeholder="(416) 555-0000" />
-              </div>
-            </div>
-          </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
