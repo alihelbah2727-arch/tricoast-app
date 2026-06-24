@@ -473,6 +473,9 @@ export default function PaymentSummary() {
 
                 {/* Payment installments */}
                 <div className="flex flex-wrap gap-4">
+                  {row.p1 === 0 && row.p2 === 0 && row.p3 === 0 && (
+                    <span className="text-xs text-muted-foreground italic self-center">No payment amounts set — open quote to configure payments.</span>
+                  )}
                   {[
                     { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', label: 'P1' },
                     { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', label: 'P2' },
