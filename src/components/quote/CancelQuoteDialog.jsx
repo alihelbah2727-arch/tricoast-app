@@ -25,6 +25,7 @@ export function CancelQuoteDialog({ open, onOpenChange, quoteId, quoteNumber, on
       });
 
       if (res.data?.success) {
+        toast.success(`Quote ${quoteNumber} has been cancelled successfully`);
         onCancellationComplete();
         onOpenChange(false);
         setCancellationReason('');
