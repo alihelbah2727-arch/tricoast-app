@@ -1,14 +1,24 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const THRESHOLDS = [
-  { days: 60, emoji: '🚨', label: 'CRITICAL', color: '#dc3545', borderColor: '#dc3545', bg: '#f8d7da' },
-  { days: 30, emoji: '🔴', label: 'Urgent',   color: '#dc3545', borderColor: '#fd7e14', bg: '#fff3cd' },
-  { days: 5,  emoji: '⚠️', label: 'Overdue',  color: '#856404', borderColor: '#ffc107', bg: '#fff3cd' },
+  { days: 60, emoji: '🚨', label: 'CRITICAL', color: '#dc3545', borderColor: '#dc3545', bg: '#f8d7da', checkStartDate: true },
+  { days: 30, emoji: '🔴', label: 'Urgent',   color: '#dc3545', borderColor: '#fd7e14', bg: '#fff3cd', checkStartDate: true },
+  { days: 5,  emoji: '⚠️', label: 'Overdue',  color: '#856404', borderColor: '#ffc107', bg: '#fff3cd', checkStartDate: false },
 ];
 
-function getThreshold(daysElapsed) {
+function hasStartDate(quote) {
+  const dates = quote.trade_start_dates;
+  if (!dates || typeof dates !== 'object') return false;
+  return Object.values(dates).some(v => v);
+}
+
+function getThreshold(daysElapsed, quote) {
   for (const t of THRESHOLDS) {
-    if (daysElapsed >= t.days) return t;
+    if (daysElapsed >= t.days) {
+      // 30/60-day thresholds only fire when no start date has been set
+      if (t.checkStartDate && hasStartDate(quote)) return null;
+      return t;
+    }
   }
   return null;
 }
@@ -37,11 +47,17 @@ Deno.serve(async (req) => {
       if (!sentAt) continue;
 
       const daysElapsed = Math.floor((now - new Date(sentAt).getTime()) / (1000 * 60 * 60 * 24));
-      const threshold = getThreshold(daysElapsed);
-      if (!threshold) continue;
+      // Only flag active sold quotes
+      const quote = allQuotes.find(q => q.id === report.quote_id && q.is_active !== false);
+      if (!quote) continue;
 
-      // Only flag unactioned, active sold quotes
-      const quote = allQuotes.find(q => q.id === report.quote_id && !q.scheduling_notified && q.is_active !== false);
+      // 5-day check: no scheduling action taken yet
+      // 30/60-day check: no trade start date set (handled inside getThreshold)
+      if (daysElapsed < 5) continue;
+      if (daysElapsed < 30 && quote.scheduling_notified) continue;
+
+      const threshold = getThreshold(daysElapsed, quote);
+      if (!threshold) continue;
       if (!quote) continue;
 
       const subject = `${threshold.emoji} ${threshold.label}: Quote ${quote.quote_number} — ${quote.customer_name} (${daysElapsed} days unscheduled)`;
