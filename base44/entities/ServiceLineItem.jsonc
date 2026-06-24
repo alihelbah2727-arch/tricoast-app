@@ -65,6 +65,11 @@
       "default": false,
       "description": "Optional items are shown in a separate gallery and excluded from quote totals"
     },
+    "is_hidden_from_subcontractor": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this line item is excluded from trade scope documents sent to subcontractors"
+    },
     "approval_status": {
       "type": "string",
       "enum": [

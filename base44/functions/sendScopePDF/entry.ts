@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     if (attachQuotePdf) {
       const allServices = await base44.entities.ServiceLineItem.filter({ quote_id: quoteId });
       const allMaterials = await base44.entities.MaterialLineItem.filter({ quote_id: quoteId });
-      const validServices = allServices.filter(s => s.service_type && s.line_item_name && !s.is_optional);
+      const validServices = allServices.filter(s => s.service_type && s.line_item_name && !s.is_optional && !s.is_hidden_from_subcontractor);
       const formattedDate = quote.quote_date
         ? new Date(quote.quote_date).toLocaleDateString('en-CA', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
         : '';
