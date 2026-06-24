@@ -506,23 +506,30 @@ export default function QuoteBuilder() {
   }, [isNew]);
 
   // Set sales rep from current user, and lock region for sales reps
+  // Also sync name on existing quotes so updated names in Users dashboard are reflected
   useEffect(() => {
-    if (isNew) {
-      base44.auth.me().then(async (me) => {
-        if (me) {
-          const updates = {
-            sales_rep_name: me.full_name || '',
-            sales_rep_email: me.email || '',
-          };
-          // For sales reps, prefill region from their user profile
-          if (me.role === 'user' && me.region) {
-            updates.region = me.region;
-            updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13;
-          }
-          setQuote_raw(prev => ({ ...prev, ...updates }));
+    base44.auth.me().then(async (me) => {
+      if (!me) return;
+      if (isNew) {
+        const updates = {
+          sales_rep_name: me.full_name || '',
+          sales_rep_email: me.email || '',
+        };
+        if (me.role === 'user' && me.region) {
+          updates.region = me.region;
+          updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13;
         }
-      });
-    }
+        setQuote_raw(prev => ({ ...prev, ...updates }));
+      } else if (me.role === 'user' && me.full_name) {
+        // For existing quotes, always reflect the latest name for the logged-in sales rep
+        setQuote_raw(prev => {
+          if (prev.sales_rep_email === me.email && prev.sales_rep_name !== me.full_name) {
+            return { ...prev, sales_rep_name: me.full_name };
+          }
+          return prev;
+        });
+      }
+    });
   }, [isNew]);
 
   const { data: commissionSlabs = [] } = useQuery({
