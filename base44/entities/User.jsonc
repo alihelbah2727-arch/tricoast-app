@@ -20,6 +20,10 @@
       "type": "string",
       "description": "Region this sales rep operates in"
     },
+    "display_name": {
+      "type": "string",
+      "description": "Formatted display name override (used in quotes instead of full_name)"
+    },
     "assigned_districts": {
       "type": "array",
       "items": {

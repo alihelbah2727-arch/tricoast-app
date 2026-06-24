@@ -512,7 +512,7 @@ export default function QuoteBuilder() {
       if (!me) return;
       if (isNew) {
         const updates = {
-          sales_rep_name: me.full_name || '',
+          sales_rep_name: me.display_name || me.full_name || '',
           sales_rep_email: me.email || '',
         };
         if (me.role === 'user' && me.region) {
@@ -520,14 +520,16 @@ export default function QuoteBuilder() {
           updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13;
         }
         setQuote_raw(prev => ({ ...prev, ...updates }));
-      } else if (me.role === 'user' && me.full_name) {
-        // For existing quotes, always reflect the latest name for the logged-in sales rep
-        setQuote_raw(prev => {
-          if (prev.sales_rep_email === me.email && prev.sales_rep_name !== me.full_name) {
-            return { ...prev, sales_rep_name: me.full_name };
-          }
-          return prev;
-        });
+      } else if (me.role === 'user') {
+        const latestName = me.display_name || me.full_name || '';
+        if (latestName) {
+          setQuote_raw(prev => {
+            if (prev.sales_rep_email === me.email && prev.sales_rep_name !== latestName) {
+              return { ...prev, sales_rep_name: latestName };
+            }
+            return prev;
+          });
+        }
       }
     });
   }, [isNew]);
