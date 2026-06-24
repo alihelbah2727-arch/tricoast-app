@@ -134,6 +134,15 @@ export default function UsersPage() {
     }
   };
 
+  const formatName = (name) => {
+    if (!name) return '';
+    return name.replace(/\./g, ' ')
+      .split(' ')
+      .filter(Boolean)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
   const handleUpdatePriceAdjustment = (userId, value) => {
     if (value === '' || value === null) return;
     updateMutation.mutate({ id: userId, data: { service_price_adjustment_pct: parseFloat(value) || 0 } });
@@ -246,7 +255,17 @@ export default function UsersPage() {
                   <tr key={user.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isLocked ? 'bg-destructive/5' : ''}`}>
                     <td className="px-4 py-3 text-sm font-medium">
                       <div className="flex items-center gap-2">
-                        {user.full_name || '—'}
+                        <Input
+                          defaultValue={formatName(user.full_name || '')}
+                          className="h-8 w-40 text-sm font-medium"
+                          onBlur={e => {
+                            const cleaned = formatName(e.target.value);
+                            e.target.value = cleaned;
+                            if (cleaned !== formatName(user.full_name || '')) {
+                              updateMutation.mutate({ id: user.id, data: { full_name: cleaned } });
+                            }
+                          }}
+                        />
                         {isLocked && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-destructive text-destructive-foreground font-medium">
                             Locked
