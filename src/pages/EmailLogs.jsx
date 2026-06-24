@@ -10,12 +10,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/lib/AuthContext';
 
-const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification' };
+const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding' };
 const TYPE_COLORS = {
   quote: 'bg-blue-50 text-blue-700',
   contract: 'bg-purple-50 text-purple-700',
   general: 'bg-slate-50 text-slate-700',
   payment_verification: 'bg-emerald-50 text-emerald-700',
+  scope: 'bg-amber-50 text-amber-700',
+  onboarding: 'bg-indigo-50 text-indigo-700',
 };
 
 export default function EmailLogs() {
@@ -110,6 +112,8 @@ export default function EmailLogs() {
             <SelectItem value="contract">Contract</SelectItem>
             <SelectItem value="general">General</SelectItem>
             <SelectItem value="payment_verification">Payment Verification</SelectItem>
+            <SelectItem value="scope">Scope of Work</SelectItem>
+            <SelectItem value="onboarding">Onboarding</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
