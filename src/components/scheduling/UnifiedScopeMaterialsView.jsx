@@ -21,17 +21,21 @@ export default function UnifiedScopeMaterialsView({ quote }) {
     materials: false,
   });
 
-  const { data: serviceItems = [] } = useQuery({
+  const { data: serviceItems = [], isLoading: loadingServices, refetch: refetchServices } = useQuery({
     queryKey: ['scope-items', quote.id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
-    staleTime: 30000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
-  const { data: materialItems = [] } = useQuery({
+  const { data: materialItems = [], isLoading: loadingMaterials, refetch: refetchMaterials } = useQuery({
     queryKey: ['materials-items', quote.id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
-    staleTime: 30000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
+
+  const isLoading = loadingServices || loadingMaterials;
 
   const groupedServices = serviceItems.reduce((acc, item) => {
     const trade = getItemTrade(item) || item.category || 'Custom';
@@ -50,6 +54,14 @@ export default function UnifiedScopeMaterialsView({ quote }) {
   const totalItems = serviceItems.length + materialItems.length;
   const completedItems = serviceItems.length + (materialsByStatus.received?.length || 0);
   const progressPercent = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="p-4 text-center text-sm text-muted-foreground">Loading scope and materials...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
