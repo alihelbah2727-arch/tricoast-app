@@ -23,6 +23,13 @@ export default function PasscodeGate() {
     const checkLockout = async () => {
       try {
         const rolePins = await base44.entities.RolePIN.filter({ role: user.role, is_active: true });
+        // No active PIN for this role — auto-verify
+        if (rolePins.length === 0) {
+          await base44.auth.updateMe({ passcode_verified: true });
+          setIsPasscodeVerified(true);
+          navigate('/');
+          return;
+        }
         if (rolePins.length > 0 && rolePins[0].locked_until) {
           const lockedUntil = new Date(rolePins[0].locked_until);
           const now = new Date();
@@ -85,8 +92,10 @@ export default function PasscodeGate() {
       const storedPinHash = rolePinRecord?.pin_hash;
 
       if (!storedPinHash) {
-        setError('PIN not configured for your role. Please contact an administrator.');
-        setIsLoading(false);
+        // No PIN configured for this role — auto-verify and let through
+        await base44.auth.updateMe({ passcode_verified: true });
+        setIsPasscodeVerified(true);
+        navigate('/');
         return;
       }
 
