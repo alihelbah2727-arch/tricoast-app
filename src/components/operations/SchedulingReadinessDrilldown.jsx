@@ -67,7 +67,7 @@ export default function SchedulingReadinessDrilldown() {
   }
 
   return (
-    <Card className="p-6">
+    <Card className="p-6 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/scheduling')}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className={`p-2 rounded-lg ${readiness.readinessRate >= 80 ? 'bg-emerald-100' : readiness.readinessRate >= 50 ? 'bg-amber-100' : 'bg-red-100'}`}>
@@ -84,12 +84,9 @@ export default function SchedulingReadinessDrilldown() {
             <p className="text-xs text-muted-foreground">Projects ready to schedule vs. blocked</p>
           </div>
         </div>
-        <button
-          onClick={() => navigate('/scheduling')}
-          className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-        >
+        <div className="flex items-center gap-1 text-xs font-medium text-primary">
           View Details <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        </div>
       </div>
 
       {/* Progress Bar */}
@@ -118,7 +115,11 @@ export default function SchedulingReadinessDrilldown() {
           <h4 className="text-sm font-semibold mb-3">Top Blocking Issues</h4>
           <div className="space-y-2">
             {readiness.topMissingItems.map((missing, idx) => (
-              <div key={idx} className="flex items-center justify-between text-sm p-2 bg-muted/50 rounded">
+              <div
+                key={idx}
+                className="flex items-center justify-between text-sm p-2 bg-muted/50 rounded hover:bg-muted transition-colors cursor-pointer"
+                onClick={(e) => { e.stopPropagation(); navigate('/scheduling'); }}
+              >
                 <span className="text-muted-foreground capitalize">{missing.item}</span>
                 <span className="font-medium text-red-600">{missing.count} {missing.count === 1 ? 'project' : 'projects'}</span>
               </div>
