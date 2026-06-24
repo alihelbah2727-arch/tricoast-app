@@ -87,39 +87,6 @@ Deno.serve(async (req) => {
       lead_id: lead.booking_id || lead_id,
     });
 
-    // Auto-populate standard line items from ServiceCatalog based on renovation_type and region
-    const catalogItems = await base44.asServiceRole.entities.ServiceCatalog.filter({
-      renovation_type: lead.renovation_type,
-      region: lead.region,
-    });
-
-    if (catalogItems.length > 0) {
-      const lineItems = catalogItems.map(item => ({
-        quote_id: quote.id,
-        source_renovation_type: lead.renovation_type,
-        category: item.service_type,
-        service_type: item.service_type,
-        line_item_name: item.line_item,
-        description: item.description,
-        labour_description: item.labour_description,
-        plumbing_description: item.plumbing_description,
-        electrical_description: item.electrical_description,
-        hvac_description: item.hvac_description,
-        quantity: 1,
-        unit_price: item.unit_price || 0,
-        total_price: item.unit_price || 0,
-        is_custom: false,
-        is_optional: false,
-        approval_status: 'N/A',
-        assigned_scopes: item.service_type ? [item.service_type] : [],
-        scope_labour_prices: item.service_type ? { [item.service_type]: item.unit_price || 0 } : {},
-        include_management_fee: false,
-      }));
-
-      await base44.asServiceRole.entities.ServiceLineItem.bulkCreate(lineItems);
-      console.log(`Auto-populated ${lineItems.length} line items for quote ${quote.quote_number}`);
-    }
-
     // Mark the lead so we don't create duplicates
     await base44.asServiceRole.entities.Lead.update(lead_id, {
       quote_created_from_site_visit: true,
