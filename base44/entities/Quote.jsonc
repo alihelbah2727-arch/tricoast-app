@@ -86,7 +86,8 @@
         "Sent",
         "Sold",
         "Sold Paid in Full",
-        "Merged"
+        "Merged",
+        "Cancelled"
       ],
       "default": "New"
     },

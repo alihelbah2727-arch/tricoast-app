@@ -14,6 +14,7 @@ import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hamme
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CancelQuoteDialog } from '@/components/quote/CancelQuoteDialog';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import CalculatorDialog from '@/components/quote/CalculatorDialog';
 import { Switch } from '@/components/ui/switch';
@@ -47,7 +48,7 @@ import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
-const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
+const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 const CANADIAN_REGIONS = [
   'Alberta',
   'British Columbia',
@@ -135,6 +136,7 @@ export default function QuoteBuilder() {
   const [showSaveTemplateDialog, setShowSaveTemplateDialog] = useState(false);
   const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
   const [showServiceCatalog, setShowServiceCatalog] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
 
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
@@ -793,7 +795,13 @@ export default function QuoteBuilder() {
           <div>
             <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
             <div className="flex items-center gap-2 mt-1">
-              <StatusPill status={quote.status} />
+              {quote.status === 'Cancelled' ? (
+                <div className="px-2 py-1 rounded-md bg-red-100 text-red-800 text-xs font-semibold border border-red-200">
+                  ✕ CANCELLED
+                </div>
+              ) : (
+                <StatusPill status={quote.status} />
+              )}
               {/* Auto-save indicator */}
               {!isNew && (
                 <div className={`text-xs font-medium px-2 py-1 rounded transition-all ${
@@ -886,13 +894,22 @@ export default function QuoteBuilder() {
               )}
             </>
           )}
-          {!isNew && (
+          {!isNew && quote.status !== 'Cancelled' && (
             <Button
               variant="outline"
               onClick={() => navigate(`/quote-preview/${id}`)}
               className="gap-2"
             >
               <Eye className="w-4 h-4" /> Preview
+            </Button>
+          )}
+          {!isNew && user?.role === 'admin' && quote.status !== 'Cancelled' && (
+            <Button
+              variant="outline"
+              onClick={() => setShowCancelDialog(true)}
+              className="gap-2 border-red-300 text-red-700 hover:bg-red-50"
+            >
+              <AlertCircle className="w-4 h-4" /> Cancel Quote
             </Button>
           )}
           {!isPOOrderer && (
@@ -1629,13 +1646,15 @@ export default function QuoteBuilder() {
                 )}
               </>
             )}
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/quote-preview/${id}`)}
-              className="gap-2"
-            >
-              <Eye className="w-4 h-4" /> Preview
-            </Button>
+            {quote.status !== 'Cancelled' && (
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/quote-preview/${id}`)}
+                className="gap-2"
+              >
+                <Eye className="w-4 h-4" /> Preview
+              </Button>
+            )}
           </>
         )}
         {!isPOOrderer && (
@@ -1645,6 +1664,21 @@ export default function QuoteBuilder() {
           </Button>
         )}
       </div>
+
+      {/* Cancel Quote Dialog */}
+      {!isNew && (
+        <CancelQuoteDialog
+          open={showCancelDialog}
+          onOpenChange={setShowCancelDialog}
+          quoteId={id}
+          quoteNumber={quote.quote_number}
+          onCancellationComplete={() => {
+            queryClient.invalidateQueries({ queryKey: ['quote', id] });
+            setQuote_raw(prev => ({ ...prev, status: 'Cancelled', is_active: false }));
+            toast.success('Quote cancelled successfully');
+          }}
+        />
+      )}
 
 
     </div>
