@@ -1252,7 +1252,7 @@ export default function QuoteBuilder() {
           <CollapsibleContent>
             <div className="px-6 pb-6">
               {isSalesRep ? (
-                <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
+                <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
               ) : (
                 <Tabs defaultValue="finished">
                   <TabsList className="mb-4">
@@ -1264,7 +1264,7 @@ export default function QuoteBuilder() {
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="finished" className="mt-0">
-                    <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} />
+                    <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
                   </TabsContent>
                   <TabsContent value="rough" className="mt-0">
                     {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} />}

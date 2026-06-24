@@ -4,7 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Trash2, AlertCircle, Search } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, Search, GitBranch } from 'lucide-react';
+import { generateQuoteNumber } from '@/lib/quoteUtils';
+import { toast } from 'sonner';
 
 const isMaterialComplete = (item) =>
   item.material && item.material.trim() !== '' &&
@@ -125,11 +127,12 @@ function MaterialSearch({ value, materials, onChange, disabled }) {
   );
 }
 
-export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false }) {
+export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
   const queryClient = useQueryClient();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null); // idx of the row that triggered the add
+  const [creatingAddon, setCreatingAddon] = useState(null); // material idx being processed
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materials'],
@@ -197,6 +200,87 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const removeRow = (idx) => {
     setMaterialItems(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const createAfsAddonQuote = async (idx, afsValue) => {
+    const item = materialItems[idx];
+    if (!afsValue || afsValue <= 0 || !parentQuote || !quoteId || quoteId === 'new') return;
+
+    // Calculate the AFS difference for this item
+    const qty = item.quantity || 1;
+    const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+    const afsTotal = afsValue * qty;
+    const diff = Math.abs(afsTotal - originalVal);
+    if (diff <= 0) return;
+
+    // Check if an add-on quote already exists for this parent quote with "AFS" in the renovation type
+    const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
+    const alreadyExists = existingAddons.some(q =>
+      q.renovation_type === 'AFS Add-on' &&
+      q.notes?.includes(item.material)
+    );
+    if (alreadyExists) return;
+
+    setCreatingAddon(idx);
+    try {
+      const taxRate = parentQuote.tax_rate || 13;
+      const subtotal = diff;
+      const taxAmount = subtotal * (taxRate / 100);
+      const total = subtotal + taxAmount;
+
+      const addonQuote = await base44.entities.Quote.create({
+        quote_number: generateQuoteNumber(),
+        parent_quote_id: quoteId,
+        customer_id: parentQuote.customer_id || '',
+        customer_name: parentQuote.customer_name || '',
+        customer_email: parentQuote.customer_email || '',
+        customer_phone: parentQuote.customer_phone || '',
+        customer_address: parentQuote.customer_address || '',
+        store_number: parentQuote.store_number || '',
+        store_name: parentQuote.store_name || '',
+        district: parentQuote.district || '',
+        region: parentQuote.region || '',
+        sales_rep_name: parentQuote.sales_rep_name || '',
+        sales_rep_email: parentQuote.sales_rep_email || '',
+        renovation_type: 'AFS Add-on',
+        quote_date: new Date().toISOString().split('T')[0],
+        status: 'Pending',
+        tax_rate: taxRate,
+        service_total: diff,
+        material_total: 0,
+        subtotal,
+        tax_amount: taxAmount,
+        total,
+        notes: `AFS Add-on for material: ${item.material} (${item.sku || ''}). Original value: $${originalVal.toFixed(2)}, AFS price: $${afsTotal.toFixed(2)}, Difference: $${diff.toFixed(2)}.`,
+      });
+
+      // Create a service line item representing the AFS difference
+      await base44.entities.ServiceLineItem.create({
+        quote_id: addonQuote.id,
+        category: 'AFS Adjustment',
+        service_type: 'AFS Adjustment',
+        line_item_name: `AFS Adjustment — ${item.material}`,
+        description: `Price after signing adjustment for ${item.material} (SKU: ${item.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}.`,
+        quantity: 1,
+        unit_price: diff,
+        total_price: diff,
+        is_custom: false,
+        is_optional: false,
+        approval_status: 'N/A',
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      toast.success(`Add-on contract created for AFS adjustment on "${item.material}"`, {
+        action: {
+          label: 'View',
+          onClick: () => window.open(`/quote/${addonQuote.id}`, '_blank'),
+        },
+      });
+    } catch (e) {
+      toast.error('Failed to create AFS add-on contract');
+    } finally {
+      setCreatingAddon(null);
+    }
   };
 
   if (materialItems.length === 0) {
@@ -296,8 +380,23 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     <div className="h-9 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1.5 block">AFS Unit Price</label>
-                    <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.price_per_unit_sold} onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)} onBlur={e => updateRow(idx, 'price_per_unit_sold', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    <label className="text-xs text-muted-foreground mb-1.5 block">
+                      AFS Unit Price
+                      {creatingAddon === idx && <span className="ml-2 text-amber-600 text-xs font-normal">Creating add-on...</span>}
+                    </label>
+                    <Input
+                      className="h-9 text-sm w-full"
+                      inputMode="decimal"
+                      value={item.price_per_unit_sold}
+                      onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)}
+                      onBlur={e => {
+                        const val = parseFloat(e.target.value) || 0;
+                        updateRow(idx, 'price_per_unit_sold', val);
+                        if (val > 0) createAfsAddonQuote(idx, val);
+                      }}
+                      readOnly={readOnly}
+                      disabled={readOnly}
+                    />
                   </div>
                   <div>
                     {(() => {
