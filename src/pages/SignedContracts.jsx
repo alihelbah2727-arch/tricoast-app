@@ -336,6 +336,7 @@ export default function SignedContracts() {
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Urgency</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Missing</th>
                       <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
                     </tr>
                   </thead>
@@ -363,12 +364,19 @@ export default function SignedContracts() {
                           <td className="px-4 py-3 text-sm text-muted-foreground">{q.region || '—'}</td>
                           <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
                           <td className="px-4 py-3">
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-medium ${cfg.className}`}>
-                              <Clock className="w-3 h-3" />
-                              {days !== null ? `${days}d` : '—'}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right">
+                             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-medium ${cfg.className}`}>
+                               <Clock className="w-3 h-3" />
+                               {days !== null ? `${days}d` : '—'}
+                             </span>
+                           </td>
+                           <td className="px-4 py-3">
+                             <div className="flex flex-wrap gap-1">
+                               {!q.rep_signature && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Rep signature</span>}
+                               {!q.customer_signature && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">Customer signature</span>}
+                               {!q.signed_contract_url && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Signed PDF</span>}
+                             </div>
+                           </td>
+                           <td className="px-4 py-3 text-right">
                             <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${q.id}`)}>
                               <ExternalLink className="w-3.5 h-3.5" /> Open Quote
                             </Button>
