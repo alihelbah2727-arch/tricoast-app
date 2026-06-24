@@ -14,7 +14,8 @@ import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 
-function StatusBadge({ received, outstanding }) {
+function StatusBadge({ received, outstanding, credit }) {
+  if (credit > 0) return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200">Credit Owed</span>;
   if (outstanding <= 0) return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Paid in Full</span>;
   if (received > 0) return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Partial</span>;
   return <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">Unpaid</span>;
@@ -177,7 +178,8 @@ export default function PaymentSummary() {
         pending,
         outstanding,
         totalDefined,
-        paymentStatus: allInstallmentsPaid || outstanding <= 0 ? 'paid' : collected > 0 ? 'partial' : 'unpaid',
+        credit: collected > (q.total || 0) ? collected - (q.total || 0) : 0,
+        paymentStatus: collected > (q.total || 0) ? 'credit' : allInstallmentsPaid || outstanding <= 0 ? 'paid' : collected > 0 ? 'partial' : 'unpaid',
         agingBucket: (() => {
           // Only applies to projects with outstanding balance
           if (outstanding <= 0) return 'current';
@@ -396,6 +398,7 @@ export default function PaymentSummary() {
               <SelectItem value="paid">Paid in Full</SelectItem>
               <SelectItem value="partial">Partial</SelectItem>
               <SelectItem value="unpaid">Unpaid</SelectItem>
+              <SelectItem value="credit">Credit Owed</SelectItem>
             </SelectContent>
           </Select>
           <Select value={filterRep} onValueChange={setFilterRep}>
@@ -459,8 +462,26 @@ export default function PaymentSummary() {
                     <td className="px-4 py-3 text-muted-foreground">{row.renovationType}</td>
                     <td className="px-4 py-3 text-right font-semibold">{formatCurrency(row.total)}</td>
                     <td className="px-4 py-3 text-right text-emerald-600 font-medium">{formatCurrency(row.collected)}</td>
-                    <td className={`px-4 py-3 text-right font-semibold ${row.outstanding > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
-                      {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
+                    <td className="px-4 py-3 text-right font-semibold">
+                      {row.credit > 0 ? (
+                        <div className="flex flex-col items-end gap-0.5">
+                          <span className="text-violet-600">{formatCurrency(row.credit)} CR</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded px-1.5 py-0.5">
+                            <AlertTriangle className="w-2.5 h-2.5" />
+                            Deduct from final
+                          </span>
+                        </div>
+                      ) : row.outstanding > 0 ? (
+                        <div className="flex flex-col items-end gap-0.5">
+                          <span className="text-amber-600">{formatCurrency(row.outstanding)}</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded px-1.5 py-0.5">
+                            <AlertTriangle className="w-2.5 h-2.5" />
+                            Take payment now
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex flex-col gap-1.5 min-w-[260px]">
@@ -552,7 +573,7 @@ export default function PaymentSummary() {
                     </td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
-                        <StatusBadge received={row.collected} outstanding={row.outstanding} />
+                        <StatusBadge received={row.collected} outstanding={row.outstanding} credit={row.credit} />
                         {row.status === 'Sold' && (
                           <Button
                             size="sm"
