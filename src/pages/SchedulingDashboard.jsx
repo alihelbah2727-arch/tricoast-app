@@ -281,6 +281,27 @@ export default function SchedulingDashboard() {
     return stale;
   }, [filtered, actionFilter]);
 
+  const toggleActioned = async (q) => {
+    setTogglingId(q.id);
+    const newVal = !q.scheduling_notified;
+    await base44.entities.Quote.update(q.id, { scheduling_notified: newVal });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    toast.success(newVal ? 'Marked as actioned' : 'Moved back to needs action');
+    setTogglingId(null);
+  };
+
+  const isLoading = loadingQuotes;
+
+  const { data: contractors = [] } = useQuery({
+    queryKey: ['contractors-scheduling'],
+    queryFn: () => base44.entities.Contractor.list(null, 200),
+  });
+
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['scheduling-quote-reports'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 500),
+  });
+
   // Map quoteId -> payment urgency badge info
   const paymentUrgencyByQuote = useMemo(() => {
     const map = {};
@@ -303,27 +324,6 @@ export default function SchedulingDashboard() {
     });
     return map;
   }, [quoteReports, quotes]);
-
-  const toggleActioned = async (q) => {
-    setTogglingId(q.id);
-    const newVal = !q.scheduling_notified;
-    await base44.entities.Quote.update(q.id, { scheduling_notified: newVal });
-    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    toast.success(newVal ? 'Marked as actioned' : 'Moved back to needs action');
-    setTogglingId(null);
-  };
-
-  const isLoading = loadingQuotes;
-
-  const { data: contractors = [] } = useQuery({
-    queryKey: ['contractors-scheduling'],
-    queryFn: () => base44.entities.Contractor.list(null, 200),
-  });
-
-  const { data: quoteReports = [] } = useQuery({
-    queryKey: ['scheduling-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 500),
-  });
 
   const payment1ByQuote = useMemo(() => {
     const map = {};
