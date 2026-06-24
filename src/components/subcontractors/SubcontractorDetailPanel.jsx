@@ -30,98 +30,6 @@ const TRADE_COLORS = {
   Multiple:    'bg-gray-50 text-gray-700',
 };
 
-function InstallerSection({ subcontractor, updateMutation }) {
-  const installer = subcontractor.installer || {};
-  const [editing, setEditing] = useState(!installer.name);
-  const [form, setForm] = useState({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '', capacity: installer.capacity ?? 5, current_job_count: installer.current_job_count ?? 0 });
-
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-
-  const handleSave = () => {
-    updateMutation.mutate({ installer: form }, {
-      onSuccess: () => { toast.success('Installer saved'); setEditing(false); }
-    });
-  };
-
-  if (!editing && installer.name) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <UserCircle className="w-5 h-5 text-muted-foreground" />
-            <div>
-              <p className="text-sm font-semibold">{installer.name}</p>
-              <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                {installer.trade && <span className={`text-xs font-medium px-1.5 py-0 rounded ${TRADE_COLORS[installer.trade] || TRADE_COLORS.General}`}>{installer.trade}</span>}
-                {form.capacity && (
-                  <span className="text-xs px-1.5 py-0 rounded bg-slate-100 text-slate-700 flex items-center gap-1">
-                    <Users className="w-3 h-3" />
-                    {form.current_job_count || 0}/{form.capacity} jobs
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" className="gap-1.5 h-7 text-xs" onClick={() => { setForm({ name: installer.name || '', trade: installer.trade || '', email: installer.email || '', phone: installer.phone || '', notes: installer.notes || '', capacity: installer.capacity ?? 5, current_job_count: installer.current_job_count ?? 0 }); setEditing(true); }}>
-            <Pencil className="w-3 h-3" /> Edit
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 pl-7">
-          {installer.email && <a href={`mailto:${installer.email}`} className="text-sm text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3.5 h-3.5" />{installer.email}</a>}
-          {installer.phone && <span className="text-sm text-muted-foreground flex items-center gap-1"><Phone className="w-3.5 h-3.5" />{installer.phone}</span>}
-        </div>
-        {installer.notes && <p className="text-xs text-muted-foreground pl-7">{installer.notes}</p>}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3 rounded-lg border p-4 bg-muted/10">
-      <p className="text-xs font-medium text-muted-foreground">{installer.name ? 'Edit Installer' : 'Add Installer'}</p>
-      <div>
-        <Label className="text-xs text-muted-foreground mb-1 block">Full Name</Label>
-        <Input value={form.name} onChange={e => set('name', e.target.value)} placeholder="Jane Doe" />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">Trade</Label>
-          <Select value={form.trade} onValueChange={v => set('trade', v)}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-            <SelectContent>{TRADES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">Phone</Label>
-          <Input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="(416) 555-0000" />
-        </div>
-      </div>
-      <div>
-        <Label className="text-xs text-muted-foreground mb-1 block">Email</Label>
-        <Input type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="installer@company.com" />
-      </div>
-      <div>
-        <Label className="text-xs text-muted-foreground mb-1 block">Notes</Label>
-        <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} placeholder="Additional notes..." />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">Job Capacity</Label>
-          <Input type="number" value={form.capacity} onChange={e => set('capacity', parseInt(e.target.value) || 0)} placeholder="5" min="0" />
-        </div>
-        <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">Current Jobs</Label>
-          <Input type="number" value={form.current_job_count} onChange={e => set('current_job_count', parseInt(e.target.value) || 0)} placeholder="0" min="0" />
-        </div>
-      </div>
-      <div className="flex gap-2 justify-end">
-        {installer.name && <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>}
-        <Button size="sm" className="gap-1.5" onClick={handleSave} disabled={!form.name.trim() || updateMutation.isPending}>
-          <Check className="w-3.5 h-3.5" /> Save
-        </Button>
-      </div>
-    </div>
-  );
-}
 
 function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const installers = subcontractor.installers || [];
@@ -564,7 +472,6 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
               <ClipboardList className="w-3.5 h-3.5" />Onboarding
             </TabsTrigger>
           )}
-          <TabsTrigger value="installer" className="gap-1.5"><UserCircle className="w-3.5 h-3.5" />Primary</TabsTrigger>
           <TabsTrigger value="all_installers" className="gap-1.5"><Users className="w-3.5 h-3.5" />Installers ({(subcontractor.installers || []).length})</TabsTrigger>
           <TabsTrigger value="calendar" className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" />Calendar</TabsTrigger>
           <TabsTrigger value="compliance" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance</TabsTrigger>
@@ -576,10 +483,6 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
             <OnboardingChecklist subcontractor={subcontractor} />
           </TabsContent>
         )}
-
-        <TabsContent value="installer" className="flex-1 overflow-y-auto p-5 mt-0">
-          <InstallerSection subcontractor={subcontractor} updateMutation={updateMutation} />
-        </TabsContent>
 
         <TabsContent value="all_installers" className="flex-1 overflow-y-auto p-5 mt-0">
           <InstallerRoster subcontractor={subcontractor} updateMutation={updateMutation} onBulkUpload={() => setBulkDialog(true)} />
