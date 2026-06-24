@@ -137,6 +137,37 @@ export default function QuoteBuilder() {
   const [showLoadTemplateDialog, setShowLoadTemplateDialog] = useState(false);
   const [showServiceCatalog, setShowServiceCatalog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
+
+  const GENERAL_PERMIT_ITEM_TOP = {
+    _key: 'general-permit-bc',
+    category: 'Permits',
+    service_type: 'Permits',
+    line_item_name: 'General Permit',
+    description: 'General Permit',
+    quantity: 1,
+    unit_price: 400,
+    total_price: 400,
+    is_custom: false,
+    is_optional: false,
+    approval_status: 'N/A',
+    sort_order: 0,
+    quote_id: '',
+    scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
+    _is_strata_permit: true,
+  };
+
+  const handleTopCondoToggle = (v) => {
+    if (v) {
+      setQuote(p => ({ ...p, condo_charge_enabled: true }));
+      if (quote.region === 'British Columbia') {
+        setShowStrataDialogTop(true);
+      }
+    } else {
+      setQuote(p => ({ ...p, condo_charge_enabled: false, permit_enabled: false, permit_amount: 0 }));
+      setServiceItems(prev => prev.filter(s => !s._is_strata_permit));
+    }
+  };
 
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
@@ -1121,7 +1152,7 @@ export default function QuoteBuilder() {
                   <Label className="text-xs text-muted-foreground whitespace-nowrap">Condo Property</Label>
                   <Switch
                     checked={!!quote.condo_charge_enabled}
-                    onCheckedChange={v => setQuote(p => ({ ...p, condo_charge_enabled: v }))}
+                    onCheckedChange={handleTopCondoToggle}
                   />
                 </div>
               </div>
@@ -1696,6 +1727,37 @@ export default function QuoteBuilder() {
           </Button>
         )}
       </div>
+
+      {/* Strata Permit Dialog (top condo toggle) */}
+      <AlertDialog open={showStrataDialogTop} onOpenChange={setShowStrataDialogTop}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Strata Permit Required?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Does the strata require permits for this renovation?
+              <br /><br />
+              If yes, a <strong>General Permit</strong> service item will be added automatically:
+              Unit Price <strong>$400</strong> · Labour Cost <strong>$250</strong>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowStrataDialogTop(false)}>No — Skip</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setServiceItems(prev => {
+                  const alreadyExists = prev.some(s => s._is_strata_permit);
+                  if (alreadyExists) return prev;
+                  return [...prev, { ...GENERAL_PERMIT_ITEM_TOP, _key: `general-permit-${Date.now()}` }];
+                });
+                setQuote(p => ({ ...p, permit_enabled: true }));
+                setShowStrataDialogTop(false);
+              }}
+            >
+              Yes — Add General Permit
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Cancel Quote Dialog */}
       {!isNew && (
