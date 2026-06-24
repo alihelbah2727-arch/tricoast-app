@@ -85,6 +85,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
         customer_email: c.email || '',
         customer_phone: c.phone || '',
         customer_address: c.address || '',
+        region: c.region || prev.region || '',
         lead_id: c.lead_id || prev.lead_id || '',
       }));
     }
