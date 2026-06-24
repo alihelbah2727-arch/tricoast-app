@@ -22,8 +22,6 @@ import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadines
 import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
 import GanttChart from '@/components/scheduling/GanttChart';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
-import KanbanBoard from '@/components/scheduling/KanbanBoard';
-import { Kanban } from 'lucide-react';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -417,17 +415,6 @@ export default function SchedulingDashboard() {
             <Calendar className="w-4 h-4" />
             Calendar
           </button>
-          <button
-            onClick={() => setViewTab('kanban')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              viewTab === 'kanban'
-                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-            }`}
-          >
-            <Kanban className="w-4 h-4" />
-            Kanban
-          </button>
         </div>
       )}
 
@@ -452,13 +439,6 @@ export default function SchedulingDashboard() {
           <div className="bg-card border rounded-xl p-4">
             <TradeCalendarView quotes={quotes} />
           </div>
-        </div>
-      )}
-
-      {/* Kanban View */}
-      {viewTab === 'kanban' && !loadingQuotes && quotes.length > 0 && (
-        <div className="mb-8">
-          <KanbanBoard quotes={statusQuotes} />
         </div>
       )}
 
