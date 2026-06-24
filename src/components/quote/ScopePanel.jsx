@@ -4,9 +4,10 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
-  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff
 } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -195,6 +196,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             quantity: item.quantity,
             scope_labour_prices: item.scope_labour_prices,
             include_management_fee: item.include_management_fee ?? false,
+            is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
             assigned_contractor_name: item.assigned_contractor_name || null,
           });
         } else if (item._custom && item.line_item_name) {
@@ -206,6 +208,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             quantity: item.quantity || 1,
             scope_labour_prices: item.scope_labour_prices || {},
             include_management_fee: item.include_management_fee ?? false,
+            is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
             assigned_contractor_name: item.assigned_contractor_name || null,
           });
         }
@@ -218,6 +221,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           quantity: item.quantity,
           assigned_contractor_name: contractorName,
           assigned_contractor_trade: contractorName ? trade : null,
+          is_hidden_from_subcontractor: item.is_hidden_from_subcontractor ?? false,
         });
       }
     }
@@ -598,18 +602,27 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                             </select>
                           </div>
                           <div className="flex items-center justify-between pl-1">
-                            {!isSalesRep && (
-                            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                              <Checkbox
-                                checked={itemMgmtFee}
-                                onCheckedChange={val => updateItem(trade, idx, 'include_management_fee', !!val)}
-                              />
-                              Include 25% mgmt fee
-                              {itemMgmtFee && unitPrice > 0 && (
-                                <span className="text-muted-foreground/70">(+{formatCurrency(unitPrice * qty * 0.25)})</span>
+                            <div className="flex items-center gap-3">
+                              {!isSalesRep && (
+                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                                <Checkbox
+                                  checked={itemMgmtFee}
+                                  onCheckedChange={val => updateItem(trade, idx, 'include_management_fee', !!val)}
+                                />
+                                Include 25% mgmt fee
+                                {itemMgmtFee && unitPrice > 0 && (
+                                  <span className="text-muted-foreground/70">(+{formatCurrency(unitPrice * qty * 0.25)})</span>
+                                )}
+                              </label>
                               )}
-                            </label>
-                            )}
+                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                                <Switch
+                                  checked={!!item.is_hidden_from_subcontractor}
+                                  onCheckedChange={val => updateItem(trade, idx, 'is_hidden_from_subcontractor', !!val)}
+                                />
+                                <span className="flex items-center gap-1"><EyeOff className="w-3 h-3" /> Hide from subcontractor</span>
+                              </label>
+                            </div>
                             <button className="text-destructive hover:text-destructive/80" onClick={() => removeItem(trade, idx)}>
                               <X className="w-3.5 h-3.5" />
                             </button>
