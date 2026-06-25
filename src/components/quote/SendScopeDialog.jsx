@@ -6,18 +6,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Send, ImageIcon, FileText } from 'lucide-react';
+import { Loader2, Send, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf }) {
   const [sending, setSending] = useState(false);
   const [recipientType, setRecipientType] = useState('contractor'); // 'contractor' or 'manual'
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
-  const [priceMode, setPriceMode] = useState('full'); // 'full' | 'mgmt_only' | 'none'
-  const [hideMgmtFeeFromItems, setHideMgmtFeeFromItems] = useState(false);
-  const [attachQuotePdf, setAttachQuotePdf] = useState(false);
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
 
   const { data: attachments = [] } = useQuery({
@@ -53,18 +50,13 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         .filter(a => selectedAttachmentIds.has(a.id))
         .map(a => ({ url: a.file_url, name: a.file_name, type: a.file_type || 'image/jpeg' }));
 
-      const htmlContent = getScopeHtml({
-        showPrices: priceMode === 'full',
-        showMgmtFeeOnly: priceMode === 'mgmt_only',
-        showMgmtFee: priceMode !== 'none',
-        hideMgmtFeeFromItems,
-      });
+      const htmlContent = getScopeHtml();
 
       const response = await base44.functions.invoke('sendScopePDF', {
         quoteId,
         trade,
         toEmail,
-        attachQuotePdf,
+        attachQuotePdf: attachQuotePdf ?? false,
         photoAttachments: selectedUrls,
         htmlContent,
       });
@@ -88,9 +80,6 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setRecipientType('contractor');
       setSelectedContractorId('');
       setManualEmail('');
-      setPriceMode('full');
-      setHideMgmtFeeFromItems(false);
-      setAttachQuotePdf(false);
       setSelectedAttachmentIds(new Set());
     }
     onOpenChange(newOpen);
@@ -157,6 +146,23 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             </div>
           )}
 
+          {/* Active send settings summary */}
+          <div className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-1">
+            <p className="text-xs font-semibold text-foreground mb-1">Active Send Settings</p>
+            <p className="text-xs text-muted-foreground">
+              Prices: <span className="text-foreground font-medium">
+                {priceMode === 'full' ? 'Show all prices' : priceMode === 'mgmt_only' ? 'Management fee only' : 'Hidden'}
+              </span>
+            </p>
+            {priceMode === 'full' && hideMgmtFeeFromItems && (
+              <p className="text-xs text-muted-foreground">MGMT fee hidden from individual items</p>
+            )}
+            {attachQuotePdf && (
+              <p className="text-xs text-muted-foreground">Quote PDF will be attached</p>
+            )}
+            <p className="text-xs text-muted-foreground/60 italic mt-1">Edit these in the scope panel to change.</p>
+          </div>
+
           {/* Photo Attachments */}
           {photoAttachments.length > 0 && (
             <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
@@ -189,54 +195,6 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
               </div>
             </div>
           )}
-
-          {/* Financial Visibility Options */}
-          <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
-            <p className="text-xs font-semibold text-foreground">Financial Details</p>
-            {[
-              { value: 'full', label: 'Show all prices & totals' },
-              { value: 'mgmt_only', label: 'Show management fee only' },
-              { value: 'none', label: 'Hide all financial details' },
-            ].map(opt => (
-              <label key={opt.value} className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="priceMode"
-                  value={opt.value}
-                  checked={priceMode === opt.value}
-                  onChange={() => setPriceMode(opt.value)}
-                  className="accent-primary"
-                />
-                <span className="text-xs text-muted-foreground">{opt.label}</span>
-              </label>
-            ))}
-          </div>
-
-          {/* Hide MGMT fee from items */}
-          {priceMode === 'full' && (
-            <div className="flex items-center gap-2.5">
-              <Checkbox
-                id="hideMgmtFeeFromItems"
-                checked={hideMgmtFeeFromItems}
-                onCheckedChange={setHideMgmtFeeFromItems}
-              />
-              <Label htmlFor="hideMgmtFeeFromItems" className="text-xs text-muted-foreground cursor-pointer">
-                Hide MGMT fee from individual items
-              </Label>
-            </div>
-          )}
-
-          {/* Attach Quote PDF */}
-          <div className="flex items-center gap-2.5">
-            <Checkbox
-              id="attachQuotePdf"
-              checked={attachQuotePdf}
-              onCheckedChange={setAttachQuotePdf}
-            />
-            <Label htmlFor="attachQuotePdf" className="text-xs text-muted-foreground cursor-pointer">
-              Attach Quote PDF <span className="text-muted-foreground/60">(without totals)</span>
-            </Label>
-          </div>
         </div>
 
         <DialogFooter>

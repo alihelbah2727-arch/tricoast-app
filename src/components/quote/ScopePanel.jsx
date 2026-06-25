@@ -55,6 +55,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [showLineAmounts, setShowLineAmounts] = useState(true);
   const [showTotals, setShowTotals] = useState(true);
 
+  // Send scope options — shared across all trades, surfaced in the panel
+  const [sendPriceMode, setSendPriceMode] = useState('full'); // 'full' | 'mgmt_only' | 'none'
+  const [sendHideMgmtFeeFromItems, setSendHideMgmtFeeFromItems] = useState(false);
+  const [sendAttachQuotePdf, setSendAttachQuotePdf] = useState(false);
+
   const [generatingPdfTrade, setGeneratingPdfTrade] = useState(null);
   const [uploadingTrade, setUploadingTrade] = useState(null);
   const [uploadTypeMap, setUploadTypeMap] = useState({}); // trade -> attachment_type
@@ -874,6 +879,48 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     })()}
                   </div>
 
+                  {/* Send Scope Options */}
+                  <div className="border-t pt-3 space-y-2">
+                    <p className="text-xs font-semibold text-foreground">Send Options</p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {[
+                        { value: 'full', label: 'Show all prices' },
+                        { value: 'mgmt_only', label: 'Mgmt fee only' },
+                        { value: 'none', label: 'Hide all prices' },
+                      ].map(opt => (
+                        <label key={opt.value} className="flex items-center gap-1.5 cursor-pointer text-xs text-muted-foreground">
+                          <input
+                            type="radio"
+                            name={`priceMode-${trade}`}
+                            value={opt.value}
+                            checked={sendPriceMode === opt.value}
+                            onChange={() => setSendPriceMode(opt.value)}
+                            className="accent-primary"
+                          />
+                          {opt.label}
+                        </label>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {sendPriceMode === 'full' && (
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                          <Checkbox
+                            checked={sendHideMgmtFeeFromItems}
+                            onCheckedChange={setSendHideMgmtFeeFromItems}
+                          />
+                          Hide MGMT fee from individual items
+                        </label>
+                      )}
+                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                        <Checkbox
+                          checked={sendAttachQuotePdf}
+                          onCheckedChange={setSendAttachQuotePdf}
+                        />
+                        Attach Quote PDF <span className="text-muted-foreground/60">(without totals)</span>
+                      </label>
+                    </div>
+                  </div>
+
                   <div className="flex justify-end gap-2 border-t pt-3">
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => printScope(trade, edits)} disabled={edits.length === 0 || generatingPdfTrade === trade}>
                       {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
@@ -898,11 +945,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           trade={sendScopeTrade}
           quoteId={quote.id}
           contractors={contractors}
-          getScopeHtml={({ showPrices, showMgmtFeeOnly, showMgmtFee, hideMgmtFeeFromItems }) => buildTradeScopeHtml(quote, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems, sendScopeTrade, {
-            showPrices,
-            showMgmtFeeOnly,
-            hideMgmtFeeFromItems,
-            mgmtFeeEnabled: showMgmtFee && quote.management_fee_enabled,
+          priceMode={sendPriceMode}
+          hideMgmtFeeFromItems={sendHideMgmtFeeFromItems}
+          attachQuotePdf={sendAttachQuotePdf}
+          getScopeHtml={() => buildTradeScopeHtml(quote, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems, sendScopeTrade, {
+            showPrices: sendPriceMode === 'full',
+            showMgmtFeeOnly: sendPriceMode === 'mgmt_only',
+            hideMgmtFeeFromItems: sendHideMgmtFeeFromItems,
+            mgmtFeeEnabled: sendPriceMode !== 'none' && quote.management_fee_enabled,
             contractor: selectedContractors[sendScopeTrade] || null,
             contractorAssignedAt: contractorAssignedAt[sendScopeTrade] || null,
           })}
