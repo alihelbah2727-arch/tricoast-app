@@ -39,7 +39,7 @@ function StatusPill({ status }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport }) {
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
@@ -247,6 +247,13 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             )}
             {quote.renovation_type && (
               <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">{quote.renovation_type}</span>
+            )}
+            {quoteReport && (
+              quoteReport.payment_1_verified
+                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">✓ P1 Received</span>
+                : quoteReport.payment_1_amount > 0
+                  ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-700">⏳ P1 Pending</span>
+                  : null
             )}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -699,6 +706,17 @@ export default function MaterialOrders() {
     queryKey: ['vendors'],
     queryFn: () => base44.entities.Vendor.list('name', 200),
   });
+
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['quoteReports-materialOrders'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 500),
+  });
+
+  const payment1ByQuote = useMemo(() => {
+    const map = {};
+    quoteReports.forEach(r => { map[r.quote_id] = r; });
+    return map;
+  }, [quoteReports]);
 
   const vendorMap = useMemo(() => {
     const map = {};
@@ -1187,6 +1205,7 @@ export default function MaterialOrders() {
                 materialOrders={materialOrders}
                 allPoMaterials={materials}
                 vendorMap={vendorMap}
+                quoteReport={payment1ByQuote[quote.id]}
               />
             ))}
           </div>
