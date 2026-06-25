@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
-import { X, User, MapPin, Wrench, Phone, Mail, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, HardHat as HardHatIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
@@ -94,6 +94,29 @@ export default function JobDetailDrawer({ quote, onClose }) {
     queryFn: () => base44.entities.Lead.get(leadId),
     enabled: !!leadId,
   });
+
+  const { data: escalations = [] } = useQuery({
+    queryKey: ['drawer-escalations', quoteId],
+    queryFn: () => base44.entities.Escalation.filter({ linked_quote_id: quoteId }),
+    enabled: !!quoteId,
+  });
+
+  const { data: warranties = [] } = useQuery({
+    queryKey: ['drawer-warranties', quote?.quote_number],
+    queryFn: () => base44.entities.Warranty.filter({ quote_number: quote.quote_number }),
+    enabled: !!quote?.quote_number,
+  });
+
+  // Unique contractors assigned across all service line items
+  const assignedContractors = services
+    .filter(s => s.assigned_contractor_name)
+    .reduce((acc, s) => {
+      const key = `${s.assigned_contractor_name}-${s.assigned_contractor_trade || ''}`;
+      if (!acc[key]) acc[key] = { name: s.assigned_contractor_name, trade: s.assigned_contractor_trade, items: [] };
+      acc[key].items.push(s.line_item_name);
+      return acc;
+    }, {});
+  const contractorList = Object.values(assignedContractors);
 
   if (!quote) return null;
 
@@ -327,6 +350,81 @@ export default function JobDetailDrawer({ quote, onClose }) {
               </div>
             )}
           </Section>
+
+          {/* Assigned Contractors */}
+          {contractorList.length > 0 && (
+            <Section title={`Assigned Contractors (${contractorList.length})`} icon={Wrench} defaultOpen={true}>
+              <div className="space-y-2">
+                {contractorList.map((c, i) => (
+                  <div key={i} className="text-xs bg-teal-50 border border-teal-200 rounded-lg p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-teal-800">{c.name}</span>
+                      {c.trade && <span className="px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-700 text-xs">{c.trade}</span>}
+                    </div>
+                    <p className="text-teal-600 mt-1 leading-relaxed">{c.items.join(', ')}</p>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Escalations */}
+          {escalations.length > 0 && (
+            <Section title={`Escalations (${escalations.length})`} icon={AlertCircle} defaultOpen={true}>
+              <div className="space-y-2">
+                {escalations.map(e => (
+                  <div key={e.id} className={`text-xs rounded-lg p-2.5 border ${e.status === 'Open' || e.status === 'In Progress' ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-semibold">{e.title}</span>
+                      <div className="flex items-center gap-1">
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${
+                          e.priority === 'Critical' ? 'bg-red-100 text-red-700' :
+                          e.priority === 'High' ? 'bg-orange-100 text-orange-700' :
+                          e.priority === 'Medium' ? 'bg-amber-100 text-amber-700' :
+                          'bg-slate-100 text-slate-600'
+                        }`}>{e.priority}</span>
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${
+                          e.status === 'Open' ? 'bg-red-100 text-red-700' :
+                          e.status === 'In Progress' ? 'bg-amber-100 text-amber-700' :
+                          'bg-emerald-100 text-emerald-700'
+                        }`}>{e.status}</span>
+                      </div>
+                    </div>
+                    {e.description && <p className="text-muted-foreground mt-0.5">{e.description}</p>}
+                    {e.assigned_to && <p className="mt-1 text-slate-500">Assigned: {e.assigned_to}</p>}
+                    {e.date_raised && <p className="mt-0.5 text-slate-400">Raised: {format(new Date(e.date_raised), 'MMM d, yyyy')}</p>}
+                    {e.resolution_notes && <p className="mt-1 text-emerald-700 italic">Resolution: {e.resolution_notes}</p>}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Warranties */}
+          {warranties.length > 0 && (
+            <Section title={`Warranties (${warranties.length})`} icon={ShieldCheck} defaultOpen={true}>
+              <div className="space-y-2">
+                {warranties.map(w => (
+                  <div key={w.id} className={`text-xs rounded-lg p-2.5 border ${w.status === 'Claimed' ? 'bg-amber-50 border-amber-200' : w.status === 'Active' ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-semibold">{w.warranty_type} Warranty</span>
+                      <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${
+                        w.status === 'Active' ? 'bg-emerald-100 text-emerald-700' :
+                        w.status === 'Claimed' ? 'bg-amber-100 text-amber-700' :
+                        w.status === 'Expired' ? 'bg-slate-100 text-slate-600' :
+                        'bg-red-100 text-red-700'
+                      }`}>{w.status}</span>
+                    </div>
+                    {w.start_date && w.end_date && (
+                      <p className="text-muted-foreground">{format(new Date(w.start_date), 'MMM d, yyyy')} → {format(new Date(w.end_date), 'MMM d, yyyy')}</p>
+                    )}
+                    {w.claim_description && <p className="mt-1 text-amber-700">Claim: {w.claim_description}</p>}
+                    {w.notes && <p className="mt-0.5 text-muted-foreground italic">{w.notes}</p>}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
 
           {/* Notes */}
           {(quote.notes || quote.after_sold_notes) && (
