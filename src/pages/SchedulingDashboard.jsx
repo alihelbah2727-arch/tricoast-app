@@ -331,6 +331,12 @@ export default function SchedulingDashboard() {
     return map;
   }, [quoteReports]);
 
+  const payment1VerifiedByQuote = useMemo(() => {
+    const map = {};
+    quoteReports.forEach(r => { if (r.quote_id) map[r.quote_id] = !!r.payment_1_verified; });
+    return map;
+  }, [quoteReports]);
+
   const payment2ByQuote = useMemo(() => {
     const map = {};
     quoteReports.forEach(r => { if (r.quote_id && r.payment_2_date && r.payment_2_verified) map[r.quote_id] = r.payment_2_date; });
@@ -723,12 +729,19 @@ export default function SchedulingDashboard() {
               {filtered.map(q => {
                 const isStale = staleQuoteIds.has(q.id);
                 const urgency = paymentUrgencyByQuote[q.id];
+                const p1Verified = payment1VerifiedByQuote[q.id];
+                const p1Known = q.id in payment1VerifiedByQuote;
                 return (
                 <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
                   <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 flex-wrap">
                         <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
+                        {p1Known && (
+                          p1Verified
+                            ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 Verified</span>
+                            : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500"><Clock className="w-3 h-3" />Awaiting P1</span>
+                        )}
                         {urgency && (
                           <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
                             <span>{urgency.emoji}</span>
