@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload, LayoutDashboard, ListChecks, TrendingUp, Hammer } from 'lucide-react';
-import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
@@ -35,8 +34,6 @@ export default function Dashboard() {
   const [salesRepFilter, setSalesRepFilter] = useState('All');
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   const [sketchPadOpen, setSketchPadOpen] = useState(false);
-  const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [showInactive, setShowInactive] = useState(false);
   const [activeTab, setActiveTab] = useState('activity');
   const [showAllQuotes, setShowAllQuotes] = useState(false);
@@ -284,8 +281,8 @@ export default function Dashboard() {
             </Button>
           )}
           {!isPurchaser && (
-            <Button data-tour="create-quote-btn" onClick={() => setShowNewQuotePrompt(true)} className="gap-2 shadow-lg shadow-primary/20">
-              <Plus className="w-4 h-4" /> New Quote
+            <Button data-tour="create-quote-btn" onClick={() => navigate('/leads')} className="gap-2 shadow-lg shadow-primary/20">
+              <Plus className="w-4 h-4" /> New Lead
             </Button>
           )}
         </div>
@@ -571,54 +568,7 @@ export default function Dashboard() {
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
-      {/* New Quote Template Prompt */}
-      <AlertDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Create New Quote</AlertDialogTitle>
-            <AlertDialogDescription>
-              Would you like to start from a saved template, or create a blank quote?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <Button
-              variant="outline"
-              className="flex-1 gap-2"
-              onClick={() => {
-                setShowNewQuotePrompt(false);
-                setSelectedTemplate('pick');
-              }}
-            >
-              <Upload className="w-4 h-4" /> Load from Template
-            </Button>
-            <Button
-              className="flex-1 gap-2"
-              onClick={() => {
-                setShowNewQuotePrompt(false);
-                navigate('/quote/new');
-              }}
-            >
-              <Plus className="w-4 h-4" /> Blank Quote
-            </Button>
-          </div>
-          <div className="flex justify-end pt-1">
-            <button className="text-xs text-muted-foreground hover:underline" onClick={() => setShowNewQuotePrompt(false)}>Cancel</button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
 
-      {/* Load Template Dialog (from New Quote prompt) */}
-      <LoadTemplateDialog
-        isOpen={selectedTemplate === 'pick'}
-        onClose={() => setSelectedTemplate(null)}
-        renovationType=""
-        onLoad={(template) => {
-          setSelectedTemplate(null);
-          // Store template in sessionStorage so QuoteBuilder can pick it up
-          sessionStorage.setItem('pendingTemplate', JSON.stringify(template));
-          navigate('/quote/new');
-        }}
-      />
 
     </div>
   );
