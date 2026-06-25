@@ -109,7 +109,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     <div class="totals-box">
       ${!showMgmtFeeOnly ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
       ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
-      ${!showMgmtFeeOnly && condoCharge > 0 ? `<div class="totals-row"><span>Condo Surcharge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
+      
       ${!showMgmtFeeOnly ? `<div class="totals-row"><span>HST (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>` : ''}
       ${!showMgmtFeeOnly ? `<div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>` : ''}
     </div>` : showMgmtFeeOnly && mgmtFeeTotal > 0 ? `
