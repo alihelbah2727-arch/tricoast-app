@@ -751,6 +751,12 @@ export default function SchedulingDashboard() {
                   ? materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta).map(m => m.eta).sort().pop()
                   : null;
                 const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
+                // Auto-mark as actioned if trades have been scheduled
+                if (hasScheduled && !q.scheduling_notified) {
+                  base44.entities.Quote.update(q.id, { scheduling_notified: true }).then(() =>
+                    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })
+                  );
+                }
                 return (
                 <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
                   <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
