@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { format } from 'date-fns';
 import { base44 } from '@/api/base44Client';
 
 const SOURCE_STYLES = {
@@ -58,11 +59,10 @@ export default function SourceBadge({ source, itemId, eta: initialEta }) {
       <div className="flex flex-col items-center gap-1 min-w-[140px]">
         <input
           ref={etaInputRef}
-          type="text"
+          type="date"
           value={eta}
           onChange={e => setEta(e.target.value)}
           onKeyDown={handleEtaKeyDown}
-          placeholder="e.g. 2-3 weeks"
           className="w-full text-xs border border-blue-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-400"
         />
         <div className="flex gap-1">
@@ -102,9 +102,9 @@ export default function SourceBadge({ source, itemId, eta: initialEta }) {
         <button
           onClick={() => setShowEtaInput(true)}
           className="text-xs text-blue-600 hover:underline"
-          title="Click to edit ETA"
+          title="Click to edit delivery date"
         >
-          ETA: {eta}
+          📦 {(() => { try { return format(new Date(eta + 'T00:00:00'), 'MMM d, yyyy'); } catch { return eta; } })()}
         </button>
       )}
       {value === 'Online' && !eta && (
