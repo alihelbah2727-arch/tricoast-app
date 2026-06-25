@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, AlertCircle, Search, GitBranch } from 'lucide-react';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
@@ -369,6 +370,41 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
               <div className="mt-3">
                 <label className="text-xs text-muted-foreground mb-1.5 block">Description</label>
                 <Input className="h-9 text-sm w-full" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
+              </div>
+              <div className="grid grid-cols-2 gap-3 mt-3">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1.5 block">Source</label>
+                  {readOnly ? (
+                    <div className="h-9 flex items-center text-sm">{item.source || 'N/A'}</div>
+                  ) : (
+                    <Select value={item.source || 'N/A'} onValueChange={v => updateRow(idx, 'source', v)}>
+                      <SelectTrigger className="h-9 text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="N/A">N/A</SelectItem>
+                        <SelectItem value="Stock">Stock</SelectItem>
+                        <SelectItem value="Online">Online</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+                {(item.source === 'Online') && (
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1.5 block">
+                      Delivery ETA
+                      <span className="ml-1 text-amber-600 font-medium">*</span>
+                    </label>
+                    <Input
+                      type="date"
+                      className={`h-9 text-sm w-full ${!item.eta ? 'border-amber-400 bg-amber-50' : ''}`}
+                      value={item.eta || ''}
+                      onChange={e => updateRow(idx, 'eta', e.target.value)}
+                      readOnly={readOnly}
+                      disabled={readOnly}
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
