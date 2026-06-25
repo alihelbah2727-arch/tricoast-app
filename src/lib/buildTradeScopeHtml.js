@@ -29,8 +29,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     showPrices = true,
     showLineAmounts = true,
     showTotals = true,
-    showMgmtFeeOnly = false, // hide line prices but show mgmt fee total only
-    hideMgmtFeeFromItems = false, // hide per-item MGMT fee label/breakdown
+    showMgmtFeeOnly = false,
     mgmtFeeEnabled = false,
     contractor = null,
     contractorAssignedAt = null,
@@ -72,20 +71,14 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     const scopeDesc = getScopeDesc(s, trade);
     const qty = s.quantity || 1;
     const basePrice = getTradePrice(s, trade) * qty;
-    const itemMgmt = mgmtFeeEnabled ? basePrice * 0.25 : 0;
-    const lineTotal = basePrice + itemMgmt;
-
-    const displayTotal = hideMgmtFeeFromItems ? basePrice : lineTotal;
     return `<div class="item">
       <div class="item-header">
         <div class="item-left">
           ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
           ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
-          ${!hideMgmtFeeFromItems && itemMgmt > 0 ? `<div class="item-mgmt">MGMT Fee (25%): ${fmt(itemMgmt)}</div>` : ''}
         </div>
-        ${showLineAmountsEffective && displayTotal > 0 ? `<div class="item-price">
-          <div class="item-price-main">${fmt(displayTotal)}</div>
-          ${!hideMgmtFeeFromItems && itemMgmt > 0 ? `<div class="item-price-sub">Base: ${fmt(basePrice)}</div>` : ''}
+        ${showLineAmountsEffective && basePrice > 0 ? `<div class="item-price">
+          <div class="item-price-main">${fmt(basePrice)}</div>
         </div>` : ''}
       </div>
     </div>`;
