@@ -405,19 +405,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           </div>
 
           {/* Sub-options when prices are shown */}
-          {priceMode !== 'none' && (
+          {priceMode === 'full' && (
             <>
-              {priceMode === 'full' && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                  <Checkbox checked={showLineAmounts} onCheckedChange={setShowLineAmounts} />
-                  Line amounts
-                </label>
-              )}
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <Checkbox checked={showLineAmounts} onCheckedChange={setShowLineAmounts} />
+                Line amounts
+              </label>
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                 <Checkbox checked={showTotals} onCheckedChange={setShowTotals} />
                 Totals
               </label>
-
             </>
           )}
 
