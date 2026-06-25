@@ -162,6 +162,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
           {/* Quote Details */}
           <Section title="Quote Details" icon={FileText}>
             {lead?.lead_number && <InfoRow label="Lead #" value={lead.lead_number} />}
+            {quote.lead_id && <InfoRow label="Lead ID" value={quote.lead_id} />}
             <InfoRow label="Customer" value={quote.customer_name} />
             <InfoRow label="Address" value={quote.customer_address} />
             <InfoRow label="Phone" value={quote.customer_phone} />
