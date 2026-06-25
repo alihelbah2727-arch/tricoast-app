@@ -148,25 +148,18 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
 
           {/* Active send settings summary */}
           <div className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-1">
-            <p className="text-xs font-semibold text-foreground mb-1">Active Send Settings</p>
+            <p className="text-xs font-semibold text-foreground mb-1">Output Settings</p>
             <p className="text-xs text-muted-foreground">
               Prices: <span className="text-foreground font-medium">
-                {priceMode === 'full' ? 'Show all prices' : priceMode === 'mgmt_only' ? 'Management fee only' : 'Hidden'}
+                {priceMode === 'full' ? 'Full prices' : priceMode === 'mgmt_only' ? 'Mgmt fee only' : 'Hidden'}
               </span>
+              {priceMode === 'full' && hideMgmtFeeFromItems && <span className="ml-1 text-muted-foreground">(MGMT hidden per item)</span>}
+              {priceMode !== 'none' && <span className="ml-1 text-muted-foreground">· Line: {showLineAmounts ? 'on' : 'off'} · Totals: {showTotals ? 'on' : 'off'}</span>}
             </p>
-            {priceMode === 'full' && hideMgmtFeeFromItems && (
-              <p className="text-xs text-muted-foreground">MGMT fee hidden from individual items</p>
-            )}
-            {priceMode !== 'none' && (
-              <p className="text-xs text-muted-foreground">
-                Line amounts: <span className="text-foreground font-medium">{showLineAmounts ? 'Shown' : 'Hidden'}</span>
-                {' · '}Totals: <span className="text-foreground font-medium">{showTotals ? 'Shown' : 'Hidden'}</span>
-              </p>
-            )}
             {attachQuotePdf && (
-              <p className="text-xs text-muted-foreground">Quote PDF will be attached</p>
+              <p className="text-xs text-muted-foreground">Quote PDF attached</p>
             )}
-            <p className="text-xs text-muted-foreground/60 italic mt-1">Edit these in the scope panel to change.</p>
+            <p className="text-xs text-muted-foreground/60 italic mt-1">Change these in the Output Options bar above.</p>
           </div>
 
           {/* Photo / File Attachments */}

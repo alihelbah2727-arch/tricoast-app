@@ -51,14 +51,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     return type === 'tentative' ? `~${date}` : date;
   };
 
-  const [showFinancials, setShowFinancials] = useState(true);
+  // Unified output options — govern screen preview, PDF generation, and Send
+  // priceMode: 'full' | 'mgmt_only' | 'none'
+  const [priceMode, setPriceMode] = useState('full');
   const [showLineAmounts, setShowLineAmounts] = useState(true);
   const [showTotals, setShowTotals] = useState(true);
+  const [hideMgmtFeeFromItems, setHideMgmtFeeFromItems] = useState(false);
+  const [attachQuotePdf, setAttachQuotePdf] = useState(false);
 
-  // Send scope options — shared across all trades, surfaced in the panel
-  const [sendPriceMode, setSendPriceMode] = useState('full'); // 'full' | 'mgmt_only' | 'none'
-  const [sendHideMgmtFeeFromItems, setSendHideMgmtFeeFromItems] = useState(false);
-  const [sendAttachQuotePdf, setSendAttachQuotePdf] = useState(false);
+  // Derived booleans for convenience
+  const showFinancials = priceMode !== 'none';
+  const sendPriceMode = priceMode;
+  const sendHideMgmtFeeFromItems = hideMgmtFeeFromItems;
+  const sendAttachQuotePdf = attachQuotePdf;
 
   const [generatingPdfTrade, setGeneratingPdfTrade] = useState(null);
   const [uploadingTrade, setUploadingTrade] = useState(null);
@@ -266,13 +271,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     refetchAttachments();
   };
 
-  const buildScopeHtmlForTrade = (trade, itemsOverride, opts = {}) => {
+  const buildScopeHtmlForTrade = (trade, itemsOverride) => {
     const items = itemsOverride || getTradeItems(trade);
     return buildTradeScopeHtml(quote, items, trade, {
-      showPrices: opts.showPrices !== undefined ? opts.showPrices : showFinancials,
-      showLineAmounts: opts.showLineAmounts !== undefined ? opts.showLineAmounts : showLineAmounts,
-      showTotals: opts.showTotals !== undefined ? opts.showTotals : showTotals,
-      mgmtFeeEnabled: quote.management_fee_enabled,
+      showPrices: priceMode === 'full',
+      showMgmtFeeOnly: priceMode === 'mgmt_only',
+      showLineAmounts: priceMode !== 'none' && showLineAmounts,
+      showTotals: priceMode !== 'none' && showTotals,
+      hideMgmtFeeFromItems,
+      mgmtFeeEnabled: priceMode !== 'none' && quote.management_fee_enabled,
       contractor: selectedContractors[trade] || null,
       contractorAssignedAt: contractorAssignedAt[trade] || null,
     });
@@ -281,10 +288,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const printScope = async (trade, itemsOverride) => {
     const items = itemsOverride || getTradeItems(trade);
     const html = buildTradeScopeHtml(quote, items, trade, {
-      showPrices: showFinancials,
-      showLineAmounts,
-      showTotals,
-      mgmtFeeEnabled: quote.management_fee_enabled,
+      showPrices: priceMode === 'full',
+      showMgmtFeeOnly: priceMode === 'mgmt_only',
+      showLineAmounts: priceMode !== 'none' && showLineAmounts,
+      showTotals: priceMode !== 'none' && showTotals,
+      hideMgmtFeeFromItems,
+      mgmtFeeEnabled: priceMode !== 'none' && quote.management_fee_enabled,
       contractor: selectedContractors[trade] || null,
       contractorAssignedAt: contractorAssignedAt[trade] || null,
     });
@@ -337,78 +346,99 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
   return (
     <div className="mt-8">
-      <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
+      {/* Header row */}
+      <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
         <div className="flex items-center gap-3">
           <HardHat className="w-5 h-5 text-secondary" />
           <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <Button
-            size="sm"
-            className="gap-1.5 text-xs h-8 bg-teal-600 hover:bg-teal-700 text-white border-0"
-            onClick={() => setScheduleAllOpen(true)}
-          >
-            <CalendarDays className="w-3.5 h-3.5" /> Schedule Project
-          </Button>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-            <Checkbox id="showFinancials" checked={showFinancials} onCheckedChange={setShowFinancials} />
-            Show financials
-          </label>
-          {showFinancials && (
-            <>
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                <Checkbox id="showLineAmounts" checked={showLineAmounts} onCheckedChange={setShowLineAmounts} />
-                Line amounts
-              </label>
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                <Checkbox id="showTotals" checked={showTotals} onCheckedChange={setShowTotals} />
-                Totals
-              </label>
-            </>
-          )}
-          {!isSalesRep && (
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-              <Checkbox id="mgmtFee" checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
-              Include MGMT fee
-            </label>
-          )}
+        <div className="flex items-center gap-2">
           {buildGeneralLabourHtml && (
             <div className="flex items-center gap-1.5">
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
+              <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
                 onClick={async () => {
                   const html = buildGeneralLabourHtml();
                   setGeneratingPdfTrade('General Labour');
                   try {
-                    const res = await base44.functions.invoke('getTradeScopePdfUrl', {
-                      html_content: html,
-                      quote_number: quote.quote_number,
-                      trade: 'General Labour',
-                    });
+                    const res = await base44.functions.invoke('getTradeScopePdfUrl', { html_content: html, quote_number: quote.quote_number, trade: 'General Labour' });
                     if (res.data?.file_url) window.open(res.data.file_url, '_blank');
                     else toast.error('Failed to generate PDF');
-                  } catch { toast.error('PDF generation failed'); }
-                  finally { setGeneratingPdfTrade(null); }
-                }}
-                title="Print full scope without pricing or totals"
-              >
+                  } catch { toast.error('PDF generation failed'); } finally { setGeneratingPdfTrade(null); }
+                }}>
                 <HardHat className="w-3.5 h-3.5" /> General Labour
               </Button>
               {onSendGeneralLabour && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
-                  onClick={onSendGeneralLabour}
-                  title="Send general labour scope via email"
-                >
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50" onClick={onSendGeneralLabour}>
                   <Send className="w-3.5 h-3.5" /> Send
                 </Button>
               )}
             </div>
           )}
+          <Button size="sm" className="gap-1.5 text-xs h-8 bg-teal-600 hover:bg-teal-700 text-white border-0" onClick={() => setScheduleAllOpen(true)}>
+            <CalendarDays className="w-3.5 h-3.5" /> Schedule Project
+          </Button>
+        </div>
+      </div>
+
+      {/* Unified Output Options — applies to screen preview, PDF, and Send */}
+      <div className="mb-4 bg-muted/30 border border-border/60 rounded-xl p-3 space-y-2.5">
+        <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5 text-muted-foreground" /> Output Options
+          <span className="text-muted-foreground font-normal ml-1">— applies to screen, PDF &amp; Send</span>
+        </p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* Price mode radio group */}
+          <div className="flex items-center gap-1 border border-border/60 rounded-lg overflow-hidden">
+            {[
+              { value: 'full', label: 'Full prices' },
+              { value: 'mgmt_only', label: 'Mgmt fee only' },
+              { value: 'none', label: 'Hide prices' },
+            ].map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setPriceMode(opt.value)}
+                className={`text-xs px-3 py-1.5 transition-colors ${priceMode === opt.value ? 'bg-secondary text-secondary-foreground font-semibold' : 'text-muted-foreground hover:bg-muted/50'}`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Sub-options when prices are shown */}
+          {priceMode !== 'none' && (
+            <>
+              {priceMode === 'full' && (
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                  <Checkbox checked={showLineAmounts} onCheckedChange={setShowLineAmounts} />
+                  Line amounts
+                </label>
+              )}
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <Checkbox checked={showTotals} onCheckedChange={setShowTotals} />
+                Totals
+              </label>
+              {priceMode === 'full' && (
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                  <Checkbox checked={hideMgmtFeeFromItems} onCheckedChange={setHideMgmtFeeFromItems} />
+                  Hide MGMT fee per item
+                </label>
+              )}
+            </>
+          )}
+
+          {/* Divider */}
+          <span className="text-border/80 text-xs select-none">|</span>
+
+          {!isSalesRep && (
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+              <Checkbox checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
+              Include MGMT fee
+            </label>
+          )}
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+            <Checkbox checked={attachQuotePdf} onCheckedChange={setAttachQuotePdf} />
+            Attach Quote PDF on Send
+          </label>
         </div>
       </div>
 
@@ -879,48 +909,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     })()}
                   </div>
 
-                  {/* Send Scope Options */}
-                  <div className="border-t pt-3 space-y-2">
-                    <p className="text-xs font-semibold text-foreground">Send Options</p>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      {[
-                        { value: 'full', label: 'Show all prices' },
-                        { value: 'mgmt_only', label: 'Mgmt fee only' },
-                        { value: 'none', label: 'Hide all prices' },
-                      ].map(opt => (
-                        <label key={opt.value} className="flex items-center gap-1.5 cursor-pointer text-xs text-muted-foreground">
-                          <input
-                            type="radio"
-                            name={`priceMode-${trade}`}
-                            value={opt.value}
-                            checked={sendPriceMode === opt.value}
-                            onChange={() => setSendPriceMode(opt.value)}
-                            className="accent-primary"
-                          />
-                          {opt.label}
-                        </label>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      {sendPriceMode === 'full' && (
-                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                          <Checkbox
-                            checked={sendHideMgmtFeeFromItems}
-                            onCheckedChange={setSendHideMgmtFeeFromItems}
-                          />
-                          Hide MGMT fee from individual items
-                        </label>
-                      )}
-                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                        <Checkbox
-                          checked={sendAttachQuotePdf}
-                          onCheckedChange={setSendAttachQuotePdf}
-                        />
-                        Attach Quote PDF <span className="text-muted-foreground/60">(without totals)</span>
-                      </label>
-                    </div>
-                  </div>
-
                   <div className="flex justify-end gap-2 border-t pt-3">
                     <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => printScope(trade, edits)} disabled={edits.length === 0 || generatingPdfTrade === trade}>
                       {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
@@ -950,16 +938,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           attachQuotePdf={sendAttachQuotePdf}
           showLineAmounts={showLineAmounts}
           showTotals={showTotals}
-          getScopeHtml={() => buildTradeScopeHtml(quote, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems, sendScopeTrade, {
-            showPrices: sendPriceMode === 'full',
-            showMgmtFeeOnly: sendPriceMode === 'mgmt_only',
-            showLineAmounts: sendPriceMode !== 'none' && showLineAmounts,
-            showTotals: sendPriceMode !== 'none' && showTotals,
-            hideMgmtFeeFromItems: sendHideMgmtFeeFromItems,
-            mgmtFeeEnabled: sendPriceMode !== 'none' && quote.management_fee_enabled,
-            contractor: selectedContractors[sendScopeTrade] || null,
-            contractorAssignedAt: contractorAssignedAt[sendScopeTrade] || null,
-          })}
+          getScopeHtml={() => buildScopeHtmlForTrade(sendScopeTrade, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems)}
         />
       )}
 
