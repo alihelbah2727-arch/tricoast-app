@@ -49,15 +49,10 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);
   }, 0);
 
-  const mgmtFeeTotal = mgmtFeeEnabled
-    ? filteredItems.reduce((sum, s) => {
-        const base = getTradePrice(s, trade) * (s.quantity || 1);
-        return sum + base * 0.25;
-      }, 0)
-    : filteredItems.reduce((sum, s) => {
-        const base = getTradePrice(s, trade) * (s.quantity || 1);
-        return sum + (s.include_management_fee ? base * 0.25 : 0);
-      }, 0);
+  const mgmtFeeTotal = !mgmtFeeEnabled ? 0 : filteredItems.reduce((sum, s) => {
+    const base = getTradePrice(s, trade) * (s.quantity || 1);
+    return sum + base * 0.25;
+  }, 0);
 
   const condoCharge = condoEnabled ? (baseTotal + mgmtFeeTotal) * 0.10 : 0;
   const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
@@ -77,7 +72,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     const scopeDesc = getScopeDesc(s, trade);
     const qty = s.quantity || 1;
     const basePrice = getTradePrice(s, trade) * qty;
-    const itemMgmt = s.include_management_fee && mgmtFeeEnabled ? basePrice * 0.25 : 0;
+    const itemMgmt = mgmtFeeEnabled ? basePrice * 0.25 : 0;
     const lineTotal = basePrice + itemMgmt;
 
     const displayTotal = hideMgmtFeeFromItems ? basePrice : lineTotal;
