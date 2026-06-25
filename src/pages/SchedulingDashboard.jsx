@@ -7,7 +7,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, CalendarDays, MessageSquare, Filter, AlertTriangle, LayoutList, Calendar } from 'lucide-react';
+import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, CalendarDays, MessageSquare, Filter, AlertTriangle, LayoutList, Calendar, Package, CalendarPlus } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import { toast } from 'sonner';
@@ -194,6 +194,9 @@ export default function SchedulingDashboard() {
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [metricFilter, setMetricFilter] = useState(null);
+  const [schedulingQuoteId, setSchedulingQuoteId] = useState(null);
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [savingSchedule, setSavingSchedule] = useState(false);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -290,6 +293,21 @@ export default function SchedulingDashboard() {
     setTogglingId(null);
   };
 
+  const saveScheduleDate = async (quoteId) => {
+    if (!scheduleDate) return;
+    setSavingSchedule(true);
+    const quote = quotes.find(q => q.id === quoteId);
+    const existing = quote?.trade_start_dates || {};
+    await base44.entities.Quote.update(quoteId, {
+      trade_start_dates: { ...existing, General: scheduleDate },
+    });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    toast.success('Schedule date saved');
+    setSchedulingQuoteId(null);
+    setScheduleDate('');
+    setSavingSchedule(false);
+  };
+
   const isLoading = loadingQuotes;
 
   const { data: contractors = [] } = useQuery({
@@ -336,6 +354,18 @@ export default function SchedulingDashboard() {
     quoteReports.forEach(r => { if (r.quote_id) map[r.quote_id] = !!r.payment_1_verified; });
     return map;
   }, [quoteReports]);
+
+  // Map quoteId -> { total: n, withEta: n } for online material items
+  const materialEtaByQuote = useMemo(() => {
+    const map = {};
+    materialLineItems.forEach(item => {
+      if (!item.quote_id || item.source !== 'Online') return;
+      if (!map[item.quote_id]) map[item.quote_id] = { total: 0, withEta: 0 };
+      map[item.quote_id].total++;
+      if (item.eta) map[item.quote_id].withEta++;
+    });
+    return map;
+  }, [materialLineItems]);
 
   const payment2ByQuote = useMemo(() => {
     const map = {};
@@ -731,6 +761,10 @@ export default function SchedulingDashboard() {
                 const urgency = paymentUrgencyByQuote[q.id];
                 const p1Verified = payment1VerifiedByQuote[q.id];
                 const p1Known = q.id in payment1VerifiedByQuote;
+                const matEta = materialEtaByQuote[q.id];
+                const hasOnlineMaterials = matEta && matEta.total > 0;
+                const allEtaEntered = hasOnlineMaterials && matEta.withEta === matEta.total;
+                const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
                 return (
                 <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
                   <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
@@ -741,6 +775,11 @@ export default function SchedulingDashboard() {
                           p1Verified
                             ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 Verified</span>
                             : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500"><Clock className="w-3 h-3" />Awaiting P1</span>
+                        )}
+                        {hasOnlineMaterials && (
+                          allEtaEntered
+                            ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />Materials Ready</span>
+                            : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600"><Package className="w-3 h-3" />Awaiting ETA ({matEta.withEta}/{matEta.total})</span>
                         )}
                         {urgency && (
                           <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
@@ -802,6 +841,42 @@ export default function SchedulingDashboard() {
                         quote={q}
                         onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
                       />
+                      {/* Schedule CTA — shown when materials are ready and no start date set yet */}
+                      {allEtaEntered && !hasScheduled && canEditScopes && (
+                        schedulingQuoteId === q.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="date"
+                              value={scheduleDate}
+                              onChange={e => setScheduleDate(e.target.value)}
+                              className="h-8 rounded-md border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+                            />
+                            <Button size="sm" className="h-8 text-xs gap-1 bg-teal-600 hover:bg-teal-700 text-white border-0"
+                              disabled={!scheduleDate || savingSchedule}
+                              onClick={() => saveScheduleDate(q.id)}
+                            >
+                              <Save className="w-3.5 h-3.5" /> Save
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-8 text-xs px-2"
+                              onClick={() => { setSchedulingQuoteId(null); setScheduleDate(''); }}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button size="sm" className="h-8 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white border-0"
+                            onClick={() => { setSchedulingQuoteId(q.id); setScheduleDate(''); }}
+                          >
+                            <CalendarPlus className="w-3.5 h-3.5" /> Schedule
+                          </Button>
+                        )
+                      )}
+                      {hasScheduled && (
+                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-xs font-medium text-teal-800">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Scheduled
+                        </span>
+                      )}
                     </div>
                   </div>
 
