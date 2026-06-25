@@ -10,7 +10,7 @@ import { Loader2, Send, FileText } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, showTotals }) {
   const [sending, setSending] = useState(false);
   const [recipientType, setRecipientType] = useState('contractor'); // 'contractor' or 'manual'
   const [selectedContractorId, setSelectedContractorId] = useState('');
@@ -156,6 +156,12 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             </p>
             {priceMode === 'full' && hideMgmtFeeFromItems && (
               <p className="text-xs text-muted-foreground">MGMT fee hidden from individual items</p>
+            )}
+            {priceMode !== 'none' && (
+              <p className="text-xs text-muted-foreground">
+                Line amounts: <span className="text-foreground font-medium">{showLineAmounts ? 'Shown' : 'Hidden'}</span>
+                {' · '}Totals: <span className="text-foreground font-medium">{showTotals ? 'Shown' : 'Hidden'}</span>
+              </p>
             )}
             {attachQuotePdf && (
               <p className="text-xs text-muted-foreground">Quote PDF will be attached</p>

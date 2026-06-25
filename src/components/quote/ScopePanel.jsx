@@ -948,9 +948,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           priceMode={sendPriceMode}
           hideMgmtFeeFromItems={sendHideMgmtFeeFromItems}
           attachQuotePdf={sendAttachQuotePdf}
+          showLineAmounts={showLineAmounts}
+          showTotals={showTotals}
           getScopeHtml={() => buildTradeScopeHtml(quote, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems, sendScopeTrade, {
             showPrices: sendPriceMode === 'full',
             showMgmtFeeOnly: sendPriceMode === 'mgmt_only',
+            showLineAmounts: sendPriceMode !== 'none' && showLineAmounts,
+            showTotals: sendPriceMode !== 'none' && showTotals,
             hideMgmtFeeFromItems: sendHideMgmtFeeFromItems,
             mgmtFeeEnabled: sendPriceMode !== 'none' && quote.management_fee_enabled,
             contractor: selectedContractors[sendScopeTrade] || null,
