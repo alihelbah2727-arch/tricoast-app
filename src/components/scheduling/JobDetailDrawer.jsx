@@ -102,9 +102,18 @@ export default function JobDetailDrawer({ quote, onClose }) {
   });
 
   const { data: warranties = [] } = useQuery({
-    queryKey: ['drawer-warranties', quote?.quote_number],
-    queryFn: () => base44.entities.Warranty.filter({ quote_number: quote.quote_number }),
-    enabled: !!quote?.quote_number,
+    queryKey: ['drawer-warranties', quoteId, quote?.quote_number],
+    queryFn: async () => {
+      const results = await Promise.all([
+        quote?.quote_number ? base44.entities.Warranty.filter({ quote_number: quote.quote_number }) : Promise.resolve([]),
+        base44.entities.Warranty.filter({ quote_id: quoteId }),
+      ]);
+      // Merge and deduplicate by id
+      const all = [...results[0], ...results[1]];
+      const seen = new Set();
+      return all.filter(w => { if (seen.has(w.id)) return false; seen.add(w.id); return true; });
+    },
+    enabled: !!quoteId,
   });
 
   // Unique contractors assigned across all service line items
@@ -352,8 +361,10 @@ export default function JobDetailDrawer({ quote, onClose }) {
           </Section>
 
           {/* Assigned Contractors */}
-          {contractorList.length > 0 && (
-            <Section title={`Assigned Contractors (${contractorList.length})`} icon={Wrench} defaultOpen={true}>
+          <Section title={`Assigned Contractors (${contractorList.length})`} icon={Wrench} defaultOpen={true}>
+            {contractorList.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">No contractors assigned to this job.</p>
+            ) : (
               <div className="space-y-2">
                 {contractorList.map((c, i) => (
                   <div key={i} className="text-xs bg-teal-50 border border-teal-200 rounded-lg p-2.5">
@@ -365,12 +376,14 @@ export default function JobDetailDrawer({ quote, onClose }) {
                   </div>
                 ))}
               </div>
-            </Section>
-          )}
+            )}
+          </Section>
 
           {/* Escalations */}
-          {escalations.length > 0 && (
-            <Section title={`Escalations (${escalations.length})`} icon={AlertCircle} defaultOpen={true}>
+          <Section title={`Escalations (${escalations.length})`} icon={AlertCircle} defaultOpen={true}>
+            {escalations.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">No escalations for this job.</p>
+            ) : (
               <div className="space-y-2">
                 {escalations.map(e => (
                   <div key={e.id} className={`text-xs rounded-lg p-2.5 border ${e.status === 'Open' || e.status === 'In Progress' ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-200'}`}>
@@ -397,12 +410,14 @@ export default function JobDetailDrawer({ quote, onClose }) {
                   </div>
                 ))}
               </div>
-            </Section>
-          )}
+            )}
+          </Section>
 
           {/* Warranties */}
-          {warranties.length > 0 && (
-            <Section title={`Warranties (${warranties.length})`} icon={ShieldCheck} defaultOpen={true}>
+          <Section title={`Warranties (${warranties.length})`} icon={ShieldCheck} defaultOpen={true}>
+            {warranties.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">No warranties for this job.</p>
+            ) : (
               <div className="space-y-2">
                 {warranties.map(w => (
                   <div key={w.id} className={`text-xs rounded-lg p-2.5 border ${w.status === 'Claimed' ? 'bg-amber-50 border-amber-200' : w.status === 'Active' ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}`}>
@@ -423,8 +438,8 @@ export default function JobDetailDrawer({ quote, onClose }) {
                   </div>
                 ))}
               </div>
-            </Section>
-          )}
+            )}
+          </Section>
 
           {/* Notes */}
           {(quote.notes || quote.after_sold_notes) && (
