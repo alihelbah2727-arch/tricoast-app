@@ -137,6 +137,30 @@ Deno.serve(async (req) => {
 
   await Promise.all(promises);
 
+  // Create action items for Purchasing and Scheduling
+  await Promise.all([
+    base44.asServiceRole.entities.ActionPin.create({
+      item_id: `p1-purchasing-${quote.id}`,
+      quote_id: quote.id,
+      quote_customer_name: customerName,
+      message: `Payment 1 verified for Quote ${quoteNumber} — ${customerName}. Review materials list and begin purchasing process.`,
+      target_roles: ['po_orderer'],
+      pinned_by_name: 'System',
+      pinned_by_email: 'system@tricoast.com',
+      is_active: true,
+    }),
+    base44.asServiceRole.entities.ActionPin.create({
+      item_id: `p1-scheduling-${quote.id}`,
+      quote_id: quote.id,
+      quote_customer_name: customerName,
+      message: `Payment 1 verified for Quote ${quoteNumber} — ${customerName}. Confirm project start date with customer within 6-8 weeks of materials finalization.`,
+      target_roles: ['scheduling'],
+      pinned_by_name: 'System',
+      pinned_by_email: 'system@tricoast.com',
+      is_active: true,
+    }),
+  ]);
+
   // Log the customer email in EmailLogs entity
   if (customerEmail) {
     await base44.asServiceRole.entities.EmailLog.create({
