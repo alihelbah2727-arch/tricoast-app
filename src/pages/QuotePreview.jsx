@@ -399,20 +399,23 @@ export default function QuotePreview() {
       const mbTypeCounts = mergedSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
       const mbTypeIndexes = {};
       const rows = mergedSources.map(sq => {
-        const isDup = mbTypeCounts[sq.renovation_type] > 1;
-        mbTypeIndexes[sq.renovation_type] = (mbTypeIndexes[sq.renovation_type] || 0) + 1;
-        const autoMbLabel = sq.renovation_type ? (isDup ? `${sq.renovation_type} #${mbTypeIndexes[sq.renovation_type]}` : sq.renovation_type) : '';
-        const label = getMergedLabel(sq.id, autoMbLabel);
-        return `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #eee; font-size:12px;">
-            <div>
-              <span style="font-family:monospace; color:#F26522; font-weight:600;">${sq.quote_number}</span>
-              ${label ? `<span style="color:#6b7280; margin-left:6px;">· ${label}</span>` : ''}
-            </div>
-            <span style="font-weight:600;">${(sq.total || 0).toFixed(2)}</span>
-          </div>`;
+      const isDup = mbTypeCounts[sq.renovation_type] > 1;
+      mbTypeIndexes[sq.renovation_type] = (mbTypeIndexes[sq.renovation_type] || 0) + 1;
+      const autoMbLabel = sq.renovation_type ? (isDup ? `${sq.renovation_type} #${mbTypeIndexes[sq.renovation_type]}` : sq.renovation_type) : '';
+      const label = getMergedLabel(sq.id, autoMbLabel);
+      const jobTotal = sq.total || 0;
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #eee; font-size:12px;">
+          <div>
+            <span style="font-family:monospace; color:#F26522; font-weight:600;">${sq.quote_number}</span>
+            ${label ? `<span style="color:#6b7280; margin-left:6px;">· ${label}</span>` : ''}
+          </div>
+          <span style="font-weight:700; color:#1B2A4A;">$${jobTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+        </div>`;
       }).join('');
-      return `<div style="margin-top:16px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#f8f9fa;"><div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#888; letter-spacing:0.5px; margin-bottom:8px;">Merged From</div>${rows}</div>`;
+      const grandTotal = mergedSources.reduce((sum, sq) => sum + (sq.total || 0), 0);
+      const grandTotalRow = `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0 4px 0; font-size:13px; font-weight:800; color:#1B2A4A; margin-top:4px;"><span>Combined Total</span><span style="color:#F26522;">$${grandTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>`;
+      return `<div style="margin-top:16px; border:1px solid #e5e7eb; border-radius:8px; padding:12px; background:#f8f9fa;"><div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#888; letter-spacing:0.5px; margin-bottom:8px;">Merged From</div>${rows}${grandTotalRow}</div>`;
     })();
 
     return `<!DOCTYPE html>
@@ -753,27 +756,43 @@ export default function QuotePreview() {
         {/* Merged From Banner */}
         {sourceQuotes.filter(Boolean).length > 0 && (
           <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px 16px', marginBottom: '20px' }}>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div className="mb-2">
               <span style={{ fontSize: '10px', fontWeight: '700', color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Merged from:</span>
               {(() => {
                 const valid = sourceQuotes.filter(Boolean);
                 const typeCounts = valid.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
                 const typeIndexes = {};
-                return valid.map((sq) => {
-                  const isDuplicate = typeCounts[sq.renovation_type] > 1;
-                  typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
-                  const autoLabel = sq.renovation_type
-                    ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
-                    : '';
-                  const displayLabel = getMergedLabel(sq.id, autoLabel);
-                  return (
-                    <span key={sq.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'white', border: '1px solid #e5e7eb', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '500', color: '#374151' }}>
-                      <span style={{ color: '#F26522', fontFamily: 'monospace' }}>{sq.quote_number}</span>
-                      {displayLabel && <span style={{ color: '#9ca3af' }}>·</span>}
-                      {displayLabel && <span>{displayLabel}</span>}
-                    </span>
-                  );
-                });
+                const combinedTotal = valid.reduce((sum, sq) => sum + (sq.total || 0), 0);
+                return (
+                  <>
+                    <div className="mt-2 space-y-1.5">
+                      {valid.map((sq) => {
+                        const isDuplicate = typeCounts[sq.renovation_type] > 1;
+                        typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
+                        const autoLabel = sq.renovation_type
+                          ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
+                          : '';
+                        const displayLabel = getMergedLabel(sq.id, autoLabel);
+                        return (
+                          <div key={sq.id} className="flex items-center justify-between" style={{ fontSize: '12px' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ color: '#F26522', fontFamily: 'monospace', fontWeight: '600' }}>{sq.quote_number}</span>
+                              {displayLabel && <span style={{ color: '#9ca3af' }}>·</span>}
+                              {displayLabel && <span style={{ color: '#374151' }}>{displayLabel}</span>}
+                            </span>
+                            <span style={{ fontWeight: '700', color: '#1B2A4A' }}>{formatCurrency(sq.total || 0)}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {valid.length > 1 && (
+                      <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-300" style={{ fontSize: '13px', fontWeight: '800', color: '#1B2A4A' }}>
+                        <span>Combined Total</span>
+                        <span style={{ color: '#F26522' }}>{formatCurrency(combinedTotal)}</span>
+                      </div>
+                    )}
+                  </>
+                );
               })()}
             </div>
             <div className="flex flex-wrap gap-3 mt-2 pt-2 border-t border-gray-200">
