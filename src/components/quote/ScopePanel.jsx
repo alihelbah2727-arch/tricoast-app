@@ -417,7 +417,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                 <Checkbox checked={showTotals} onCheckedChange={setShowTotals} />
                 Totals
               </label>
-              {priceMode === 'full' && (
+              {(priceMode === 'full' || priceMode === 'mgmt_only') && (
                 <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                   <Checkbox checked={hideMgmtFeeFromItems} onCheckedChange={setHideMgmtFeeFromItems} />
                   Hide MGMT fee per item
