@@ -260,7 +260,7 @@ export default function Dashboard() {
             {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
           </Button>
-          {(isAdmin || isSalesRep) && (
+          {isAdmin && (
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
