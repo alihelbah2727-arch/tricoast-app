@@ -281,8 +281,7 @@ export default function Leads() {
       l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
       l.email?.toLowerCase().includes(search.toLowerCase()) ||
       l.phone?.includes(search) ||
-      l.assigned_to_name?.toLowerCase().includes(search.toLowerCase()) ||
-      l.booking_id?.includes(search);
+      l.assigned_to_name?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
     return matchSearch && matchStatus;
   });
