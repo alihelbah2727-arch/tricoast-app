@@ -1,8 +1,36 @@
 import React, { useEffect, useCallback, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, ExternalLink, FileText } from 'lucide-react';
 
-const isImage = (att) => att.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|bmp)$/i.test(att.file_name || '');
+const isHeic = (att) => /\.(heic|heif)$/i.test(att.file_name || '') || att.file_type === 'image/heic' || att.file_type === 'image/heif';
+const isImage = (att) => isHeic(att) || att.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|bmp)$/i.test(att.file_name || '');
 const isPDF = (att) => att.file_type === 'application/pdf' || /\.pdf$/i.test(att.file_name || '');
+
+function HeicImage({ src, alt, className }) {
+  const [convertedSrc, setConvertedSrc] = useState(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let objectUrl = null;
+    async function convert() {
+      try {
+        const res = await fetch(src);
+        const blob = await res.blob();
+        const heic2any = (await import('heic2any')).default;
+        const converted = await heic2any({ blob, toType: 'image/jpeg', quality: 0.85 });
+        objectUrl = URL.createObjectURL(converted);
+        setConvertedSrc(objectUrl);
+      } catch {
+        setError(true);
+      }
+    }
+    convert();
+    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [src]);
+
+  if (error) return <p className="text-white/60 text-sm">Unable to render HEIC image. <a href={src} target="_blank" rel="noopener noreferrer" className="underline">Download</a></p>;
+  if (!convertedSrc) return <div className="w-16 h-16 rounded-full border-4 border-white/20 border-t-white animate-spin" />;
+  return <img src={convertedSrc} alt={alt} className={className} />;
+}
 
 export default function AttachmentLightbox({ attachments, startIndex, onClose }) {
   const [current, setCurrent] = React.useState(startIndex ?? 0);
@@ -57,11 +85,11 @@ export default function AttachmentLightbox({ attachments, startIndex, onClose })
         onClick={e => e.stopPropagation()}
       >
         {isImage(att) ? (
-          <img
-            src={att.file_url}
-            alt={att.file_name}
-            className="max-h-[75vh] max-w-full object-contain rounded-lg shadow-2xl"
-          />
+          isHeic(att) ? (
+            <HeicImage src={att.file_url} alt={att.file_name} className="max-h-[75vh] max-w-full object-contain rounded-lg shadow-2xl" />
+          ) : (
+            <img src={att.file_url} alt={att.file_name} className="max-h-[75vh] max-w-full object-contain rounded-lg shadow-2xl" />
+          )
         ) : isPDF(att) ? (
           <iframe
             src={att.file_url}
@@ -96,9 +124,14 @@ export default function AttachmentLightbox({ attachments, startIndex, onClose })
                 className={`shrink-0 w-12 h-12 rounded-md overflow-hidden border-2 transition-all ${i === current ? 'border-primary' : 'border-white/20 opacity-60 hover:opacity-100'}`}
               >
                 {isImage(a) ? (
-                  <img src={a.file_url} alt={a.file_name} className="w-full h-full object-cover" />
+                  isHeic(a) ? (
+                    <HeicImage src={a.file_url} alt={a.file_name} className="w-full h-full object-cover" />
+                  ) : (
+                    <img src={a.file_url} alt={a.file_name} className="w-full h-full object-cover" />
+                  )
                 ) : (
                   <div className="w-full h-full bg-white/10 flex items-center justify-center">
+
                     <FileText className="w-5 h-5 text-white/60" />
                   </div>
                 )}

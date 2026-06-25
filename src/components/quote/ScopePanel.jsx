@@ -798,7 +798,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                         <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">{trade} Files</p>
                         <div className="grid grid-cols-3 gap-2">
                           {tradeAttachments.map((file, fileIdx) => {
-                            const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.file_name);
+                            const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(file.file_name);
                             const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
                             return (
                               <div key={file.id} className="relative group rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors">
@@ -843,7 +843,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                           <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">All Quote Attachments</p>
                           <div className="grid grid-cols-3 gap-2">
                             {otherAttachments.map((file, fileIdx) => {
-                              const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.file_name);
+                              const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(file.file_name);
                               const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
                               return (
                                 <div key={file.id} className="relative group rounded-lg overflow-hidden border border-dashed border-border/50 hover:border-primary/30 transition-colors">
