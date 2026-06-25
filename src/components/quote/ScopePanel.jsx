@@ -16,6 +16,7 @@ import { getScopeDesc } from '@/lib/getScopeDesc';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
+import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog';
 import { toast } from 'sonner';
 
 
@@ -28,7 +29,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate }) {
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -38,6 +39,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const sendScopeItemsRef = React.useRef([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
+  const [scheduleAllOpen, setScheduleAllOpen] = useState(false);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
 
   const getScheduleLabel = (trade) => {
@@ -336,6 +338,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
         </div>
         <div className="flex flex-wrap items-center gap-4">
+          <Button
+            size="sm"
+            className="gap-1.5 text-xs h-8 bg-teal-600 hover:bg-teal-700 text-white border-0"
+            onClick={() => setScheduleAllOpen(true)}
+          >
+            <CalendarDays className="w-3.5 h-3.5" /> Schedule Project
+          </Button>
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
             <Checkbox id="showFinancials" checked={showFinancials} onCheckedChange={setShowFinancials} />
             Show financials
@@ -437,15 +446,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { const tradeItems = getTradeItems(trade); sendScopeItemsRef.current = tradeItems; setSendScopeItems(tradeItems); setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
                     <Send className="w-3.5 h-3.5" /> Send
                   </Button>
-                  <Button
-                    size="sm"
-                    variant={localStartDates[trade] ? 'secondary' : 'outline'}
-                    className="gap-1.5 text-xs h-8"
-                    onClick={() => { setScheduleTrade(trade); setScheduleOpen(true); }}
-                  >
-                    <CalendarDays className="w-3.5 h-3.5" />
-                    {getScheduleLabel(trade)}
-                  </Button>
+                  {localStartDates[trade] && (
+                    <span
+                      className="text-xs px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700 cursor-pointer hover:bg-teal-100 transition-colors"
+                      title="Click to reschedule this trade individually"
+                      onClick={() => { setScheduleTrade(trade); setScheduleOpen(true); }}
+                    >
+                      {getScheduleLabel(trade)}
+                    </span>
+                  )}
                   {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
                 </div>
               </div>
@@ -917,6 +926,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           onSaved={(newDates) => setLocalStartDates(newDates)}
         />
       )}
+
+      <ScheduleAllTradesDialog
+        open={scheduleAllOpen}
+        onOpenChange={setScheduleAllOpen}
+        quote={quote}
+        suggestedDate={suggestedScheduleDate}
+        onSaved={(newDates) => setLocalStartDates(newDates)}
+      />
     </div>
   );
 }
