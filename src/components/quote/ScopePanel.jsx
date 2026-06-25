@@ -417,12 +417,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                 <Checkbox checked={showTotals} onCheckedChange={setShowTotals} />
                 Totals
               </label>
-              {(priceMode === 'full' || priceMode === 'mgmt_only') && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                  <Checkbox checked={hideMgmtFeeFromItems} onCheckedChange={setHideMgmtFeeFromItems} />
-                  Hide MGMT fee per item
-                </label>
-              )}
+
             </>
           )}
 
@@ -646,27 +641,13 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                             </select>
                           </div>
                           <div className="flex items-center justify-between pl-1">
-                            <div className="flex items-center gap-3">
-                              {!isSalesRep && (
-                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                                <Checkbox
-                                  checked={itemMgmtFee}
-                                  onCheckedChange={val => updateItem(trade, idx, 'include_management_fee', !!val)}
-                                />
-                                Include 25% mgmt fee
-                                {itemMgmtFee && unitPrice > 0 && (
-                                  <span className="text-muted-foreground/70">(+{formatCurrency(unitPrice * qty * 0.25)})</span>
-                                )}
-                              </label>
-                              )}
-                              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                                <Switch
-                                  checked={!!item.is_hidden_from_subcontractor}
-                                  onCheckedChange={val => updateItem(trade, idx, 'is_hidden_from_subcontractor', !!val)}
-                                />
-                                <span className="flex items-center gap-1"><EyeOff className="w-3 h-3" /> Hide from subcontractor</span>
-                              </label>
-                            </div>
+                            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                              <Switch
+                                checked={!!item.is_hidden_from_subcontractor}
+                                onCheckedChange={val => updateItem(trade, idx, 'is_hidden_from_subcontractor', !!val)}
+                              />
+                              <span className="flex items-center gap-1"><EyeOff className="w-3 h-3" /> Hide from subcontractor</span>
+                            </label>
                             <button className="text-destructive hover:text-destructive/80" onClick={() => removeItem(trade, idx)}>
                               <X className="w-3.5 h-3.5" />
                             </button>
