@@ -31,6 +31,9 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
         className={`group border-b border-border/50 hover:bg-muted/40 transition-colors cursor-pointer ${isChild ? 'bg-muted/20' : ''}`}
         onClick={() => onOpen(lead)}
       >
+        <td className="px-4 py-3 text-sm font-mono font-medium text-foreground whitespace-nowrap">
+          {lead.lead_number ? `#${lead.lead_number}` : '—'}
+        </td>
         <td className="px-4 py-3 text-sm font-mono font-medium text-primary whitespace-nowrap">
           {lead.booking_id || '—'}
         </td>
@@ -155,6 +158,7 @@ export default function LeadsTable({ leads, allQuotes, isAdmin, onOpen, onEdit, 
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-b">
             <tr>
+              {colHeader('Lead #', 'lead_number')}
               {colHeader('Booking ID', 'booking_id')}
               {colHeader('Customer', 'customer_name')}
               {colHeader('Contact', 'phone')}
