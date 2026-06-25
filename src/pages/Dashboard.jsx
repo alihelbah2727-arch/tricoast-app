@@ -171,7 +171,8 @@ export default function Dashboard() {
     const matchStatus = statusFilter === 'All' || q.status === statusFilter;
     const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
     const matchSalesRep = salesRepFilter === 'All' || q.sales_rep_name === salesRepFilter;
-    const matchActive = showInactive ? q.is_active === false : q.is_active !== false;
+    const isSold = q.status === 'Sold' || q.status === 'Sold Paid in Full';
+    const matchActive = showInactive ? q.is_active === false : (q.is_active !== false || (isSalesRep && isSold));
     // PO orderers can only see Sold quotes
     const matchPurchaser = !isPurchaser || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     // Scheduling role can only see Sold quotes
