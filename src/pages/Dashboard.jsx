@@ -65,14 +65,42 @@ export default function Dashboard() {
   }, [reports]);
 
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['quotes', user?.email],
+    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, showInactive],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin || isSalesManager || isEstimator || isPurchaser || isFinance) return base44.entities.Quote.list('-created_date', 1000);
-      // Sales rep: only their own quotes (case-insensitive email match)
-      return base44.entities.Quote.list('-created_date', 1000).then(all =>
-        all.filter(q => q.sales_rep_email?.toLowerCase() === user.email?.toLowerCase())
-      );
+      const filterQuery = {};
+
+      // Role-based scoping
+      if (isSalesRep) {
+        filterQuery.sales_rep_email = user.email;
+      }
+      if (isPurchaser || isEstimator) {
+        filterQuery.status = 'Sold';
+      }
+
+      // Status filter
+      if (statusFilter !== 'All' && !isPurchaser && !isEstimator) {
+        filterQuery.status = statusFilter;
+      }
+
+      // Region filter (admin only)
+      if (isAdmin && regionFilter !== 'All') {
+        filterQuery.region = regionFilter;
+      }
+
+      // Sales rep filter (admin/manager)
+      if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
+        filterQuery.sales_rep_name = salesRepFilter;
+      }
+
+      // Active/inactive filter
+      if (showInactive) {
+        filterQuery.is_active = false;
+      } else {
+        filterQuery.is_active = true;
+      }
+
+      return base44.entities.Quote.filter(filterQuery, '-created_date', 200);
     },
     enabled: !!user,
   });
@@ -168,16 +196,7 @@ export default function Dashboard() {
 
   const filtered = quotes.filter(q => {
     const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase()) || q.quote_number?.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'All' || q.status === statusFilter;
-    const matchRegion = !isAdmin || regionFilter === 'All' || q.region === regionFilter;
-    const matchSalesRep = salesRepFilter === 'All' || q.sales_rep_name === salesRepFilter;
-    const isSold = q.status === 'Sold' || q.status === 'Sold Paid in Full';
-    const matchActive = showInactive ? q.is_active === false : (q.is_active !== false || (isSalesRep && isSold));
-    // PO orderers can only see Sold quotes
-    const matchPurchaser = !isPurchaser || q.status === 'Sold' || q.status === 'Sold Paid in Full';
-    // Scheduling role can only see Sold quotes
-    const matchScheduling = !isEstimator || q.status === 'Sold';
-    return matchSearch && matchStatus && matchRegion && matchSalesRep && matchActive && matchPurchaser && matchScheduling;
+    return matchSearch;
   });
 
   const exportCSV = (rows, headers, filename) => {
