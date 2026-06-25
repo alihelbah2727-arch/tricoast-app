@@ -8,9 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ArrowRight, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -45,24 +44,15 @@ import TemplatesPanel from '@/components/quote/TemplatesPanel';
 import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
+import QuoteStepNav, { steps } from '@/components/quote/QuoteStepNav';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 const CANADIAN_REGIONS = [
-  'Alberta',
-  'British Columbia',
-  'Manitoba',
-  'New Brunswick',
-  'Newfoundland and Labrador',
-  'Northwest Territories',
-  'Nova Scotia',
-  'Nunavut',
-  'Ontario',
-  'Prince Edward Island',
-  'Quebec',
-  'Saskatchewan',
-  'Yukon',
+  'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick', 'Newfoundland and Labrador',
+  'Northwest Territories', 'Nova Scotia', 'Nunavut', 'Ontario', 'Prince Edward Island',
+  'Quebec', 'Saskatchewan', 'Yukon',
 ];
 
 export default function QuoteBuilder() {
@@ -76,6 +66,32 @@ export default function QuoteBuilder() {
   const isSalesRep = user?.role === 'user';
   const isPOOrderer = user?.role === 'po_orderer';
   const queryClient = useQueryClient();
+
+  const [activeStep, setActiveStep] = useState('details');
+  const [completedSteps, setCompletedSteps] = useState([]);
+
+  const markStepComplete = (stepId) => {
+    setCompletedSteps(prev => prev.includes(stepId) ? prev : [...prev, stepId]);
+  };
+
+  const goToStep = (stepId) => setActiveStep(stepId);
+
+  const goNext = () => {
+    const currentIdx = steps.findIndex(s => s.id === activeStep);
+    if (currentIdx < steps.length - 1) {
+      markStepComplete(activeStep);
+      setActiveStep(steps[currentIdx + 1].id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const goPrev = () => {
+    const currentIdx = steps.findIndex(s => s.id === activeStep);
+    if (currentIdx > 0) {
+      setActiveStep(steps[currentIdx - 1].id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const [quote, setQuote_raw] = useState({
     quote_number: generateQuoteNumber(),
@@ -102,23 +118,7 @@ export default function QuoteBuilder() {
     });
     setHasUnsavedChanges(true);
   }, []);
-  const [detailsOpen, setDetailsOpen] = useState(true);
-  const [servicesOpen, setServicesOpen] = useState(true);
-  const [materialsOpen, setMaterialsOpen] = useState(true);
-  const [reportingOpen, setReportingOpen] = useState(true);
-  const [activeSection, setActiveSection] = useState('details');
 
-  const scrollToSection = (sectionId) => {
-    setActiveSection(sectionId);
-    const el = document.getElementById(`section-${sectionId}`);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    // Expand relevant collapsibles
-    if (sectionId === 'details') setDetailsOpen(true);
-    if (sectionId === 'services') setServicesOpen(true);
-    if (sectionId === 'materials') setMaterialsOpen(true);
-    if (sectionId === 'reporting') setReportingOpen(true);
-    // approvals, attachments, notes have no collapsible to open
-  };
   const [saving, setSaving] = useState(false);
   const [hideprices, setHideprices] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
@@ -141,18 +141,9 @@ export default function QuoteBuilder() {
 
   const GENERAL_PERMIT_ITEM_TOP = {
     _key: 'general-permit-bc',
-    category: 'Permits',
-    service_type: 'Permits',
-    line_item_name: 'General Permit',
-    description: 'General Permit',
-    quantity: 1,
-    unit_price: 400,
-    total_price: 400,
-    is_custom: false,
-    is_optional: false,
-    approval_status: 'N/A',
-    sort_order: 0,
-    quote_id: '',
+    category: 'Permits', service_type: 'Permits', line_item_name: 'General Permit',
+    description: 'General Permit', quantity: 1, unit_price: 400, total_price: 400,
+    is_custom: false, is_optional: false, approval_status: 'N/A', sort_order: 0, quote_id: '',
     scope_labour_prices: { Labour: 250, Plumbing: 0, Electrical: 0, HVAC: 0 },
     _is_strata_permit: true,
   };
@@ -160,16 +151,13 @@ export default function QuoteBuilder() {
   const handleTopCondoToggle = (v) => {
     if (v) {
       setQuote(p => ({ ...p, condo_charge_enabled: true }));
-      if (quote.region === 'British Columbia') {
-        setShowStrataDialogTop(true);
-      }
+      if (quote.region === 'British Columbia') setShowStrataDialogTop(true);
     } else {
       setQuote(p => ({ ...p, condo_charge_enabled: false, permit_enabled: false, permit_amount: 0 }));
       setServiceItems(prev => prev.filter(s => !s._is_strata_permit));
     }
   };
 
-  // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
   const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
@@ -182,7 +170,6 @@ export default function QuoteBuilder() {
 
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
-  // Load existing quote
   const { data: existingQuote, isLoading: loadingQuote } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
@@ -223,28 +210,17 @@ export default function QuoteBuilder() {
     enabled: !isNew,
   });
 
-  // Calculate totals early (before saveQuote) so it's available in dependency array
   const totals = useMemo(() => {
     return calculateQuoteTotals(
       serviceItems, materialItems,
-      quote.management_fee_enabled,
-      quote.materials_markup_pct,
-      quote.tax_rate,
-      quote.condo_charge_enabled,
-      scopeLineItems,
-      quote.contingency_enabled,
-      quote.contingency_amount,
-      quote.permit_enabled,
-      quote.permit_amount
+      quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate,
+      quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled,
+      quote.contingency_amount, quote.permit_enabled, quote.permit_amount
     );
   }, [serviceItems, materialItems, quote.management_fee_enabled, quote.materials_markup_pct, quote.tax_rate, quote.condo_charge_enabled, scopeLineItems, quote.contingency_enabled, quote.contingency_amount, quote.permit_enabled, quote.permit_amount]);
 
-  // Placeholder for commission — will be calculated after commissionSlabs are loaded
-  const commission = useMemo(() => {
-    return { slab: '', amount: 0 };
-  }, []);
+  const commission = useMemo(() => ({ slab: '', amount: 0 }), []);
 
-  // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
   const saveQuote = useCallback(async () => {
     const errors = [];
     if (!quote.customer_name) errors.push('Customer name is required');
@@ -259,23 +235,20 @@ export default function QuoteBuilder() {
 
     if (errors.length > 0) {
       setValidationErrors(errors);
+      setActiveStep('details');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     setValidationErrors([]);
-
     setSaving(true);
 
-    // Auto-promote to Sold if both signatures are present
     const bothSigned = quote.rep_signature && quote.rep_signature_date && quote.customer_signature && quote.customer_signature_date;
     const quoteForSave = bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)
-      ? { ...quote, status: 'Sold' }
-      : quote;
+      ? { ...quote, status: 'Sold' } : quote;
     if (bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)) {
       setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
     }
 
-    // Compute documentation status — only flag if quote is Sold
     const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
     const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
     const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
@@ -283,24 +256,13 @@ export default function QuoteBuilder() {
 
     const quoteData = {
       ...quoteForSave,
-      service_total: totals.serviceTotal,
-      material_total: totals.materialTotal,
-      management_fee: totals.managementFee,
-      condo_charge: totals.condoCharge,
-      subtotal: totals.subtotal,
-      tax_amount: totals.taxAmount,
-      total: totals.total,
-      monthly_loan_estimate: totals.monthlyLoan,
-      commission_slab: commission.slab,
-      commission_amount: commission.amount,
-      documentation_status: newDocStatus,
+      service_total: totals.serviceTotal, material_total: totals.materialTotal,
+      management_fee: totals.managementFee, condo_charge: totals.condoCharge,
+      subtotal: totals.subtotal, tax_amount: totals.taxAmount, total: totals.total,
+      monthly_loan_estimate: totals.monthlyLoan, commission_slab: commission.slab,
+      commission_amount: commission.amount, documentation_status: newDocStatus,
     };
-
-    // Remove internal fields
-    delete quoteData.id;
-    delete quoteData.created_date;
-    delete quoteData.updated_date;
-    delete quoteData.created_by;
+    delete quoteData.id; delete quoteData.created_date; delete quoteData.updated_date; delete quoteData.created_by;
 
     let quoteId = id;
 
@@ -308,7 +270,6 @@ export default function QuoteBuilder() {
       quoteData.status = 'Pending';
       const created = await base44.entities.Quote.create(quoteData);
       quoteId = created.id;
-      // Re-associate any attachments uploaded before save
       if (tempKey) {
         const tempAttachments = await base44.entities.QuoteAttachment.filter({ quote_id: tempKey });
         for (const att of tempAttachments) {
@@ -320,43 +281,30 @@ export default function QuoteBuilder() {
       await base44.entities.Quote.update(id, quoteData);
     }
 
-    // Save service lines - filter blank rows (rows with no line_item_name are considered blank)
     const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
-
-    // Delete old service lines
     if (!isNew) {
       for (const existing of existingServices) {
         try { await base44.entities.ServiceLineItem.delete(existing.id); } catch {}
       }
     }
-
-    // Create new service lines — preserve approval_status for already-approved/rejected custom items
     for (const s of validServices) {
       const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
-      // If this custom item was already approved or rejected, keep that status so it doesn't re-trigger approval
       const preservedApprovalStatus = s.is_custom && (s.approval_status === 'Approved' || s.approval_status === 'Rejected')
-        ? s.approval_status
-        : sData.approval_status;
+        ? s.approval_status : sData.approval_status;
       await base44.entities.ServiceLineItem.create({ ...sData, approval_status: preservedApprovalStatus, quote_id: quoteId, is_optional: s.is_optional ?? false });
     }
 
-    // Save material lines - filter blank rows
     const validMaterials = materialItems.filter(m => m.material);
-
-    // Delete old material lines
     if (!isNew) {
       for (const existing of existingMaterials) {
         try { await base44.entities.MaterialLineItem.delete(existing.id); } catch {}
       }
     }
-
-    // Create new material lines
     for (const m of validMaterials) {
       const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
       await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
     }
 
-    // Save QuoteReport
     const reportData = { ...report, quote_id: quoteId };
     if (existingReport.length > 0) {
       await base44.entities.QuoteReport.update(existingReport[0].id, reportData);
@@ -364,13 +312,8 @@ export default function QuoteBuilder() {
       await base44.entities.QuoteReport.create(reportData);
     }
 
-    // Sync site visit date to lead if it exists
     if (quoteData.lead_id && report.site_visit_date) {
-      try {
-        await base44.entities.Lead.update(quoteData.lead_id, { site_visit_date: report.site_visit_date });
-      } catch (e) {
-        console.log('Could not sync site visit date to lead:', e);
-      }
+      try { await base44.entities.Lead.update(quoteData.lead_id, { site_visit_date: report.site_visit_date }); } catch {}
     }
 
     queryClient.invalidateQueries({ queryKey: ['quotes'] });
@@ -380,46 +323,30 @@ export default function QuoteBuilder() {
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
 
-    // Allow the next refetch to reload local state with fresh DB IDs
     initialServicesLoaded.current = false;
     initialMaterialsLoaded.current = false;
     quoteLoaded.current = false;
 
-    // Send documentation flagged notification if status just became flagged (Sold quotes only)
     if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
       base44.functions.invoke('notifyDocumentationFlagged', {
-        quote_id: quoteId,
-        documentation_status: 'flagged',
-        documentation_notes: quote.documentation_notes || '',
-      }).catch(() => {}); // fire-and-forget
+        quote_id: quoteId, documentation_status: 'flagged', documentation_notes: quote.documentation_notes || '',
+      }).catch(() => {});
     }
 
     setSaving(false);
     setHasUnsavedChanges(false);
     toast.success('Quote saved successfully');
 
-    if (isNew) {
-      navigate(`/quote/${quoteId}`, { replace: true });
-    }
+    if (isNew) navigate(`/quote/${quoteId}`, { replace: true });
   }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate]);
 
   const safeNavigate = useCallback((path) => {
-    if (hasUnsavedChanges) {
-      setPendingNavigation(path);
-      setShowLeaveDialog(true);
-    } else {
-      navigate(path);
-    }
+    if (hasUnsavedChanges) { setPendingNavigation(path); setShowLeaveDialog(true); }
+    else navigate(path);
   }, [hasUnsavedChanges, navigate]);
 
-  // Warn on browser tab close / refresh
   useEffect(() => {
-    const handler = (e) => {
-      if (hasUnsavedChanges) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
+    const handler = (e) => { if (hasUnsavedChanges) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [hasUnsavedChanges]);
@@ -438,7 +365,6 @@ export default function QuoteBuilder() {
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;
 
-  // Fetch source quotes for merged quotes
   const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
   const { data: sourceQuotes = [] } = useQuery({
     queryKey: ['sourceQuotes', mergedFromIds.join(',')],
@@ -451,24 +377,20 @@ export default function QuoteBuilder() {
     if (existingQuote && existingQuote.length > 0 && !quoteLoaded.current) {
       quoteLoaded.current = true;
       const q = existingQuote[0];
-      // Ensure customer_name is always populated — fall back to whatever is stored
       setQuote_raw({
-        quote_number: '',
-        customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
+        quote_number: '', customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
         store_number: '', store_name: '', district: '', region: '',
         renovation_type: '', sales_rep_name: '', sales_rep_email: '',
-        quote_date: formatDateISO(new Date()),
-        status: 'New', notes: '', optional_line_items: '',
+        quote_date: formatDateISO(new Date()), status: 'New', notes: '', optional_line_items: '',
         management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
-        ...q,
-        customer_name: q.customer_name || '',
-        region: q.region || '',
+        ...q, customer_name: q.customer_name || '', region: q.region || '',
       });
       setHasUnsavedChanges(false);
+      // Mark all steps as navigable for existing quotes
+      setCompletedSteps(['details', 'services', 'materials', 'attachments']);
     }
   }, [existingQuote]);
 
-  // Reset load guards when quote id changes
   useEffect(() => {
     quoteLoaded.current = false;
     initialServicesLoaded.current = false;
@@ -486,10 +408,8 @@ export default function QuoteBuilder() {
           return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
         })
         .map(s => ({ ...s, _key: s.id }));
-      // Replace state entirely to avoid duplicates
       setServiceItems_raw(sorted);
     } else if (existingServices.length === 0 && !isNew) {
-      // Reset when no services exist (e.g., after delete or refetch)
       setServiceItems_raw([]);
     }
   }, [existingServices, isNew]);
@@ -498,10 +418,8 @@ export default function QuoteBuilder() {
   useEffect(() => {
     if (existingMaterials.length > 0 && !initialMaterialsLoaded.current) {
       initialMaterialsLoaded.current = true;
-      // Replace state entirely to avoid duplicates
       setMaterialItems_raw(existingMaterials.map(m => ({ ...m, _key: m.id })));
     } else if (existingMaterials.length === 0 && !isNew) {
-      // Reset when no materials exist (e.g., after delete)
       setMaterialItems_raw([]);
     }
   }, [existingMaterials, isNew]);
@@ -513,51 +431,38 @@ export default function QuoteBuilder() {
     }
   }, [existingReport]);
 
-  // Scroll to section if ?tab= param is present (e.g. from Material Orders page)
   useEffect(() => {
     const tab = searchParams.get('tab');
     if (!tab || isNew) return;
-    // Wait for the page to render before scrolling
-    const timer = setTimeout(() => scrollToSection(tab), 800);
+    // map old tab names to new step ids
+    const tabToStep = { details: 'details', services: 'services', materials: 'materials', attachments: 'attachments', reporting: 'review', notes: 'review', approvals: 'review' };
+    const step = tabToStep[tab] || 'details';
+    const timer = setTimeout(() => setActiveStep(step), 400);
     return () => clearTimeout(timer);
   }, [searchParams, isNew]);
 
-  // On new quote, check if a template was pre-selected from Dashboard
   useEffect(() => {
     if (isNew) {
       const raw = sessionStorage.getItem('pendingTemplate');
       if (raw) {
         sessionStorage.removeItem('pendingTemplate');
-        try {
-          const template = JSON.parse(raw);
-          handleLoadTemplate(template);
-        } catch {}
+        try { handleLoadTemplate(JSON.parse(raw)); } catch {}
       }
     }
   }, [isNew]);
 
-  // Set sales rep from current user, and lock region for sales reps
-  // Also sync name on existing quotes so updated names in Users dashboard are reflected
   useEffect(() => {
     base44.auth.me().then(async (me) => {
       if (!me) return;
       if (isNew) {
-        const updates = {
-          sales_rep_name: me.display_name || me.full_name || '',
-          sales_rep_email: me.email || '',
-        };
-        if (me.role === 'user' && me.region) {
-          updates.region = me.region;
-          updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13;
-        }
+        const updates = { sales_rep_name: me.display_name || me.full_name || '', sales_rep_email: me.email || '' };
+        if (me.role === 'user' && me.region) { updates.region = me.region; updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13; }
         setQuote_raw(prev => ({ ...prev, ...updates }));
       } else if (me.role === 'user') {
         const latestName = me.display_name || me.full_name || '';
         if (latestName) {
           setQuote_raw(prev => {
-            if (prev.sales_rep_email === me.email && prev.sales_rep_name !== latestName) {
-              return { ...prev, sales_rep_name: latestName };
-            }
+            if (prev.sales_rep_email === me.email && prev.sales_rep_name !== latestName) return { ...prev, sales_rep_name: latestName };
             return prev;
           });
         }
@@ -582,20 +487,16 @@ export default function QuoteBuilder() {
 
   const { data: currentUserProfile = null } = useQuery({
     queryKey: ['currentUserProfile', user?.email],
-    queryFn: async () => {
-      return await base44.auth.me();
-    },
+    queryFn: () => base44.auth.me(),
     enabled: !!user?.email,
   });
 
-  // Documentation completeness check — only based on Drawing/Photo attachment
   const docsIncomplete = useMemo(() => {
     return !existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
   }, [existingAttachments]);
 
   const commissionBlocked = docsIncomplete && !quote.commission_override_by_finance;
 
-  // Update commission calculation after commissionSlabs and docsIncomplete are ready
   useEffect(() => {
     if (commissionSlabs.length > 0) {
       const raw = getCommission(totals.total, commissionSlabs, salesRepUser?.commission_rate, totals.subtotal, totals.afsDifference);
@@ -605,7 +506,6 @@ export default function QuoteBuilder() {
 
   const hasPendingCustomItems = serviceItems.some(s => s.is_custom && s.approval_status === 'Pending');
 
-  // Quote approval flow
   const repRequiresApproval = !!salesRepUser?.requires_quote_approval || !!currentUserProfile?.requires_quote_approval;
   const quoteApprovalStatus = quote.approval_status || 'not_required';
   const needsApproval = repRequiresApproval && quoteApprovalStatus !== 'approved';
@@ -616,46 +516,26 @@ export default function QuoteBuilder() {
   const handleRequestApproval = async () => {
     setRequestingApproval(true);
     try {
-      await base44.entities.Quote.update(id, {
-        approval_status: 'pending_approval',
-        approval_requested_at: new Date().toISOString(),
-      });
+      await base44.entities.Quote.update(id, { approval_status: 'pending_approval', approval_requested_at: new Date().toISOString() });
       queryClient.invalidateQueries({ queryKey: ['quote', id] });
       setQuote_raw(prev => ({ ...prev, approval_status: 'pending_approval', approval_requested_at: new Date().toISOString() }));
-      base44.functions.invoke('notifyQuoteApprovalRequest', {
-        quote_id: id,
-        quote_number: quote.quote_number,
-        customer_name: quote.customer_name,
-        sales_rep_name: quote.sales_rep_name,
-        sales_rep_email: quote.sales_rep_email,
-      }).catch(() => {});
+      base44.functions.invoke('notifyQuoteApprovalRequest', { quote_id: id, quote_number: quote.quote_number, customer_name: quote.customer_name, sales_rep_name: quote.sales_rep_name, sales_rep_email: quote.sales_rep_email }).catch(() => {});
       toast.success('Approval request sent to admins');
-    } catch (e) {
-      toast.error('Failed to request approval');
-    } finally {
-      setRequestingApproval(false);
-    }
+    } catch { toast.error('Failed to request approval'); }
+    finally { setRequestingApproval(false); }
   };
 
   const handleApproveQuote = async (approved) => {
     const me = await base44.auth.me();
-    await base44.entities.Quote.update(id, {
-      approval_status: approved ? 'approved' : 'rejected',
-      approved_by: me?.email || '',
-      approval_notes: approvalNotes,
-    });
+    await base44.entities.Quote.update(id, { approval_status: approved ? 'approved' : 'rejected', approved_by: me?.email || '', approval_notes: approvalNotes });
     queryClient.invalidateQueries({ queryKey: ['quote', id] });
     setQuote_raw(prev => ({ ...prev, approval_status: approved ? 'approved' : 'rejected', approved_by: me?.email || '', approval_notes: approvalNotes }));
-    setShowApprovalNotesDialog(false);
-    setApprovalNotes('');
+    setShowApprovalNotesDialog(false); setApprovalNotes('');
     toast.success(approved ? 'Quote approved — rep can now send it' : 'Quote rejected');
   };
 
-  // Materials completion alert
   const [alertingMaterials, setAlertingMaterials] = useState(false);
-  const allMaterialsComplete = materialItems.length > 0 && materialItems.every(m =>
-    m.material && m.sku && ((m.unit_price || 0) > 0 || (m.material_allowance || 0) > 0)
-  );
+  const allMaterialsComplete = materialItems.length > 0 && materialItems.every(m => m.material && m.sku && ((m.unit_price || 0) > 0 || (m.material_allowance || 0) > 0));
   const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
   const canAlertMaterials = !isNew && isSold && allMaterialsComplete && hasDrawingOrPhoto && !quote.materials_completion_notified;
 
@@ -668,76 +548,26 @@ export default function QuoteBuilder() {
         setQuote_raw(prev => ({ ...prev, materials_completion_notified: true }));
         queryClient.invalidateQueries({ queryKey: ['quote', id] });
         queryClient.invalidateQueries({ queryKey: ['quotes-materials-status'] });
-      } else {
-        toast.error(res.data?.error || 'Failed to send notification');
-      }
-    } catch (e) {
-      toast.error(e.message || 'Failed to send notification');
-    } finally {
-      setAlertingMaterials(false);
-    }
+      } else { toast.error(res.data?.error || 'Failed to send notification'); }
+    } catch (e) { toast.error(e.message || 'Failed to send notification'); }
+    finally { setAlertingMaterials(false); }
   };
 
   const exportCSV = () => {
-    const labourCost = report.labour_cost || 0;
-    const plumbingCost = report.plumbing_cost || 0;
-    const electricalCost = report.electrical_cost || 0;
-    const hvacCost = report.hvac_cost || 0;
-    const materialCost = totals.materialTotal || 0;
-    const totalLabourMaterial = labourCost + plumbingCost + electricalCost + hvacCost + materialCost;
-    const hdFeePct = 12.5;
-    const hdFee = totals.subtotal * (hdFeePct / 100);
+    const labourCost = report.labour_cost || 0, plumbingCost = report.plumbing_cost || 0, electricalCost = report.electrical_cost || 0, hvacCost = report.hvac_cost || 0;
+    const materialCost = totals.materialTotal || 0, totalLabourMaterial = labourCost + plumbingCost + electricalCost + hvacCost + materialCost;
+    const hdFeePct = 12.5, hdFee = totals.subtotal * (hdFeePct / 100);
     const finalProfit = totals.subtotal - totalLabourMaterial - hdFee;
     const finalProfitPct = totals.subtotal > 0 ? ((finalProfit / totals.subtotal) * 100).toFixed(2) : '0.00';
     const commissionPct = totals.subtotal > 0 ? ((commission.amount / totals.subtotal) * 100).toFixed(2) : '0.00';
     const isAddOn = !!quote.parent_quote_id;
-
-    const headers = [
-      'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
-      'Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
-      'HD Fee', 'HD % 12.5', 'Sales Rep Commission %',
-      'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
-      'Final Profit', 'Profit Percentage', 'Material Cost',
-      '1st Payment', 'Date Paid', '2nd Payment', 'Date Paid', '3rd Payment', 'Date Paid'
-    ];
-
-    const row = [
-      quote.quote_number,
-      quote.customer_name,
-      quote.sales_rep_name,
-      quote.quote_date,
-      totals.subtotal.toFixed(2),
-      quote.store_number || '',
-      quote.district || '',
-      isAddOn ? 'Yes' : 'No',
-      '', // Credit column — manual entry
-      totals.total.toFixed(2),
-      hdFee.toFixed(2),
-      `${hdFeePct}%`,
-      `${commissionPct}%`,
-      labourCost.toFixed(2),
-      plumbingCost.toFixed(2),
-      electricalCost.toFixed(2),
-      hvacCost.toFixed(2),
-      finalProfit.toFixed(2),
-      `${finalProfitPct}%`,
-      materialCost.toFixed(2),
-      (report.payment_1_amount || 0).toFixed(2),
-      report.payment_1_date || '',
-      (report.payment_2_amount || 0).toFixed(2),
-      report.payment_2_date || '',
-      (report.payment_3_amount || 0).toFixed(2),
-      report.payment_3_date || '',
-    ];
-
-    const escape = v => `"${String(v).replace(/"/g, '""')}"`;
+    const headers = ['Quote #','Customer','Sales Rep','Sold Date','Total Cost (Pre-Tax)','Store Number','District','Add On-Contract','Credit','Total Project','HD Fee','HD % 12.5','Sales Rep Commission %','Labour Cost','Plumbing Cost','Electrical Cost','HVAC Cost','Final Profit','Profit Percentage','Material Cost','1st Payment','Date Paid','2nd Payment','Date Paid','3rd Payment','Date Paid'];
+    const row = [quote.quote_number,quote.customer_name,quote.sales_rep_name,quote.quote_date,totals.subtotal.toFixed(2),quote.store_number||'',quote.district||'',isAddOn?'Yes':'No','',totals.total.toFixed(2),hdFee.toFixed(2),`${hdFeePct}%`,`${commissionPct}%`,labourCost.toFixed(2),plumbingCost.toFixed(2),electricalCost.toFixed(2),hvacCost.toFixed(2),finalProfit.toFixed(2),`${finalProfitPct}%`,materialCost.toFixed(2),(report.payment_1_amount||0).toFixed(2),report.payment_1_date||'',(report.payment_2_amount||0).toFixed(2),report.payment_2_date||'',(report.payment_3_amount||0).toFixed(2),report.payment_3_date||''];
+    const escape = v => `"${String(v).replace(/"/g,'""')}"`;
     const csv = [headers.map(escape).join(','), row.map(escape).join(',')].join('\n');
-     const blob = new Blob([csv], { type: 'text/csv' });
-     const url = URL.createObjectURL(blob);
-     const a = document.createElement('a');
-     a.href = url;
-     a.download = `quote-${quote.quote_number}-${formatDateISO(new Date())}.csv`;
-    a.click();
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `quote-${quote.quote_number}-${formatDateISO(new Date())}.csv`; a.click();
     URL.revokeObjectURL(url);
   };
 
@@ -746,21 +576,9 @@ export default function QuoteBuilder() {
     const me = await base44.auth.me();
     const existingVersions = await base44.entities.QuoteVersion.filter({ quote_id: id });
     const nextVersion = (existingVersions.length > 0 ? Math.max(...existingVersions.map(v => v.version_number || 0)) : 0) + 1;
-    await base44.entities.QuoteVersion.create({
-      quote_id: id,
-      version_number: nextVersion,
-      label: label || '',
-      saved_by_name: me?.full_name || '',
-      saved_by_email: me?.email || '',
-      quote_snapshot: JSON.stringify(quote),
-      services_snapshot: JSON.stringify(serviceItems),
-      materials_snapshot: JSON.stringify(materialItems),
-      total: totals.total,
-    });
+    await base44.entities.QuoteVersion.create({ quote_id: id, version_number: nextVersion, label: label || '', saved_by_name: me?.full_name || '', saved_by_email: me?.email || '', quote_snapshot: JSON.stringify(quote), services_snapshot: JSON.stringify(serviceItems), materials_snapshot: JSON.stringify(materialItems), total: totals.total });
     queryClient.invalidateQueries({ queryKey: ['quoteVersions', id] });
-    setSavingVersion(false);
-    setVersionLabel('');
-    setShowVersionLabelDialog(false);
+    setSavingVersion(false); setVersionLabel(''); setShowVersionLabelDialog(false);
     toast.success(`Version ${nextVersion} saved`);
   };
 
@@ -772,49 +590,18 @@ export default function QuoteBuilder() {
   };
 
   const handleLoadTemplate = (template) => {
-    // Load service lines from template — ensure total_price is computed
-    const newServices = template.service_lines?.map((line, idx) => ({
-      ...line,
-      _key: `template-${idx}-${Date.now()}`,
-      category: line.category || 'Custom',
-      is_optional: line.is_optional ?? false,
-      unit_price: line.unit_price ?? 0,
-      quantity: line.quantity ?? 1,
-      total_price: (line.unit_price ?? 0) * (line.quantity ?? 1),
-      scope_labour_prices: line.scope_labour_prices || { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 },
-    })) || [];
-
-    // Load material lines from template — ensure unit_price and material_allowance are preserved
-    const newMaterials = template.material_lines?.map((line, idx) => ({
-      ...line,
-      _key: `template-${idx}-${Date.now()}`,
-      source: line.source || 'Stock',
-      unit_price: line.unit_price ?? 0,
-      quantity: line.quantity ?? 1,
-      material_allowance: line.material_allowance ?? 0,
-    })) || [];
-
-    // Update quote with template settings
-    setQuote_raw(prev => ({
-      ...prev,
-      management_fee_enabled: template.management_fee_enabled ?? false,
-      materials_markup_pct: template.materials_markup_pct ?? 0,
-    }));
-
-    setServiceItems_raw(newServices);
-    setMaterialItems_raw(newMaterials);
-    setHasUnsavedChanges(true);
+    const newServices = template.service_lines?.map((line, idx) => ({ ...line, _key: `template-${idx}-${Date.now()}`, category: line.category || 'Custom', is_optional: line.is_optional ?? false, unit_price: line.unit_price ?? 0, quantity: line.quantity ?? 1, total_price: (line.unit_price ?? 0) * (line.quantity ?? 1), scope_labour_prices: line.scope_labour_prices || { Labour: 0, Plumbing: 0, Electrical: 0, HVAC: 0 } })) || [];
+    const newMaterials = template.material_lines?.map((line, idx) => ({ ...line, _key: `template-${idx}-${Date.now()}`, source: line.source || 'Stock', unit_price: line.unit_price ?? 0, quantity: line.quantity ?? 1, material_allowance: line.material_allowance ?? 0 })) || [];
+    setQuote_raw(prev => ({ ...prev, management_fee_enabled: template.management_fee_enabled ?? false, materials_markup_pct: template.materials_markup_pct ?? 0 }));
+    setServiceItems_raw(newServices); setMaterialItems_raw(newMaterials); setHasUnsavedChanges(true);
     toast.success(`Loaded template: ${template.name}`);
   };
 
-  // Auto-save disabled
-  // const autoSaveStatus = useAutoSave(
-  //   !isNew && hasUnsavedChanges,
-  //   saveQuote,
-  //   3000,
-  //   [quote, serviceItems, materialItems, report]
-  // );
   const autoSaveStatus = 'idle';
+
+  const currentStepIdx = steps.findIndex(s => s.id === activeStep);
+  const isLastStep = currentStepIdx === steps.length - 1;
+  const isFirstStep = currentStepIdx === 0;
 
   if (!isNew && loadingQuote) {
     return (
@@ -825,11 +612,11 @@ export default function QuoteBuilder() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <CalculatorDialog open={calcOpen} onOpenChange={setCalcOpen} />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => safeNavigate('/')}>
             <ArrowLeft className="w-5 h-5" />
@@ -838,269 +625,109 @@ export default function QuoteBuilder() {
             <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
             <div className="flex items-center gap-2 mt-1">
               {quote.status === 'Cancelled' ? (
-                <div className="px-2 py-1 rounded-md bg-red-100 text-red-800 text-xs font-semibold border border-red-200">
-                  ✕ CANCELLED
-                </div>
+                <div className="px-2 py-1 rounded-md bg-red-100 text-red-800 text-xs font-semibold border border-red-200">✕ CANCELLED</div>
               ) : (
                 <StatusPill status={quote.status} />
               )}
-              {/* Auto-save indicator */}
               {!isNew && (
-                <div className={`text-xs font-medium px-2 py-1 rounded transition-all ${
-                  autoSaveStatus === 'saving' ? 'text-amber-600 bg-amber-50' :
-                  autoSaveStatus === 'saved' ? 'text-emerald-600 bg-emerald-50' :
-                  autoSaveStatus === 'error' ? 'text-red-600 bg-red-50' :
-                  'text-slate-400'
-                }`}>
-                  {autoSaveStatus === 'saving' && '⏳ Saving...'}
-                  {autoSaveStatus === 'saved' && '✓ Saved'}
-                  {autoSaveStatus === 'error' && '⚠ Auto-save failed'}
-                  {autoSaveStatus === 'idle' && hasUnsavedChanges && '● Unsaved changes'}
+                <div className={`text-xs font-medium px-2 py-1 rounded transition-all ${hasUnsavedChanges ? 'text-amber-600' : 'text-slate-400'}`}>
+                  {hasUnsavedChanges && '● Unsaved changes'}
                 </div>
               )}
             </div>
           </div>
         </div>
+        {/* Header quick actions */}
         <div className="flex gap-2 flex-wrap items-center">
-          {isNew && (
-            <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
-              <Upload className="w-4 h-4" /> Load Template
-            </Button>
-          )}
-          {(isSalesRep || isAdmin) && !isSold && (
-            <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
-              <Calculator className="w-4 h-4" />
-            </Button>
-          )}
           <div className="flex items-center gap-2 border rounded-lg px-3 py-1.5 bg-muted/50">
             <EyeOff className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Client View</span>
+            <span className="text-sm text-muted-foreground hidden sm:inline">Client View</span>
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
-          {!isNew && (isAdmin || isSalesRep) && !isSold && (
-            <>
-              <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
-                <ClipboardList className="w-4 h-4" /> Add from Catalog
-              </Button>
-              <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
-                <FileText className="w-4 h-4" /> Save as Template
-              </Button>
-              <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
-                <GitBranch className="w-4 h-4" /> Save Version
-              </Button>
-            </>
-          )}
           {!isNew && (
             <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
-              <MessageSquare className="w-4 h-4" /> Comments
+              <MessageSquare className="w-4 h-4" /> <span className="hidden sm:inline">Comments</span>
             </Button>
-          )}
-          {!isNew && (isAdmin || isPOOrderer) && (
-            <>
-              <Button variant="outline" onClick={exportCSV} className="gap-2">
-                <FileDown className="w-4 h-4" /> Export CSV
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => navigate(`/material-order/${id}`)}
-                className="gap-2"
-              >
-                <Package className="w-4 h-4" /> Material List
-              </Button>
-              {(isAdmin || isPOOrderer) && (
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
-                  className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                >
-                  <Hammer className="w-4 h-4" /> Rough Materials
-                </Button>
-              )}
-              {isSold && (
-                quote.materials_completion_notified ? (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
-                    <CheckCircle2 className="w-4 h-4" /> PO Notified
-                  </div>
-                ) : (
-                  <Button
-                    variant="outline"
-                    onClick={handleAlertMaterialsComplete}
-                    disabled={alertingMaterials || !canAlertMaterials}
-                    className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                    title={!canAlertMaterials ? 'Requires all materials to have name, SKU, price/allowance + at least one drawing/photo' : 'Alert PO orderers that materials are complete'}
-                  >
-                    {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
-                    {alertingMaterials ? 'Notifying...' : 'Alert Materials Complete'}
-                  </Button>
-                )
-              )}
-            </>
           )}
           {!isNew && quote.status !== 'Cancelled' && (
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/quote-preview/${id}`)}
-              className="gap-2"
-            >
-              <Eye className="w-4 h-4" /> Preview
-            </Button>
-          )}
-          {!isNew && user?.role === 'admin' && quote.status !== 'Cancelled' && (
-            <Button
-              variant="outline"
-              onClick={() => setShowCancelDialog(true)}
-              className="gap-2 border-red-300 text-red-700 hover:bg-red-50"
-            >
-              <AlertCircle className="w-4 h-4" /> Cancel Quote
+            <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
+              <Eye className="w-4 h-4" /> <span className="hidden sm:inline">Preview</span>
             </Button>
           )}
           {!isPOOrderer && (
-            <Button data-tour="save-quote-btn" onClick={saveQuote} disabled={saving} className="gap-2">
+            <Button onClick={saveQuote} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving...' : 'Save Quote'}
             </Button>
           )}
-          {isSold && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-sm font-medium">
-              <Eye className="w-4 h-4" /> Sold — Materials Editable
-            </div>
-          )}
         </div>
       </div>
 
-      {/* Section Tab Bar */}
-      {!isNew && (
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b -mx-6 px-6 pb-0 pt-1 flex gap-1 overflow-x-auto">
-          {[
-            { id: 'details', label: 'Details', icon: <FileText className="w-3.5 h-3.5" /> },
-            { id: 'services', label: 'Services', icon: <Wrench className="w-3.5 h-3.5" /> },
-            { id: 'materials', label: 'Materials', icon: <Hammer className="w-3.5 h-3.5" /> },
-            { id: 'attachments', label: 'Drawings & Photos', icon: <Paperclip className="w-3.5 h-3.5" /> },
-            ...(!isEstimator && !isSalesRep && !isPOOrderer ? [{ id: 'reporting', label: 'Reporting', icon: <ClipboardList className="w-3.5 h-3.5" /> }] : []),
-            { id: 'notes', label: 'Notes', icon: <MessageSquare className="w-3.5 h-3.5" /> },
-            { id: 'approvals', label: 'Approvals & Dependencies', icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => scrollToSection(tab.id)}
-              className={`shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                activeSection === tab.id
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Step Navigator */}
+      <Card className="p-3">
+        <QuoteStepNav activeStep={activeStep} onStepClick={goToStep} completedSteps={completedSteps} />
+      </Card>
 
-      {/* Validation Banner */}
+      {/* Banners */}
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
 
-      {/* Quote Approval Banner */}
       {!isNew && repRequiresApproval && (
         <>
-          {quoteApprovalStatus === 'not_required' || quoteApprovalStatus === undefined ? (
+          {(quoteApprovalStatus === 'not_required' || !quoteApprovalStatus) && (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800 text-sm">
-              <span className="font-medium">⚠ Your account requires admin approval before quotes can be sent to customers.</span>
-              {!isAdmin && (
-                <Button size="sm" onClick={handleRequestApproval} disabled={requestingApproval} className="gap-2 shrink-0">
-                  {requestingApproval ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  Request Approval
-                </Button>
-              )}
+              <span className="font-medium">⚠ Your account requires admin approval before quotes can be sent.</span>
+              {!isAdmin && <Button size="sm" onClick={handleRequestApproval} disabled={requestingApproval} className="gap-2 shrink-0">{requestingApproval && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Request Approval</Button>}
             </div>
-          ) : quoteApprovalStatus === 'pending_approval' ? (
+          )}
+          {quoteApprovalStatus === 'pending_approval' && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-medium">⏳ Approval pending — an admin will review this quote before it can be sent.</span>
-                {isAdmin && (
-                  <div className="flex gap-2 shrink-0">
-                    <Button size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowApprovalNotesDialog('reject')}>Reject</Button>
-                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>
-                  </div>
-                )}
+                <span className="font-medium">⏳ Approval pending — an admin will review before it can be sent.</span>
+                {isAdmin && <div className="flex gap-2 shrink-0"><Button size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50" onClick={() => setShowApprovalNotesDialog('reject')}>Reject</Button><Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button></div>}
               </div>
             </div>
-          ) : quoteApprovalStatus === 'approved' ? (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              Quote approved by {quote.approved_by} — can be sent to customer.
-            </div>
-          ) : quoteApprovalStatus === 'rejected' ? (
+          )}
+          {quoteApprovalStatus === 'approved' && (
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium"><CheckCircle2 className="w-4 h-4 shrink-0" />Quote approved by {quote.approved_by} — can be sent.</div>
+          )}
+          {quoteApprovalStatus === 'rejected' && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 text-sm">
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <span className="font-semibold">✗ Quote rejected by {quote.approved_by}.</span>
-                  {quote.approval_notes && <p className="text-xs mt-0.5">Notes: {quote.approval_notes}</p>}
-                </div>
-                {!isAdmin && (
-                  <Button size="sm" variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="shrink-0">Re-request Approval</Button>
-                )}
-                {isAdmin && (
-                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>
-                )}
+                <div><span className="font-semibold">✗ Rejected by {quote.approved_by}.</span>{quote.approval_notes && <p className="text-xs mt-0.5">Notes: {quote.approval_notes}</p>}</div>
+                {!isAdmin && <Button size="sm" variant="outline" onClick={handleRequestApproval} disabled={requestingApproval} className="shrink-0">Re-request Approval</Button>}
+                {isAdmin && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0" onClick={() => setShowApprovalNotesDialog('approve')}>Approve</Button>}
               </div>
             </div>
-          ) : null}
+          )}
         </>
       )}
 
-      {/* Pending Custom Items Banner */}
       {hasPendingCustomItems && (
         <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
           <span className="text-amber-500 text-lg">⚠️</span>
-          Custom line items are pending approval — the quote cannot be sent until all custom items are approved or rejected.
+          Custom line items are pending approval — quote cannot be sent until approved.
         </div>
       )}
 
-      {/* Documentation Status Banner */}
       {!isNew && isSold && quote.documentation_status === 'flagged' && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 space-y-2">
-          <div className="flex items-center gap-2 text-red-700 font-semibold text-sm">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          Documentation Incomplete
-          </div>
-          <p className="text-red-600 text-xs">
-          No Drawing or Photo has been uploaded. Please attach at least one Drawing or Photo.
-          </p>
+          <div className="flex items-center gap-2 text-red-700 font-semibold text-sm"><AlertCircle className="w-4 h-4 shrink-0" />Documentation Incomplete</div>
+          <p className="text-red-600 text-xs">No Drawing or Photo has been uploaded. Please attach at least one.</p>
           {isAdmin && (
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1 border-t border-red-200">
               <div className="flex items-center gap-2">
-                <Switch
-                  checked={!!quote.commission_override_by_finance}
-                  onCheckedChange={async (val) => {
-                    setQuote(p => ({ ...p, commission_override_by_finance: val }));
-                    await base44.entities.Quote.update(id, { commission_override_by_finance: val });
-                    queryClient.invalidateQueries({ queryKey: ['quote', id] });
-                    toast.success(val ? 'Commission override enabled by admin' : 'Commission override removed');
-                  }}
-                />
-                <Label className="text-sm font-medium text-red-800 cursor-pointer">Admin override — allow commission payment</Label>
+                <Switch checked={!!quote.commission_override_by_finance} onCheckedChange={async (val) => { setQuote(p => ({ ...p, commission_override_by_finance: val })); await base44.entities.Quote.update(id, { commission_override_by_finance: val }); queryClient.invalidateQueries({ queryKey: ['quote', id] }); toast.success(val ? 'Commission override enabled' : 'Override removed'); }} />
+                <Label className="text-sm font-medium text-red-800 cursor-pointer">Admin override — allow commission</Label>
               </div>
-              <Input
-                className="text-xs h-8 max-w-xs"
-                placeholder="Override reason (optional)..."
-                value={quote.documentation_notes || ''}
-                onChange={e => setQuote(p => ({ ...p, documentation_notes: e.target.value }))}
-              />
+              <Input className="text-xs h-8 max-w-xs" placeholder="Override reason..." value={quote.documentation_notes || ''} onChange={e => setQuote(p => ({ ...p, documentation_notes: e.target.value }))} />
             </div>
-          )}
-          {!isAdmin && quote.commission_override_by_finance && (
-            <p className="text-emerald-700 text-xs font-medium">✓ Admin has overridden — commission will be paid.</p>
           )}
         </div>
       )}
       {!isNew && isSold && quote.documentation_status === 'complete' && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          Documentation complete — materials, drawings/photos all present.
-        </div>
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-emerald-700 text-sm font-medium"><CheckCircle2 className="w-4 h-4 shrink-0" />Documentation complete.</div>
       )}
 
-      {/* Merged From Banner */}
       {sourceQuotes.filter(Boolean).length > 0 && (
         <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Merged from:</span>
@@ -1111,14 +738,11 @@ export default function QuoteBuilder() {
             return valid.map((sq) => {
               const isDuplicate = typeCounts[sq.renovation_type] > 1;
               typeIndexes[sq.renovation_type] = (typeIndexes[sq.renovation_type] || 0) + 1;
-              const label = sq.renovation_type
-                ? isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type
-                : null;
+              const label = sq.renovation_type ? (isDuplicate ? `${sq.renovation_type} #${typeIndexes[sq.renovation_type]}` : sq.renovation_type) : null;
               return (
                 <span key={sq.id} className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-3 py-1 text-xs font-medium text-slate-700">
                   <span className="font-mono text-primary">{sq.quote_number}</span>
-                  {label && <span className="text-slate-400">·</span>}
-                  {label && <span>{label}</span>}
+                  {label && <><span className="text-slate-400">·</span><span>{label}</span></>}
                 </span>
               );
             });
@@ -1126,203 +750,131 @@ export default function QuoteBuilder() {
         </div>
       )}
 
-      {/* Quote Details */}
-      <div id="section-details" className="scroll-mt-16" />
-      <Card className="overflow-hidden" data-tour="quote-details">
-        <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
-          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
-            <h3 className="text-sm font-semibold text-foreground">Quote Details</h3>
-            {detailsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="px-6 pb-6 space-y-6">
-              {/* Property Type & Condo Toggle */}
-              <div className="flex flex-wrap items-center gap-6 pb-4 border-b">
-                <div className="flex items-center gap-3">
-                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Property Type</Label>
-                  <Select value={quote.property_type || 'Home'} onValueChange={v => setQuote(p => ({ ...p, property_type: v }))}>
-                    <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Home">Home</SelectItem>
-                      <SelectItem value="Town House">Town House</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Label className="text-xs text-muted-foreground whitespace-nowrap">Condo Property</Label>
-                  <Switch
-                    checked={!!quote.condo_charge_enabled}
-                    onCheckedChange={handleTopCondoToggle}
-                  />
-                </div>
-              </div>
+      {/* Step Content */}
+      <div className="min-h-[500px]">
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
-                  <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
+        {/* STEP 1: Details */}
+        {activeStep === 'details' && (
+          <div className="space-y-4">
+            <Card className="overflow-hidden" data-tour="quote-details">
+              <div className="p-6 border-b bg-muted/20">
+                <h3 className="text-sm font-semibold">Step 1 — Quote Details & Customer Information</h3>
+                <p className="text-xs text-muted-foreground mt-1">Set up the project basics, renovation type, and customer info</p>
+              </div>
+              <div className="px-6 pb-6 pt-4 space-y-6">
+                <div className="flex flex-wrap items-center gap-6 pb-4 border-b">
+                  <div className="flex items-center gap-3">
+                    <Label className="text-xs text-muted-foreground whitespace-nowrap">Property Type</Label>
+                    <Select value={quote.property_type || 'Home'} onValueChange={v => setQuote(p => ({ ...p, property_type: v }))}>
+                      <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                      <SelectContent><SelectItem value="Home">Home</SelectItem><SelectItem value="Town House">Town House</SelectItem></SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Label className="text-xs text-muted-foreground whitespace-nowrap">Condo Property</Label>
+                    <Switch checked={!!quote.condo_charge_enabled} onCheckedChange={handleTopCondoToggle} />
+                  </div>
                 </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
-                    <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold} disabled={isSold} />
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
-                    {isSold ? (
-                      <Input value={quote.renovation_type} readOnly className="bg-muted/50" />
-                    ) : (
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  <div><Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label><Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" /></div>
+                  <div><Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label><Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold} disabled={isSold} /></div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
+                    {isSold ? <Input value={quote.renovation_type} readOnly className="bg-muted/50" /> : (
                       <Select value={quote.renovation_type} onValueChange={v => setQuote(p => ({ ...p, renovation_type: v }))}>
                         <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                        <SelectContent>
-                          {RENO_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{RENO_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                       </Select>
                     )}
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
-                    {isSold && !isAdmin ? (
-                      <Input value={quote.status} readOnly className="bg-muted/50" />
-                    ) : (
-                      <Select
-                        value={quote.status}
-                        onValueChange={v => {
-                          if (v === 'Sent' && hasPendingCustomItems) {
-                            toast.error('Cannot mark as Sent: custom line items are pending approval');
-                            return;
-                          }
-
-                          setQuote(p => ({ ...p, status: v }));
-                        }}
-                      >
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
+                    {isSold && !isAdmin ? <Input value={quote.status} readOnly className="bg-muted/50" /> : (
+                      <Select value={quote.status} onValueChange={v => { if (v === 'Sent' && hasPendingCustomItems) { toast.error('Cannot mark as Sent: custom line items pending'); return; } setQuote(p => ({ ...p, status: v })); }}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {STATUSES.map(s => (
-                            <SelectItem key={s} value={s} disabled={s === 'Sent' && hasPendingCustomItems}>
-                              {s}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
+                        <SelectContent>{STATUSES.map(s => <SelectItem key={s} value={s} disabled={s === 'Sent' && hasPendingCustomItems}>{s}</SelectItem>)}</SelectContent>
                       </Select>
                     )}
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
-                  {isSalesRep || isSold ? (
-                    <Input value={quote.region || '—'} readOnly className="bg-muted/50" />
-                  ) : (
-                    <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))}>
-                      <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
-                      <SelectContent>
-                        {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
-                    <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
                   </div>
                   <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
-                    <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
+                    <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
+                    {isSalesRep || isSold ? <Input value={quote.region || '—'} readOnly className="bg-muted/50" /> : (
+                      <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))}>
+                        <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+                        <SelectContent>{CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+                      </Select>
+                    )}
                   </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
-                    <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold} disabled={isSold} />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div><Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label><Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} /></div>
+                  <div><Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label><Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} /></div>
+                  <div><Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label><Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold} disabled={isSold} /></div>
+                </div>
+
+                <div className="border-t pt-6" data-tour="customer-section">
+                  <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
+                  <CustomerSection quote={quote} setQuote={setQuote} readOnly={isSold} />
                 </div>
               </div>
+            </Card>
 
-              <div className="border-t pt-6" data-tour="customer-section">
-                <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
-                <CustomerSection quote={quote} setQuote={setQuote} readOnly={isSold} />
+            {/* Templates */}
+            <Card className="p-6">
+              <TemplatesPanel renovationType={quote.renovation_type} onLoad={handleLoadTemplate} />
+            </Card>
+          </div>
+        )}
+
+        {/* STEP 2: Services */}
+        {activeStep === 'services' && (
+          <Card className="overflow-hidden" data-tour="services-section">
+            <div className="p-6 border-b bg-muted/20 flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h3 className="text-sm font-semibold">Step 2 — Services</h3>
+                <p className="text-xs text-muted-foreground mt-1">{serviceItems.length} line items · Labour, plumbing, electrical & more</p>
+              </div>
+              <div className="flex gap-2">
+                {isNew && (
+                  <Button variant="outline" size="sm" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
+                    <Upload className="w-4 h-4" /> Load Template
+                  </Button>
+                )}
+                {(isAdmin || isSalesRep) && !isSold && (
+                  <Button variant="outline" size="sm" onClick={() => setShowServiceCatalog(true)} className="gap-2">
+                    <ClipboardList className="w-4 h-4" /> Add from Catalog
+                  </Button>
+                )}
+                {(isSalesRep || isAdmin) && !isSold && (
+                  <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
+                    <Calculator className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             </div>
-          </CollapsibleContent>
-        </Collapsible>
-      </Card>
-
-      {/* Templates Section */}
-      <Card className="overflow-hidden">
-        <div className="p-6">
-          <TemplatesPanel
-            renovationType={quote.renovation_type}
-            onLoad={handleLoadTemplate}
-          />
-        </div>
-      </Card>
-
-      <div id="section-services" className="scroll-mt-16" />
-      {/* Services Section */}
-      <Card className="overflow-hidden" data-tour="services-section">
-        <Collapsible open={servicesOpen} onOpenChange={setServicesOpen}>
-          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Wrench className="w-4 h-4 text-primary" />
-              </div>
-              <div className="text-left">
-                <h3 className="text-sm font-semibold">Services</h3>
-                <p className="text-xs text-muted-foreground">{serviceItems.length} line items</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setShowServiceCatalog(true);
-                }}
-                className="gap-2"
-              >
-                <ClipboardList className="w-4 h-4" />
-                Add from Catalog
-              </Button>
-              {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </div>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="px-6 pb-6">
+            <div className="px-6 pb-6 pt-4">
               <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} />
             </div>
-          </CollapsibleContent>
-        </Collapsible>
-      </Card>
+          </Card>
+        )}
 
-      <div id="section-materials" className="scroll-mt-16" />
-      {/* Materials Section */}
-      <Card className="overflow-hidden" data-tour="materials-section">
-        <Collapsible open={materialsOpen} onOpenChange={setMaterialsOpen}>
-          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-secondary/10">
-                <Hammer className="w-4 h-4 text-secondary" />
-              </div>
-              <div className="text-left">
-                <h3 className="text-sm font-semibold">Materials</h3>
-                <p className="text-xs text-muted-foreground">{materialItems.length} finished line items</p>
-              </div>
+        {/* STEP 3: Materials */}
+        {activeStep === 'materials' && (
+          <Card className="overflow-hidden" data-tour="materials-section">
+            <div className="p-6 border-b bg-muted/20">
+              <h3 className="text-sm font-semibold">Step 3 — Materials</h3>
+              <p className="text-xs text-muted-foreground mt-1">{materialItems.length} finished materials · Specify SKUs, sources, and allowances</p>
             </div>
-            {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="px-6 pb-6">
+            <div className="px-6 pb-6 pt-4">
               {isSalesRep ? (
                 <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
               ) : (
                 <Tabs defaultValue="finished">
                   <TabsList className="mb-4">
-                    <TabsTrigger value="finished" className="gap-2">
-                      <Hammer className="w-3.5 h-3.5" /> Finished Materials
-                    </TabsTrigger>
-                    <TabsTrigger value="rough" className="gap-2">
-                      <Wrench className="w-3.5 h-3.5" /> Rough Materials
-                    </TabsTrigger>
+                    <TabsTrigger value="finished" className="gap-2"><Hammer className="w-3.5 h-3.5" /> Finished Materials</TabsTrigger>
+                    <TabsTrigger value="rough" className="gap-2"><Wrench className="w-3.5 h-3.5" /> Rough Materials</TabsTrigger>
                   </TabsList>
                   <TabsContent value="finished" className="mt-0">
                     <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
@@ -1333,245 +885,231 @@ export default function QuoteBuilder() {
                 </Tabs>
               )}
             </div>
-          </CollapsibleContent>
-        </Collapsible>
-      </Card>
-
-      <div id="section-reporting" className="scroll-mt-16" />
-      {/* Reporting Section — hidden from estimators, sales reps, and po orderers */}
-      {!isEstimator && !isSalesRep && !isPOOrderer && <Card className="overflow-hidden">
-        <Collapsible open={reportingOpen} onOpenChange={setReportingOpen}>
-          <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-500/10">
-                <ClipboardList className="w-4 h-4 text-blue-600" />
-              </div>
-              <div className="text-left">
-                <h3 className="text-sm font-semibold">Reporting & Payments</h3>
-                <p className="text-xs text-muted-foreground">Cost breakdown, payments, site visit</p>
-              </div>
-            </div>
-            {reportingOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="px-6 pb-6">
-              <ReportingPanel report={report} setReport={setReport} readOnly={isSold} />
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      </Card>}
-
-      <div id="section-attachments" className="scroll-mt-16" />
-      {/* Attachments */}
-      <Card className="p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-lg bg-muted">
-            <Paperclip className="w-4 h-4 text-muted-foreground" />
-          </div>
-          <h3 className="text-sm font-semibold">Attachments</h3>
-        </div>
-        <AttachmentsPanel quoteId={id} tempKey={tempKey} />
-      </Card>
-
-      {/* Renovation Visualizer — admin only */}
-      {!isNew && isAdmin && (
-        <Card className="p-6">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="p-2 rounded-lg bg-muted">
-              <Wand2 className="w-4 h-4 text-muted-foreground" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold">Renovation Visualizer</h3>
-              <p className="text-xs text-muted-foreground">Upload a photo and preview different backsplash, floors, countertops & more</p>
-            </div>
-          </div>
-          <RenovationVisualizer quoteId={id} customerEmail={quote.customer_email} customerName={quote.customer_name} salesRepName={quote.sales_rep_name} />
-        </Card>
-      )}
-
-      {/* Drawing Pad — admin only */}
-      {!isNew && isAdmin && (
-        <Card className="p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-muted">
-                <PenLine className="w-4 h-4 text-muted-foreground" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold">Design Sketch</h3>
-                <p className="text-xs text-muted-foreground">
-                  {existingAttachments.find(a => a.attachment_type === 'Drawing')
-                    ? 'Sketch saved — click to view or edit'
-                    : 'Draw and save a design sketch for this quote'}
-                </p>
-              </div>
-            </div>
-            <Button variant="outline" onClick={() => setDrawingPadOpen(true)} className="gap-2">
-              <PenLine className="w-4 h-4" />
-              {existingAttachments.find(a => a.attachment_type === 'Drawing') ? 'View / Edit Sketch' : 'Open Drawing Pad'}
-            </Button>
-          </div>
-          {existingAttachments.find(a => a.attachment_type === 'Drawing') && (
-            <div className="mt-4">
-              <img
-                src={existingAttachments.find(a => a.attachment_type === 'Drawing').file_url}
-                alt="Saved sketch"
-                className="rounded-lg border border-slate-200 max-h-48 object-contain cursor-pointer hover:opacity-90 transition-opacity"
-                onClick={() => setDrawingPadOpen(true)}
-              />
-            </div>
-          )}
-        </Card>
-      )}
-
-      <div id="section-notes" className="scroll-mt-16" />
-      {/* Notes */}
-      <Card className="p-6">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
-        <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold} disabled={isSold} />
-      </Card>
-
-      {/* Approvals & Dependencies */}
-      {!isNew && (
-        <>
-          <div id="section-approvals" className="scroll-mt-16" />
-          <Card className="p-6">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="p-2 rounded-lg bg-emerald-500/10">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold">Approvals & Dependencies</h3>
-                <p className="text-xs text-muted-foreground">Checklist of what's needed before this quote can be scheduled</p>
-              </div>
-            </div>
-            <ApprovalsPanel
-              quote={quote}
-              serviceItems={serviceItems}
-              existingAttachments={existingAttachments}
-              isAdmin={isAdmin}
-            />
           </Card>
-        </>
-      )}
+        )}
 
-      {/* After Sold Notes — only visible once quote is Sold */}
-      {isSold && (
-        <Card className="p-6 border-amber-200 bg-amber-50/30">
-          <h3 className="text-sm font-semibold text-foreground mb-1">After Sold Notes</h3>
-          <p className="text-xs text-muted-foreground mb-3">Post-sale notes included on all scope documents (e.g. scheduling instructions, special access info).</p>
-          <Textarea
-            value={quote.after_sold_notes || ''}
-            onChange={e => setQuote(p => ({ ...p, after_sold_notes: e.target.value }))}
-            placeholder="Add post-sale notes for the trades..."
-            rows={4}
-            className="whitespace-pre-wrap resize-y"
-          />
-        </Card>
-      )}
-
-      {/* Calculations — admins/estimators see full breakdown, sales reps see summary only */}
-      {!isEstimator && !isSalesRep && !isPOOrderer && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="p-6">
-            <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
-          </Card>
-          <Card className="p-6">
-            <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
-            <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
-          </Card>
-        </div>
-      )}
-
-      {/* Sales Rep Quote Summary */}
-      {isSalesRep && (
-        <Card className="p-6">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
-          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
-          {!isNew && (
-            <div className="mt-4">
-              <QuoteEngagementWidget
-                quoteId={id}
-                quoteStatus={quote.status}
-                quoteSentDate={quote.updated_date}
-              />
-            </div>
-          )}
-        </Card>
-      )}
-
-
-
-      {/* Version History — admin and sales reps */}
-      {(isAdmin || isSalesRep) && !isNew && (
-        <Card className="p-6">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-muted">
-                <GitBranch className="w-4 h-4 text-muted-foreground" />
+        {/* STEP 4: Attachments */}
+        {activeStep === 'attachments' && (
+          <div className="space-y-4">
+            <Card className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-lg bg-muted"><Paperclip className="w-4 h-4 text-muted-foreground" /></div>
+                <div>
+                  <h3 className="text-sm font-semibold">Step 4 — Drawings & Photos</h3>
+                  <p className="text-xs text-muted-foreground">Upload project photos, drawings, and attachments</p>
+                </div>
               </div>
-              <h3 className="text-sm font-semibold">Version History</h3>
-            </div>
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
-              <GitBranch className="w-3.5 h-3.5" /> Save Version
-            </Button>
-          </div>
-          <QuoteVersionHistory quoteId={id} onRestore={handleRestore} />
-        </Card>
-      )}
+              <AttachmentsPanel quoteId={id} tempKey={tempKey} />
+            </Card>
 
-      {/* Activity & History Tabs */}
-      {!isNew && (
-        <Card className="p-6">
-          <Tabs defaultValue="custom-history">
-            <TabsList className="mb-4">
-              <TabsTrigger value="custom-history" className="gap-2">
-                <ClipboardList className="w-3.5 h-3.5" /> Custom Item History
-              </TabsTrigger>
-              {isAdmin && (
-                <TabsTrigger value="activity-log" className="gap-2">
-                  <History className="w-3.5 h-3.5" /> Activity Log
-                </TabsTrigger>
-              )}
-            </TabsList>
-            <TabsContent value="custom-history" className="mt-0">
-              <QuoteActivityPanel quoteId={id} />
-            </TabsContent>
-            {isAdmin && (
-              <TabsContent value="activity-log" className="mt-0">
-                <QuoteActivityLog quoteId={id} />
-              </TabsContent>
+            {!isNew && isAdmin && (
+              <Card className="p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-muted"><PenLine className="w-4 h-4 text-muted-foreground" /></div>
+                    <div>
+                      <h3 className="text-sm font-semibold">Design Sketch</h3>
+                      <p className="text-xs text-muted-foreground">{existingAttachments.find(a => a.attachment_type === 'Drawing') ? 'Sketch saved — click to view or edit' : 'Draw and save a design sketch'}</p>
+                    </div>
+                  </div>
+                  <Button variant="outline" onClick={() => setDrawingPadOpen(true)} className="gap-2">
+                    <PenLine className="w-4 h-4" />{existingAttachments.find(a => a.attachment_type === 'Drawing') ? 'View / Edit Sketch' : 'Open Drawing Pad'}
+                  </Button>
+                </div>
+                {existingAttachments.find(a => a.attachment_type === 'Drawing') && (
+                  <div className="mt-4">
+                    <img src={existingAttachments.find(a => a.attachment_type === 'Drawing').file_url} alt="Saved sketch" className="rounded-lg border border-slate-200 max-h-48 object-contain cursor-pointer hover:opacity-90 transition-opacity" onClick={() => setDrawingPadOpen(true)} />
+                  </div>
+                )}
+              </Card>
             )}
-          </Tabs>
-        </Card>
-      )}
 
-      {/* Template Dialogs */}
-      <SaveTemplateDialog
-        isOpen={showSaveTemplateDialog}
-        onClose={() => setShowSaveTemplateDialog(false)}
-        quote={quote}
-        serviceLines={serviceItems}
-        materialLines={materialItems}
-      />
-      <LoadTemplateDialog
-        isOpen={showLoadTemplateDialog}
-        onClose={() => setShowLoadTemplateDialog(false)}
-        renovationType={quote.renovation_type}
-        onLoad={handleLoadTemplate}
-      />
-      
-      <ServiceCatalogDialog
-        open={showServiceCatalog}
-        onOpenChange={setShowServiceCatalog}
-        renovationType={quote.renovation_type}
-        onAddService={(serviceData) => {
-          setServiceItems(prev => [...prev, { ...serviceData, _key: `catalog-${Date.now()}` }]);
-        }}
-      />
+            {!isNew && isAdmin && (
+              <Card className="p-6">
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="p-2 rounded-lg bg-muted"><Wand2 className="w-4 h-4 text-muted-foreground" /></div>
+                  <div>
+                    <h3 className="text-sm font-semibold">Renovation Visualizer</h3>
+                    <p className="text-xs text-muted-foreground">Upload a photo and preview different finishes</p>
+                  </div>
+                </div>
+                <RenovationVisualizer quoteId={id} customerEmail={quote.customer_email} customerName={quote.customer_name} salesRepName={quote.sales_rep_name} />
+              </Card>
+            )}
+          </div>
+        )}
 
-      {/* Drawing Pad Dialog */}
+        {/* STEP 5: Review & Summary */}
+        {activeStep === 'review' && (
+          <div className="space-y-4">
+            {/* Calculations */}
+            {!isEstimator && !isSalesRep && !isPOOrderer && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <Card className="p-6">
+                  <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
+                  <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
+                </Card>
+                <Card className="p-6">
+                  <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
+                  <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
+                </Card>
+              </div>
+            )}
+
+            {isSalesRep && (
+              <Card className="p-6">
+                <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
+                <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
+                {!isNew && (
+                  <div className="mt-4">
+                    <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Reporting */}
+            {!isEstimator && !isSalesRep && !isPOOrderer && (
+              <Card className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2 rounded-lg bg-blue-500/10"><ClipboardList className="w-4 h-4 text-blue-600" /></div>
+                  <div>
+                    <h3 className="text-sm font-semibold">Reporting & Payments</h3>
+                    <p className="text-xs text-muted-foreground">Cost breakdown, payments, site visit</p>
+                  </div>
+                </div>
+                <ReportingPanel report={report} setReport={setReport} readOnly={isSold} />
+              </Card>
+            )}
+
+            {/* Notes */}
+            <Card className="p-6">
+              <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
+              <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={4} className="whitespace-pre-wrap resize-y" readOnly={isSold} disabled={isSold} />
+            </Card>
+
+            {/* After Sold Notes */}
+            {isSold && (
+              <Card className="p-6 border-amber-200 bg-amber-50/30">
+                <h3 className="text-sm font-semibold text-foreground mb-1">After Sold Notes</h3>
+                <p className="text-xs text-muted-foreground mb-3">Post-sale notes included on all scope documents.</p>
+                <Textarea value={quote.after_sold_notes || ''} onChange={e => setQuote(p => ({ ...p, after_sold_notes: e.target.value }))} placeholder="Add post-sale notes for the trades..." rows={4} className="whitespace-pre-wrap resize-y" />
+              </Card>
+            )}
+
+            {/* Approvals */}
+            {!isNew && (
+              <Card className="p-6">
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="p-2 rounded-lg bg-emerald-500/10"><CheckCircle2 className="w-4 h-4 text-emerald-600" /></div>
+                  <div>
+                    <h3 className="text-sm font-semibold">Approvals & Dependencies</h3>
+                    <p className="text-xs text-muted-foreground">Checklist of what's needed before scheduling</p>
+                  </div>
+                </div>
+                <ApprovalsPanel quote={quote} serviceItems={serviceItems} existingAttachments={existingAttachments} isAdmin={isAdmin} />
+              </Card>
+            )}
+
+            {/* Admin actions */}
+            {!isNew && (isAdmin || isPOOrderer) && (
+              <Card className="p-6">
+                <h3 className="text-sm font-semibold text-foreground mb-4">Admin Actions</h3>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" onClick={exportCSV} className="gap-2"><FileDown className="w-4 h-4" /> Export CSV</Button>
+                  <Button variant="outline" onClick={() => navigate(`/material-order/${id}`)} className="gap-2"><Package className="w-4 h-4" /> Material List</Button>
+                  <Button variant="outline" onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)} className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"><Hammer className="w-4 h-4" /> Rough Materials</Button>
+                  {isSold && (
+                    quote.materials_completion_notified ? (
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium"><CheckCircle2 className="w-4 h-4" /> PO Notified</div>
+                    ) : (
+                      <Button variant="outline" onClick={handleAlertMaterialsComplete} disabled={alertingMaterials || !canAlertMaterials} className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50" title={!canAlertMaterials ? 'Requires all materials + drawing/photo' : ''}>
+                        {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
+                        {alertingMaterials ? 'Notifying...' : 'Alert Materials Complete'}
+                      </Button>
+                    )
+                  )}
+                  {(isAdmin || isSalesRep) && !isSold && (
+                    <>
+                      <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2"><FileText className="w-4 h-4" /> Save as Template</Button>
+                      <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2"><GitBranch className="w-4 h-4" /> Save Version</Button>
+                    </>
+                  )}
+                  {user?.role === 'admin' && quote.status !== 'Cancelled' && (
+                    <Button variant="outline" onClick={() => setShowCancelDialog(true)} className="gap-2 border-red-300 text-red-700 hover:bg-red-50"><AlertCircle className="w-4 h-4" /> Cancel Quote</Button>
+                  )}
+                </div>
+              </Card>
+            )}
+
+            {/* Version History */}
+            {(isAdmin || isSalesRep) && !isNew && (
+              <Card className="p-6">
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-muted"><GitBranch className="w-4 h-4 text-muted-foreground" /></div>
+                    <h3 className="text-sm font-semibold">Version History</h3>
+                  </div>
+                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion}>
+                    <GitBranch className="w-3.5 h-3.5" /> Save Version
+                  </Button>
+                </div>
+                <QuoteVersionHistory quoteId={id} onRestore={handleRestore} />
+              </Card>
+            )}
+
+            {/* Activity Tabs */}
+            {!isNew && (
+              <Card className="p-6">
+                <Tabs defaultValue="custom-history">
+                  <TabsList className="mb-4">
+                    <TabsTrigger value="custom-history" className="gap-2"><ClipboardList className="w-3.5 h-3.5" /> Custom Item History</TabsTrigger>
+                    {isAdmin && <TabsTrigger value="activity-log" className="gap-2"><History className="w-3.5 h-3.5" /> Activity Log</TabsTrigger>}
+                  </TabsList>
+                  <TabsContent value="custom-history" className="mt-0"><QuoteActivityPanel quoteId={id} /></TabsContent>
+                  {isAdmin && <TabsContent value="activity-log" className="mt-0"><QuoteActivityLog quoteId={id} /></TabsContent>}
+                </Tabs>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Step Navigation Footer */}
+      <div className="flex items-center justify-between pt-4 pb-8 border-t">
+        <Button variant="outline" onClick={isFirstStep ? () => safeNavigate('/') : goPrev} className="gap-2">
+          <ArrowLeft className="w-4 h-4" />
+          {isFirstStep ? 'Back to Dashboard' : `Back: ${steps[currentStepIdx - 1]?.label}`}
+        </Button>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground hidden sm:block">Step {currentStepIdx + 1} of {steps.length}</span>
+          {!isPOOrderer && (
+            <Button variant="outline" onClick={saveQuote} disabled={saving} className="gap-2">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? 'Saving...' : 'Save'}
+            </Button>
+          )}
+          {!isLastStep && (
+            <Button onClick={goNext} className="gap-2">
+              Next: {steps[currentStepIdx + 1]?.label}
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          )}
+          {isLastStep && !isPOOrderer && (
+            <Button onClick={saveQuote} disabled={saving} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? 'Saving...' : 'Save & Finish'}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* All Dialogs */}
+      <SaveTemplateDialog isOpen={showSaveTemplateDialog} onClose={() => setShowSaveTemplateDialog(false)} quote={quote} serviceLines={serviceItems} materialLines={materialItems} />
+      <LoadTemplateDialog isOpen={showLoadTemplateDialog} onClose={() => setShowLoadTemplateDialog(false)} renovationType={quote.renovation_type} onLoad={handleLoadTemplate} />
+      <ServiceCatalogDialog open={showServiceCatalog} onOpenChange={setShowServiceCatalog} renovationType={quote.renovation_type} onAddService={(serviceData) => setServiceItems(prev => [...prev, { ...serviceData, _key: `catalog-${Date.now()}` }])} />
+
       <DrawingPad
         open={drawingPadOpen}
         onClose={() => setDrawingPadOpen(false)}
@@ -1579,244 +1117,67 @@ export default function QuoteBuilder() {
         customerEmail={quote.customer_email}
         customerName={quote.customer_name}
         onSave={async (fileUrl, notes) => {
-          await base44.entities.QuoteAttachment.create({
-            quote_id: id,
-            file_name: `sketch-${Date.now()}.png`,
-            file_url: fileUrl,
-            file_type: 'image/png',
-            attachment_type: 'Drawing',
-            ...(notes ? { description: notes } : {}),
-          });
+          await base44.entities.QuoteAttachment.create({ quote_id: id, file_name: `sketch-${Date.now()}.png`, file_url: fileUrl, file_type: 'image/png', attachment_type: 'Drawing', ...(notes ? { description: notes } : {}) });
           queryClient.invalidateQueries({ queryKey: ['attachments', id] });
         }}
       />
 
-      {/* Save Version dialog */}
       <Dialog open={showVersionLabelDialog} onOpenChange={setShowVersionLabelDialog}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Save Version</DialogTitle>
-            <DialogDescription>
-              Capture a snapshot of the current quote state so you can restore it later.
-            </DialogDescription>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Save Version</DialogTitle><DialogDescription>Capture a snapshot of the current quote state.</DialogDescription></DialogHeader>
           <div className="space-y-2">
             <Label className="text-xs text-muted-foreground">Label (optional)</Label>
-            <Input
-              placeholder="e.g. Before client revision, Original scope..."
-              value={versionLabel}
-              onChange={e => setVersionLabel(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && saveVersion(versionLabel)}
-            />
+            <Input placeholder="e.g. Before client revision..." value={versionLabel} onChange={e => setVersionLabel(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveVersion(versionLabel)} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowVersionLabelDialog(false)}>Cancel</Button>
             <Button onClick={() => saveVersion(versionLabel)} disabled={savingVersion} className="gap-2">
-              {savingVersion ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />}
-              Save Version
+              {savingVersion ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitBranch className="w-4 h-4" />} Save Version
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Approval Notes Dialog */}
       <Dialog open={!!showApprovalNotesDialog} onOpenChange={() => setShowApprovalNotesDialog(false)}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{showApprovalNotesDialog === 'approve' ? 'Approve Quote' : 'Reject Quote'}</DialogTitle>
-            <DialogDescription>
-              {showApprovalNotesDialog === 'approve'
-                ? 'The consultant will be able to send this quote to the customer.'
-                : 'The consultant will be notified that their quote was rejected.'}
-            </DialogDescription>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>{showApprovalNotesDialog === 'approve' ? 'Approve Quote' : 'Reject Quote'}</DialogTitle><DialogDescription>{showApprovalNotesDialog === 'approve' ? 'The consultant will be able to send this quote.' : 'The consultant will be notified of the rejection.'}</DialogDescription></DialogHeader>
           <div className="space-y-2">
             <Label className="text-xs text-muted-foreground">Notes (optional)</Label>
-            <Textarea
-              placeholder="Add notes for the consultant..."
-              value={approvalNotes}
-              onChange={e => setApprovalNotes(e.target.value)}
-              rows={3}
-            />
+            <Textarea placeholder="Add notes for the consultant..." value={approvalNotes} onChange={e => setApprovalNotes(e.target.value)} rows={3} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowApprovalNotesDialog(false)}>Cancel</Button>
-            <Button
-              className={showApprovalNotesDialog === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-destructive hover:bg-destructive/90'}
-              onClick={() => handleApproveQuote(showApprovalNotesDialog === 'approve')}
-            >
+            <Button className={showApprovalNotesDialog === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-destructive hover:bg-destructive/90'} onClick={() => handleApproveQuote(showApprovalNotesDialog === 'approve')}>
               {showApprovalNotesDialog === 'approve' ? 'Approve' : 'Reject'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Unsaved changes dialog */}
       <AlertDialog open={showLeaveDialog}>
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
-            <AlertDialogDescription>
-              You have unsaved changes. Would you like to save before leaving?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>Unsaved Changes</AlertDialogTitle><AlertDialogDescription>You have unsaved changes. Would you like to save before leaving?</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
             <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>Stay</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => { setShowLeaveDialog(false); setHasUnsavedChanges(false); if (pendingNavigation) navigate(pendingNavigation); }}
-            >
-              Exit without saving
-            </AlertDialogAction>
-            <AlertDialogAction
-              onClick={async () => {
-                setShowLeaveDialog(false);
-                await saveQuote();
-                if (pendingNavigation) navigate(pendingNavigation);
-              }}
-            >
-              Save and Exit
-            </AlertDialogAction>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { setShowLeaveDialog(false); setHasUnsavedChanges(false); if (pendingNavigation) navigate(pendingNavigation); }}>Exit without saving</AlertDialogAction>
+            <AlertDialogAction onClick={async () => { setShowLeaveDialog(false); await saveQuote(); if (pendingNavigation) navigate(pendingNavigation); }}>Save and Exit</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Bottom Actions */}
-      <div className="flex justify-end gap-2 pb-8 flex-wrap items-center">
-        <Button variant="outline" onClick={() => safeNavigate('/')}>
-          <ArrowLeft className="w-4 h-4" /> Back
-        </Button>
-        {isNew && (
-          <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
-            <Upload className="w-4 h-4" /> Load Template
-          </Button>
-        )}
-        {(isSalesRep || isAdmin) && !isSold && (
-          <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
-            <Calculator className="w-4 h-4" />
-          </Button>
-        )}
-        {!isNew && (isAdmin || isSalesRep) && !isSold && (
-          <>
-            <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
-              <ClipboardList className="w-4 h-4" /> Add from Catalog
-            </Button>
-            <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
-              <FileText className="w-4 h-4" /> Save as Template
-            </Button>
-            <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
-              <GitBranch className="w-4 h-4" /> Save Version
-            </Button>
-          </>
-        )}
-        {!isNew && (
-          <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
-            <MessageSquare className="w-4 h-4" /> Comments
-          </Button>
-        )}
-        {!isNew && (isAdmin || isPOOrderer) && (
-          <>
-            <Button variant="outline" onClick={exportCSV} className="gap-2">
-              <FileDown className="w-4 h-4" /> Export CSV
-            </Button>
-            <Button variant="outline" onClick={() => navigate(`/material-order/${id}`)} className="gap-2">
-              <Package className="w-4 h-4" /> Material List
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
-              className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-            >
-              <Hammer className="w-4 h-4" /> Rough Materials
-            </Button>
-            {isSold && (
-              quote.materials_completion_notified ? (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
-                  <CheckCircle2 className="w-4 h-4" /> PO Notified
-                </div>
-              ) : (
-                <Button
-                  variant="outline"
-                  onClick={handleAlertMaterialsComplete}
-                  disabled={alertingMaterials || !canAlertMaterials}
-                  className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                  title={!canAlertMaterials ? 'Requires all materials to have name, SKU, price/allowance + at least one drawing/photo' : 'Alert PO orderers that materials are complete'}
-                >
-                  {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
-                  {alertingMaterials ? 'Notifying...' : 'Alert Materials Complete'}
-                </Button>
-              )
-            )}
-          </>
-        )}
-        {!isNew && quote.status !== 'Cancelled' && (
-          <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
-            <Eye className="w-4 h-4" /> Preview
-          </Button>
-        )}
-        {!isNew && user?.role === 'admin' && quote.status !== 'Cancelled' && (
-          <Button
-            variant="outline"
-            onClick={() => setShowCancelDialog(true)}
-            className="gap-2 border-red-300 text-red-700 hover:bg-red-50"
-          >
-            <AlertCircle className="w-4 h-4" /> Cancel Quote
-          </Button>
-        )}
-        {!isPOOrderer && (
-          <Button onClick={saveQuote} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? 'Saving...' : 'Save Quote'}
-          </Button>
-        )}
-      </div>
-
-      {/* Strata Permit Dialog (top condo toggle) */}
       <AlertDialog open={showStrataDialogTop} onOpenChange={setShowStrataDialogTop}>
         <AlertDialogContent className="max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Strata Permit Required?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Does the strata require permits for this renovation?
-              <br /><br />
-              If yes, a <strong>General Permit</strong> service item will be added automatically.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>Strata Permit Required?</AlertDialogTitle><AlertDialogDescription>Does the strata require permits for this renovation?<br /><br />If yes, a <strong>General Permit</strong> service item will be added automatically.</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setShowStrataDialogTop(false)}>No — Skip</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setServiceItems(prev => {
-                  const alreadyExists = prev.some(s => s._is_strata_permit);
-                  if (alreadyExists) return prev;
-                  return [...prev, { ...GENERAL_PERMIT_ITEM_TOP, _key: `general-permit-${Date.now()}` }];
-                });
-                setQuote(p => ({ ...p, permit_enabled: true }));
-                setShowStrataDialogTop(false);
-              }}
-            >
-              Yes — Add General Permit
-            </AlertDialogAction>
+            <AlertDialogAction onClick={() => { setServiceItems(prev => { const alreadyExists = prev.some(s => s._is_strata_permit); if (alreadyExists) return prev; return [...prev, { ...GENERAL_PERMIT_ITEM_TOP, _key: `general-permit-${Date.now()}` }]; }); setQuote(p => ({ ...p, permit_enabled: true })); setShowStrataDialogTop(false); }}>Yes — Add General Permit</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Cancel Quote Dialog */}
       {!isNew && (
-        <CancelQuoteDialog
-          open={showCancelDialog}
-          onOpenChange={setShowCancelDialog}
-          quoteId={id}
-          quoteNumber={quote.quote_number}
-          onCancellationComplete={() => {
-            queryClient.invalidateQueries({ queryKey: ['quote', id] });
-            setQuote_raw(prev => ({ ...prev, status: 'Cancelled', is_active: false }));
-            toast.success('Quote cancelled successfully');
-          }}
-        />
+        <CancelQuoteDialog open={showCancelDialog} onOpenChange={setShowCancelDialog} quoteId={id} quoteNumber={quote.quote_number} onCancellationComplete={() => { queryClient.invalidateQueries({ queryKey: ['quote', id] }); setQuote_raw(prev => ({ ...prev, status: 'Cancelled', is_active: false })); toast.success('Quote cancelled successfully'); }} />
       )}
-
-
     </div>
   );
 }
