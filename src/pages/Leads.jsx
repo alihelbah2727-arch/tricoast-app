@@ -49,7 +49,6 @@ const EMPTY_FORM = {
   status: 'New',
   notes: '',
   source: '',
-  site_visit_date: '',
 };
 
 export default function Leads() {
@@ -203,7 +202,6 @@ export default function Leads() {
       status: lead.status || 'New',
       notes: lead.notes || '',
       source: lead.source || '',
-      site_visit_date: lead.site_visit_date || '',
       lead_number: leadNumber || '',
     });
     setShowForm(true);
@@ -550,17 +548,6 @@ export default function Leads() {
               <div className="col-span-2">
                 <Label>Notes</Label>
                 <Input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." />
-              </div>
-              <div className="col-span-2">
-                <Label className="flex items-center gap-1">
-                  Site Visit Date
-                  <span className="text-xs text-muted-foreground font-normal ml-1">— a quote will be auto-created when set</span>
-                </Label>
-                <Input
-                  type="date"
-                  value={form.site_visit_date}
-                  onChange={e => setForm(p => ({ ...p, site_visit_date: e.target.value }))}
-                />
               </div>
             </div>
           </div>
