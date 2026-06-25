@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, GitMerge, Search, List, Layers } from 'lucide-react';
+import { Loader2, GitMerge, Search } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -14,7 +14,6 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const [merging, setMerging] = useState(false);
-  const [showBreakdown, setShowBreakdown] = useState(false);
   const navigate = useNavigate();
 
   const eligibleQuotes = quotes.filter(q => q.status !== 'Merged');
@@ -125,38 +124,13 @@ export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
 
         {/* Summary */}
         {selectedIds.length > 0 && (
-          <div className="bg-muted/50 rounded-lg px-4 py-3 text-sm space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">
-                <strong className="text-foreground">{selectedIds.length}</strong> quotes selected
-              </span>
-              <div className="flex items-center gap-3">
-                <span>
-                  Combined Total: <strong className="text-primary">{formatCurrency(combinedTotal)}</strong>
-                </span>
-                <button
-                  onClick={() => setShowBreakdown(p => !p)}
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  title={showBreakdown ? 'Show combined total' : 'Show per-job breakdown'}
-                >
-                  {showBreakdown ? <Layers className="w-3.5 h-3.5" /> : <List className="w-3.5 h-3.5" />}
-                  {showBreakdown ? 'Combined' : 'Breakdown'}
-                </button>
-              </div>
-            </div>
-            {showBreakdown && (
-              <div className="border-t pt-2 space-y-1">
-                {selectedQuotes.map(q => (
-                  <div key={q.id} className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      <span className="font-mono text-primary">{q.quote_number}</span>
-                      {q.renovation_type && <span className="ml-1.5">· {q.renovation_type}</span>}
-                    </span>
-                    <span className="font-semibold text-foreground">{formatCurrency(q.total)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="bg-muted/50 rounded-lg px-4 py-3 text-sm flex items-center justify-between">
+            <span className="text-muted-foreground">
+              <strong className="text-foreground">{selectedIds.length}</strong> quotes selected
+            </span>
+            <span>
+              Combined Total: <strong className="text-primary">{formatCurrency(combinedTotal)}</strong>
+            </span>
           </div>
         )}
 
