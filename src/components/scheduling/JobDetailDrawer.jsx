@@ -88,6 +88,13 @@ export default function JobDetailDrawer({ quote, onClose }) {
     enabled: !!quoteId,
   });
 
+  const leadId = quote?.lead_id;
+  const { data: lead } = useQuery({
+    queryKey: ['drawer-lead', leadId],
+    queryFn: () => base44.entities.Lead.get(leadId),
+    enabled: !!leadId,
+  });
+
   if (!quote) return null;
 
   const tradeStartDates = quote.trade_start_dates || {};
@@ -122,6 +129,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
 
           {/* Quote Details */}
           <Section title="Quote Details" icon={FileText}>
+            {lead?.lead_number && <InfoRow label="Lead #" value={lead.lead_number} />}
             <InfoRow label="Customer" value={quote.customer_name} />
             <InfoRow label="Address" value={quote.customer_address} />
             <InfoRow label="Phone" value={quote.customer_phone} />
