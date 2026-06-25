@@ -44,16 +44,31 @@ Deno.serve(async (req) => {
     const combinedServices = allServices.flat();
     const combinedMaterials = allMaterials.flat();
 
-    // Sum up financials from all quotes
-    const service_total = quotes.reduce((s, q) => s + (q.service_total || 0), 0);
-    const material_total = quotes.reduce((s, q) => s + (q.material_total || 0), 0);
-    const management_fee = quotes.reduce((s, q) => s + (q.management_fee || 0), 0);
-    const condo_charge = quotes.reduce((s, q) => s + (q.condo_charge || 0), 0);
-    const materials_markup = quotes.reduce((s, q) => s + (q.materials_markup || 0), 0);
-    const subtotal = quotes.reduce((s, q) => s + (q.subtotal || 0), 0);
-    const tax_amount = quotes.reduce((s, q) => s + (q.tax_amount || 0), 0);
-    const total = quotes.reduce((s, q) => s + (q.total || 0), 0);
-    const commission_amount = quotes.reduce((s, q) => s + (q.commission_amount || 0), 0);
+    // Calculate totals from actual line items (not stored header fields which can be stale)
+    const service_total = combinedServices
+      .filter(s => !s.is_optional)
+      .reduce((s, item) => s + (item.total_price || 0), 0);
+
+    const rawMaterialTotal = combinedMaterials.reduce((s, m) => {
+      const unitVal = (m.unit_price || 0) > 0 ? (m.unit_price || 0) : (m.material_allowance || 0);
+      return s + unitVal * (m.quantity || 1);
+    }, 0);
+    const material_total = rawMaterialTotal * 1.55;
+
+    // Use management fee, condo charge settings from primary quote
+    const management_fee = quotes.some(q => q.management_fee_enabled)
+      ? quotes.reduce((s, q) => s + (q.management_fee || 0), 0)
+      : 0;
+    const condo_charge = quotes.some(q => q.condo_charge_enabled)
+      ? quotes.reduce((s, q) => s + (q.condo_charge || 0), 0)
+      : 0;
+    const materials_markup = 0;
+
+    const tax_rate = primary.tax_rate || 13;
+    const subtotal = service_total + material_total + condo_charge + management_fee;
+    const tax_amount = subtotal * (tax_rate / 100);
+    const total = subtotal + tax_amount;
+    const commission_amount = 0; // Will be recalculated when quote is opened
 
     // Combine notes
     const notes = quotes
@@ -83,7 +98,7 @@ Deno.serve(async (req) => {
       management_fee_enabled: quotes.some(q => q.management_fee_enabled),
       condo_charge_enabled: quotes.some(q => q.condo_charge_enabled),
       materials_markup_pct: primary.materials_markup_pct || 0,
-      tax_rate: primary.tax_rate || 13,
+      tax_rate,
       service_total,
       material_total,
       management_fee,
