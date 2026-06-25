@@ -23,7 +23,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
     enabled: !!quoteId && open,
   });
 
-  const photoAttachments = attachments.filter(a => a.attachment_type === 'Photo' || a.attachment_type === 'Drawing');
+  const photoAttachments = attachments; // all attachments across the quote
 
   const toggleAttachment = (id) => {
     setSelectedAttachmentIds(prev => {
@@ -169,13 +169,19 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             <p className="text-xs text-muted-foreground/60 italic mt-1">Edit these in the scope panel to change.</p>
           </div>
 
-          {/* Photo Attachments */}
+          {/* Photo / File Attachments */}
           {photoAttachments.length > 0 && (
             <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
-              <p className="text-xs font-semibold text-foreground">Attach Photos / Drawings</p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">Attach Photos &amp; Files</p>
+                {selectedAttachmentIds.size > 0 && (
+                  <span className="text-xs text-primary font-medium">{selectedAttachmentIds.size} selected</span>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {photoAttachments.map(att => {
-                  const isImage = att.file_type?.startsWith('image/');
+                  const isImage = att.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(att.file_name || '');
+                  const isPdf = att.file_type === 'application/pdf' || /\.pdf$/i.test(att.file_name || '');
                   const checked = selectedAttachmentIds.has(att.id);
                   return (
                     <div
@@ -186,14 +192,20 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
                       {isImage ? (
                         <img src={att.file_url} alt={att.file_name} className="w-full h-20 object-cover" />
                       ) : (
-                        <div className="w-full h-20 bg-muted flex items-center justify-center">
+                        <div className="w-full h-20 bg-muted flex flex-col items-center justify-center gap-1">
                           <FileText className="w-6 h-6 text-muted-foreground" />
+                          <span className="text-[10px] text-muted-foreground">{isPdf ? 'PDF' : 'File'}</span>
                         </div>
                       )}
                       <div className={`absolute inset-0 transition-colors ${checked ? 'bg-primary/10' : ''}`} />
                       <div className="absolute top-1.5 left-1.5">
                         <Checkbox checked={checked} onCheckedChange={() => toggleAttachment(att.id)} onClick={e => e.stopPropagation()} />
                       </div>
+                      {att.trade && (
+                        <span className="absolute top-1.5 right-1.5 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
+                          {att.trade}
+                        </span>
+                      )}
                       <div className="px-2 py-1 bg-background/90 text-xs truncate">{att.file_name}</div>
                     </div>
                   );
