@@ -32,7 +32,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
         onClick={() => onOpen(lead)}
       >
         <td className="px-4 py-3 text-sm font-mono font-medium text-primary whitespace-nowrap">
-          {lead.lead_number ? `#${lead.lead_number}` : '—'}
+          {lead.booking_id || '—'}
         </td>
         <td className="px-4 py-3">
           <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export default function LeadsTable({ leads, allQuotes, isAdmin, onOpen, onEdit, 
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-b">
             <tr>
-              {colHeader('Lead ID', 'lead_number')}
+              {colHeader('Booking ID', 'booking_id')}
               {colHeader('Customer', 'customer_name')}
               {colHeader('Contact', 'phone')}
               {colHeader('Renovation', 'renovation_type')}
