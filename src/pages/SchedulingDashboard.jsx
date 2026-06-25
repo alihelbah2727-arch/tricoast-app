@@ -747,6 +747,9 @@ export default function SchedulingDashboard() {
                 const matEta = materialEtaByQuote[q.id];
                 const hasOnlineMaterials = matEta && matEta.total > 0;
                 const allEtaEntered = hasOnlineMaterials && matEta.withEta === matEta.total;
+                const latestEta = allEtaEntered
+                  ? materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta).map(m => m.eta).sort().pop()
+                  : null;
                 const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
                 return (
                 <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
@@ -761,7 +764,7 @@ export default function SchedulingDashboard() {
                         )}
                         {hasOnlineMaterials && (
                           allEtaEntered
-                            ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />Materials Ready</span>
+                            ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />Materials Ready{latestEta ? ` · ${format(new Date(latestEta + 'T12:00:00'), 'MMM d')}` : ''}</span>
                             : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600"><Package className="w-3 h-3" />Awaiting ETA ({matEta.withEta}/{matEta.total})</span>
                         )}
                         {urgency && (
