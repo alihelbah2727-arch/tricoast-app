@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload } from 'lucide-react';
+import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -12,7 +13,6 @@ import { Badge } from '@/components/ui/badge';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
-import LeadCard from '@/components/leads/LeadCard';
 import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
@@ -400,7 +400,7 @@ export default function Leads() {
         </div>
       </Card>
 
-      {/* Leads Grid */}
+      {/* Leads Table */}
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -411,38 +411,14 @@ export default function Leads() {
           <p className="text-muted-foreground">No leads found</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.filter(l => !l.parent_lead_id).map(lead => {
-            const children = filtered.filter(l => l.parent_lead_id === lead.id);
-            return (
-              <div key={lead.id} className="flex flex-col gap-2">
-                <LeadCard
-                  lead={lead}
-                  isAdmin={isAdmin}
-                  onOpen={setSelectedLead}
-                  onEdit={openEdit}
-                  onDelete={id => deleteMutation.mutate(id)}
-                  quotes={allQuotes.filter(q => q.lead_id === lead.id)}
-                  activityLogs={allActivityLogs.filter(a => a.quote_id && allQuotes.some(q => q.lead_id === lead.id && q.id === a.quote_id))}
-                />
-                {children.map(child => (
-                  <div key={child.id} className="ml-4 pl-3 border-l-2 border-primary/30">
-                    <LeadCard
-                      lead={child}
-                      isAdmin={isAdmin}
-                      onOpen={setSelectedLead}
-                      onEdit={openEdit}
-                      onDelete={id => deleteMutation.mutate(id)}
-                      isChild
-                      quotes={allQuotes.filter(q => q.lead_id === child.id)}
-                      activityLogs={allActivityLogs.filter(a => a.quote_id && allQuotes.some(q => q.lead_id === child.id && q.id === a.quote_id))}
-                    />
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-        </div>
+        <LeadsTable
+          leads={filtered}
+          allQuotes={allQuotes}
+          isAdmin={isAdmin}
+          onOpen={setSelectedLead}
+          onEdit={openEdit}
+          onDelete={id => deleteMutation.mutate(id)}
+        />
       )}
 
       </> }
