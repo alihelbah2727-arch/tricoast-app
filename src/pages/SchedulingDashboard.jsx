@@ -22,6 +22,7 @@ import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadines
 import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
 import GanttChart from '@/components/scheduling/GanttChart';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
+import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -194,6 +195,7 @@ export default function SchedulingDashboard() {
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [metricFilter, setMetricFilter] = useState(null);
+  const [detailQuote, setDetailQuote] = useState(null);
 
 
   const navigate = useNavigate();
@@ -826,8 +828,8 @@ export default function SchedulingDashboard() {
                       <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}>
                         <MessageSquare className="w-3.5 h-3.5" /> Comments
                       </Button>
-                      <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate(`/quote-preview/${q.id}`)}>
-                        <Eye className="w-3.5 h-3.5" /> View Quote
+                      <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setDetailQuote(q)}>
+                        <Eye className="w-3.5 h-3.5" /> View Details
                       </Button>
                       <SchedulingReadinessBadge
                         quote={q}
@@ -874,6 +876,10 @@ export default function SchedulingDashboard() {
             </div>
           )}
         </>
+      )}
+
+      {detailQuote && (
+        <JobDetailDrawer quote={detailQuote} onClose={() => setDetailQuote(null)} />
       )}
 
       {generalLabourSendQuote && (
