@@ -355,18 +355,6 @@ export default function SchedulingDashboard() {
     return map;
   }, [quoteReports]);
 
-  // Map quoteId -> { total: n, withEta: n } for online material items
-  const materialEtaByQuote = useMemo(() => {
-    const map = {};
-    materialLineItems.forEach(item => {
-      if (!item.quote_id || item.source !== 'Online') return;
-      if (!map[item.quote_id]) map[item.quote_id] = { total: 0, withEta: 0 };
-      map[item.quote_id].total++;
-      if (item.eta) map[item.quote_id].withEta++;
-    });
-    return map;
-  }, [materialLineItems]);
-
   const payment2ByQuote = useMemo(() => {
     const map = {};
     quoteReports.forEach(r => { if (r.quote_id && r.payment_2_date && r.payment_2_verified) map[r.quote_id] = r.payment_2_date; });
@@ -390,6 +378,18 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.MaterialOrder.list(null, 500),
     enabled: quotes.length > 0,
   });
+
+  // Map quoteId -> { total: n, withEta: n } for online material items
+  const materialEtaByQuote = useMemo(() => {
+    const map = {};
+    materialLineItems.forEach(item => {
+      if (!item.quote_id || item.source !== 'Online') return;
+      if (!map[item.quote_id]) map[item.quote_id] = { total: 0, withEta: 0 };
+      map[item.quote_id].total++;
+      if (item.eta) map[item.quote_id].withEta++;
+    });
+    return map;
+  }, [materialLineItems]);
 
   const poOrderedByQuote = useMemo(() => {
     const orderDateMap = {};
