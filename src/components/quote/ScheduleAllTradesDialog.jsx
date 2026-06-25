@@ -21,6 +21,13 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [startDate, setStartDate] = useState(suggestedDate || '');
   const [dateType, setDateType] = useState('tentative');
   const [saving, setSaving] = useState(false);
+  const [selectedTrades, setSelectedTrades] = useState(TRADES);
+
+  const toggleTrade = (trade) => {
+    setSelectedTrades(prev =>
+      prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade]
+    );
+  };
 
   const materialOrderDate = startDate
     ? format(subDays(new Date(startDate + 'T12:00:00'), 2), 'MMMM d, yyyy')
@@ -31,16 +38,21 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       toast.error('Please select a start date');
       return;
     }
+    if (selectedTrades.length === 0) {
+      toast.error('Please select at least one trade');
+      return;
+    }
     setSaving(true);
     try {
       const entry = { date: startDate, type: dateType };
-      const newDates = {};
-      TRADES.forEach(t => { newDates[t] = entry; });
+      const existing = quote?.trade_start_dates || {};
+      const newDates = { ...existing };
+      selectedTrades.forEach(t => { newDates[t] = entry; });
 
       await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
 
-      // Notify for each trade
-      await Promise.all(TRADES.map(trade =>
+      // Notify for each selected trade
+      await Promise.all(selectedTrades.map(trade =>
         base44.functions.invoke('notifyTradeScheduled', {
           quoteId: quote.id,
           trade,
@@ -50,7 +62,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       ));
 
       const label = dateType === 'tentative' ? 'tentative' : 'confirmed';
-      toast.success(`All 4 trades ${label} start set to ${format(new Date(startDate + 'T12:00:00'), 'MMM d, yyyy')}`);
+      const tradeLabel = selectedTrades.length === 4 ? 'All trades' : selectedTrades.join(', ');
+      toast.success(`${tradeLabel} ${label} start set to ${format(new Date(startDate + 'T12:00:00'), 'MMM d, yyyy')}`);
       onSaved?.(newDates);
       onOpenChange(false);
     } catch (e) {
@@ -63,6 +76,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     if (!val) {
       setStartDate(suggestedDate || '');
       setDateType('tentative');
+      setSelectedTrades(TRADES);
     }
     onOpenChange(val);
   };
@@ -78,21 +92,30 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         </DialogHeader>
 
         <div className="space-y-4 py-1">
-          {/* All trades badge row */}
-          <div className="flex flex-wrap gap-1.5">
-            {TRADES.map(trade => {
-              const c = TRADE_COLORS[trade];
-              return (
-                <span key={trade} className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${c.bg} ${c.text} ${c.border}`}>
-                  {trade}
-                </span>
-              );
-            })}
+          {/* Trade selector */}
+          <div>
+            <p className="text-xs text-muted-foreground mb-2">Select trades to schedule:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {TRADES.map(trade => {
+                const c = TRADE_COLORS[trade];
+                const active = selectedTrades.includes(trade);
+                return (
+                  <button
+                    key={trade}
+                    type="button"
+                    onClick={() => toggleTrade(trade)}
+                    className={`px-3 py-1 rounded-md text-xs font-semibold border transition-all ${
+                      active
+                        ? `${c.bg} ${c.text} ${c.border} shadow-sm`
+                        : 'bg-muted/30 text-muted-foreground border-border opacity-50'
+                    }`}
+                  >
+                    {trade}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-
-          <p className="text-xs text-muted-foreground">
-            This date will be applied to all four trade scopes simultaneously.
-          </p>
 
           {/* Suggested ETA notice */}
           {suggestedDate && (
@@ -151,9 +174,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => handleOpenChange(false)}>Cancel</Button>
-          <Button size="sm" onClick={handleSave} disabled={saving || !startDate} className="gap-2 bg-teal-600 hover:bg-teal-700 text-white border-0">
+          <Button size="sm" onClick={handleSave} disabled={saving || !startDate || selectedTrades.length === 0} className="gap-2 bg-teal-600 hover:bg-teal-700 text-white border-0">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
-            {saving ? 'Saving...' : 'Schedule All Trades'}
+            {saving ? 'Saving...' : selectedTrades.length === 4 ? 'Schedule All Trades' : `Schedule ${selectedTrades.length} Trade${selectedTrades.length !== 1 ? 's' : ''}`}
           </Button>
         </DialogFooter>
       </DialogContent>
