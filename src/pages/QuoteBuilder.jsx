@@ -522,6 +522,14 @@ export default function QuoteBuilder() {
     return () => clearTimeout(timer);
   }, [searchParams, isNew]);
 
+  // Auto-open Load Template dialog when ?loadTemplate=true is in URL
+  useEffect(() => {
+    if (!isNew && searchParams.get('loadTemplate') === 'true') {
+      const timer = setTimeout(() => setShowLoadTemplateDialog(true), 600);
+      return () => clearTimeout(timer);
+    }
+  }, [isNew, searchParams]);
+
   // On new quote, check if a template was pre-selected from Dashboard
   useEffect(() => {
     if (isNew) {

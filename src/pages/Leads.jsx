@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload } from 'lucide-react';
+import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Link } from 'react-router-dom';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
 import FollowUpCalendar from '@/components/leads/FollowUpCalendar';
@@ -49,6 +50,7 @@ const EMPTY_FORM = {
   status: 'New',
   notes: '',
   source: '',
+  site_visit_date: '',
 };
 
 export default function Leads() {
@@ -62,6 +64,7 @@ export default function Leads() {
   const [activeView, setActiveView] = useState('leads');
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const [showImport, setShowImport] = useState(false);
+  const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
   const queryClient = useQueryClient();
 
   const { data: renoSettings = [] } = useQuery({
@@ -149,8 +152,20 @@ export default function Leads() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Lead.create(data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leads'] }); closeForm(); },
+    mutationFn: async (data) => {
+      const lead = await base44.entities.Lead.create(data);
+      if (data.site_visit_date) {
+        const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
+        const quoteId = res?.data?.quote_id || res?.data?.quoteId;
+        return { lead, quoteId };
+      }
+      return { lead, quoteId: null };
+    },
+    onSuccess: ({ lead, quoteId }) => {
+      queryClient.invalidateQueries({ queryKey: ['leads'] });
+      closeForm();
+      if (quoteId) setQuotePrompt({ leadId: lead.id, quoteId });
+    },
   });
 
   const updateMutation = useMutation({
@@ -202,6 +217,7 @@ export default function Leads() {
       status: lead.status || 'New',
       notes: lead.notes || '',
       source: lead.source || '',
+      site_visit_date: lead.site_visit_date || '',
       lead_number: leadNumber || '',
     });
     setShowForm(true);
@@ -444,6 +460,36 @@ export default function Leads() {
         onLeadUpdate={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
       />
 
+      {/* Quote Created Prompt Dialog */}
+      <Dialog open={!!quotePrompt} onOpenChange={() => setQuotePrompt(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Hammer className="w-5 h-5 text-primary" />
+              Quote Created!
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            A quote has been auto-created for this lead. What would you like to do next?
+          </p>
+          <div className="flex flex-col gap-3 mt-2">
+            <Link to={`/quote/${quotePrompt?.quoteId}`} onClick={() => setQuotePrompt(null)}>
+              <Button className="w-full gap-2">
+                <Hammer className="w-4 h-4" /> Build Quote
+              </Button>
+            </Link>
+            <Link to={`/quote/${quotePrompt?.quoteId}?loadTemplate=true`} onClick={() => setQuotePrompt(null)}>
+              <Button variant="outline" className="w-full gap-2">
+                <FileText className="w-4 h-4" /> Load from Template
+              </Button>
+            </Link>
+            <Button variant="ghost" className="w-full" onClick={() => setQuotePrompt(null)}>
+              Maybe Later
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Create / Edit Dialog */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -544,6 +590,19 @@ export default function Leads() {
                     {LEAD_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <Label>Site Visit Date</Label>
+                <Input
+                  type="date"
+                  value={form.site_visit_date}
+                  onChange={e => setForm(p => ({ ...p, site_visit_date: e.target.value }))}
+                />
+                {form.site_visit_date && !editingLead && (
+                  <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
+                    <Hammer className="w-3 h-3" /> A quote will be auto-created for this lead
+                  </p>
+                )}
               </div>
               <div className="col-span-2">
                 <Label>Notes</Label>
