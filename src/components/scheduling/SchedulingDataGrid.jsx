@@ -168,7 +168,10 @@ export default function SchedulingDataGrid({
 
                     {/* Quote # */}
                     <td className="px-3 py-3">
-                      <span className="font-mono text-xs font-semibold text-primary">{q.quote_number || '—'}</span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-mono text-xs font-semibold text-primary">{q.quote_number || '—'}</span>
+                        {q.lead_id && <span className="text-xs text-muted-foreground">Lead #{q.lead_id.slice(-6)}</span>}
+                      </div>
                     </td>
 
                     {/* Customer */}
