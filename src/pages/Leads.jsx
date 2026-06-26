@@ -232,7 +232,7 @@ export default function Leads() {
   };
 
   const handleSubmit = async () => {
-    if (!form.customer_name.trim()) return;
+    if (!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.address.trim() || !form.store_number) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form });
       return;
@@ -466,7 +466,7 @@ export default function Leads() {
                 <Input value={form.customer_name} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
               </div>
               <div>
-                <Label>Lead ID</Label>
+                <Label>Lead ID *</Label>
                 <Input value={form.booking_id} onChange={e => setForm(p => ({ ...p, booking_id: e.target.value }))} placeholder="e.g. 701697076" />
               </div>
               <div>
@@ -474,7 +474,7 @@ export default function Leads() {
                 <Input value={form.project_type} onChange={e => setForm(p => ({ ...p, project_type: e.target.value }))} placeholder="e.g. Supply & Install" />
               </div>
               <div>
-                <Label>Email</Label>
+                <Label>Email *</Label>
                 <Input value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="email@example.com" />
               </div>
               <div>
@@ -482,7 +482,7 @@ export default function Leads() {
                 <Input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="(555) 555-5555" />
               </div>
               <div className="col-span-2">
-                <Label>Address</Label>
+                <Label>Address *</Label>
                 <Input value={form.address} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, address: e.target.value })); }} placeholder="Full address" />
               </div>
               <div>
@@ -513,7 +513,7 @@ export default function Leads() {
                 </Select>
               </div>
               <div>
-                <Label>Store</Label>
+                <Label>Store *</Label>
                 <Select value={form.store_number} onValueChange={handleStoreChange}>
                   <SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger>
                   <SelectContent>
@@ -564,7 +564,7 @@ export default function Leads() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.address.trim() || !form.store_number || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
               {editingLead ? 'Save Changes' : 'Add Lead'}
             </Button>
           </DialogFooter>
