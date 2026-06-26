@@ -10,6 +10,7 @@ import PurchasingVendors from './PurchasingVendors';
 import POTracking from './POTracking';
 import InvoiceReconciliation from './InvoiceReconciliation';
 import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
+import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
 
 const TABS = [
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
@@ -43,6 +44,9 @@ export default function PurchasingDashboard() {
           </Button>
         )}
       </div>
+
+      {/* Daily Briefing */}
+      <DailyBriefingSummary />
 
       {/* Action Items */}
       <PurchasingActionItems onTabChange={setActiveTab} />
