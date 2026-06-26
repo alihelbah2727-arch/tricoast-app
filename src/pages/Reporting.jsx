@@ -21,11 +21,14 @@ import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChar
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
 
 const STATUS_COLORS = {
+  'New': '#64748b',
   'Draft': '#94a3b8',
   'Pending': '#f59e0b',
   'Sent': '#3b82f6',
   'Sold': '#10b981',
   'Sold Paid in Full': '#8b5cf6',
+  'Merged': '#06b6d4',
+  'Cancelled': '#ef4444',
 };
 
 export default function Reporting() {

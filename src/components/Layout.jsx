@@ -24,18 +24,15 @@ const NAV_GROUPS = [
     icon: UserCheck,
   },
   {
-    type: 'link',
-    path: '/operations',
+    type: 'dropdown',
     label: 'Operations',
     icon: PackageSearch,
     schedulingOrPOOrAdmin: true,
-  },
-  {
-    type: 'link',
-    path: '/scheduling',
-    label: 'Ops Hub',
-    icon: CalendarClock,
-    schedulingOrPOOrAdmin: true,
+    items: [
+      { path: '/operations', label: 'Operations Dashboard', icon: PackageSearch },
+      { path: '/scheduling', label: 'OPS Hub', icon: CalendarClock },
+      { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
+    ],
   },
   {
     type: 'link',
