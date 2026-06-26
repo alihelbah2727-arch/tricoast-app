@@ -45,6 +45,13 @@ const NAV_GROUPS = [
     adminOrFinance: true,
   },
   {
+    type: 'link',
+    path: '/financial-operations',
+    label: 'Fin. Ops',
+    icon: FileSignature,
+    adminOrFinance: true,
+  },
+  {
     type: 'dropdown',
     label: 'Admin',
     icon: Settings,
@@ -145,7 +152,7 @@ export default function Layout() {
     if (isPOOrderer && item.path && !['/', '/operations', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/profile', '/support'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/finance', '/financial-operations', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support'].includes(item.path)) return false;
     return true;
   };

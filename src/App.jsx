@@ -32,6 +32,7 @@ import PublicQuoteView from '@/pages/PublicQuoteView';
 import ContractorReport from '@/pages/ContractorReport.jsx';
 import OverduePayments from '@/pages/OverduePayments';
 import PaymentSummary from '@/pages/PaymentSummary';
+import FinancialOperations from '@/pages/FinancialOperations';
 import SchedulingDashboard from '@/pages/SchedulingDashboard';
 import MaterialsStatus from '@/pages/MaterialsStatus';
 import SignedContracts from '@/pages/SignedContracts';
@@ -101,6 +102,7 @@ const AuthenticatedApp = () => {
         <Route path="/contractor-report" element={<ContractorReport />} />
         <Route path="/overdue-payments" element={<OverduePayments />} />
         <Route path="/payment-summary" element={<PaymentSummary />} />
+        <Route path="/financial-operations" element={<FinancialOperations />} />
         <Route path="/scheduling" element={<SchedulingDashboard />} />
         <Route path="/materials-status" element={<MaterialsStatus />} />
         <Route path="/signed-contracts" element={<SignedContracts />} />
