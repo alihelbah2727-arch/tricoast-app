@@ -454,6 +454,7 @@ export default function MaterialOrders() {
   const [selectedArrivedPOs, setSelectedArrivedPOs] = useState(new Set());
   const [notifyingScheduling, setNotifyingScheduling] = useState(false);
   const [storeTableCollapsed, setStoreTableCollapsed] = useState(true);
+  const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -543,13 +544,15 @@ export default function MaterialOrders() {
       .filter(q => groupedMaterials[q.id]?.length > 0)
       .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
       .filter(q => {
+        // Default: only show P1 verified jobs; if showAllSoldJobs is true, show all sold jobs
+        const matchPayment = showAllSoldJobs || (payment1ByQuote[q.id]?.payment_1_verified === true);
         const matchSearch = !search ||
           q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
           q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
           q.store_name?.toLowerCase().includes(search.toLowerCase());
         const matchStatus = filterStatus === 'All' || q.status === filterStatus;
         const matchReno = filterRenoType === 'All' || q.renovation_type === filterRenoType;
-        return matchSearch && matchStatus && matchReno;
+        return matchPayment && matchSearch && matchStatus && matchReno;
       });
 
     list.sort((a, b) => {
@@ -710,7 +713,9 @@ export default function MaterialOrders() {
       {!isLoading && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           <Card className="p-4">
-            <div className="text-xs text-muted-foreground mb-1">Filtered Orders</div>
+            <div className="text-xs text-muted-foreground mb-1">
+              {showAllSoldJobs ? 'All Sold Orders' : 'P1 Verified Orders'}
+            </div>
             <div className="text-2xl font-bold">{filteredQuotes.length}</div>
           </Card>
           <Card className="p-4">
@@ -781,6 +786,15 @@ export default function MaterialOrders() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search by quote, customer, or store..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
           </div>
+          <Select value={showAllSoldJobs ? 'all' : 'p1'} onValueChange={v => { setShowAllSoldJobs(v === 'all'); setPage(1); }}>
+            <SelectTrigger className="w-full sm:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="p1">P1 Verified Only</SelectItem>
+              <SelectItem value="all">All Sold Jobs</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(1); }}>
             <SelectTrigger className="w-full sm:w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
