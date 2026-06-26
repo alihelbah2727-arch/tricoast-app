@@ -71,6 +71,15 @@ const EVENT_TYPE_CONFIG = {
   },
 };
 
+const formatEST = (dateStr) => {
+  if (!dateStr) return '-';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Toronto',
+    month: 'short', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date(dateStr));
+};
+
 export default function SecurityActivityLog() {
   const [searchEmail, setSearchEmail] = useState('');
   const [filterEventType, setFilterEventType] = useState('all');
@@ -93,7 +102,7 @@ export default function SecurityActivityLog() {
   const handleExport = () => {
     const headers = ['Timestamp', 'User Email', 'User Name', 'Role', 'Event Type', 'Failed Attempts', 'Details'];
     const rows = logs.map(log => [
-      log.created_date ? format(new Date(log.created_date), 'yyyy-MM-dd HH:mm:ss') : '',
+      log.created_date ? formatEST(log.created_date) : '',
       log.user_email,
       log.user_name || '',
       log.user_role || '',
@@ -216,7 +225,7 @@ export default function SecurityActivityLog() {
                 return (
                   <TableRow key={log.id}>
                     <TableCell className="font-mono text-sm">
-                      {log.created_date ? format(new Date(log.created_date), 'MMM dd, HH:mm') : '-'}
+                      {formatEST(log.created_date)}
                     </TableCell>
                     <TableCell>
                       <div>
