@@ -171,11 +171,21 @@
     },
     "liability_insurance_expiry": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "description": "Liability insurance expiry date"
+    },
+    "liability_insurance_document_url": {
+      "type": "string",
+      "description": "URL to uploaded liability insurance badge/document"
+    },
+    "liability_insurance_document_name": {
+      "type": "string",
+      "description": "Filename of uploaded liability insurance document"
     },
     "wsib_expiry": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "description": "WSIB/WCB expiry date"
     },
     "wsib_document_url": {
       "type": "string",
@@ -184,6 +194,11 @@
     "wsib_document_name": {
       "type": "string",
       "description": "Filename of uploaded WSIB document"
+    },
+    "license_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Trade license expiry date"
     },
     "license_document_url": {
       "type": "string",
