@@ -466,7 +466,7 @@ export default function Leads() {
                 <Input value={form.customer_name} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
               </div>
               <div>
-                <Label>Booking ID</Label>
+                <Label>Lead ID</Label>
                 <Input value={form.booking_id} onChange={e => setForm(p => ({ ...p, booking_id: e.target.value }))} placeholder="e.g. 701697076" />
               </div>
               <div>
