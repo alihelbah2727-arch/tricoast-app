@@ -52,13 +52,12 @@ export default function SecondPaymentReminders() {
 
       if (!payment1Verified && signatureDate) {
         const daysSinceSignature = differenceInDays(today, parseISO(signatureDate));
-        // Show if signed within last 7 days and not verified
-        if (daysSinceSignature >= 0 && daysSinceSignature <= 7) {
+        if (daysSinceSignature >= 0) {
           results.push({
             quote: q,
             paymentType: '1st',
             dueDate: signatureDate,
-            daysUntil: -daysSinceSignature, // negative = already started
+            daysUntil: -daysSinceSignature,
             amount: payment1Amount,
             verified: false,
             triggerLabel: 'Signed',
