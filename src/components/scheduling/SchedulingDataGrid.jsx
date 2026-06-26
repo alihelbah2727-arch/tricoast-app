@@ -124,7 +124,7 @@ export default function SchedulingDataGrid({
           <thead className="bg-muted/50 border-b sticky top-0 z-10">
             <tr>
               <th className="w-8 px-3 py-2.5" />
-              <SortTh col="quote_number" label="Quote" />
+              <SortTh col="quote_number" label="Quote / Job" />
               <SortTh col="customer_name" label="Customer" />
               <SortTh col="renovation_type" label="Type" />
               <SortTh col="sales_rep_name" label="Rep" />
@@ -166,10 +166,12 @@ export default function SchedulingDataGrid({
                         : <ChevronRight className="w-4 h-4 group-hover:text-foreground" />}
                     </td>
 
-                    {/* Quote # */}
+                    {/* Quote / Job # */}
                     <td className="px-3 py-3">
                       <div className="flex flex-col gap-0.5">
-                        <span className="font-mono text-xs font-semibold text-primary">{q.quote_number || '—'}</span>
+                        <span className="font-mono text-xs font-semibold text-primary">
+                          {q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {q.quote_number || '—'}
+                        </span>
                         {q.lead_id && <span className="text-xs text-muted-foreground">Lead #{q.lead_id.slice(-6)}</span>}
                       </div>
                     </td>
