@@ -21,7 +21,10 @@ const ESCALATIONS_WARRANTIES_CARDS = [
 ];
 
 const PURCHASING_CARDS = [
-  { title: 'Purchasing', description: 'Material orders, delivery tracking, arrived materials, and vendor management', icon: Package, path: '/purchasing', color: 'bg-emerald-100 text-emerald-700' },
+  { title: 'Material Orders', description: 'View and manage all material purchase orders', icon: Package, path: '/material-orders', color: 'bg-emerald-100 text-emerald-700' },
+  { title: 'Materials Status', description: 'Track the delivery status of ordered materials', icon: PackageSearch, path: '/materials-status', color: 'bg-teal-100 text-teal-700' },
+  { title: 'Arrived Materials', description: 'Review materials that have arrived on site', icon: CheckCircle, path: '/arrived-materials', color: 'bg-green-100 text-green-700' },
+  { title: 'Vendors', description: 'Add and manage all vendors and tie them into POs', icon: Building2, path: '/vendors', color: 'bg-cyan-100 text-cyan-700' },
 ];
 
 function NavCard({ title, description, icon: Icon, path, color }) {
