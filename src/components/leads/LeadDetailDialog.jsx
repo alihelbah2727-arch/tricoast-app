@@ -567,7 +567,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                                 >
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <p className="text-sm font-medium font-mono text-emerald-700">Job# {q.lead_id}</p>
+                                      <p className="text-sm font-medium font-mono text-emerald-700">{q.quote_number}</p>
                                       <span className="text-xs bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">Signed</span>
                                     </div>
                                     <p className="text-xs text-emerald-600 mt-0.5">{q.renovation_type}</p>
@@ -597,11 +597,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                                   onClick={() => { onClose(); navigate(`/quote/${q.id}`); }}
                                 >
                                   <div>
-                                    {q.status === 'Sold' ? (
-                                      <p className="text-sm font-medium font-mono text-emerald-700">Job# {q.lead_id}</p>
-                                    ) : (
-                                      <p className="text-sm font-medium font-mono text-primary">{q.quote_number}</p>
-                                    )}
+                                    <p className="text-sm font-medium font-mono text-primary">{q.quote_number}</p>
                                     <p className="text-xs text-muted-foreground">{q.renovation_type} · {q.status}</p>
                                   </div>
                                   <div className="flex items-center gap-3">

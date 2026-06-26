@@ -95,11 +95,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
         <td className="px-4 py-3 text-xs text-muted-foreground">
           {latestQuote ? (
             <div>
-              {latestQuote.status === 'Sold' ? (
-                <div className="font-medium text-emerald-700 text-xs font-mono">Job# {latestQuote.lead_id}</div>
-              ) : (
-                <div className="font-medium text-foreground text-xs">{latestQuote.quote_number}</div>
-              )}
+              <div className="font-medium text-foreground text-xs">{latestQuote.quote_number}</div>
               <div className={`text-xs ${latestQuote.status === 'Sold' ? 'text-emerald-600' : 'text-muted-foreground'}`}>{latestQuote.status}</div>
             </div>
           ) : <span className="text-muted-foreground/50">No quote</span>}
