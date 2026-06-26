@@ -29,11 +29,29 @@ export default function CapacityPlanningDashboard({ quotes }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedCell, setSelectedCell] = useState(null); // { weekIdx, contractorId }
   const [selectedTrade, setSelectedTrade] = useState(null); // for filtering
+  const [selectedDistrict, setSelectedDistrict] = useState(null); // for filtering by district
+
+  // Extract unique districts from quotes
+  const districts = useMemo(() => {
+    const districtSet = new Set();
+    quotes.forEach(q => {
+      if (q.district) districtSet.add(q.district);
+    });
+    return [...districtSet].sort();
+  }, [quotes]);
 
   const soldQuotes = useMemo(() =>
     quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'),
     [quotes]
   );
+
+  // Filter sold quotes by selected district
+  const filteredSoldQuotes = useMemo(() => {
+    return soldQuotes.filter(q => {
+      if (!selectedDistrict) return true;
+      return q.district === selectedDistrict;
+    });
+  }, [soldQuotes, selectedDistrict]);
 
   // Fetch installers for each trade
   const { data: installers } = useQuery({
@@ -69,7 +87,7 @@ export default function CapacityPlanningDashboard({ quotes }) {
         contractors.forEach(contractor => {
           byContractor[contractor.id] = {
             contractor,
-            jobs: soldQuotes.filter(q => {
+            jobs: filteredSoldQuotes.filter(q => {
               const entry = parseEntry(q.trade_start_dates?.[trade]);
               if (!entry?.date) return false;
               const d = parseISO(entry.date);
@@ -80,7 +98,7 @@ export default function CapacityPlanningDashboard({ quotes }) {
       });
       return byContractor;
     });
-  }, [weeks, soldQuotes, installers]);
+  }, [weeks, filteredSoldQuotes, installers]);
 
   // Summary stats per contractor across all shown weeks
   const contractorTotals = useMemo(() => {
@@ -117,25 +135,40 @@ export default function CapacityPlanningDashboard({ quotes }) {
 
   return (
     <div className="space-y-4">
-      {/* Trade filter tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        <Button
-          variant={selectedTrade === null ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setSelectedTrade(null)}
-        >
-          All Trades
-        </Button>
-        {TRADES.map(trade => (
+      {/* Filters: Trade and District */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex gap-2 overflow-x-auto pb-2 flex-1">
           <Button
-            key={trade}
-            variant={selectedTrade === trade ? 'default' : 'outline'}
+            variant={selectedTrade === null ? 'default' : 'outline'}
             size="sm"
-            onClick={() => setSelectedTrade(selectedTrade === trade ? null : trade)}
+            onClick={() => setSelectedTrade(null)}
           >
-            {trade}
+            All Trades
           </Button>
-        ))}
+          {TRADES.map(trade => (
+            <Button
+              key={trade}
+              variant={selectedTrade === trade ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setSelectedTrade(selectedTrade === trade ? null : trade)}
+            >
+              {trade}
+            </Button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground whitespace-nowrap">District:</span>
+          <select
+            value={selectedDistrict || ''}
+            onChange={(e) => setSelectedDistrict(e.target.value || null)}
+            className="border rounded-md px-3 py-1.5 text-sm bg-background min-w-[180px]"
+          >
+            <option value="">All Districts</option>
+            {districts.map(d => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Contractor summary cards */}
