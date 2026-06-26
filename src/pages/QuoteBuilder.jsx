@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge } from 'lucide-react';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -45,6 +45,7 @@ import TemplatesPanel from '@/components/quote/TemplatesPanel';
 import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
+import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -138,6 +139,7 @@ export default function QuoteBuilder() {
   const [showServiceCatalog, setShowServiceCatalog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
+  const [showMergeDialog, setShowMergeDialog] = useState(false);
 
   const GENERAL_PERMIT_ITEM_TOP = {
     _key: 'general-permit-bc',
@@ -915,6 +917,9 @@ export default function QuoteBuilder() {
           </div>
           {!isNew && (isAdmin || isSalesRep) && !isSold && (
             <>
+              <Button variant="outline" onClick={() => setShowMergeDialog(true)} className="gap-2">
+                <GitMerge className="w-4 h-4" /> Merge Quotes
+              </Button>
               <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
                 <ClipboardList className="w-4 h-4" /> Add from Catalog
               </Button>
@@ -1850,6 +1855,13 @@ export default function QuoteBuilder() {
           }}
         />
       )}
+
+      {/* Merge Quotes Dialog */}
+      <MergeQuotesDialog
+        open={showMergeDialog}
+        onOpenChange={setShowMergeDialog}
+        quotes={existingQuote || []}
+      />
 
 
     </div>
