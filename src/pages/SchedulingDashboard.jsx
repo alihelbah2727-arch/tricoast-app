@@ -23,7 +23,6 @@ import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import StatusPill from '@/components/StatusPill';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
-import SchedulingSmartSummary from '@/components/scheduling/SchedulingSmartSummary';
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningDashboard';
 import GanttChart from '@/components/scheduling/GanttChart';
@@ -31,6 +30,7 @@ import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMater
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SchedulingDataGrid from '@/components/scheduling/SchedulingDataGrid';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
+import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -589,7 +589,12 @@ export default function SchedulingDashboard() {
           )}
 
           {!loadingQuotes && quotes.length > 0 && (
-            <SchedulingSmartSummary quotes={quotes} servicesByQuote={servicesByQuote} />
+            <DailyBriefingOverview
+              quotes={quotes}
+              quoteReports={quoteReports}
+              materialLineItems={materialLineItems}
+              materialOrders={materialOrders}
+            />
           )}
 
           {!loadingQuotes && quotes.length > 0 && (
