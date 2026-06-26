@@ -65,6 +65,9 @@ export default function Leads() {
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const [showImport, setShowImport] = useState(false);
   const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
+  const [showQuoteDialog, setShowQuoteDialog] = useState(false);
+  const [selectedLeadForQuote, setSelectedLeadForQuote] = useState(null);
+  const [creatingQuoteFromLead, setCreatingQuoteFromLead] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: renoSettings = [] } = useQuery({
@@ -225,6 +228,30 @@ export default function Leads() {
 
   const closeForm = () => { setShowForm(false); setEditingLead(null); setDuplicateWarning(null); };
 
+  const handleCreateQuoteFromLead = async () => {
+    if (!selectedLeadForQuote) return;
+    setCreatingQuoteFromLead(true);
+    try {
+      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: selectedLeadForQuote.id });
+      if (res.data?.success) {
+        setQuotePrompt({ leadId: selectedLeadForQuote.id, quoteId: res.data.quote_id });
+        setShowQuoteDialog(false);
+        setSelectedLeadForQuote(null);
+      } else if (res.data?.skipped) {
+        // Quote already exists
+        const quotes = await base44.entities.Quote.filter({ lead_id: selectedLeadForQuote.booking_id || selectedLeadForQuote.id });
+        if (quotes.length > 0) {
+          setQuotePrompt({ leadId: selectedLeadForQuote.id, quoteId: quotes[0].id });
+          setShowQuoteDialog(false);
+        }
+      }
+    } catch (e) {
+      console.error('Failed to create quote from lead:', e);
+    } finally {
+      setCreatingQuoteFromLead(false);
+    }
+  };
+
   const handleStoreChange = (storeNum) => {
     const store = stores.find(s => s.store_number === storeNum);
     const assigned = autoAssign(form.region, storeNum);
@@ -356,6 +383,9 @@ export default function Leads() {
               <Upload className="w-4 h-4" /> Import CSV
             </Button>
           )}
+          <Button variant="outline" onClick={() => setShowQuoteDialog(true)} className="gap-2">
+            <FileText className="w-4 h-4" /> Create Quote
+          </Button>
           <Button onClick={openCreate} className="gap-2 shadow-lg shadow-primary/20">
             <Plus className="w-4 h-4" /> Add Lead
           </Button>
@@ -459,6 +489,100 @@ export default function Leads() {
         currentUser={currentUser}
         onLeadUpdate={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
       />
+
+      {/* Create Quote Dialog */}
+      <Dialog open={showQuoteDialog} onOpenChange={setShowQuoteDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-primary" />
+              Create Quote
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Select Existing Lead</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search leads by name, email, or booking ID..."
+                  className="pl-10"
+                  value={search || ''}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="max-h-64 overflow-y-auto border rounded-lg">
+              {leads.filter(l => 
+                !search || 
+                l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+                l.email?.toLowerCase().includes(search.toLowerCase()) ||
+                l.booking_id?.includes(search)
+              ).slice(0, 10).map(lead => (
+                <button
+                  key={lead.id}
+                  onClick={() => setSelectedLeadForQuote(lead)}
+                  className={`w-full p-3 text-left hover:bg-muted/50 transition-colors border-b last:border-b-0 ${
+                    selectedLeadForQuote?.id === lead.id ? 'bg-primary/10' : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-sm">{lead.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{lead.email} • Booking ID: {lead.booking_id}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{lead.renovation_type} • {lead.store_number}</p>
+                    </div>
+                    <Badge variant={lead.status === 'Sold' ? 'default' : 'secondary'} className="text-xs">
+                      {lead.status}
+                    </Badge>
+                  </div>
+                </button>
+              ))}
+              {leads.length === 0 && (
+                <div className="p-4 text-center text-sm text-muted-foreground">
+                  No leads found
+                </div>
+              )}
+            </div>
+            {selectedLeadForQuote && (
+              <div className="p-3 bg-primary/10 rounded-lg border border-primary/20">
+                <p className="text-sm font-medium">Selected: {selectedLeadForQuote.customer_name}</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {selectedLeadForQuote.renovation_type} • {selectedLeadForQuote.address}
+                </p>
+              </div>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => { setShowQuoteDialog(false); setSelectedLeadForQuote(null); }}>
+              Cancel
+            </Button>
+            <Link 
+              to={selectedLeadForQuote ? `/quote/new?leadId=${selectedLeadForQuote.id}` : '#'}
+              onClick={(e) => {
+                if (!selectedLeadForQuote) {
+                  e.preventDefault();
+                  return;
+                }
+                handleCreateQuoteFromLead();
+              }}
+            >
+              <Button disabled={!selectedLeadForQuote || creatingQuoteFromLead} className="gap-2">
+                {creatingQuoteFromLead ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-4 h-4" /> Create Quote from Lead
+                  </>
+                )}
+              </Button>
+            </Link>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Quote Created Prompt Dialog */}
       <Dialog open={!!quotePrompt} onOpenChange={() => setQuotePrompt(null)}>

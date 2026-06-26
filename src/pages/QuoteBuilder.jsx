@@ -522,6 +522,34 @@ export default function QuoteBuilder() {
     return () => clearTimeout(timer);
   }, [searchParams, isNew]);
 
+  // Load lead data when ?leadId= is in URL
+  useEffect(() => {
+    const leadId = searchParams.get('leadId');
+    if (isNew && leadId) {
+      base44.entities.Lead.get(leadId).then(lead => {
+        if (lead) {
+          setQuote_raw(prev => ({
+            ...prev,
+            customer_name: lead.customer_name || '',
+            customer_email: lead.email || '',
+            customer_phone: lead.phone || '',
+            customer_address: lead.address || '',
+            store_number: lead.store_number || '',
+            store_name: lead.store_name || '',
+            district: lead.district || '',
+            region: lead.region || '',
+            renovation_type: lead.renovation_type || '',
+            sales_rep_name: lead.assigned_to_name || '',
+            sales_rep_email: lead.assigned_to_email || '',
+            lead_id: lead.booking_id || lead.id,
+          }));
+          setReport(prev => ({ ...prev, site_visit_date: lead.site_visit_date || '' }));
+          toast.success(`Loaded lead: ${lead.customer_name}`);
+        }
+      }).catch(() => {});
+    }
+  }, [isNew, searchParams]);
+
   // Auto-open Load Template dialog when ?loadTemplate=true is in URL
   useEffect(() => {
     if (!isNew && searchParams.get('loadTemplate') === 'true') {
