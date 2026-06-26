@@ -65,8 +65,13 @@ export default function UnifiedScopeMaterialsView({ quote }) {
     return acc;
   }, {});
 
-  // Check if all materials are received on site
-  const allMaterialsComplete = materialItems.length > 0 && materialItems.every(item => item.received_on_site);
+  // Check if material list is complete (all materials either received on site OR delivered for online orders)
+  const allMaterialsComplete = materialItems.length > 0 && materialItems.every(item => {
+    if (item.source === 'Online') {
+      return item.online_order_status === 'Delivered' || item.received_on_site;
+    }
+    return item.received_on_site;
+  });
 
   const totalItems = serviceItems.length + materialItems.length;
   const completedItems = serviceItems.length + (materialsByStatus.received?.length || 0);
