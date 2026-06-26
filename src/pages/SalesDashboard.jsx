@@ -56,11 +56,6 @@ export default function SalesDashboard() {
           <h1 className="text-2xl font-bold">Sales Hub</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Leads, customers, quotes and performance in one place</p>
         </div>
-        {(isAdmin || isSalesRep || isSalesManager) && activeTab === 'leads' && (
-          <Button className="gap-2" onClick={() => navigate('/leads')}>
-            <Plus className="w-4 h-4" /> New Lead
-          </Button>
-        )}
       </div>
 
       {/* Tab Bar */}
