@@ -73,6 +73,8 @@ import InstallerMatching from '@/pages/InstallerMatching';
 import PasscodeGate from '@/pages/PasscodeGate';
 import SecurityActivityLog from '@/pages/SecurityActivityLog';
 import RolePINManagement from '@/pages/RolePINManagement';
+import InvoiceReconciliation from '@/pages/InvoiceReconciliation';
+import POTracking from '@/pages/POTracking';
 
 const AuthenticatedApp = () => {
   return (
@@ -142,6 +144,8 @@ const AuthenticatedApp = () => {
         <Route path="/installer-matching" element={<InstallerMatching />} />
         <Route path="/security-logs" element={<SecurityActivityLog />} />
         <Route path="/role-pin-management" element={<RolePINManagement />} />
+        <Route path="/invoice-reconciliation" element={<InvoiceReconciliation />} />
+        <Route path="/po-tracking" element={<POTracking />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
