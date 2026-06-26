@@ -1,21 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { format, isToday, parseISO, isThisWeek } from 'date-fns';
 import {
   CalendarDays, CheckCircle2, Clock, AlertTriangle, Package,
   ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
 
 /**
  * Builds a list of notable activity items across all quotes for "today's" overview.
  * Looks at: actioned today, scheduled today, P1 verified today, ETAs entered today, contracts signed today.
  */
-function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
+function buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId }) {
   const activities = [];
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   quotes.forEach(q => {
+    const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
+    const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
     // Actioned today (scheduling_notified set and updated today)
     if (q.scheduling_notified && q.updated_date && isToday(new Date(q.updated_date))) {
       activities.push({
@@ -25,7 +29,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
         color: 'text-emerald-600',
         bg: 'bg-emerald-50',
         label: `${q.customer_name} marked as actioned`,
-        sub: q.quote_number,
+        sub: `Lead #${leadIdDisplay}`,
         linkTo: `/quote/${q.id}`,
         ts: q.updated_date,
       });
@@ -42,7 +46,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
             color: 'text-blue-600',
             bg: 'bg-blue-50',
             label: `${trade} start date set for ${q.customer_name}`,
-            sub: q.quote_number,
+            sub: `Lead #${leadIdDisplay}`,
             linkTo: `/quote/${q.id}`,
             ts: date,
           });
@@ -59,7 +63,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
         color: 'text-purple-600',
         bg: 'bg-purple-50',
         label: `Contract signed — ${q.customer_name}`,
-        sub: q.quote_number,
+        sub: `Lead #${leadIdDisplay}`,
         linkTo: `/quote/${q.id}`,
         ts: q.customer_signature_date,
       });
@@ -71,6 +75,8 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
     if (r.payment_1_verified && r.payment_1_email_sent_at && isToday(new Date(r.payment_1_email_sent_at))) {
       const q = quotes.find(q => q.id === r.quote_id);
       if (q) {
+        const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
+        const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
         activities.push({
           id: `p1-${r.quote_id}`,
           type: 'p1',
@@ -78,7 +84,7 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
           color: 'text-teal-600',
           bg: 'bg-teal-50',
           label: `P1 verified — ${q.customer_name}`,
-          sub: q.quote_number,
+          sub: `Lead #${leadIdDisplay}`,
           linkTo: `/quote/${q.id}`,
           ts: r.payment_1_email_sent_at,
         });
@@ -94,11 +100,13 @@ function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
 /**
  * Builds a "pending for today" list — critical items that still need action.
  */
-function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote }) {
+function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId }) {
   const pending = [];
 
   quotes.forEach(q => {
     const p1 = payment1VerifiedByQuote[q.id];
+    const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
+    const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
 
     // P1 verified but not yet actioned
     if (p1 && !q.scheduling_notified) {
@@ -108,7 +116,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
         color: 'text-amber-600',
         bg: 'bg-amber-50',
         label: `Needs action — ${q.customer_name}`,
-        sub: q.quote_number,
+        sub: `Lead #${leadIdDisplay}`,
         linkTo: `/quote/${q.id}`,
       });
     }
@@ -123,7 +131,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
           color: 'text-blue-600',
           bg: 'bg-blue-50',
           label: `No trade dates set — ${q.customer_name}`,
-          sub: q.quote_number,
+          sub: `Lead #${leadIdDisplay}`,
           linkTo: `/quote/${q.id}`,
         });
       }
@@ -138,7 +146,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
         color: 'text-red-600',
         bg: 'bg-red-50',
         label: `Missing ETAs (${matEta.withEta}/${matEta.total}) — ${q.customer_name}`,
-        sub: q.quote_number,
+        sub: `Lead #${leadIdDisplay}`,
         linkTo: `/quote/${q.id}`,
       });
     }
@@ -171,8 +179,20 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
 
-  const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems });
-  const pending = buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote });
+  const { data: leads = [] } = useQuery({
+    queryKey: ['daily-activity-leads'],
+    queryFn: () => base44.entities.Lead.list(null, 500),
+    staleTime: 60000,
+  });
+
+  const leadByQuoteId = useMemo(() => {
+    const map = {};
+    leads.forEach(l => { if (l.id) map[l.id] = l; });
+    return map;
+  }, [leads]);
+
+  const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
+  const pending = buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
 
   const todayLabel = format(new Date(), 'EEEE, MMMM d');
 
