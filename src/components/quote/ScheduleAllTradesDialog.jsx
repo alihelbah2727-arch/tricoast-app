@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CalendarDays, Loader2, Bell, Package } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CalendarDays, Loader2, Bell, Package, UserCheck } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
@@ -22,11 +24,25 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [dateType, setDateType] = useState('tentative');
   const [saving, setSaving] = useState(false);
   const [selectedTrades, setSelectedTrades] = useState(TRADES);
+  const [contractorAssignments, setContractorAssignments] = useState({});
+
+  const { data: contractors = [] } = useQuery({
+    queryKey: ['subcontractors-schedule-dialog'],
+    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
+    enabled: open,
+  });
 
   const toggleTrade = (trade) => {
     setSelectedTrades(prev =>
       prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade]
     );
+  };
+
+  const handleContractorChange = (trade, contractorName) => {
+    setContractorAssignments(prev => ({
+      ...prev,
+      [trade]: contractorName || null,
+    }));
   };
 
   const materialOrderDate = startDate
@@ -51,6 +67,30 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
       await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
 
+      // Assign contractors to service line items for each selected trade
+      const contractorUpdates = [];
+      for (const trade of selectedTrades) {
+        const contractorName = contractorAssignments[trade];
+        if (contractorName) {
+          const services = await base44.entities.ServiceLineItem.filter({ quote_id: quote.id });
+          const tradeServices = services.filter(s => {
+            const cat = s.service_type || s.category || '';
+            return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
+          });
+          for (const service of tradeServices) {
+            contractorUpdates.push(
+              base44.entities.ServiceLineItem.update(service.id, {
+                assigned_contractor_name: contractorName,
+                assigned_contractor_trade: trade,
+              })
+            );
+          }
+        }
+      }
+      if (contractorUpdates.length > 0) {
+        await Promise.all(contractorUpdates);
+      }
+
       // Notify for each selected trade
       await Promise.all(selectedTrades.map(trade =>
         base44.functions.invoke('notifyTradeScheduled', {
@@ -63,7 +103,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
       const label = dateType === 'tentative' ? 'tentative' : 'confirmed';
       const tradeLabel = selectedTrades.length === 4 ? 'All trades' : selectedTrades.join(', ');
-      toast.success(`${tradeLabel} ${label} start set to ${format(new Date(startDate + 'T12:00:00'), 'MMM d, yyyy')}`);
+      const assignedCount = Object.values(contractorAssignments).filter(Boolean).length;
+      let successMsg = `${tradeLabel} ${label} start set to ${format(new Date(startDate + 'T12:00:00'), 'MMM d, yyyy')}`;
+      if (assignedCount > 0) {
+        successMsg += ` • ${assignedCount} contractor${assignedCount !== 1 ? 's' : ''} assigned`;
+      }
+      toast.success(successMsg);
       onSaved?.(newDates);
       onOpenChange(false);
     } catch (e) {
@@ -77,6 +122,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setStartDate(suggestedDate || '');
       setDateType('tentative');
       setSelectedTrades(TRADES);
+      setContractorAssignments({});
     }
     onOpenChange(val);
   };
@@ -116,6 +162,47 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               })}
             </div>
           </div>
+
+          {/* Contractor assignments for selected trades */}
+          {selectedTrades.length > 0 && (
+            <div className="space-y-3 pt-3 border-t">
+              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5" /> Assign Contractors
+              </p>
+              {selectedTrades.map(trade => {
+                const c = TRADE_COLORS[trade];
+                const tradeContractors = contractors.filter(
+                  con => (con.trade === trade || con.trade === 'Multiple') && con.is_active
+                );
+                return (
+                  <div key={trade} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
+                    </div>
+                    <Select
+                      value={contractorAssignments[trade] || ''}
+                      onValueChange={(val) => handleContractorChange(trade, val)}
+                    >
+                      <SelectTrigger className="h-8 text-xs">
+                        <SelectValue placeholder="Select contractor (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={null}>— No contractor —</SelectItem>
+                        {tradeContractors.map(con => (
+                          <SelectItem key={con.name} value={con.name}>
+                            {con.name}
+                          </SelectItem>
+                        ))}
+                        {tradeContractors.length === 0 && (
+                          <SelectItem disabled value="">No contractors available</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Suggested ETA notice */}
           {suggestedDate && (
