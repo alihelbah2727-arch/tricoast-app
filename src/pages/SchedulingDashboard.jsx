@@ -78,7 +78,7 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
         Scope Details ({items.length} item{items.length !== 1 ? 's' : ''})
       </button>
       {open && (
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-4">
           {Object.entries(grouped).map(([category, catItems]) => {
             const config = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.Custom;
             const Icon = config.icon;
@@ -87,19 +87,12 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
                 <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold border mb-2 ${config.color}`}>
                   <Icon className="w-3 h-3" />{category}
                 </div>
-                <ul className="space-y-2 pl-1">
-                  {catItems.map(item => (
-                    <li key={item.id} className="text-xs bg-muted/40 rounded-lg p-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-medium text-foreground">{item.line_item_name}</span>
-                        {editingId !== item.id && (
-                          <button onClick={() => startEdit(item)} className="shrink-0 text-muted-foreground hover:text-foreground transition-colors" title="Edit scope">
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
+                <div className="border rounded-lg overflow-hidden">
+                  {catItems.map((item, idx) => (
+                    <div key={item.id} className={`${idx !== 0 ? 'border-t' : ''}`}>
                       {editingId === item.id ? (
-                        <div className="mt-2 space-y-2">
+                        <div className="p-3 bg-muted/30 space-y-2">
+                          <p className="text-xs font-medium">{item.line_item_name}</p>
                           <div>
                             <label className="text-xs text-muted-foreground block mb-1">Scope Description</label>
                             <textarea className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring" rows={3} value={editValues.scope_description} onChange={e => setEditValues(v => ({ ...v, scope_description: e.target.value }))} placeholder="Describe the scope of work..." />
@@ -114,19 +107,27 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
                           </div>
                         </div>
                       ) : (
-                        <>
-                          {(() => { const trade = getItemTrade(item); const desc = getScopeDesc(item, trade); return desc ? <p className="text-muted-foreground mt-0.5 leading-relaxed">{desc}</p> : null; })()}
-                          {item.contractor_notes && <p className="mt-1 text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 leading-relaxed">📝 {item.contractor_notes}</p>}
-                          {item.assigned_scopes?.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1">
-                              {item.assigned_scopes.map(scope => <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>)}
+                        <div className="flex items-start gap-3 px-3 py-2 hover:bg-muted/20 transition-colors group">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-medium text-foreground">{item.line_item_name}</span>
+                              {item.assigned_scopes?.length > 0 && item.assigned_scopes.map(scope => (
+                                <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>
+                              ))}
                             </div>
-                          )}
-                        </>
+                            {(() => { const trade = getItemTrade(item); const desc = getScopeDesc(item, trade); return desc ? <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed truncate">{desc}</p> : null; })()}
+                            {item.contractor_notes && (
+                              <p className="text-xs text-amber-700 mt-0.5">📝 {item.contractor_notes}</p>
+                            )}
+                          </div>
+                          <button onClick={() => startEdit(item)} className="shrink-0 text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-all" title="Edit scope">
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                        </div>
                       )}
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </div>
               </div>
             );
           })}
