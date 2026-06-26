@@ -75,7 +75,6 @@ import SecurityActivityLog from '@/pages/SecurityActivityLog';
 import RolePINManagement from '@/pages/RolePINManagement';
 import InvoiceReconciliation from '@/pages/InvoiceReconciliation';
 import POTracking from '@/pages/POTracking';
-import PurchasingDashboard from '@/pages/PurchasingDashboard';
 
 const AuthenticatedApp = () => {
   return (
@@ -147,7 +146,6 @@ const AuthenticatedApp = () => {
         <Route path="/role-pin-management" element={<RolePINManagement />} />
         <Route path="/invoice-reconciliation" element={<InvoiceReconciliation />} />
         <Route path="/po-tracking" element={<POTracking />} />
-        <Route path="/purchasing" element={<PurchasingDashboard />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />

@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Package, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen, Calendar } from 'lucide-react';
+import { CalendarClock, FileText, Package, PackageSearch, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, BookOpen, Calendar, ReceiptText, ClipboardList } from 'lucide-react';
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
 import PaymentMilestonesSection from '@/components/operations/PaymentMilestonesSection';
 import ActionRequiredPanel from '@/components/operations/ActionRequiredPanel';
@@ -21,7 +21,12 @@ const ESCALATIONS_WARRANTIES_CARDS = [
 ];
 
 const PURCHASING_CARDS = [
-  { title: 'Purchasing', description: 'Manage material orders, PO tracking, vendors, and invoice reconciliation', icon: Package, path: '/purchasing', color: 'bg-emerald-100 text-emerald-700' },
+  { title: 'Material Orders', description: 'View and manage all material purchase orders', icon: Package, path: '/material-orders', color: 'bg-emerald-100 text-emerald-700' },
+  { title: 'PO Tracking', description: 'Monitor purchase orders from creation to delivery', icon: ClipboardList, path: '/po-tracking', color: 'bg-blue-100 text-blue-700' },
+  { title: 'Materials Status', description: 'Track the delivery status of ordered materials', icon: PackageSearch, path: '/materials-status', color: 'bg-teal-100 text-teal-700' },
+  { title: 'Arrived Materials', description: 'Review materials that have arrived on site', icon: CheckCircle, path: '/arrived-materials', color: 'bg-green-100 text-green-700' },
+  { title: 'Invoice Reconciliation', description: 'Compare PO amounts against received invoices', icon: ReceiptText, path: '/invoice-reconciliation', color: 'bg-purple-100 text-purple-700' },
+  { title: 'Vendors', description: 'Add and manage all vendors and tie them into POs', icon: Building2, path: '/vendors', color: 'bg-cyan-100 text-cyan-700' },
 ];
 
 function NavCard({ title, description, icon: Icon, path, color }) {
