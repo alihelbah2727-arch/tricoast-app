@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Search, Users, Plus, Trash2, ExternalLink, X } from 'lucide-react';
+import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen } from 'lucide-react';
 import UserReportingCards from '@/components/users/UserReportingCards';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
@@ -63,6 +63,15 @@ export default function UsersPage() {
       toast.success('User removed');
     },
   });
+
+  const handleUnlockUser = async (userEmail) => {
+    const userLockouts = lockouts.filter(l => l.user_email === userEmail);
+    for (const lockout of userLockouts) {
+      await base44.entities.PINLockout.update(lockout.id, { is_active: false });
+    }
+    queryClient.invalidateQueries({ queryKey: ['pinLockouts'] });
+    toast.success(`${userEmail} has been unlocked`);
+  };
 
   const ROLE_KEYS = {
     'Admin': 'admin', 'User': 'user', 'Sales Manager': 'sales_manager',
@@ -268,9 +277,13 @@ export default function UsersPage() {
                           }}
                         />
                         {isLocked && (
-                          <span className="text-xs px-1.5 py-0.5 rounded bg-destructive text-destructive-foreground font-medium">
-                            Locked
-                          </span>
+                          <button
+                            onClick={() => handleUnlockUser(user.email)}
+                            className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded bg-destructive text-destructive-foreground font-medium hover:bg-destructive/80 transition-colors"
+                            title="Click to unlock this user"
+                          >
+                            <LockOpen className="w-3 h-3" /> Locked
+                          </button>
                         )}
                       </div>
                     </td>
