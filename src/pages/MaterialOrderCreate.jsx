@@ -8,10 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, Package } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 
 const generatePONumber = () => {
   const prefix = 'PO';
@@ -40,11 +42,49 @@ export default function MaterialOrderCreate() {
   });
 
   const [materials, setMaterials] = useState([]);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [searchOrder, setSearchOrder] = useState('');
 
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
   });
+
+  const { data: existingOrders = [] } = useQuery({
+    queryKey: ['existingMaterialOrders'],
+    queryFn: () => base44.entities.MaterialOrder.filter({ status: { $ne: 'Cancelled' } }, null, 100),
+  });
+
+  const filteredOrders = existingOrders.filter(order => {
+    const s = searchOrder.toLowerCase();
+    return !s || 
+      order.customer_name?.toLowerCase().includes(s) || 
+      order.order_number?.toLowerCase().includes(s);
+  });
+
+  const importFromOrder = async (orderId) => {
+    const order = existingOrders.find(o => o.id === orderId);
+    if (!order) return;
+
+    const orderMaterials = await base44.entities.MaterialLineItem.filter({ material_order_id: orderId });
+    
+    const newMaterials = orderMaterials.map(m => ({
+      _key: Date.now() + Math.random(),
+      material_type: m.material_type || 'Finished',
+      material: m.material,
+      sku: m.sku,
+      store: m.store,
+      quantity: m.quantity || 1,
+      unit_price: m.unit_price || 0,
+      material_allowance: m.material_allowance || 0,
+      total_allowance: (m.material_allowance || 0) * (m.quantity || 1),
+      description: m.description || '',
+    }));
+
+    setMaterials(newMaterials);
+    setImportDialogOpen(false);
+    toast.success(`Imported ${newMaterials.length} materials from ${order.order_number}`);
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data) => {
@@ -279,6 +319,9 @@ export default function MaterialOrderCreate() {
           {materials.map((m, idx) => <MaterialRow key={m._key} m={m} idx={idx} />)}
         </div>
         <div className="flex gap-2 mt-4">
+          <Button variant="outline" size="sm" onClick={() => setImportDialogOpen(true)} className="gap-2">
+            <Copy className="w-4 h-4" /> Import from Order
+          </Button>
           <Button variant="outline" size="sm" onClick={() => addMaterial('Finished')} className="gap-2">
             <Plus className="w-4 h-4" /> Add Finished Material
           </Button>
@@ -306,6 +349,52 @@ export default function MaterialOrderCreate() {
           {saving ? 'Creating...' : 'Create PO'}
         </Button>
       </div>
+
+      {/* Import Dialog */}
+      <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Copy className="w-5 h-5 text-primary" />
+              Import Materials from Existing Order
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="mb-4">
+            <Input
+              placeholder="Search by customer or order number..."
+              value={searchOrder}
+              onChange={e => setSearchOrder(e.target.value)}
+              className="h-9"
+            />
+          </div>
+
+          <div className="flex-1 overflow-y-auto border rounded-lg divide-y min-h-0">
+            {filteredOrders.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No orders found</p>
+            ) : (
+              filteredOrders.map(order => (
+                <button
+                  key={order.id}
+                  className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/40 transition-colors text-left"
+                  onClick={() => importFromOrder(order.id)}
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-mono font-medium text-primary">{order.order_number}</span>
+                      <span className="text-sm font-medium">{order.customer_name}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {order.status} • Created {new Date(order.created_date).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-xs">{order.status}</Badge>
+                </button>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
