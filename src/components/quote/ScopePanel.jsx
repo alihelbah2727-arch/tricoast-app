@@ -551,8 +551,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                 <div className="border-t bg-muted/10 p-4 space-y-4">
                   <div className="space-y-2">
                     <div className="grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground px-1">
-                      <div className="col-span-5">Line Item</div>
-                      <div className="col-span-4">Description</div>
+                      <div className="col-span-5 min-w-0">Line Item</div>
+                      <div className="col-span-4 min-w-0">Description</div>
                       <div className="col-span-1 text-center">Qty</div>
                       {showFinancials && <div className="col-span-1 text-center">Unit Price</div>}
                       {showFinancials && showLineAmounts && <div className="col-span-1 text-right">Total</div>}
@@ -568,15 +568,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                         <div key={idx} className={`rounded-lg p-2 border space-y-1.5 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
                           {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
                           <div className="grid grid-cols-12 gap-2 items-center">
-                            <div className="col-span-5">
+                            <div className="col-span-5 min-w-0">
                               <Input
                                 value={item.line_item_name}
                                 onChange={e => updateItem(trade, idx, 'line_item_name', e.target.value)}
                                 placeholder="Line item name"
-                                className="h-7 text-xs"
+                                className="h-7 text-xs truncate"
                               />
                             </div>
-                            <div className="col-span-4">
+                            <div className="col-span-4 min-w-0">
                               <Input
                                 value={parseScopeDesc(item)[trade] ?? (getScopeDesc(item, trade))}
                                 onChange={e => {
@@ -585,7 +585,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                                   updateItem(trade, idx, 'scope_description', JSON.stringify(parsed));
                                 }}
                                 placeholder="Scope description"
-                                className="h-7 text-xs"
+                                className="h-7 text-xs truncate"
                               />
                             </div>
                             <div className="col-span-1">
