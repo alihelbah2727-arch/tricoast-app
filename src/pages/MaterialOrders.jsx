@@ -711,19 +711,7 @@ export default function MaterialOrders() {
             <p className="text-sm text-muted-foreground">Manage all material orders across quotes</p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 border rounded-lg px-3 py-1.5 bg-muted/50">
-          <span className="text-xs text-muted-foreground font-medium">Shop:</span>
-          {[
-            { label: 'Home Depot', url: 'https://www.homedepot.com/' },
-            { label: 'Rona', url: 'https://www.rona.ca/en' },
-            { label: 'Amazon', url: 'https://www.amazon.ca' },
-            { label: 'Wayfair', url: 'https://www.wayfair.ca' },
-          ].map(link => (
-            <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline font-medium px-1">
-              {link.label}
-            </a>
-          ))}
-        </div>
+
       </div>
 
       {/* Summary Bar */}
