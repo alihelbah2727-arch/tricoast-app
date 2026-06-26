@@ -22,9 +22,11 @@ function SortIcon({ column, sortCol, sortDir }) {
     : <ChevronDown className="w-3.5 h-3.5 text-primary" />;
 }
 
-function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, children }) {
+function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onOpen, onEdit, onDelete, children }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
+  const report = allReports.find(r => r.quote_id === latestQuote?.id);
+  const materialOrder = allMaterialOrders.find(mo => mo.quote_id === latestQuote?.id);
 
   return (
     <>
@@ -89,7 +91,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
           {lead.assigned_to_name || '—'}
         </td>
         <td className="px-4 py-3 min-w-[180px]">
-          <LeadProgressBar lead={lead} quote={latestQuote} />
+          <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} />
         </td>
         <td className="px-4 py-3 text-xs text-muted-foreground">
           {latestQuote ? (
@@ -122,7 +124,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
   );
 }
 
-export default function LeadsTable({ leads, allQuotes, isAdmin, onOpen, onEdit, onDelete }) {
+export default function LeadsTable({ leads, allQuotes, allReports = [], allMaterialOrders = [], isAdmin, onOpen, onEdit, onDelete }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
 
@@ -192,6 +194,8 @@ export default function LeadsTable({ leads, allQuotes, isAdmin, onOpen, onEdit, 
                   lead={lead}
                   isAdmin={isAdmin}
                   allQuotes={allQuotes}
+                  allReports={allReports}
+                  allMaterialOrders={allMaterialOrders}
                   onOpen={onOpen}
                   onEdit={onEdit}
                   onDelete={onDelete}
@@ -202,6 +206,8 @@ export default function LeadsTable({ leads, allQuotes, isAdmin, onOpen, onEdit, 
                       isChild
                       isAdmin={isAdmin}
                       allQuotes={allQuotes}
+                      allReports={allReports}
+                      allMaterialOrders={allMaterialOrders}
                       onOpen={onOpen}
                       onEdit={onEdit}
                       onDelete={onDelete}

@@ -103,6 +103,20 @@ export default function Leads() {
     enabled: !!currentUser,
   });
 
+  // Fetch all reports (for progress tracking)
+  const { data: allReports = [] } = useQuery({
+    queryKey: ['reports-for-leads'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+    enabled: !!currentUser,
+  });
+
+  // Fetch all material orders (for progress tracking)
+  const { data: allMaterialOrders = [] } = useQuery({
+    queryKey: ['material-orders-for-leads'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    enabled: !!currentUser,
+  });
+
   // Fetch all activity logs (to display on lead cards)
   const { data: allActivityLogs = [] } = useQuery({
     queryKey: ['activity-logs-for-leads'],
@@ -462,6 +476,8 @@ export default function Leads() {
         <LeadsTable
           leads={filtered}
           allQuotes={allQuotes}
+          allReports={allReports}
+          allMaterialOrders={allMaterialOrders}
           isAdmin={isAdmin}
           onOpen={setSelectedLead}
           onEdit={openEdit}
