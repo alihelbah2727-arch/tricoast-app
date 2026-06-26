@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Package, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, BookOpen, Calendar } from 'lucide-react';
+import { CalendarClock, FileText, Package, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen, Calendar, Users, BarChart2, FileSignature, Zap } from 'lucide-react';
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
 import PaymentMilestonesSection from '@/components/operations/PaymentMilestonesSection';
 import PipelineKPICards from '@/components/operations/PipelineKPICards';
@@ -20,6 +20,17 @@ const ESCALATIONS_WARRANTIES_CARDS = [
 
 const PURCHASING_CARDS = [
   { title: 'Purchasing Hub', description: 'Material orders, PO tracking, vendors, invoice reconciliation & more — all in one place', icon: Package, path: '/purchasing', color: 'bg-emerald-100 text-emerald-700' },
+];
+
+const LEADS_CUSTOMERS_CARDS = [
+  { title: 'Leads', description: 'Track and manage incoming sales leads', icon: Users, path: '/leads', color: 'bg-violet-100 text-violet-700' },
+  { title: 'Customers', description: 'View and manage customer profiles', icon: Building2, path: '/customers', color: 'bg-pink-100 text-pink-700' },
+];
+
+const QUOTES_CARDS = [
+  { title: 'Quotes', description: 'Manage all quotes across the pipeline', icon: FileText, path: '/', color: 'bg-sky-100 text-sky-700' },
+  { title: 'Signed Contracts', description: 'View uploaded signed contract documents', icon: FileSignature, path: '/signed-contracts', color: 'bg-teal-100 text-teal-700' },
+  { title: 'Quote Engagement', description: 'Track customer quote views and engagement activity', icon: Zap, path: '/quote-engagement', color: 'bg-amber-100 text-amber-700' },
 ];
 
 function NavCard({ title, description, icon: Icon, path, color }) {
@@ -101,6 +112,17 @@ export default function OperationsDashboard() {
       )}
 
 
+
+      {/* Leads & Customers + Quotes Hub */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Users className="w-5 h-5 text-violet-600" />
+          <h2 className="text-lg font-semibold">Leads, Customers & Quotes</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[...LEADS_CUSTOMERS_CARDS, ...QUOTES_CARDS].map(card => <NavCard key={card.path} {...card} />)}
+        </div>
+      </section>
 
       {/* Payment Milestones */}
       {showScheduling && (
