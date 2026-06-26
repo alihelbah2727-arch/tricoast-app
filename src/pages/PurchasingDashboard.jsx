@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, Activity, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
@@ -9,6 +9,8 @@ import ArrivedMaterialsReport from './ArrivedMaterialsReport';
 import PurchasingVendors from './PurchasingVendors';
 import POTracking from './POTracking';
 import InvoiceReconciliation from './InvoiceReconciliation';
+import PurchasingActivityFeed from '@/components/purchasing/PurchasingActivityFeed';
+import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
 
 const TABS = [
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
@@ -41,6 +43,16 @@ export default function PurchasingDashboard() {
             <Plus className="w-4 h-4" /> Create PO
           </Button>
         )}
+      </div>
+
+      {/* Overview Panel - Action Items & Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div className="lg:col-span-2">
+          <PurchasingActionItems onActionClick={(quoteId) => navigate(`/quote/${quoteId}`)} />
+        </div>
+        <div>
+          <PurchasingActivityFeed />
+        </div>
       </div>
 
       {/* Tab Bar */}
