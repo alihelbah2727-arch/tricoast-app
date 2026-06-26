@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import OnboardingChecklist from '@/components/subcontractors/OnboardingChecklist';
@@ -36,6 +36,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
+  const [viewingDocs, setViewingDocs] = useState(null); // installer index for doc viewer
   const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
 
@@ -78,6 +79,38 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     setEditing(idx);
     setNewForm({ ...installers[idx], capacity: installers[idx].capacity ?? 5, current_job_count: installers[idx].current_job_count ?? 0, liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '', home_depot_badge_expiry: installers[idx].home_depot_badge_expiry || '', home_depot_badge_document_url: installers[idx].home_depot_badge_document_url || '', home_depot_badge_document_name: installers[idx].home_depot_badge_document_name || '' });
     setAdding(false);
+  };
+
+  const getInstallerDocuments = (installer) => {
+    const docs = [];
+    if (installer.home_depot_badge_document_url) {
+      const d = installer.home_depot_badge_expiry ? new Date(installer.home_depot_badge_expiry) : null;
+      const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
+      docs.push({
+        type: 'Home Depot Badge',
+        url: installer.home_depot_badge_document_url,
+        name: installer.home_depot_badge_document_name,
+        expiry: installer.home_depot_badge_expiry,
+        daysLeft,
+        icon: BadgeCheck
+      });
+    }
+    if (installer.liability_insurance_expiry) {
+      const d = new Date(installer.liability_insurance_expiry);
+      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+      docs.push({ type: 'Liability Insurance', url: null, name: null, expiry: installer.liability_insurance_expiry, daysLeft, icon: ShieldCheck });
+    }
+    if (installer.wsib_expiry) {
+      const d = new Date(installer.wsib_expiry);
+      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+      docs.push({ type: 'WSIB', url: null, name: null, expiry: installer.wsib_expiry, daysLeft, icon: FileText });
+    }
+    if (installer.license_expiry) {
+      const d = new Date(installer.license_expiry);
+      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+      docs.push({ type: 'License', url: null, name: null, expiry: installer.license_expiry, daysLeft, icon: Award });
+    }
+    return docs;
   };
 
   return (
@@ -170,73 +203,116 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
       {installers.length === 0 && !adding ? (
         <p className="text-sm text-muted-foreground italic">No installers added yet. Upload a CSV or add one manually.</p>
-      ) : (
-        <div className="space-y-2">
-          {installers.map((inst, idx) => (
-            <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-lg border bg-card">
-              <div className="flex items-center gap-3 min-w-0">
-                <UserCircle className="w-5 h-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="text-sm font-semibold">{inst.name}</p>
-                  {inst.trade && <span className={`text-xs px-1.5 py-0 rounded ${TRADE_COLORS[inst.trade] || 'bg-slate-50 text-slate-700'}`}>{inst.trade}</span>}
-                  {inst.capacity && (
-                    <span className="text-xs px-1.5 py-0 rounded bg-slate-100 text-slate-700 flex items-center gap-1">
-                      <Users className="w-3 h-3" />
-                      {inst.current_job_count || 0}/{inst.capacity} jobs
-                    </span>
+      ) : viewingDocs !== null ? (
+        // Document Grid View
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              {installers[viewingDocs].name} - Documents & Certifications
+            </h4>
+            <Button variant="outline" size="sm" onClick={() => setViewingDocs(null)}>
+              <ChevronRight className="w-3.5 h-3.5 rotate-180" /> Back to List
+            </Button>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {getInstallerDocuments(installers[viewingDocs]).map((doc, idx) => {
+              const expired = doc.daysLeft < 0;
+              const soon = doc.daysLeft >= 0 && doc.daysLeft <= 30;
+              const Icon = doc.icon;
+              return (
+                <div key={idx} className={`rounded-lg border p-3 ${
+                  expired ? 'bg-red-50 border-red-200' : 
+                  soon ? 'bg-amber-50 border-amber-200' : 
+                  'bg-card border-border'
+                }`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Icon className={`w-4 h-4 ${
+                        expired ? 'text-red-600' : 
+                        soon ? 'text-amber-600' : 
+                        'text-primary'
+                      }`} />
+                      <div>
+                        <p className="text-sm font-medium">{doc.type}</p>
+                        {doc.expiry && (
+                          <p className={`text-xs ${
+                            expired ? 'text-red-600 font-medium' : 
+                            soon ? 'text-amber-600 font-medium' : 
+                            'text-muted-foreground'
+                          }`}>
+                            {new Date(doc.expiry).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            {expired && ' (Expired)'}
+                            {soon && !expired && ` (${doc.daysLeft}d left)`}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {doc.url && (
+                      <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80">
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                  {doc.name && (
+                    <p className="text-xs text-muted-foreground mt-2 truncate">{doc.name}</p>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
-                  {inst.email && <a href={`mailto:${inst.email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{inst.email}</a>}
-                  {inst.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{inst.phone}</span>}
-                </div>
-                {inst.notes && <p className="text-xs text-muted-foreground mt-0.5 italic">{inst.notes}</p>}
-                  {(() => {
-                    const expiries = [];
-                    if (inst.liability_insurance_expiry) {
-                      const d = new Date(inst.liability_insurance_expiry);
-                      const daysLeft = Math.ceil((d - new Date()) / 86400000);
-                      expiries.push({ label: 'Liability Ins', date: d, daysLeft });
-                    }
-                    if (inst.wsib_expiry) {
-                      const d = new Date(inst.wsib_expiry);
-                      const daysLeft = Math.ceil((d - new Date()) / 86400000);
-                      expiries.push({ label: 'WSIB', date: d, daysLeft });
-                    }
-                    if (inst.license_expiry) {
-                      const d = new Date(inst.license_expiry);
-                      const daysLeft = Math.ceil((d - new Date()) / 86400000);
-                      expiries.push({ label: 'License', date: d, daysLeft });
-                    }
-                    return expiries.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        {expiries.map((exp, idx) => {
-                          const expired = exp.daysLeft < 0;
-                          const soon = exp.daysLeft >= 0 && exp.daysLeft <= 30;
-                          return (
-                            <span key={idx} className={`text-xs px-1.5 py-0.5 rounded font-medium ${
-                              expired ? 'bg-red-50 text-red-700' : 
-                              soon ? 'bg-amber-50 text-amber-700' : 
-                              'bg-emerald-50 text-emerald-700'
-                            }`}>
-                              {exp.label}: {exp.date.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
-                              {expired && ' ⚠️'}
-                              {soon && !expired && ` (${exp.daysLeft}d)`}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    ) : null;
-                  })()}
-                </div>
-              </div>
-              <div className="flex gap-0.5 shrink-0">
-                <button onClick={() => startEdit(idx)} className="text-muted-foreground hover:text-foreground"><Pencil className="w-3.5 h-3.5" /></button>
-                <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
-              </div>
+              );
+            })}
+          </div>
+          
+          {getInstallerDocuments(installers[viewingDocs]).length === 0 && (
+            <div className="text-center py-12">
+              <FileText className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">No documents uploaded yet</p>
             </div>
-          ))}
+          )}
+        </div>
+      ) : (
+        // Installer List View
+        <div className="space-y-2">
+          {installers.map((inst, idx) => {
+            const docCount = getInstallerDocuments(inst).length;
+            return (
+              <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-lg border bg-card">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <UserCircle className="w-5 h-5 text-muted-foreground shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-semibold">{inst.name}</p>
+                      {inst.trade && <span className={`text-xs px-1.5 py-0 rounded ${TRADE_COLORS[inst.trade] || 'bg-slate-50 text-slate-700'}`}>{inst.trade}</span>}
+                      {inst.capacity && (
+                        <span className="text-xs px-1.5 py-0 rounded bg-slate-100 text-slate-700 flex items-center gap-1">
+                          <Users className="w-3 h-3" />
+                          {inst.current_job_count || 0}/{inst.capacity} jobs
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                      {inst.email && <a href={`mailto:${inst.email}`} className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"><Mail className="w-3 h-3" />{inst.email}</a>}
+                      {inst.phone && <span className="text-xs text-muted-foreground flex items-center gap-1"><Phone className="w-3 h-3" />{inst.phone}</span>}
+                    </div>
+                    {inst.notes && <p className="text-xs text-muted-foreground mt-0.5 italic">{inst.notes}</p>}
+                  </div>
+                </div>
+                <div className="flex gap-1 shrink-0">
+                  {docCount > 0 && (
+                    <button 
+                      onClick={() => setViewingDocs(idx)} 
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-md transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      {docCount} Doc{docCount > 1 ? 's' : ''}
+                    </button>
+                  )}
+                  <button onClick={() => startEdit(idx)} className="text-muted-foreground hover:text-foreground p-1.5"><Pencil className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive p-1.5"><Trash2 className="w-3.5 h-3.5" /></button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
