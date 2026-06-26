@@ -47,15 +47,8 @@ const NAV_GROUPS = [
   {
     type: 'link',
     path: '/finance',
-    label: 'Finance',
+    label: 'Finance Hub',
     icon: DollarSign,
-    adminOrFinance: true,
-  },
-  {
-    type: 'link',
-    path: '/financial-operations',
-    label: 'Fin. Ops',
-    icon: FileSignature,
     adminOrFinance: true,
   },
   {
@@ -159,7 +152,7 @@ export default function Layout() {
     if (isPOOrderer && item.path && !['/', '/operations', '/scheduling', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/profile', '/support'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
-    if (isFinance && item.path && !['/', '/finance', '/financial-operations', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support'].includes(item.path)) return false;
+    if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support'].includes(item.path)) return false;
     return true;
   };

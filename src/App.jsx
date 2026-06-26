@@ -76,6 +76,7 @@ import RolePINManagement from '@/pages/RolePINManagement';
 import InvoiceReconciliation from '@/pages/InvoiceReconciliation';
 import POTracking from '@/pages/POTracking';
 import PurchasingDashboard from '@/pages/PurchasingDashboard';
+import FinanceHub from '@/pages/FinanceHub';
 
 const AuthenticatedApp = () => {
   return (
@@ -119,7 +120,7 @@ const AuthenticatedApp = () => {
         <Route path="/lead-performance" element={<LeadPerformance />} />
         <Route path="/sales" element={<SalesDashboard />} />
         <Route path="/sales-manager" element={<SalesManagerDashboard />} />
-        <Route path="/finance" element={<FinanceDashboard />} />
+        <Route path="/finance" element={<FinanceHub />} />
         <Route path="/subcontractor-payments" element={<SubcontractorPayments />} />
         <Route path="/operations" element={<OperationsDashboard />} />
         <Route path="/email-logs" element={<EmailLogs />} />
