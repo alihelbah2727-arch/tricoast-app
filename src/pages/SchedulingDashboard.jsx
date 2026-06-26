@@ -187,7 +187,7 @@ export default function SchedulingDashboard() {
   const [activeDistricts, setActiveDistricts] = useState(null);
   const [showDistrictFilter, setShowDistrictFilter] = useState(false);
   const [statusTab, setStatusTab] = useState(['Sold']);
-  const [viewMode, setViewMode] = useState('my_districts');
+  const [viewMode, setViewMode] = useState('p1_verified');
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [expandedScope, setExpandedScope] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
@@ -261,14 +261,15 @@ export default function SchedulingDashboard() {
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
     const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
-    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || !activeDistricts || activeDistricts.has(q.district);
+    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || viewMode === 'p1_verified' || !activeDistricts || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold';
+    const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
     const matchMetric = !metricFilter || 
       (metricFilter === 'needs_action' && !q.scheduling_notified) ||
       (metricFilter === 'actioned' && q.scheduling_notified) ||
       (metricFilter === 'ready' && q.scheduling_ready) ||
       (metricFilter === 'all');
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchMetric;
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1 && matchMetric;
   });
 
   const staleQuoteIds = useMemo(() => {
@@ -589,35 +590,33 @@ export default function SchedulingDashboard() {
           </div>
 
           {/* View Mode Toggle */}
-          {isScheduling && assignedDistricts.length > 0 && (
-            <div className="flex gap-2 mb-4">
-              <button
-                onClick={() => setViewMode('my_districts')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-                  viewMode === 'my_districts'
-                    ? 'bg-teal-50 border-teal-300 text-teal-800'
-                    : 'bg-card border-border text-muted-foreground hover:border-teal-300'
-                }`}
-              >
-                <MapPin className="w-4 h-4" />
-                My Districts
-              </button>
-              <button
-                onClick={() => setViewMode('all_sold')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-                  viewMode === 'all_sold'
-                    ? 'bg-blue-50 border-blue-300 text-blue-800'
-                    : 'bg-card border-border text-muted-foreground hover:border-blue-300'
-                }`}
-              >
-                <Eye className="w-4 h-4" />
-                All Sold Jobs
-              </button>
-            </div>
-          )}
+          <div className="flex gap-2 mb-4">
+            <button
+              onClick={() => setViewMode('p1_verified')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                viewMode === 'p1_verified'
+                  ? 'bg-teal-50 border-teal-300 text-teal-800'
+                  : 'bg-card border-border text-muted-foreground hover:border-teal-300'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              P1 Verified
+            </button>
+            <button
+              onClick={() => setViewMode('all_sold')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
+                viewMode === 'all_sold'
+                  ? 'bg-blue-50 border-blue-300 text-blue-800'
+                  : 'bg-card border-border text-muted-foreground hover:border-blue-300'
+              }`}
+            >
+              <Eye className="w-4 h-4" />
+              All Sold Jobs
+            </button>
+          </div>
 
           {/* District Territory Filter */}
-          {isScheduling && assignedDistricts.length > 0 && viewMode === 'my_districts' && (
+          {isScheduling && assignedDistricts.length > 0 && viewMode === 'p1_verified' && (
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
