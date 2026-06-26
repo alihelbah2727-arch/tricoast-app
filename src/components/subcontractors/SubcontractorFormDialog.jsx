@@ -16,13 +16,15 @@ const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
   compliance_status: 'Pending', parent_subcontractor_id: '',
   liability_insurance_expiry: '', wsib_expiry: '', license_number: '', hst_number: '',
+  home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '',
 };
 
 export default function SubcontractorFormDialog({ open, onClose, onSave, subcontractor, isSaving }) {
   const [form, setForm] = useState(EMPTY);
-  const [uploading, setUploading] = useState({ wsib: false, license: false });
+  const [uploading, setUploading] = useState({ wsib: false, license: false, home_depot_badge: false });
   const wsibInputRef = useRef(null);
   const licenseInputRef = useRef(null);
+  const homeDepotBadgeInputRef = useRef(null);
 
   const { data: allSubcontractors = [] } = useQuery({
     queryKey: ['subcontractors'],
@@ -34,18 +36,20 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
     if (!file) return;
     
     const isWSIB = type === 'wsib';
+    const isLicense = type === 'license';
+    const isHomeDepotBadge = type === 'home_depot_badge';
     setUploading(prev => ({ ...prev, [type]: true }));
     
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setForm(f => ({
         ...f,
-        [isWSIB ? 'wsib_document_url' : 'license_document_url']: file_url,
-        [isWSIB ? 'wsib_document_name' : 'license_document_name']: file.name,
+        [isWSIB ? 'wsib_document_url' : isLicense ? 'license_document_url' : 'home_depot_badge_document_url']: file_url,
+        [isWSIB ? 'wsib_document_name' : isLicense ? 'license_document_name' : 'home_depot_badge_document_name']: file.name,
       }));
-      toast.success(`${isWSIB ? 'WSIB' : 'Business license'} document uploaded`);
+      toast.success(`${isWSIB ? 'WSIB' : isLicense ? 'Business license' : 'Home Depot badge'} document uploaded`);
     } catch (error) {
-      toast.error(`Failed to upload ${isWSIB ? 'WSIB' : 'license'} document`);
+      toast.error(`Failed to upload ${isWSIB ? 'WSIB' : isLicense ? 'license' : 'Home Depot badge'} document`);
     } finally {
       setUploading(prev => ({ ...prev, [type]: false }));
     }
@@ -53,13 +57,16 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
 
   const handleRemoveDocument = (type) => {
     const isWSIB = type === 'wsib';
+    const isLicense = type === 'license';
+    const isHomeDepotBadge = type === 'home_depot_badge';
     setForm(f => ({
       ...f,
-      [isWSIB ? 'wsib_document_url' : 'license_document_url']: '',
-      [isWSIB ? 'wsib_document_name' : 'license_document_name']: '',
+      [isWSIB ? 'wsib_document_url' : isLicense ? 'license_document_url' : 'home_depot_badge_document_url']: '',
+      [isWSIB ? 'wsib_document_name' : isLicense ? 'license_document_name' : 'home_depot_badge_document_name']: '',
     }));
     if (isWSIB && wsibInputRef.current) wsibInputRef.current.value = '';
-    if (!isWSIB && licenseInputRef.current) licenseInputRef.current.value = '';
+    if (!isWSIB && !isHomeDepotBadge && licenseInputRef.current) licenseInputRef.current.value = '';
+    if (isHomeDepotBadge && homeDepotBadgeInputRef.current) homeDepotBadgeInputRef.current.value = '';
   };
 
   useEffect(() => {
@@ -83,6 +90,9 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         wsib_document_name: subcontractor.wsib_document_name || '',
         license_document_url: subcontractor.license_document_url || '',
         license_document_name: subcontractor.license_document_name || '',
+        home_depot_badge_expiry: subcontractor.home_depot_badge_expiry || '',
+        home_depot_badge_document_url: subcontractor.home_depot_badge_document_url || '',
+        home_depot_badge_document_name: subcontractor.home_depot_badge_document_name || '',
       } : EMPTY);
     }
   }, [open, subcontractor]);
@@ -239,6 +249,38 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">HST Number</Label>
                 <Input value={form.hst_number} onChange={e => set('hst_number', e.target.value)} placeholder="e.g. 123456789RT0001" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Home Depot Badge Expiry</Label>
+                <Input type="date" value={form.home_depot_badge_expiry} onChange={e => set('home_depot_badge_expiry', e.target.value)} />
+                <div className="mt-2">
+                  <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badge Document</Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      ref={homeDepotBadgeInputRef}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={e => handleFileUpload(e.target.files[0], 'home_depot_badge')}
+                      disabled={uploading.home_depot_badge}
+                      className="text-xs"
+                    />
+                    {uploading.home_depot_badge && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
+                  </div>
+                  {form.home_depot_badge_document_name && (
+                    <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                      <Paperclip className="w-3 h-3 text-emerald-600" />
+                      <span className="text-emerald-700 truncate flex-1">{form.home_depot_badge_document_name}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-100"
+                        onClick={() => handleRemoveDocument('home_depot_badge')}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
