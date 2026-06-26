@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -13,6 +13,33 @@ import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadines
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+
+function ExpandedScopePanel({ q, materialLineItems, onSendGeneralLabour, onQuoteUpdate }) {
+  const queryClient = useQueryClient();
+  const { data: services = [] } = useQuery({
+    queryKey: ['scope-services', q.id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: q.id }),
+    staleTime: 30000,
+  });
+
+  return (
+    <ScopePanel
+      quote={q}
+      services={services}
+      buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, services, [])}
+      onSendGeneralLabour={() => onSendGeneralLabour(q)}
+      onQuoteUpdate={async (data) => {
+        await base44.entities.Quote.update(q.id, data);
+        queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      }}
+      suggestedScheduleDate={(() => {
+        const onlineItems = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
+        if (onlineItems.length === 0) return undefined;
+        return onlineItems.map(m => m.eta).sort().pop();
+      })()}
+    />
+  );
+}
 
 const URGENCY_ROW_CLASS = {
   CRITICAL: 'bg-red-50/40 border-l-4 border-l-red-400',
@@ -269,20 +296,14 @@ export default function SchedulingDataGrid({
 
                           {canEditScopes && expandedScope === q.id && (
                             <div className="border rounded-xl bg-card px-5 py-4 mt-2">
-                              <ScopePanel
-                                quote={q}
-                                services={servicesByQuote[q.id] || []}
-                                buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
-                                onSendGeneralLabour={() => onSendGeneralLabour(q)}
+                              <ExpandedScopePanel
+                                q={q}
+                                materialLineItems={materialLineItems}
+                                onSendGeneralLabour={onSendGeneralLabour}
                                 onQuoteUpdate={async (data) => {
                                   await base44.entities.Quote.update(q.id, data);
                                   queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
                                 }}
-                                suggestedScheduleDate={(() => {
-                                  const onlineItems = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
-                                  if (onlineItems.length === 0) return undefined;
-                                  return onlineItems.map(m => m.eta).sort().pop();
-                                })()}
                               />
                             </div>
                           )}
