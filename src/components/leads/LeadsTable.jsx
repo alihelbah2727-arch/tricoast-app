@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink } from 'lucide-react';
+import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink, Eye } from 'lucide-react';
 import { format } from 'date-fns';
 
 const STATUS_COLORS = {
@@ -32,8 +32,21 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
         onClick={() => onOpen(lead)}
       >
         <td className="px-4 py-3">
-          <div className="font-mono text-sm text-foreground">
-            {lead.booking_id || lead.lead_number ? `#${lead.booking_id || lead.lead_number}` : '—'}
+          <div className="flex items-center gap-2">
+            <div className="font-mono text-sm text-foreground">
+              {lead.booking_id || lead.lead_number ? `#${lead.booking_id || lead.lead_number}` : '—'}
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen(lead);
+              }}
+            >
+              <Eye className="w-3.5 h-3.5" />
+            </Button>
           </div>
         </td>
         <td className="px-4 py-3">
