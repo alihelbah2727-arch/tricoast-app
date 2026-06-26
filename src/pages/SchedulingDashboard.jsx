@@ -601,6 +601,9 @@ export default function SchedulingDashboard() {
             >
               <CheckCircle2 className="w-4 h-4" />
               P1 Verified
+              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'p1_verified' ? 'bg-teal-200 text-teal-800' : 'bg-muted text-muted-foreground'}`}>
+                {statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length}
+              </span>
             </button>
             <button
               onClick={() => setViewMode('all_sold')}
@@ -612,6 +615,9 @@ export default function SchedulingDashboard() {
             >
               <Eye className="w-4 h-4" />
               All Sold Jobs
+              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'all_sold' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>
+                {statusQuotes.filter(q => q.status === 'Sold').length}
+              </span>
             </button>
           </div>
 
