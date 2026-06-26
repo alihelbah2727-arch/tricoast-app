@@ -5,7 +5,6 @@ import { Card } from '@/components/ui/card';
 import { CalendarClock, FileText, Package, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, BookOpen, Calendar } from 'lucide-react';
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
 import PipelineKPICards from '@/components/operations/PipelineKPICards';
-import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
 
 const SCHEDULING_CARDS = [
   { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
@@ -63,9 +62,6 @@ export default function OperationsDashboard() {
 
       {/* Pipeline KPI Cards */}
       <PipelineKPICards />
-
-      {/* Daily Briefing */}
-      <DailyBriefingSummary />
 
       {showScheduling && (
         <>
