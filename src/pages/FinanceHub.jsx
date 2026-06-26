@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
+import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -118,6 +119,8 @@ function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
         </div>
       </div>
 
+      <FinanceActionsActivity />
+      
       <RegionalRevenueChart />
     </div>
   );
