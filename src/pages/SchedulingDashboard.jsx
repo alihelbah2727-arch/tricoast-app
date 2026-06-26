@@ -541,7 +541,17 @@ export default function SchedulingDashboard() {
             <p className="text-sm text-muted-foreground">{statusQuotes.length} project{statusQuotes.length !== 1 ? 's' : ''}</p>
           </div>
 
-          {/* Daily Overview */}
+          {/* Daily Operations Briefing */}
+          {!loadingQuotes && quotes.length > 0 && (
+            <DailyBriefingOverview
+              quotes={quotes}
+              quoteReports={quoteReports}
+              materialLineItems={materialLineItems}
+              materialOrders={materialOrders}
+            />
+          )}
+
+          {/* Today's Overview */}
           {!loadingQuotes && quotes.length > 0 && (
             <DailyActivityOverview
               quotes={statusQuotes}
@@ -549,17 +559,6 @@ export default function SchedulingDashboard() {
               materialLineItems={materialLineItems}
               payment1VerifiedByQuote={payment1VerifiedByQuote}
               materialEtaByQuote={materialEtaByQuote}
-            />
-          )}
-
-
-
-          {!loadingQuotes && quotes.length > 0 && (
-            <DailyBriefingOverview
-              quotes={quotes}
-              quoteReports={quoteReports}
-              materialLineItems={materialLineItems}
-              materialOrders={materialOrders}
             />
           )}
 
