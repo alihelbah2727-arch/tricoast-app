@@ -10,13 +10,13 @@ import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 
-export default function MergeQuotesDialog({ open, onOpenChange, quotes }) {
+export default function MergeQuotesDialog({ open, onOpenChange, quotes = [] }) {
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const [merging, setMerging] = useState(false);
   const navigate = useNavigate();
 
-  const eligibleQuotes = quotes.filter(q => q.status !== 'Merged');
+  const eligibleQuotes = Array.isArray(quotes) ? quotes.filter(q => q.status !== 'Merged') : [];
 
   const filtered = eligibleQuotes.filter(q => {
     const s = search.toLowerCase();
