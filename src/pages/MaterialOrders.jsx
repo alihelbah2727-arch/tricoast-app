@@ -539,12 +539,19 @@ export default function MaterialOrders() {
     return Array.from(types).sort();
   }, [quotes]);
 
+  const quoteToPayment = useMemo(() => {
+    const map = {};
+    quotes.forEach(q => {
+      map[q.quote_number] = payment1ByQuote[q.id];
+    });
+    return map;
+  }, [quotes, payment1ByQuote]);
+
   const filteredQuotes = useMemo(() => {
     let list = quotes
       .filter(q => groupedMaterials[q.id]?.length > 0)
       .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
       .filter(q => {
-        // Default: only show P1 verified jobs; if showAllSoldJobs is true, show all sold jobs
         const matchPayment = showAllSoldJobs || (payment1ByQuote[q.id]?.payment_1_verified === true);
         const matchSearch = !search ||
           q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
@@ -575,6 +582,14 @@ export default function MaterialOrders() {
 
     return list;
   }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
+
+  const filteredStandalonePOs = useMemo(() => {
+    return materialOrders.filter(po => {
+      const matchStatus = filterPOStatus === 'All' || po.status === filterPOStatus;
+      const matchPayment = showAllSoldJobs || (quoteToPayment[po.order_number]?.payment_1_verified === true);
+      return matchStatus && matchPayment;
+    });
+  }, [materialOrders, filterPOStatus, showAllSoldJobs, quoteToPayment]);
 
   const overdueIncompleteCount = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -723,8 +738,10 @@ export default function MaterialOrders() {
             <div className="text-2xl font-bold text-primary">${grandTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
           </Card>
           <Card className="p-4 hidden sm:block">
-            <div className="text-xs text-muted-foreground mb-1">Standalone POs</div>
-            <div className="text-2xl font-bold">{materialOrders.length}</div>
+            <div className="text-xs text-muted-foreground mb-1">
+              {showAllSoldJobs ? 'All Standalone POs' : 'P1 Verified POs'}
+            </div>
+            <div className="text-2xl font-bold">{filteredStandalonePOs.length}</div>
           </Card>
           <Card className={`p-4 hidden sm:block ${overdueIncompleteCount > 0 ? 'border-red-300 bg-red-50' : ''}`}>
             <div className="flex items-center gap-1.5 mb-1">
@@ -892,7 +909,7 @@ export default function MaterialOrders() {
       )}
 
       {/* Standalone POs */}
-      {!isSalesRep && materialOrders.length > 0 && (
+      {!isSalesRep && filteredStandalonePOs.length > 0 && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
             <h2 className="text-lg font-semibold">Standalone Purchase Orders</h2>
@@ -903,7 +920,7 @@ export default function MaterialOrders() {
                   onClick={() => setFilterPOStatus(s)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterPOStatus === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
                 >
-                  {s} <span className="ml-1 opacity-60">{s === 'All' ? materialOrders.length : materialOrders.filter(p => p.status === s).length}</span>
+                  {s} <span className="ml-1 opacity-60">{s === 'All' ? filteredStandalonePOs.length : filteredStandalonePOs.filter(p => p.status === s).length}</span>
                 </button>
               ))}
             </div>
@@ -921,7 +938,7 @@ export default function MaterialOrders() {
           )}
 
           <div className="space-y-2">
-            {materialOrders.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus).map(po => (
+            {filteredStandalonePOs.map(po => (
               <StandalonePOCard
                 key={po.id}
                 po={po}
