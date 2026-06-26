@@ -78,7 +78,7 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
         Scope Details ({items.length} item{items.length !== 1 ? 's' : ''})
       </button>
       {open && (
-        <div className="mt-3 space-y-4">
+        <div className="mt-3 space-y-3">
           {Object.entries(grouped).map(([category, catItems]) => {
             const config = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.Custom;
             const Icon = config.icon;
@@ -87,12 +87,19 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
                 <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold border mb-2 ${config.color}`}>
                   <Icon className="w-3 h-3" />{category}
                 </div>
-                <div className="border rounded-lg overflow-hidden">
-                  {catItems.map((item, idx) => (
-                    <div key={item.id} className={`${idx !== 0 ? 'border-t' : ''}`}>
+                <ul className="space-y-2 pl-1">
+                  {catItems.map(item => (
+                    <li key={item.id} className="text-xs bg-muted/40 rounded-lg p-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-medium text-foreground">{item.line_item_name}</span>
+                        {editingId !== item.id && (
+                          <button onClick={() => startEdit(item)} className="shrink-0 text-muted-foreground hover:text-foreground transition-colors" title="Edit scope">
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                       {editingId === item.id ? (
-                        <div className="p-3 bg-muted/30 space-y-2">
-                          <p className="text-xs font-medium">{item.line_item_name}</p>
+                        <div className="mt-2 space-y-2">
                           <div>
                             <label className="text-xs text-muted-foreground block mb-1">Scope Description</label>
                             <textarea className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring" rows={3} value={editValues.scope_description} onChange={e => setEditValues(v => ({ ...v, scope_description: e.target.value }))} placeholder="Describe the scope of work..." />
@@ -107,27 +114,19 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
                           </div>
                         </div>
                       ) : (
-                        <div className="flex items-start gap-3 px-3 py-2 hover:bg-muted/20 transition-colors group">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xs font-medium text-foreground">{item.line_item_name}</span>
-                              {item.assigned_scopes?.length > 0 && item.assigned_scopes.map(scope => (
-                                <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>
-                              ))}
+                        <>
+                          {(() => { const trade = getItemTrade(item); const desc = getScopeDesc(item, trade); return desc ? <p className="text-muted-foreground mt-0.5 leading-relaxed">{desc}</p> : null; })()}
+                          {item.contractor_notes && <p className="mt-1 text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 leading-relaxed">📝 {item.contractor_notes}</p>}
+                          {item.assigned_scopes?.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {item.assigned_scopes.map(scope => <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>)}
                             </div>
-                            {(() => { const trade = getItemTrade(item); const desc = getScopeDesc(item, trade); return desc ? <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed truncate">{desc}</p> : null; })()}
-                            {item.contractor_notes && (
-                              <p className="text-xs text-amber-700 mt-0.5">📝 {item.contractor_notes}</p>
-                            )}
-                          </div>
-                          <button onClick={() => startEdit(item)} className="shrink-0 text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-all" title="Edit scope">
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                        </div>
+                          )}
+                        </>
                       )}
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             );
           })}
@@ -739,7 +738,7 @@ export default function SchedulingDashboard() {
                   <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
                 </Card>
               ) : (
-                <div className="border rounded-xl overflow-hidden bg-card divide-y">
+                <div className="space-y-4">
                   {filtered.map(q => {
                     const isStale = staleQuoteIds.has(q.id);
                     const urgency = paymentUrgencyByQuote[q.id];
@@ -753,85 +752,68 @@ export default function SchedulingDashboard() {
                     if (hasScheduled && !q.scheduling_notified) {
                       base44.entities.Quote.update(q.id, { scheduling_notified: true }).then(() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] }));
                     }
-
-                    const rowAccent = urgency?.label === 'CRITICAL'
-                      ? 'border-l-4 border-l-red-400 bg-red-50/20'
-                      : urgency?.label === 'Urgent'
-                      ? 'border-l-4 border-l-orange-400 bg-orange-50/10'
-                      : isStale
-                      ? 'border-l-4 border-l-amber-400 bg-amber-50/10'
-                      : 'border-l-4 border-l-transparent';
-
                     return (
-                      <div key={q.id} className={`transition-colors hover:bg-muted/20 ${rowAccent}`}>
-                        {/* Main row */}
-                        <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                          {/* Left: identity */}
+                      <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
+                        <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xs font-mono text-primary font-semibold">{q.quote_number}</span>
-                              <span className="font-semibold text-sm">{q.customer_name}</span>
-                              <StatusPill status={q.status} />
-                              {hasScheduled && (
-                                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-xs font-medium text-teal-800">
-                                  <CheckCircle2 className="w-3 h-3" />Scheduled
-                                </span>
+                            <div className="flex items-center gap-3 flex-wrap">
+                              <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
+                              {p1Known && (p1Verified
+                                ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 Verified</span>
+                                : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500"><Clock className="w-3 h-3" />Awaiting P1</span>
                               )}
+                              {hasOnlineMaterials && (allEtaEntered
+                                ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />Materials Ready{latestEta ? ` · ${format(new Date(latestEta + 'T12:00:00'), 'MMM d')}` : ''}</span>
+                                : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600"><Package className="w-3 h-3" />Awaiting ETA ({matEta.withEta}/{matEta.total})</span>
+                              )}
+                              {urgency && (
+                                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
+                                  <span>{urgency.emoji}</span>{urgency.label} — {urgency.days}d unscheduled
+                                </div>
+                              )}
+                              {isStale && !urgency && (
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
+                                  <AlertTriangle className="w-3 h-3" />Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
+                                </div>
+                              )}
+                              <h3 className="text-base font-semibold">{q.customer_name}</h3>
+                              <StatusPill status={q.status} />
                             </div>
-                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-xs text-muted-foreground">
-                              {q.renovation_type && <span className="flex items-center gap-1"><Wrench className="w-3 h-3" />{q.renovation_type}</span>}
-                              {q.sales_rep_name && <span className="flex items-center gap-1"><User className="w-3 h-3" />{q.sales_rep_name}</span>}
-                              {q.region && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{q.region}{q.district ? ` · ${q.district}` : ''}</span>}
-                              {q.customer_address && <span>{q.customer_address}</span>}
-                              <span className="text-muted-foreground/60">Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d') : '—'}</span>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
+                              {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
+                              {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
+                              {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
+                              {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
                             </div>
                           </div>
-
-                          {/* Middle: status badges */}
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {p1Known && (p1Verified
-                              ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 ✓</span>
-                              : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500"><Clock className="w-3 h-3" />Awaiting P1</span>
-                            )}
-                            {hasOnlineMaterials && (allEtaEntered
-                              ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />{latestEta ? format(new Date(latestEta + 'T12:00:00'), 'MMM d') : 'ETA ✓'}</span>
-                              : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600"><Package className="w-3 h-3" />ETA {matEta.withEta}/{matEta.total}</span>
-                            )}
-                            {urgency && (
-                              <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
-                                {urgency.emoji} {urgency.label} {urgency.days}d
-                              </span>
-                            )}
-                            {isStale && !urgency && (
-                              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
-                                <AlertTriangle className="w-3 h-3" />{Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h stale
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Right: actions */}
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <Button size="sm" variant={q.scheduling_notified ? 'outline' : 'default'} className={`gap-1 h-7 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`} disabled={togglingId === q.id} onClick={() => toggleActioned(q)}>
-                              {q.scheduling_notified ? <><CheckCircle2 className="w-3 h-3" /> Actioned</> : <><Clock className="w-3 h-3" /> Action</>}
+                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                            <span className="text-xs text-muted-foreground hidden sm:block">Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}</span>
+                            <Button size="sm" variant={q.scheduling_notified ? 'outline' : 'default'} className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`} disabled={togglingId === q.id} onClick={() => toggleActioned(q)}>
+                              {q.scheduling_notified ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</> : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>}
                             </Button>
                             {canEditScopes && (
-                              <Button size="sm" variant={expandedScope === q.id ? 'secondary' : 'outline'} className="gap-1 h-7 text-xs" onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}>
-                                <HardHat className="w-3 h-3" />Scope
-                                {expandedScope === q.id ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                              <Button size="sm" variant={expandedScope === q.id ? 'secondary' : 'outline'} className="gap-1.5 h-8 text-xs" onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}>
+                                <HardHat className="w-3.5 h-3.5" />Scope Documents
+                                {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                               </Button>
                             )}
-                            <Button size="sm" variant="outline" className="h-7 w-7 p-0" onClick={() => openComments(q.id, q.quote_number)} title="Comments"><MessageSquare className="w-3.5 h-3.5" /></Button>
-                            <Button size="sm" variant="outline" className="h-7 w-7 p-0" onClick={() => setDetailQuote(q)} title="View Details"><Eye className="w-3.5 h-3.5" /></Button>
+                            <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}><MessageSquare className="w-3.5 h-3.5" /> Comments</Button>
+                            <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setDetailQuote(q)}><Eye className="w-3.5 h-3.5" /> View Details</Button>
                             <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
+                            {hasScheduled && (
+                              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-xs font-medium text-teal-800">
+                                <CheckCircle2 className="w-3 h-3" />Scheduled
+                              </span>
+                            )}
                           </div>
                         </div>
 
-                        {/* Expanded scope panel */}
                         {expandedScope !== q.id && (
-                          <div className="px-4 pb-3 border-t pt-2 bg-muted/10"><UnifiedScopeMaterialsView quote={q} /></div>
+                          <div className="px-5 pb-4 border-t pt-3"><UnifiedScopeMaterialsView quote={q} /></div>
                         )}
+
                         {canEditScopes && expandedScope === q.id && (
-                          <div className="border-t px-4 pb-4 pt-1 bg-muted/20">
+                          <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
                             <ScopePanel
                               quote={q}
                               services={servicesByQuote[q.id] || []}
@@ -849,7 +831,7 @@ export default function SchedulingDashboard() {
                             />
                           </div>
                         )}
-                      </div>
+                      </Card>
                     );
                   })}
                 </div>
