@@ -11,13 +11,14 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
+import LeadProjectSummary from '@/components/leads/LeadProjectSummary';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700',
@@ -51,7 +52,7 @@ const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date:
 const EMPTY_EMAIL = { subject: '', body: '' };
 
 export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate }) {
-  const [activeTab, setActiveTab] = useState('activity');
+  const [activeTab, setActiveTab] = useState('overview');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [actionForm, setActionForm] = useState(EMPTY_ACTION);
   const [emailForm, setEmailForm] = useState(EMPTY_EMAIL);
@@ -349,6 +350,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         {/* Tabs */}
         <div className="flex border-b px-6">
           {[
+            { key: 'overview', label: 'Project Overview', icon: <FileText className="w-3.5 h-3.5" /> },
             { key: 'activity', label: 'Activity Log', icon: <Clock className="w-3.5 h-3.5" /> },
             { key: 'customer', label: 'Customer', icon: <User className="w-3.5 h-3.5" /> },
             { key: 'log', label: 'Log Interaction', icon: <PhoneCall className="w-3.5 h-3.5" /> },
@@ -375,6 +377,11 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
         {/* Tab Content */}
         <div className="flex-1 overflow-y-auto p-6">
+
+          {/* Project Overview */}
+          {activeTab === 'overview' && (
+            <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} onClose={onClose} />
+          )}
 
           {/* Activity Log */}
           {activeTab === 'activity' && (
