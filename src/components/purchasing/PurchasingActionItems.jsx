@@ -54,6 +54,18 @@ export default function PurchasingActionItems({ onTabChange }) {
     staleTime: 60000,
   });
 
+  const { data: leads = [] } = useQuery({
+    queryKey: ['purchasing-action-leads'],
+    queryFn: () => base44.entities.Lead.list(null, 500),
+    staleTime: 60000,
+  });
+
+  const leadByQuoteId = useMemo(() => {
+    const map = {};
+    leads.forEach(l => { if (l.id) map[l.id] = l; });
+    return map;
+  }, [leads]);
+
   const { data: materialLineItems = [] } = useQuery({
     queryKey: ['purchasing-action-materials'],
     queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
@@ -132,13 +144,14 @@ export default function PurchasingActionItems({ onTabChange }) {
     ...incompleteMaterialQuotes.map(q => {
       const mats = materialsByQuote[q.id] || [];
       const incomplete = mats.filter(m => !isMaterialComplete(m)).length;
+      const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
       return {
         id: `incomplete-${q.id}`,
         icon: Package,
         iconBg: 'bg-amber-50',
         iconColor: 'text-amber-600',
         label: `Incomplete materials — ${q.customer_name}`,
-        sub: `${incomplete} item${incomplete !== 1 ? 's' : ''} missing info · ${q.quote_number}`,
+        sub: `${incomplete} item${incomplete !== 1 ? 's' : ''} missing info · Lead #${lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number}`,
         linkTo: `/quote/${q.id}`,
         badge: `${incomplete} missing`,
         badgeColor: 'bg-amber-100 text-amber-700',
@@ -146,13 +159,14 @@ export default function PurchasingActionItems({ onTabChange }) {
     }),
     ...missingEtaQuotes.map(q => {
       const online = (materialsByQuote[q.id] || []).filter(m => m.source === 'Online' && !m.eta);
+      const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
       return {
         id: `eta-${q.id}`,
         icon: Clock,
         iconBg: 'bg-blue-50',
         iconColor: 'text-blue-600',
         label: `Missing ETAs — ${q.customer_name}`,
-        sub: `${online.length} online item${online.length !== 1 ? 's' : ''} need ETAs · ${q.quote_number}`,
+        sub: `${online.length} online item${online.length !== 1 ? 's' : ''} need ETAs · Lead #${lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number}`,
         linkTo: `/quote/${q.id}`,
         badge: `${online.length} ETAs`,
         badgeColor: 'bg-blue-100 text-blue-700',
