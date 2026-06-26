@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, X, User, FileText } from 'lucide-react';
+import { Search, X, User, FileText, UserCheck } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 export default function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState({ customers: [], quotes: [] });
+  const [results, setResults] = useState({ customers: [], quotes: [], leads: [] });
   const [loading, setLoading] = useState(false);
   const searchRef = useRef(null);
   const navigate = useNavigate();
@@ -27,9 +27,10 @@ export default function GlobalSearch() {
     try {
       const searchLower = searchTerm.toLowerCase();
       
-      // Fetch all customers and quotes, filter client-side for partial matches
+      // Fetch all customers, quotes, and leads, filter client-side for partial matches
       const allCustomers = await base44.entities.Customer.list() || [];
       const allQuotes = await base44.entities.Quote.list() || [];
+      const allLeads = await base44.entities.Lead.list() || [];
       
       const matchedCustomers = allCustomers.filter(c => {
         const nameMatch = c.name?.toLowerCase().includes(searchLower) || c.email?.toLowerCase().includes(searchLower);
@@ -43,13 +44,23 @@ export default function GlobalSearch() {
         return nameMatch;
       });
       
+      const matchedLeads = allLeads.filter(l => {
+        const nameMatch = l.customer_name?.toLowerCase().includes(searchLower) ||
+          l.email?.toLowerCase().includes(searchLower) ||
+          l.lead_number?.includes(searchLower) ||
+          l.booking_id?.includes(searchLower);
+        if (isSalesRep) return nameMatch && l.assigned_to_email === user.email;
+        return nameMatch;
+      });
+      
       setResults({
         customers: matchedCustomers.slice(0, 10),
-        quotes: matchedQuotes.slice(0, 10)
+        quotes: matchedQuotes.slice(0, 10),
+        leads: matchedLeads.slice(0, 10)
       });
     } catch (error) {
       console.error('Search error:', error);
-      setResults({ customers: [], quotes: [] });
+      setResults({ customers: [], quotes: [], leads: [] });
     }
     setLoading(false);
   };
@@ -77,7 +88,13 @@ export default function GlobalSearch() {
     setQuery('');
   };
 
-  const hasResults = results.customers.length > 0 || results.quotes.length > 0;
+  const handleLeadSelect = (lead) => {
+    navigate(`/leads`);
+    setIsOpen(false);
+    setQuery('');
+  };
+
+  const hasResults = results.customers.length > 0 || results.quotes.length > 0 || results.leads.length > 0;
 
   return (
     <div ref={searchRef} className="relative w-64">
@@ -85,7 +102,7 @@ export default function GlobalSearch() {
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
           type="text"
-          placeholder="Search customers or quotes..."
+          placeholder="Search leads, customers or quotes..."
           value={query}
           onChange={(e) => handleSearch(e.target.value)}
           onFocus={() => setIsOpen(true)}
@@ -112,11 +129,40 @@ export default function GlobalSearch() {
           )}
 
           {!loading && !hasResults && (
-            <div className="p-4 text-center text-sm text-slate-500">No customers or quotes found</div>
+            <div className="p-4 text-center text-sm text-slate-500">No leads, customers or quotes found</div>
           )}
 
           {!loading && hasResults && (
             <>
+              {/* Leads Section */}
+              {results.leads.length > 0 && (
+                <div>
+                  <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                    Leads ({results.leads.length})
+                  </div>
+                  {results.leads.slice(0, 5).map((lead) => (
+                    <button
+                      key={lead.id}
+                      onClick={() => handleLeadSelect(lead)}
+                      className="w-full text-left px-4 py-2 hover:bg-slate-50 border-b border-slate-100 flex items-center gap-3 transition"
+                    >
+                      <UserCheck className="w-4 h-4 text-slate-400" />
+                      <div>
+                        <div className="text-sm font-medium text-slate-900">{lead.customer_name}</div>
+                        <div className="text-xs text-slate-500">
+                          Lead #{lead.lead_number} • {lead.email}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                  {results.leads.length > 5 && (
+                    <div className="px-4 py-2 text-xs text-slate-500 border-b border-slate-100">
+                      +{results.leads.length - 5} more leads
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Customers Section */}
               {results.customers.length > 0 && (
                 <div>
