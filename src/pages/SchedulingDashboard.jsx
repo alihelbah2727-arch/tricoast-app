@@ -330,7 +330,6 @@ export default function SchedulingDashboard() {
   const [viewTab, setViewTab] = useState('list');
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
-  const [metricFilter, setMetricFilter] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
 
   const navigate = useNavigate();
@@ -391,12 +390,7 @@ export default function SchedulingDashboard() {
     const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || viewMode === 'p1_verified' || !activeDistricts || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
-    const matchMetric = !metricFilter ||
-      (metricFilter === 'needs_action' && !q.scheduling_notified) ||
-      (metricFilter === 'actioned' && q.scheduling_notified) ||
-      (metricFilter === 'ready' && q.scheduling_ready) ||
-      (metricFilter === 'all');
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1 && matchMetric;
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1;
   });
 
   const staleQuoteIds = useMemo(() => {
@@ -558,35 +552,7 @@ export default function SchedulingDashboard() {
             />
           )}
 
-          {/* At-a-Glance Metrics */}
-          {!loadingQuotes && quotes.length > 0 && (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
-              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'all' ? 'ring-2 ring-primary' : ''}`} onClick={() => setMetricFilter('all')}>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-teal-50"><CalendarDays className="w-5 h-5 text-teal-600" /></div>
-                  <div><p className="text-xs text-muted-foreground font-medium">Total Projects</p><p className="text-2xl font-bold">{statusQuotes.length}</p></div>
-                </div>
-              </Card>
-              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'needs_action' ? 'ring-2 ring-amber-500' : ''}`} onClick={() => setMetricFilter('needs_action')}>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-amber-50"><Clock className="w-5 h-5 text-amber-600" /></div>
-                  <div><p className="text-xs text-muted-foreground font-medium">Needs Action</p><p className="text-2xl font-bold">{needsActionCount}</p></div>
-                </div>
-              </Card>
-              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'actioned' ? 'ring-2 ring-emerald-500' : ''}`} onClick={() => setMetricFilter('actioned')}>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-emerald-50"><CheckCircle2 className="w-5 h-5 text-emerald-600" /></div>
-                  <div><p className="text-xs text-muted-foreground font-medium">Actioned</p><p className="text-2xl font-bold">{actionedCount}</p></div>
-                </div>
-              </Card>
-              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'ready' ? 'ring-2 ring-blue-500' : ''}`} onClick={() => setMetricFilter('ready')}>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-blue-50"><HardHat className="w-5 h-5 text-blue-600" /></div>
-                  <div><p className="text-xs text-muted-foreground font-medium">Ready to Schedule</p><p className="text-2xl font-bold">{statusQuotes.filter(q => q.scheduling_ready).length}</p></div>
-                </div>
-              </Card>
-            </div>
-          )}
+
 
           {!loadingQuotes && quotes.length > 0 && (
             <DailyBriefingOverview
@@ -729,14 +695,8 @@ export default function SchedulingDashboard() {
               )}
 
               <Card className="p-4 mb-6">
-                <div className="flex flex-col gap-3">
-                  {metricFilter && (
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-medium text-primary">Filtered by: {metricFilter === 'all' ? 'All Projects' : metricFilter === 'needs_action' ? 'Needs Action' : metricFilter === 'actioned' ? 'Actioned' : 'Ready to Schedule'}</p>
-                      <button onClick={() => setMetricFilter(null)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><X className="w-3 h-3" /> Clear filter</button>
-                    </div>
-                  )}
-                  <div className="relative">
+               <div className="flex flex-col gap-3">
+                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input placeholder="Search by customer, quote number, or renovation type..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
                   </div>
