@@ -136,7 +136,11 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-mono font-medium text-primary">{quote.quote_number}</span>
+                    {quote.status === 'Sold' ? (
+                      <span className="text-sm font-mono font-medium text-emerald-700">Job# {quote.lead_id}</span>
+                    ) : (
+                      <span className="text-sm font-mono font-medium text-primary">{quote.quote_number}</span>
+                    )}
                     <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700'}`}>
                       {quote.status}
                     </Badge>
@@ -182,7 +186,7 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
               >
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-mono font-medium text-emerald-700">{quote.quote_number}</span>
+                    <span className="text-sm font-mono font-medium text-emerald-700">Job# {quote.lead_id}</span>
                     <Badge className="text-xs bg-emerald-600 text-white">Signed</Badge>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-emerald-600">
