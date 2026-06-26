@@ -39,6 +39,59 @@ function StatusPill({ status }) {
   );
 }
 
+function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMaterial, vendorMap }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b bg-muted/20">
+            {isPurchasing && <th className="px-3 py-2 w-8" />}
+            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
+            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
+            <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
+            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit</th>
+            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
+            <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
+            <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
+            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Vendor</th>
+            <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground hidden lg:table-cell">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {materials.map((m, idx) => {
+            const vendor = vendorMap?.[m.vendor_id] || vendorMap?.[m.vendor_name];
+            return (
+              <tr key={idx} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchasing && selectedMaterialIds?.has(m.id) ? 'bg-primary/5' : ''}`}>
+                {isPurchasing && (
+                  <td className="px-3 py-2">
+                    <Checkbox checked={selectedMaterialIds?.has(m.id)} onCheckedChange={() => toggleMaterial(m.id)} />
+                  </td>
+                )}
+                <td className="px-3 py-2 font-medium">{m.material}</td>
+                <td className="px-3 py-2 text-muted-foreground font-mono text-xs">{m.sku || '—'}</td>
+                <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
+                <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
+                <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
+                <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
+                <td className="px-3 py-2 text-center"><SourceBadge source={m.source} itemId={m.id} eta={m.eta} /></td>
+                <td className="px-3 py-2 text-xs">
+                  {vendor ? (
+                    <div>
+                      <div className="font-medium text-foreground">{vendor.name}</div>
+                      {vendor.email && <a href={`mailto:${vendor.email}`} className="text-primary hover:underline">{vendor.email}</a>}
+                    </div>
+                  ) : m.vendor_name ? <span className="text-muted-foreground">{m.vendor_name}</span> : '—'}
+                </td>
+                <td className="px-3 py-2 text-muted-foreground text-xs hidden lg:table-cell">{m.description || '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport }) {
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
@@ -55,16 +108,11 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
-  const preview = expanded ? materials : materials.slice(0, 3);
+  const visibleMaterials = expanded ? materials : materials.slice(0, 4);
 
   const handleEditPO = async () => {
-    // Check if a standalone PO already exists linked to this quote number
     const existing = materialOrders.find(po => po.order_number === quote.quote_number);
-    if (existing) {
-      navigate(`/material-order-edit/${existing.id}`);
-      return;
-    }
-    // Create a new MaterialOrder pre-filled with quote customer info
+    if (existing) { navigate(`/material-order-edit/${existing.id}`); return; }
     setCreatingPO(true);
     const poMaterials = materials.filter(m => m.material);
     const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -80,7 +128,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       target_store_number: quote.store_number || '',
       target_store_name: quote.store_name || '',
     });
-    // Copy material lines into the new PO
     for (const m of poMaterials) {
       const { id: mid, created_date, updated_date, created_by, quote_id, ...mData } = m;
       await base44.entities.MaterialLineItem.create({ ...mData, material_order_id: created.id });
@@ -91,87 +138,30 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   };
 
   const handleSendPO = async (type) => {
-    if (!sendToEmail.trim()) {
-      toast.error('Please enter recipient email');
-      return;
-    }
+    if (!sendToEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingPO(true);
     try {
       const vendor = vendorMap[selectedVendorId];
-      let itemsToSend = [];
-      let subject = '';
-      
-      if (type === 'finished' || type === 'both') {
-        itemsToSend = [...itemsToSend, ...materials.filter(m => m.material)];
-      }
-      
-      subject = `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
-      if (type === 'finished') subject = `Finished Materials PO - ${quote.quote_number}`;
-      if (type === 'both') subject = `Complete PO (Materials & Services) - ${quote.quote_number}`;
-
+      const itemsToSend = type === 'finished' || type === 'both' ? materials.filter(m => m.material) : [];
+      const subject = type === 'finished' ? `Finished Materials PO - ${quote.quote_number}` : type === 'both' ? `Complete PO (Materials & Services) - ${quote.quote_number}` : `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
       const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-      
-      const itemsHtml = itemsToSend.map((m, i) => `
-        <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.material || m.line_item_name}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || m.description || '—'}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
-        </tr>
-      `).join('');
-
-      const body = `
-        <p>Dear ${vendor ? vendor.name : 'Vendor'},</p>
-        <p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>
-        <p><strong>Customer:</strong> ${quote.customer_name}<br/>
-        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
-        <table style="width:100%;border-collapse:collapse;margin:20px 0">
-          <thead>
-            <tr style="background:#1B2A4A;color:white">
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th>
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th>
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th>
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th>
-            </tr>
-          </thead>
-          <tbody>${itemsHtml}</tbody>
-        </table>
-        <p>Best regards,<br/>Tri Coast Renovations</p>
-      `;
-      
+      const itemsHtml = itemsToSend.map((m, i) => `<tr style="background:${i%2===0?'#ffffff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity||1}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material||m.line_item_name}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||m.description||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price||0)*(m.quantity||1)).toFixed(2)}</td></tr>`).join('');
+      const body = `<p>Dear ${vendor?vendor.name:'Vendor'},</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p><p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [sendToEmail, ...sendCcEmails.filter(e => e.trim())];
-      await base44.functions.invoke('sendEmail', { 
-        to: recipients, 
-        subject, 
-        body 
-      });
+      await base44.functions.invoke('sendEmail', { to: recipients, subject, body });
       toast.success(`PO sent to ${recipients.join(', ')}`);
-      setShowSendDialog(false);
-      setSendType(null);
-      setSelectedVendorId('');
-      setSendToEmail('');
-      setSendCcEmails([]);
-    } catch (error) {
-      toast.error('Failed to send PO');
-    } finally {
-      setSendingPO(false);
-    }
+      setShowSendDialog(false); setSendType(null); setSelectedVendorId(''); setSendToEmail(''); setSendCcEmails([]);
+    } catch { toast.error('Failed to send PO'); } finally { setSendingPO(false); }
   };
 
   const handleVendorSelect = (vendorId) => {
     setSelectedVendorId(vendorId);
     const vendor = vendorMap[vendorId];
-    if (vendor?.email) {
-      setSendToEmail(vendor.email);
-    }
+    if (vendor?.email) setSendToEmail(vendor.email);
   };
 
   const toggleMaterial = (id) => {
-    setSelectedMaterialIds(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+    setSelectedMaterialIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
 
   const handleSendSelected = async () => {
@@ -179,222 +169,119 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     setSendingSelected(true);
     const chosen = materials.filter(m => selectedMaterialIds.has(m.id));
     const total = chosen.reduce((s, m) => s + (m.total_allowance || 0), 0);
-    const rows = chosen.map((m, i) => `
-      <tr style="background:${i % 2 === 0 ? '#fff' : '#f8f9fa'}">
-        <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
-        <td style="padding:8px 12px;border:1px solid #ddd"><strong>${m.material}</strong>${m.sku ? `<br/><span style="color:#888;font-size:11px">${m.sku}</span>` : ''}</td>
-        <td style="padding:8px 12px;border:1px solid #ddd;color:#555">${m.description || '—'}</td>
-        <td style="padding:8px 12px;border:1px solid #ddd;text-align:right;font-weight:600">$${(m.total_allowance || 0).toFixed(2)}</td>
-      </tr>`).join('');
-    const body = `
-      <p style="font-family:sans-serif">Please find the selected materials for quote <strong>${quote.quote_number}</strong> — <strong>${quote.customer_name}</strong>:</p>
-      <table style="width:100%;border-collapse:collapse;margin:16px 0">
-        <thead><tr style="background:#1B2A4A;color:white">
-          <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th>
-          <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Material / SKU</th>
-          <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description</th>
-          <th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th>
-        </tr></thead>
-        <tbody>${rows}</tbody>
-        <tfoot><tr style="background:#1B2A4A;color:white">
-          <td colspan="3" style="padding:8px 12px;font-weight:700">Total Allowance</td>
-          <td style="padding:8px 12px;text-align:right;font-weight:700">$${total.toFixed(2)}</td>
-        </tr></tfoot>
-      </table>
-      <p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
+    const rows = chosen.map((m, i) => `<tr style="background:${i%2===0?'#fff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity||1}</td><td style="padding:8px 12px;border:1px solid #ddd"><strong>${m.material}</strong>${m.sku?`<br/><span style="color:#888;font-size:11px">${m.sku}</span>`:''}</td><td style="padding:8px 12px;border:1px solid #ddd;color:#555">${m.description||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right;font-weight:600">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
+    const body = `<p style="font-family:sans-serif">Please find the selected materials for quote <strong>${quote.quote_number}</strong> — <strong>${quote.customer_name}</strong>:</p><table style="width:100%;border-collapse:collapse;margin:16px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Material/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#1B2A4A;color:white"><td colspan="3" style="padding:8px 12px;font-weight:700">Total Allowance</td><td style="padding:8px 12px;text-align:right;font-weight:700">$${total.toFixed(2)}</td></tr></tfoot></table><p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
     try {
-      await base44.functions.invoke('sendEmail', {
-        to: [sendSelectedEmail],
-        subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`,
-        body
-      });
-      toast.success(`Sent ${chosen.length} item${chosen.length !== 1 ? 's' : ''} to ${sendSelectedEmail}`);
-      setShowSelectedSendDialog(false);
-      setSendSelectedEmail('');
-      setSelectedMaterialIds(new Set());
-    } catch { toast.error('Failed to send'); }
-    finally { setSendingSelected(false); }
+      await base44.functions.invoke('sendEmail', { to: [sendSelectedEmail], subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body });
+      toast.success(`Sent ${chosen.length} item${chosen.length!==1?'s':''} to ${sendSelectedEmail}`);
+      setShowSelectedSendDialog(false); setSendSelectedEmail(''); setSelectedMaterialIds(new Set());
+    } catch { toast.error('Failed to send'); } finally { setSendingSelected(false); }
   };
 
   return (
-    <Card className="p-5">
-      <div className="flex items-start gap-3 mb-3">
-        {!isSalesRep && (
-          <Checkbox
-            checked={selected}
-            onCheckedChange={onSelect}
-            className="mt-1"
-          />
-        )}
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <Link to={`/quote/${quote.id}`} className="text-base font-semibold hover:text-primary transition-colors">
-              {quote.quote_number}
-            </Link>
-            {!isSalesRep ? (
-              <Select value={quote.status} onValueChange={val => onQuoteStatusChange(quote.id, val)}>
-                <SelectTrigger className="h-6 text-xs px-2 w-auto border-none shadow-none p-0 focus:ring-0">
-                  <StatusPill status={quote.status} />
-                </SelectTrigger>
-                <SelectContent>
-                  {['New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'].map(s => (
-                    <SelectItem key={s} value={s}>{s}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <StatusPill status={quote.status} />
-            )}
-            {quote.renovation_type && (
-              <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">{quote.renovation_type}</span>
-            )}
-            {quoteReport && (
-              quoteReport.payment_1_verified
-                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">✓ P1 Received</span>
-                : quoteReport.payment_1_amount > 0
-                  ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-700">⏳ P1 Pending</span>
-                  : null
-            )}
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">{quote.customer_name}</span>
-            {quote.lead_id && <span className="text-xs bg-muted px-2 py-0.5 rounded text-muted-foreground">Lead: {quote.lead_id.substring(0, 8)}...</span>}
-            {quote.store_name && <span>{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
-            {quote.quote_date && <span>{format(new Date(quote.quote_date), 'MMM d, yyyy')}</span>}
-          </div>
+    <div className="border rounded-lg bg-card overflow-hidden">
+      {/* Row header */}
+      <div className="flex items-center gap-3 px-4 py-3 bg-muted/30 border-b">
+        {!isSalesRep && <Checkbox checked={selected} onCheckedChange={onSelect} />}
+        <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+          <Link to={`/quote/${quote.id}`} className="text-sm font-semibold hover:text-primary transition-colors shrink-0">
+            {quote.quote_number}
+          </Link>
+          <span className="text-sm text-muted-foreground font-medium truncate">{quote.customer_name}</span>
+          {quote.store_name && <span className="text-xs text-muted-foreground hidden sm:inline">{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
+          {quote.renovation_type && <span className="text-xs bg-muted px-2 py-0.5 rounded hidden md:inline">{quote.renovation_type}</span>}
+          {!isSalesRep ? (
+            <Select value={quote.status} onValueChange={val => onQuoteStatusChange(quote.id, val)}>
+              <SelectTrigger className="h-6 text-xs px-1 w-auto border-none shadow-none p-0 focus:ring-0">
+                <StatusPill status={quote.status} />
+              </SelectTrigger>
+              <SelectContent>
+                {['New', 'In-progress', 'Sent', 'Sold', 'Sold Paid in Full', 'Ready for Scheduling'].map(s => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <StatusPill status={quote.status} />
+          )}
+          {quoteReport && (
+            quoteReport.payment_1_verified
+              ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">✓ P1 Received</span>
+              : quoteReport.payment_1_amount > 0
+                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-700">⏳ P1 Pending</span>
+                : null
+          )}
         </div>
-        <div className="flex gap-2 shrink-0 flex-wrap">
+        <div className="flex gap-1 shrink-0 items-center">
+          <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
           <Link to={`/material-order/${quote.id}`}>
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <Eye className="w-3.5 h-3.5" /> View PO
-            </Button>
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
           </Link>
           <Link to={`/quote/${quote.id}?tab=materials`}>
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <Package className="w-3.5 h-3.5" /> Materials
-            </Button>
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Package className="w-3.5 h-3.5" /><span className="hidden sm:inline">Lines</span></Button>
           </Link>
           {!isSalesRep && (
             <>
-              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
+              <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
                 {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                Send to Vendor
+                <span className="hidden sm:inline">Vendor</span>
               </Button>
-              <Button variant="outline" size="sm" className="gap-1.5" onClick={handleEditPO} disabled={creatingPO}>
+              <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={handleEditPO} disabled={creatingPO}>
                 {creatingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
-                Edit PO
+                <span className="hidden sm:inline">Edit</span>
               </Button>
             </>
           )}
+          <button onClick={() => setExpanded(e => !e)} className="p-1 rounded hover:bg-muted transition-colors ml-1">
+            {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+          </button>
         </div>
       </div>
 
-      {/* Send Selected action bar */}
-      {isPurchasing && selectedMaterialIds.size > 0 && (
-        <div className="flex items-center gap-3 mb-3 p-2.5 bg-primary/5 border border-primary/20 rounded-lg">
-          <span className="text-xs font-medium text-primary">{selectedMaterialIds.size} item{selectedMaterialIds.size !== 1 ? 's' : ''} selected</span>
-          <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => setShowSelectedSendDialog(true)}>
-            <Send className="w-3 h-3" /> Send Selected to Vendor
-          </Button>
-          <button className="text-xs text-muted-foreground hover:text-foreground ml-auto" onClick={() => setSelectedMaterialIds(new Set())}>Clear</button>
+      {/* Expandable materials table */}
+      {expanded && (
+        <div>
+          {isPurchasing && selectedMaterialIds.size > 0 && (
+            <div className="flex items-center gap-3 px-4 py-2 bg-primary/5 border-b border-primary/20">
+              <span className="text-xs font-medium text-primary">{selectedMaterialIds.size} selected</span>
+              <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => setShowSelectedSendDialog(true)}>
+                <Send className="w-3 h-3" /> Send to Vendor
+              </Button>
+              <button className="text-xs text-muted-foreground hover:text-foreground ml-auto" onClick={() => setSelectedMaterialIds(new Set())}>Clear</button>
+            </div>
+          )}
+          <MaterialsTable
+            materials={visibleMaterials}
+            isPurchasing={isPurchasing}
+            selectedMaterialIds={selectedMaterialIds}
+            toggleMaterial={toggleMaterial}
+            vendorMap={vendorMap}
+          />
+          {materials.length > 4 && (
+            <div className="px-4 py-2 border-t bg-muted/10 flex items-center justify-between">
+              <button className="text-xs text-primary hover:underline flex items-center gap-1" onClick={() => setExpanded(e => !e)}>
+                {expanded ? <><ChevronUp className="w-3.5 h-3.5" /> Show less</> : <><ChevronDown className="w-3.5 h-3.5" /> Show {materials.length - 4} more</>}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              {isPurchasing && <th className="px-3 py-2 w-8" />}
-              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
-              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
-              <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
-              <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
-              <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
-              <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
-              <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
-              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Vendor</th>
-              <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {preview.map((m, idx) => {
-              const vendor = vendorMap?.[m.vendor_id] || vendorMap?.[m.vendor_name];
-              return (
-              <tr key={idx} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchasing && selectedMaterialIds.has(m.id) ? 'bg-primary/5' : ''}`}>
-                {isPurchasing && (
-                  <td className="px-3 py-2">
-                    <Checkbox
-                      checked={selectedMaterialIds.has(m.id)}
-                      onCheckedChange={() => toggleMaterial(m.id)}
-                    />
-                  </td>
-                )}
-                <td className="px-3 py-2 font-medium">{m.material}</td>
-                <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
-                <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
-                <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
-                <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
-                <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
-                <td className="px-3 py-2 text-center">
-                  <SourceBadge source={m.source} itemId={m.id} eta={m.eta} />
-                </td>
-                <td className="px-3 py-2 text-xs">
-                  {vendor ? (
-                    <div>
-                      <div className="font-medium text-foreground">{vendor.name}</div>
-                      {vendor.contact_person && <div className="text-muted-foreground">{vendor.contact_person}</div>}
-                      {vendor.email && <a href={`mailto:${vendor.email}`} className="text-primary hover:underline">{vendor.email}</a>}
-                    </div>
-                  ) : m.vendor_name ? (
-                    <span className="text-muted-foreground">{m.vendor_name}</span>
-                  ) : '—'}
-                </td>
-                <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
-              </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="mt-3 flex items-center justify-between">
-        {materials.length > 3 && (
-          <button
-            className="text-xs text-primary hover:underline flex items-center gap-1"
-            onClick={() => setExpanded(e => !e)}
-          >
-            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            {expanded ? 'Show less' : `Show ${materials.length - 3} more`}
-          </button>
-        )}
-        <div className="ml-auto text-sm">
-          <span className="text-muted-foreground">Total Allowance: </span>
-          <span className="font-semibold text-base">${totalAllowance.toFixed(2)}</span>
-        </div>
-      </div>
-
-      {/* Send Selected Materials Dialog */}
+      {/* Dialogs */}
       <Dialog open={showSelectedSendDialog} onOpenChange={setShowSelectedSendDialog}>
         <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Send Selected Materials to Vendor</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Send Selected Materials to Vendor</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">{selectedMaterialIds.size} item{selectedMaterialIds.size !== 1 ? 's' : ''} selected from <strong>{quote.quote_number}</strong></p>
+            <p className="text-sm text-muted-foreground">{selectedMaterialIds.size} item{selectedMaterialIds.size!==1?'s':''} selected from <strong>{quote.quote_number}</strong></p>
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Email</Label>
-              <Input
-                placeholder="vendor@example.com"
-                value={sendSelectedEmail}
-                onChange={e => setSendSelectedEmail(e.target.value)}
-                type="email"
-              />
+              <Input placeholder="vendor@example.com" value={sendSelectedEmail} onChange={e => setSendSelectedEmail(e.target.value)} type="email" />
             </div>
             <div className="bg-muted/50 rounded-lg p-3 max-h-40 overflow-y-auto space-y-1">
               {materials.filter(m => selectedMaterialIds.has(m.id)).map(m => (
                 <div key={m.id} className="text-xs flex justify-between">
                   <span className="font-medium">{m.material}</span>
-                  <span className="text-muted-foreground">×{m.quantity || 1} · ${(m.total_allowance || 0).toFixed(2)}</span>
+                  <span className="text-muted-foreground">×{m.quantity||1} · ${(m.total_allowance||0).toFixed(2)}</span>
                 </div>
               ))}
             </div>
@@ -409,82 +296,44 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         </DialogContent>
       </Dialog>
 
-      {/* Send to Vendor Dialog */}
       <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
         <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Send Purchase Order to Vendor</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>Send Purchase Order to Vendor</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
             {!sendType ? (
               <>
                 <p className="text-sm text-muted-foreground mb-3">Select PO type to send:</p>
                 <div className="grid grid-cols-1 gap-3">
-                  <Button
-                    variant="outline"
-                    className="h-auto py-4 px-4 flex items-center gap-3 justify-start"
-                    onClick={() => setSendType('finished')}
-                  >
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <Hammer className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="text-left">
-                      <p className="font-semibold text-sm">Finished Materials PO</p>
-                      <p className="text-xs text-muted-foreground">Send material allowances & products</p>
-                    </div>
+                  <Button variant="outline" className="h-auto py-4 px-4 flex items-center gap-3 justify-start" onClick={() => setSendType('finished')}>
+                    <div className="p-2 rounded-lg bg-primary/10"><Hammer className="w-5 h-5 text-primary" /></div>
+                    <div className="text-left"><p className="font-semibold text-sm">Finished Materials PO</p><p className="text-xs text-muted-foreground">Send material allowances & products</p></div>
                   </Button>
-                  <Button
-                    variant="outline"
-                    className="h-auto py-4 px-4 flex items-center gap-3 justify-start"
-                    onClick={() => setSendType('rough')}
-                  >
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <Wrench className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="text-left">
-                      <p className="font-semibold text-sm">Rough Materials PO</p>
-                      <p className="text-xs text-muted-foreground">Send plumbing, electrical & labour</p>
-                    </div>
+                  <Button variant="outline" className="h-auto py-4 px-4 flex items-center gap-3 justify-start" onClick={() => setSendType('rough')}>
+                    <div className="p-2 rounded-lg bg-primary/10"><Wrench className="w-5 h-5 text-primary" /></div>
+                    <div className="text-left"><p className="font-semibold text-sm">Rough Materials PO</p><p className="text-xs text-muted-foreground">Send plumbing, electrical & labour</p></div>
                   </Button>
-                  <Button
-                    variant="outline"
-                    className="h-auto py-4 px-4 flex items-center gap-3 justify-start"
-                    onClick={() => setSendType('both')}
-                  >
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <Package className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="text-left">
-                      <p className="font-semibold text-sm">Both (Complete PO)</p>
-                      <p className="text-xs text-muted-foreground">Send all materials and services</p>
-                    </div>
+                  <Button variant="outline" className="h-auto py-4 px-4 flex items-center gap-3 justify-start" onClick={() => setSendType('both')}>
+                    <div className="p-2 rounded-lg bg-primary/10"><Package className="w-5 h-5 text-primary" /></div>
+                    <div className="text-left"><p className="font-semibold text-sm">Both (Complete PO)</p><p className="text-xs text-muted-foreground">Send all materials and services</p></div>
                   </Button>
                 </div>
               </>
             ) : (
               <>
                 <div className="flex items-center gap-2 mb-3">
-                  <Button variant="ghost" size="sm" onClick={() => setSendType(null)} className="h-6">
-                    ← Back
-                  </Button>
-                  <p className="text-sm font-medium">
-                    {sendType === 'finished' ? 'Finished Materials' : sendType === 'rough' ? 'Rough Materials' : 'Complete PO'}
-                  </p>
+                  <Button variant="ghost" size="sm" onClick={() => setSendType(null)} className="h-6">← Back</Button>
+                  <p className="text-sm font-medium">{sendType === 'finished' ? 'Finished Materials' : sendType === 'rough' ? 'Rough Materials' : 'Complete PO'}</p>
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>
                   <Select value={selectedVendorId} onValueChange={handleVendorSelect}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose from existing vendors..." />
-                    </SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Choose from existing vendors..." /></SelectTrigger>
                     <SelectContent>
                       {Object.keys(vendorMap).length === 0 ? (
                         <SelectItem value="none">No vendors available</SelectItem>
                       ) : (
-                        Object.values(vendorMap).map(v => (
-                          <SelectItem key={v.id} value={v.id}>
-                            {v.name} {v.trade ? `(${v.trade})` : ''} {v.email ? `— ${v.email}` : ''}
-                          </SelectItem>
+                        Object.values(vendorMap).filter(v => v.id).map(v => (
+                          <SelectItem key={v.id} value={v.id}>{v.name} {v.trade ? `(${v.trade})` : ''} {v.email ? `— ${v.email}` : ''}</SelectItem>
                         ))
                       )}
                     </SelectContent>
@@ -492,28 +341,16 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Or Enter Email</Label>
-                  <Input
-                    placeholder="vendor@example.com"
-                    value={sendToEmail}
-                    onChange={e => setSendToEmail(e.target.value)}
-                    type="email"
-                  />
+                  <Input placeholder="vendor@example.com" value={sendToEmail} onChange={e => setSendToEmail(e.target.value)} type="email" />
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional, comma separated)</Label>
-                  <Input
-                    placeholder="cc1@example.com, cc2@example.com"
-                    value={sendCcEmails.join(', ')}
-                    onChange={e => setSendCcEmails(e.target.value.split(',').map(s => s.trim()))}
-                    type="email"
-                  />
+                  <Input placeholder="cc1@example.com, cc2@example.com" value={sendCcEmails.join(', ')} onChange={e => setSendCcEmails(e.target.value.split(',').map(s => s.trim()))} />
                 </div>
                 <div className="bg-muted/50 p-3 rounded-lg">
                   <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
                   <p className="text-sm font-medium">{quote.quote_number} — {quote.customer_name}</p>
-                  <p className="text-sm font-semibold mt-1">
-                    Total: ${totalAllowance.toFixed(2)}
-                  </p>
+                  <p className="text-sm font-semibold mt-1">Total: ${totalAllowance.toFixed(2)}</p>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => { setShowSendDialog(false); setSendType(null); }}>Cancel</Button>
@@ -527,133 +364,74 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           </div>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   );
 }
 
 function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
-  const preview = expanded ? poMaterials : poMaterials.slice(0, 3);
+  const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
 
   return (
-    <Card className="p-5">
-      <div className="flex items-start gap-3 mb-3">
+    <div className="border rounded-lg bg-card overflow-hidden">
+      <div className="flex items-center gap-3 px-4 py-3 bg-muted/30 border-b">
         {!po.materials_arrived_date && (
-          <Checkbox
-            checked={isSelected}
-            onCheckedChange={onToggleSelect}
-            className="mt-1"
-          />
+          <Checkbox checked={isSelected} onCheckedChange={onToggleSelect} />
         )}
-        <div className="flex-1">
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <Link to={`/material-order-edit/${po.id}`} className="text-base font-semibold hover:text-primary transition-colors">
-              {po.order_number}
-            </Link>
-            <Select value={po.status} onValueChange={val => onStatusChange(po.id, val)}>
-              <SelectTrigger className="h-6 text-xs px-2 w-auto border-none shadow-none p-0 focus:ring-0">
-                <StatusPill status={po.status} />
-              </SelectTrigger>
-              <SelectContent>
-                {['Incomplete', 'Complete'].map(s => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {po.materials_arrived_date && (
-              <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Arrived: {format(new Date(po.materials_arrived_date), 'MMM d, yyyy')}</span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">{po.customer_name}</span>
-            {po.customer_email && <span>{po.customer_email}</span>}
-            {po.order_date && <span>{format(new Date(po.order_date), 'MMM d, yyyy')}</span>}
-            {po.delivery_date && <span className="text-amber-600 font-medium">Delivery: {format(new Date(po.delivery_date), 'MMM d, yyyy')}{po.delivery_time ? ` @ ${po.delivery_time}` : ''}</span>}
-            {po.buzz_code && <span className="text-muted-foreground">Buzz: <span className="font-medium text-foreground">{po.buzz_code}</span></span>}
-          </div>
-        </div>
-        <div className="flex gap-2 shrink-0">
-          <Link to={`/material-order-edit/${po.id}`}>
-            <Button variant="outline" size="sm" className="gap-1.5"><Edit className="w-3.5 h-3.5" /> Edit</Button>
+        <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+          <Link to={`/material-order-edit/${po.id}`} className="text-sm font-semibold hover:text-primary transition-colors shrink-0">
+            {po.order_number}
           </Link>
-          <Button variant="outline" size="sm" onClick={() => onSend(po)} disabled={sendingEmail === po.id} className="gap-1.5">
+          <span className="text-sm text-muted-foreground font-medium truncate">{po.customer_name}</span>
+          {po.order_date && <span className="text-xs text-muted-foreground hidden sm:inline">{format(new Date(po.order_date), 'MMM d, yyyy')}</span>}
+          {po.delivery_date && <span className="text-xs text-amber-600 font-medium">Del: {format(new Date(po.delivery_date), 'MMM d, yyyy')}</span>}
+          {po.buzz_code && <span className="text-xs text-muted-foreground hidden md:inline">Buzz: <span className="font-medium text-foreground">{po.buzz_code}</span></span>}
+          {po.materials_arrived_date && (
+            <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Arrived: {format(new Date(po.materials_arrived_date), 'MMM d, yyyy')}</span>
+          )}
+          <Select value={po.status} onValueChange={val => onStatusChange(po.id, val)}>
+            <SelectTrigger className="h-6 text-xs px-1 w-auto border-none shadow-none p-0 focus:ring-0">
+              <StatusPill status={po.status} />
+            </SelectTrigger>
+            <SelectContent>
+              {['Incomplete', 'Complete'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex gap-1 shrink-0 items-center">
+          <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
+          <Link to={`/material-order-edit/${po.id}`}>
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
+          </Link>
+          <Button variant="ghost" size="sm" onClick={() => onSend(po)} disabled={sendingEmail === po.id} className="h-7 px-2 gap-1 text-xs">
             {sendingEmail === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            Send
+            <span className="hidden sm:inline">Send</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => onDelete(po.id)} disabled={deletingId === po.id} className="text-destructive hover:text-destructive">
+          <Button variant="ghost" size="sm" onClick={() => onDelete(po.id)} disabled={deletingId === po.id} className="h-7 px-2 text-destructive hover:text-destructive">
             {deletingId === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
           </Button>
+          {poMaterials.length > 0 && (
+            <button onClick={() => setExpanded(e => !e)} className="p-1 rounded hover:bg-muted transition-colors ml-1">
+              {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+            </button>
+          )}
         </div>
       </div>
 
-      {poMaterials.length > 0 && (
-        <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Material</th>
-                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">SKU</th>
-                  <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Qty</th>
-                  <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Unit Price</th>
-                  <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Allowance</th>
-                  <th className="text-right px-3 py-2 font-medium text-xs text-muted-foreground">Total</th>
-                  <th className="text-center px-3 py-2 font-medium text-xs text-muted-foreground">Source</th>
-                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Vendor</th>
-                  <th className="text-left px-3 py-2 font-medium text-xs text-muted-foreground">Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {preview.map((m, idx) => {
-                  const vendor = vendorMap?.[m.vendor_id] || vendorMap?.[m.vendor_name];
-                  return (
-                  <tr key={idx} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="px-3 py-2 font-medium">{m.material}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{m.sku || '—'}</td>
-                    <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
-                    <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
-                    <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
-                    <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
-                    <td className="px-3 py-2 text-center">
-                      <SourceBadge source={m.source} itemId={m.id} eta={m.eta} />
-                    </td>
-                    <td className="px-3 py-2 text-xs">
-                      {vendor ? (
-                        <div>
-                          <div className="font-medium text-foreground">{vendor.name}</div>
-                          {vendor.contact_person && <div className="text-muted-foreground">{vendor.contact_person}</div>}
-                          {vendor.email && <a href={`mailto:${vendor.email}`} className="text-primary hover:underline">{vendor.email}</a>}
-                        </div>
-                      ) : m.vendor_name ? (
-                        <span className="text-muted-foreground">{m.vendor_name}</span>
-                      ) : '—'}
-                    </td>
-                    <td className="px-3 py-2 text-muted-foreground text-xs">{m.description || '—'}</td>
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-3 flex items-center justify-between">
-            {poMaterials.length > 3 && (
-              <button
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-                onClick={() => setExpanded(e => !e)}
-              >
-                {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                {expanded ? 'Show less' : `Show ${poMaterials.length - 3} more`}
+      {expanded && poMaterials.length > 0 && (
+        <div>
+          <MaterialsTable materials={visibleMaterials} isPurchasing={false} vendorMap={vendorMap} />
+          {poMaterials.length > 4 && (
+            <div className="px-4 py-2 border-t bg-muted/10">
+              <button className="text-xs text-primary hover:underline flex items-center gap-1" onClick={() => setExpanded(e => !e)}>
+                <ChevronUp className="w-3.5 h-3.5" /> Show less
               </button>
-            )}
-            <div className="ml-auto text-sm">
-              <span className="text-muted-foreground">Total: </span>
-              <span className="font-semibold text-base">${totalAllowance.toFixed(2)}</span>
             </div>
-          </div>
-        </>
+          )}
+        </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -720,10 +498,7 @@ export default function MaterialOrders() {
 
   const vendorMap = useMemo(() => {
     const map = {};
-    vendors.forEach(v => {
-      map[v.id] = v;
-      if (v.name) map[v.name] = v;
-    });
+    vendors.forEach(v => { map[v.id] = v; if (v.name) map[v.name] = v; });
     return map;
   }, [vendors]);
 
@@ -798,10 +573,8 @@ export default function MaterialOrders() {
     return list;
   }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
 
-  // Count incomplete standalone POs that have at least one Online material with a past ETA
   const overdueIncompleteCount = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
     return materialOrders.filter(po => {
       if (po.status !== 'Incomplete') return false;
       const poMats = materials.filter(m => m.material_order_id === po.id);
@@ -814,45 +587,29 @@ export default function MaterialOrders() {
   }, [materialOrders, materials]);
 
   const grandTotal = useMemo(() => {
-    return filteredQuotes.reduce((sum, q) => {
-      return sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
-    }, 0);
+    return filteredQuotes.reduce((sum, q) => sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0);
   }, [filteredQuotes, groupedMaterials]);
 
   const paginatedQuotes = useMemo(() => filteredQuotes.slice(0, page * PAGE_SIZE), [filteredQuotes, page]);
   const hasMore = filteredQuotes.length > page * PAGE_SIZE;
 
   const toggleSelect = (id) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+    setSelectedIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
 
   const toggleSelectArrivedPO = (id) => {
-    setSelectedArrivedPOs(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+    setSelectedArrivedPOs(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
 
   const notifySchedulingOfArrival = async () => {
     if (selectedArrivedPOs.size === 0) return;
     setNotifyingScheduling(true);
     try {
-      const result = await base44.functions.invoke('notifySchedulingMaterialsArrived', {
-        material_order_ids: Array.from(selectedArrivedPOs)
-      });
+      const result = await base44.functions.invoke('notifySchedulingMaterialsArrived', { material_order_ids: Array.from(selectedArrivedPOs) });
       queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
       setSelectedArrivedPOs(new Set());
       toast.success(`Notified scheduling for ${result.data.notifiedCount} order${result.data.notifiedCount !== 1 ? 's' : ''}`);
-    } catch (error) {
-      toast.error('Failed to notify scheduling');
-    } finally {
-      setNotifyingScheduling(false);
-    }
+    } catch { toast.error('Failed to notify scheduling'); } finally { setNotifyingScheduling(false); }
   };
 
   const toggleSelectAll = () => {
@@ -871,80 +628,18 @@ export default function MaterialOrders() {
     try {
       const poMaterials = materials.filter(m => m.material_order_id === po.id);
       const totalAmount = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
-      const materialsHtml = poMaterials.map((m, i) => `
-        <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || '—'}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd"><strong>${m.material}</strong>${m.description ? `<br/><span style="color:#666;font-size:11px">${m.description}</span>` : ''}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance || 0).toFixed(2)}</td>
-        </tr>
-      `).join('');
+      const materialsHtml = poMaterials.map((m, i) => `<tr style="background:${i%2===0?'#ffffff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd"><strong>${m.material}</strong>${m.description?`<br/><span style="color:#666;font-size:11px">${m.description}</span>`:''}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
       const body = `<p>Dear ${po.customer_name},</p><p>Please find your Purchase Order details below:</p><p><strong>PO Number:</strong> ${po.order_number}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse">${materialsHtml}</table><p>Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
       await base44.functions.invoke('sendEmail', { to: recipients, subject: `Purchase Order ${po.order_number} from Tri Coast Renovations`, body });
       toast.success(`PO sent to ${recipients.join(', ')}`);
-    } catch {
-      toast.error('Failed to send PO');
-    } finally {
-      setSendingEmail(null);
-    }
+    } catch { toast.error('Failed to send PO'); } finally { setSendingEmail(null); }
   };
 
   const buildPOHtml = (q, mats) => {
     const totalAllowance = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
-    const rows = mats.map((m, i) => `
-      <tr style="background:${i % 2 === 0 ? 'white' : '#f8f9fa'}">
-        <td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #eee;font-weight:500">${m.material}</td>
-        <td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;font-family:monospace;color:#555">${m.sku || '—'}</td>
-        <td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${m.store || '—'}</td>
-        <td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee">${m.description || ''}</td>
-        <td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${m.quantity}</td>
-        <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.unit_price || 0).toFixed(2)}</td>
-        <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.material_allowance || 0).toFixed(2)}</td>
-        <td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">$${(m.total_allowance || 0).toFixed(2)}</td>
-      </tr>
-    `).join('');
-
-    return `
-      <div style="font-family:'Inter',-apple-system,sans-serif;color:#1a1a2e;font-size:12px;margin-bottom:48px">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid #F26522;padding-bottom:16px">
-          <div>
-            <h1 style="font-size:22px;font-weight:800;color:#1B2A4A;margin:0">
-              <span style="color:#F26522">Tri Coast</span> Renovations
-            </h1>
-            <p style="font-size:11px;color:#888;margin:4px 0 0">Finished Materials PO</p>
-          </div>
-          <div style="text-align:right">
-            <p style="font-size:12px;font-weight:600;margin:0">${q.quote_number}</p>
-            <p style="font-size:11px;color:#666;margin:2px 0">${q.customer_name}</p>
-            ${q.customer_address ? `<p style="font-size:11px;color:#666;margin:2px 0">${q.customer_address}</p>` : ''}
-            ${q.quote_date ? `<p style="font-size:11px;color:#888;margin:2px 0">${format(new Date(q.quote_date), 'MMM d, yyyy')}</p>` : ''}
-            ${q.store_number ? `<p style="font-size:11px;color:#888;margin:2px 0">Store #: ${q.store_number}</p>` : ''}
-          </div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
-          <thead>
-            <tr>
-              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Material</th>
-              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">SKU</th>
-              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Store</th>
-              <th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Description</th>
-              <th style="background:#1B2A4A;color:white;text-align:center;padding:8px 12px;font-size:11px">Qty</th>
-              <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Unit Price</th>
-              <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Allowance</th>
-              <th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Total Allow.</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-          <tfoot>
-            <tr>
-              <td colspan="7" style="padding:10px 12px;font-weight:700;background:#1B2A4A;color:white;font-size:12px">Total Allowance</td>
-              <td style="padding:10px 12px;text-align:right;font-weight:700;background:#1B2A4A;color:white;font-size:12px">$${totalAllowance.toFixed(2)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    `;
+    const rows = mats.map((m, i) => `<tr style="background:${i%2===0?'white':'#f8f9fa'}"><td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #eee;font-weight:500">${m.material}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;font-family:monospace;color:#555">${m.sku||'—'}</td><td style="padding:8px 12px;font-size:11px;border-bottom:1px solid #eee;color:#555">${m.store||'—'}</td><td style="padding:8px 12px;font-size:11px;color:#666;border-bottom:1px solid #eee">${m.description||''}</td><td style="padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #eee">${m.quantity}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.unit_price||0).toFixed(2)}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee">$${(m.material_allowance||0).toFixed(2)}</td><td style="padding:8px 12px;font-size:12px;text-align:right;border-bottom:1px solid #eee;font-weight:600">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
+    return `<div style="font-family:'Inter',-apple-system,sans-serif;color:#1a1a2e;font-size:12px;margin-bottom:48px"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;border-bottom:3px solid #F26522;padding-bottom:16px"><div><h1 style="font-size:22px;font-weight:800;color:#1B2A4A;margin:0"><span style="color:#F26522">Tri Coast</span> Renovations</h1><p style="font-size:11px;color:#888;margin:4px 0 0">Finished Materials PO</p></div><div style="text-align:right"><p style="font-size:12px;font-weight:600;margin:0">${q.quote_number}</p><p style="font-size:11px;color:#666;margin:2px 0">${q.customer_name}</p>${q.customer_address?`<p style="font-size:11px;color:#666;margin:2px 0">${q.customer_address}</p>`:''}${q.quote_date?`<p style="font-size:11px;color:#888;margin:2px 0">${format(new Date(q.quote_date),'MMM d, yyyy')}</p>`:''}${q.store_number?`<p style="font-size:11px;color:#888;margin:2px 0">Store #: ${q.store_number}</p>`:''}</div></div><table style="width:100%;border-collapse:collapse;margin-bottom:16px"><thead><tr><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Material</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">SKU</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Store</th><th style="background:#1B2A4A;color:white;text-align:left;padding:8px 12px;font-size:11px">Description</th><th style="background:#1B2A4A;color:white;text-align:center;padding:8px 12px;font-size:11px">Qty</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Unit Price</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Allowance</th><th style="background:#1B2A4A;color:white;text-align:right;padding:8px 12px;font-size:11px">Total Allow.</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="7" style="padding:10px 12px;font-weight:700;background:#1B2A4A;color:white;font-size:12px">Total Allowance</td><td style="padding:10px 12px;text-align:right;font-weight:700;background:#1B2A4A;color:white;font-size:12px">$${totalAllowance.toFixed(2)}</td></tr></tfoot></table></div>`;
   };
 
   const handleBatchSend = async (toEmail, ccEmails) => {
@@ -954,13 +649,8 @@ export default function MaterialOrders() {
     let sent = 0;
     for (const q of selectedQuotes) {
       const mats = (groupedMaterials[q.id] || []).filter(m => m.material);
-      const totalAllowance = mats.reduce((s, m) => s + (m.total_allowance || 0), 0);
       const poHtml = buildPOHtml(q, mats);
-      const body = `
-        <p style="font-family:sans-serif;font-size:14px;color:#333">Please find the Finished Materials Purchase Order for quote <strong>${q.quote_number}</strong> — <strong>${q.customer_name}</strong> below.</p>
-        ${poHtml}
-        <p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>
-      `;
+      const body = `<p style="font-family:sans-serif;font-size:14px;color:#333">Please find the Finished Materials Purchase Order for quote <strong>${q.quote_number}</strong> — <strong>${q.customer_name}</strong> below.</p>${poHtml}<p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
       const recipients = [toEmail, ...ccEmails].filter(Boolean);
       await base44.functions.invoke('sendEmail', { to: recipients, subject: `Finished Materials PO — ${q.quote_number} (${q.customer_name})`, body });
       sent++;
@@ -1042,50 +732,33 @@ export default function MaterialOrders() {
         </div>
       )}
 
-      {/* Smart Summary */}
       {!isLoading && filteredQuotes.length > 0 && (
-        <MaterialOrderSmartSummary
-          quotes={filteredQuotes}
-          materials={materials}
-          materialOrders={materialOrders}
-          groupedMaterials={groupedMaterials}
-        />
+        <MaterialOrderSmartSummary quotes={filteredQuotes} materials={materials} materialOrders={materialOrders} groupedMaterials={groupedMaterials} />
       )}
-
-      {/* Activity Summary */}
-      {!isLoading && (
-        <MaterialOrderActivitySummary materials={materials} />
-      )}
-
-      {/* Material Cost Balance Widget — Admin only */}
+      {!isLoading && <MaterialOrderActivitySummary materials={materials} />}
       {!isLoading && !isSalesRep && (
         <MaterialCostBalanceWidget quotes={filteredQuotes} groupedMaterials={groupedMaterials} />
       )}
 
-      {/* Summary by Status & Store */}
+      {/* Orders by Store */}
       {!isLoading && (
-        <div className="grid grid-cols-1 gap-4 mb-6">
-          {/* By Store */}
+        <div className="mb-6">
           <Card className="p-4">
-            <button
-              className="flex items-center justify-between w-full text-left mb-0"
-              onClick={() => setStoreTableCollapsed(c => !c)}
-            >
+            <button className="flex items-center justify-between w-full text-left" onClick={() => setStoreTableCollapsed(c => !c)}>
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Orders by Store</div>
               {storeTableCollapsed ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronUp className="w-4 h-4 text-muted-foreground" />}
             </button>
-            {!storeTableCollapsed && <div className="space-y-2 max-h-48 overflow-y-auto pr-1 mt-3">
-              {(() => {
-                const storeMap = {};
-                quotes.filter(q => groupedMaterials[q.id]?.length > 0).forEach(q => {
-                  const key = q.store_name ? `${q.store_name}${q.store_number ? ' #' + q.store_number : ''}` : 'No Store';
-                  if (!storeMap[key]) storeMap[key] = { count: 0, total: 0 };
-                  storeMap[key].count += 1;
-                  storeMap[key].total += (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
-                });
-                return Object.entries(storeMap)
-                  .sort((a, b) => b[1].total - a[1].total)
-                  .map(([store, { count, total }]) => (
+            {!storeTableCollapsed && (
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1 mt-3">
+                {(() => {
+                  const storeMap = {};
+                  quotes.filter(q => groupedMaterials[q.id]?.length > 0).forEach(q => {
+                    const key = q.store_name ? `${q.store_name}${q.store_number ? ' #' + q.store_number : ''}` : 'No Store';
+                    if (!storeMap[key]) storeMap[key] = { count: 0, total: 0 };
+                    storeMap[key].count += 1;
+                    storeMap[key].total += (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+                  });
+                  return Object.entries(storeMap).sort((a, b) => b[1].total - a[1].total).map(([store, { count, total }]) => (
                     <div key={store} className="flex items-center justify-between">
                       <span className="text-sm text-foreground truncate max-w-[55%]" title={store}>{store}</span>
                       <div className="flex items-center gap-3 text-sm shrink-0">
@@ -1094,8 +767,9 @@ export default function MaterialOrders() {
                       </div>
                     </div>
                   ));
-              })()}
-            </div>}
+                })()}
+              </div>
+            )}
           </Card>
         </div>
       )}
@@ -1105,12 +779,7 @@ export default function MaterialOrders() {
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by quote, customer, or store..."
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(1); }}
-              className="pl-9"
-            />
+            <Input placeholder="Search by quote, customer, or store..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
           </div>
           <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPage(1); }}>
             <SelectTrigger className="w-full sm:w-40"><SelectValue /></SelectTrigger>
@@ -1144,13 +813,9 @@ export default function MaterialOrders() {
               <SelectItem value="total_asc">Lowest Total</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={exportCSV} variant="outline" className="gap-2">
-            <Download className="w-4 h-4" /> Export CSV
-          </Button>
+          <Button onClick={exportCSV} variant="outline" className="gap-2"><Download className="w-4 h-4" /> Export CSV</Button>
           {!isSalesRep && (
-            <Button onClick={() => navigate('/material-order-create')} className="gap-2">
-              <Plus className="w-4 h-4" /> Create PO
-            </Button>
+            <Button onClick={() => navigate('/material-order-create')} className="gap-2"><Plus className="w-4 h-4" /> Create PO</Button>
           )}
         </div>
       </Card>
@@ -1163,9 +828,7 @@ export default function MaterialOrders() {
             {batchSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {batchSending ? 'Sending...' : 'Send Selected POs'}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())} className="text-muted-foreground">
-            Clear
-          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())} className="text-muted-foreground">Clear</Button>
         </div>
       )}
 
@@ -1180,18 +843,13 @@ export default function MaterialOrders() {
         </Card>
       ) : (
         <>
-          {/* Select All */}
           {!isSalesRep && paginatedQuotes.length > 0 && (
             <div className="flex items-center gap-2 mb-3 px-1">
-              <Checkbox
-                checked={selectedIds.size === paginatedQuotes.length && paginatedQuotes.length > 0}
-                onCheckedChange={toggleSelectAll}
-              />
+              <Checkbox checked={selectedIds.size === paginatedQuotes.length && paginatedQuotes.length > 0} onCheckedChange={toggleSelectAll} />
               <span className="text-sm text-muted-foreground">Select all visible ({paginatedQuotes.length})</span>
             </div>
           )}
-
-          <div className="space-y-4">
+          <div className="space-y-2">
             {paginatedQuotes.map(quote => (
               <QuoteMaterialCard
                 key={quote.id}
@@ -1209,7 +867,6 @@ export default function MaterialOrders() {
               />
             ))}
           </div>
-
           {hasMore && (
             <div className="flex justify-center mt-6">
               <Button variant="outline" onClick={() => setPage(p => p + 1)}>
@@ -1230,21 +887,14 @@ export default function MaterialOrders() {
                 <button
                   key={s}
                   onClick={() => setFilterPOStatus(s)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                    filterPOStatus === s
-                      ? 'bg-secondary text-secondary-foreground shadow-sm'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterPOStatus === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
                 >
-                  {s} <span className="ml-1 opacity-60">
-                    {s === 'All' ? materialOrders.length : materialOrders.filter(p => p.status === s).length}
-                  </span>
+                  {s} <span className="ml-1 opacity-60">{s === 'All' ? materialOrders.length : materialOrders.filter(p => p.status === s).length}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Bulk Notify Scheduling */}
           {selectedArrivedPOs.size > 0 && (
             <div className="flex items-center gap-3 mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
               <span className="text-sm font-medium text-emerald-900">{selectedArrivedPOs.size} order{selectedArrivedPOs.size !== 1 ? 's' : ''} ready to notify</span>
@@ -1252,13 +902,11 @@ export default function MaterialOrders() {
                 {notifyingScheduling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bell className="w-3.5 h-3.5" />}
                 {notifyingScheduling ? 'Notifying...' : 'Notify Scheduling'}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setSelectedArrivedPOs(new Set())} className="text-muted-foreground">
-                Clear
-              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedArrivedPOs(new Set())} className="text-muted-foreground">Clear</Button>
             </div>
           )}
 
-          <div className="space-y-4">
+          <div className="space-y-2">
             {materialOrders.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus).map(po => (
               <StandalonePOCard
                 key={po.id}
@@ -1277,6 +925,7 @@ export default function MaterialOrders() {
           </div>
         </>
       )}
+
       <SendPODialog
         open={!!sendDialogPO}
         onClose={() => setSendDialogPO(null)}
