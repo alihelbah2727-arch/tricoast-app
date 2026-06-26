@@ -218,9 +218,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           <Link to={`/material-order/${quote.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
           </Link>
-          <Link to={`/quote/${quote.id}?tab=materials`}>
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Package className="w-3.5 h-3.5" /><span className="hidden sm:inline">Lines</span></Button>
-          </Link>
           {!isSalesRep && (
             <>
               <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
