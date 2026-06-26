@@ -324,7 +324,9 @@ export default function Leads() {
       l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
       l.email?.toLowerCase().includes(search.toLowerCase()) ||
       l.phone?.includes(search) ||
-      l.assigned_to_name?.toLowerCase().includes(search.toLowerCase());
+      l.assigned_to_name?.toLowerCase().includes(search.toLowerCase()) ||
+      l.lead_number?.includes(search) ||
+      l.booking_id?.includes(search);
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -422,7 +424,7 @@ export default function Leads() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search by name, email, phone or rep..."
+              placeholder="Search by name, email, phone, lead ID or lead #..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9"
