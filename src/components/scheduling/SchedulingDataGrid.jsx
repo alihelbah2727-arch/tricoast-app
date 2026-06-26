@@ -14,6 +14,7 @@ import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMater
 import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
+import LeadProgressBar from '@/components/leads/LeadProgressBar';
 
 function ExpandedScopePanel({ q, materialLineItems, onSendGeneralLabour, onQuoteUpdate }) {
   const queryClient = useQueryClient();
@@ -61,6 +62,8 @@ export default function SchedulingDataGrid({
   onDetailOpen,
   onSendGeneralLabour,
   contractors,
+  quoteReports = [],
+  materialOrders = [],
 }) {
   const [expandedId, setExpandedId] = useState(null);
   const [expandedScope, setExpandedScope] = useState(null);
@@ -131,6 +134,7 @@ export default function SchedulingDataGrid({
               <SortTh col="region" label="Region" />
               <SortTh col="urgency" label="Priority" />
               <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Progress</th>
               <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Materials</th>
               <SortTh col="updated_date" label="Updated" className="hidden lg:table-cell" />
               <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
@@ -233,6 +237,16 @@ export default function SchedulingDataGrid({
                           <span className="inline-flex items-center gap-1 text-xs text-teal-700"><CheckCircle2 className="w-3 h-3" />Scheduled</span>
                         )}
                       </div>
+                    </td>
+
+                    {/* Progress Bar */}
+                    <td className="px-3 py-3">
+                      <LeadProgressBar
+                        lead={{ status: q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Sold' : 'In Progress' }}
+                        quote={q}
+                        report={quoteReports.find(r => r.quote_id === q.id)}
+                        materialOrder={materialOrders.find(mo => mo.quote_id === q.id)}
+                      />
                     </td>
 
                     {/* Materials */}

@@ -774,6 +774,8 @@ export default function SchedulingDashboard() {
                   onDetailOpen={(q) => setDetailQuote(q)}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
                   contractors={contractors}
+                  quoteReports={quoteReports}
+                  materialOrders={materialOrders}
                 />
               )}
             </>

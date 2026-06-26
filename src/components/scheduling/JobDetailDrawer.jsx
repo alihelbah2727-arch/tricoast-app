@@ -6,6 +6,7 @@ import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, Ca
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
+import LeadProgressBar from '@/components/leads/LeadProgressBar';
 
 const ACTION_CONFIG = {
   quote_created:        { label: 'Quote Created',        color: 'bg-blue-100 text-blue-700' },
@@ -95,6 +96,15 @@ export default function JobDetailDrawer({ quote, onClose }) {
     enabled: !!leadId,
   });
 
+  const { data: materialOrder } = useQuery({
+    queryKey: ['drawer-material-order', quoteId],
+    queryFn: async () => {
+      const mos = await base44.entities.MaterialOrder.filter({ quote_id: quoteId });
+      return mos[0] || null;
+    },
+    enabled: !!quoteId,
+  });
+
   const { data: escalations = [] } = useQuery({
     queryKey: ['drawer-escalations', quoteId],
     queryFn: () => base44.entities.Escalation.filter({ linked_quote_id: quoteId }),
@@ -145,11 +155,19 @@ export default function JobDetailDrawer({ quote, onClose }) {
         {/* Header */}
         <div className="flex items-center gap-3 px-5 py-4 border-b bg-secondary text-secondary-foreground shrink-0">
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap mb-2">
               <span className="text-xs font-mono text-secondary-foreground/70">{quote.quote_number}</span>
               <StatusPill status={quote.status} />
             </div>
-            <h2 className="text-lg font-bold truncate mt-0.5">{quote.customer_name}</h2>
+            <h2 className="text-lg font-bold truncate">{quote.customer_name}</h2>
+            <div className="mt-3">
+              <LeadProgressBar
+                lead={{ status: quote.status === 'Sold' || quote.status === 'Sold Paid in Full' ? 'Sold' : 'In Progress', id: leadId }}
+                quote={quote}
+                report={report}
+                materialOrder={materialOrder}
+              />
+            </div>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} className="shrink-0 text-secondary-foreground hover:bg-white/10">
             <X className="w-5 h-5" />
