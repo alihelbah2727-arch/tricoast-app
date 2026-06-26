@@ -286,28 +286,26 @@ function PurchasingTab() {
 
   return (
     <div>
-      <p className="text-sm text-muted-foreground mb-6">Quick access to purchasing and procurement tools.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <p className="text-sm text-muted-foreground mb-4">Quick access to purchasing and procurement tools.</p>
+      <Card className="divide-y">
         {quickLinks.map(link => {
           const Icon = link.icon;
           return (
             <Link key={link.path} to={link.path}>
-              <Card className="p-5 hover:shadow-md transition-all cursor-pointer group border hover:border-primary/30">
-                <div className="flex items-start gap-4">
-                  <div className={`p-2.5 rounded-xl ${link.color}`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm group-hover:text-primary transition-colors">{link.label}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{link.desc}</p>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors mt-0.5" />
+              <div className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors group">
+                <div className={`p-1.5 rounded-lg ${link.color}`}>
+                  <Icon className="w-4 h-4" />
                 </div>
-              </Card>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium group-hover:text-primary transition-colors">{link.label}</p>
+                  <p className="text-xs text-muted-foreground">{link.desc}</p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+              </div>
             </Link>
           );
         })}
-      </div>
+      </Card>
     </div>
   );
 }
