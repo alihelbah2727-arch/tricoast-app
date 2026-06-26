@@ -454,6 +454,7 @@ export default function MaterialOrders() {
   const [selectedArrivedPOs, setSelectedArrivedPOs] = useState(new Set());
   const [notifyingScheduling, setNotifyingScheduling] = useState(false);
   const [storeTableCollapsed, setStoreTableCollapsed] = useState(true);
+  const [storeDistrictFilter, setStoreDistrictFilter] = useState('All');
   const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -770,28 +771,48 @@ export default function MaterialOrders() {
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Orders by Store</div>
               {storeTableCollapsed ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronUp className="w-4 h-4 text-muted-foreground" />}
             </button>
-            {!storeTableCollapsed && (
-              <div className="space-y-2 max-h-48 overflow-y-auto pr-1 mt-3">
-                {(() => {
-                  const storeMap = {};
-                  quotes.filter(q => groupedMaterials[q.id]?.length > 0).forEach(q => {
-                    const key = q.store_name ? `${q.store_name}${q.store_number ? ' #' + q.store_number : ''}` : 'No Store';
-                    if (!storeMap[key]) storeMap[key] = { count: 0, total: 0 };
-                    storeMap[key].count += 1;
-                    storeMap[key].total += (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
-                  });
-                  return Object.entries(storeMap).sort((a, b) => b[1].total - a[1].total).map(([store, { count, total }]) => (
-                    <div key={store} className="flex items-center justify-between">
-                      <span className="text-sm text-foreground truncate max-w-[55%]" title={store}>{store}</span>
-                      <div className="flex items-center gap-3 text-sm shrink-0">
-                        <span className="text-muted-foreground">{count} order{count !== 1 ? 's' : ''}</span>
-                        <span className="font-semibold">${total.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                      </div>
+            {!storeTableCollapsed && (() => {
+              const allDistricts = ['All', ...new Set(quotes.filter(q => groupedMaterials[q.id]?.length > 0 && q.district).map(q => q.district))].sort();
+              const storeMap = {};
+              quotes.filter(q => groupedMaterials[q.id]?.length > 0).forEach(q => {
+                if (storeDistrictFilter !== 'All' && q.district !== storeDistrictFilter) return;
+                const key = q.store_name ? `${q.store_name}${q.store_number ? ' #' + q.store_number : ''}` : 'No Store';
+                if (!storeMap[key]) storeMap[key] = { count: 0, total: 0 };
+                storeMap[key].count += 1;
+                storeMap[key].total += (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0);
+              });
+              return (
+                <div className="mt-3">
+                  {allDistricts.length > 2 && (
+                    <div className="flex flex-wrap gap-1.5 mb-3">
+                      {allDistricts.map(d => (
+                        <button
+                          key={d}
+                          onClick={() => setStoreDistrictFilter(d)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${storeDistrictFilter === d ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+                        >
+                          {d}
+                        </button>
+                      ))}
                     </div>
-                  ));
-                })()}
-              </div>
-            )}
+                  )}
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {Object.entries(storeMap).sort((a, b) => b[1].total - a[1].total).map(([store, { count, total }]) => (
+                      <div key={store} className="flex items-center justify-between">
+                        <span className="text-sm text-foreground truncate max-w-[55%]" title={store}>{store}</span>
+                        <div className="flex items-center gap-3 text-sm shrink-0">
+                          <span className="text-muted-foreground">{count} order{count !== 1 ? 's' : ''}</span>
+                          <span className="font-semibold">${total.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      </div>
+                    ))}
+                    {Object.keys(storeMap).length === 0 && (
+                      <p className="text-xs text-muted-foreground text-center py-4">No orders for this district.</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
           </Card>
         </div>
       )}
