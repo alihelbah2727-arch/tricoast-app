@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import OnboardingChecklist from '@/components/subcontractors/OnboardingChecklist';
@@ -352,6 +352,10 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
   const [bulkDialog, setBulkDialog] = useState(false);
+  
+  // Find parent and children for context
+  const parent = subcontractor.parent_subcontractor_id ? allSubcontractors.find(s => s.id === subcontractor.parent_subcontractor_id) : null;
+  const children = allSubcontractors.filter(s => s.parent_subcontractor_id === subcontractor.id);
 
   const { data: credentials = [] } = useQuery({
     queryKey: ['credentials', subcontractor.id],
@@ -387,6 +391,21 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="p-5 border-b bg-muted/20">
+        {/* Parent company breadcrumb */}
+        {parent && (
+          <div className="mb-3 flex items-center gap-1.5 text-xs">
+            <Building2 className="w-3 h-3 text-muted-foreground" />
+            <span className="text-muted-foreground">Part of:</span>
+            <button
+              onClick={() => onEdit(parent)}
+              className="font-medium text-primary hover:underline flex items-center gap-1 bg-primary/10 px-2 py-0.5 rounded-full"
+            >
+              {parent.name}
+              <ChevronRight className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+        
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -468,39 +487,38 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         )}
         {subcontractor.notes && <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">{subcontractor.notes}</p>}
 
-        {/* Parent company */}
-        {subcontractor.parent_subcontractor_id && (() => {
-          const parent = allSubcontractors.find(s => s.id === subcontractor.parent_subcontractor_id);
-          return parent ? (
-            <div className="mt-2 pt-2 border-t flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Building2 className="w-3 h-3" />
-              <span>Part of:</span>
-              <span className="font-semibold text-foreground">{parent.name}</span>
-            </div>
-          ) : null;
-        })()}
-
-        {/* Child subcontractors */}
-        {(() => {
-          const children = allSubcontractors.filter(s => s.parent_subcontractor_id === subcontractor.id);
-          if (children.length === 0) return null;
-          return (
-            <div className="mt-2 pt-2 border-t">
-              <p className="text-xs font-semibold text-muted-foreground mb-1.5 flex items-center gap-1">
-                <GitBranch className="w-3 h-3" /> Child Subcontractors ({children.length})
+        {/* Child subcontractors - enhanced view */}
+        {children.length > 0 && (
+          <div className="mt-3 pt-3 border-t">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                <GitBranch className="w-3 h-3" /> Branches / Locations ({children.length})
               </p>
-              <div className="flex flex-wrap gap-1.5">
-                {children.map(child => (
-                  <span key={child.id} className="text-xs bg-muted px-2 py-1 rounded-md flex items-center gap-1">
-                    <Building2 className="w-3 h-3 text-muted-foreground" />
-                    {child.name}
-                    {child.trade && <span className="text-muted-foreground">· {child.trade}</span>}
-                  </span>
-                ))}
-              </div>
             </div>
-          );
-        })()}
+            <div className="space-y-1.5">
+              {children.map(child => {
+                const childTradeCls = TRADE_COLORS[child.trade] || TRADE_COLORS.General;
+                return (
+                  <button
+                    key={child.id}
+                    onClick={() => onEdit(child)}
+                    className="w-full flex items-center gap-2 p-2 rounded-lg border bg-card/50 hover:bg-card hover:border-primary/30 transition-all text-left group"
+                  >
+                    <CornerDownRight className="w-3.5 h-3.5 text-muted-foreground/60 group-hover:text-primary" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium truncate">{child.name}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        {child.trade && <span className={`text-xs px-1.5 py-0 rounded ${childTradeCls}`}>{child.trade}</span>}
+                        {child.region && <span className="text-xs text-muted-foreground">{child.region}</span>}
+                      </div>
+                    </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Tabs */}

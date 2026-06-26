@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, ChevronRight, GitBranch, ShieldCheck, AlertTriangle, CheckCircle } from 'lucide-react';
+import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
 const COMPLIANCE_STYLES = {
@@ -36,6 +36,7 @@ export default function Vendors() {
   const [selected, setSelected] = useState(null);
   const [formDialog, setFormDialog] = useState(null); // null | 'create' | subcontractor obj
   const [bulkDialog, setBulkDialog] = useState(false);
+  const [expandedParents, setExpandedParents] = useState({});
 
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],
@@ -85,6 +86,10 @@ export default function Vendors() {
     }
   };
 
+  const toggleParent = (parentId) => {
+    setExpandedParents(prev => ({ ...prev, [parentId]: !prev[parentId] }));
+  };
+
   const bulkMutation = useMutation({
     mutationFn: (rows) => Promise.all(rows.map(row => base44.entities.Subcontractor.create(row))),
     onSuccess: (results) => {
@@ -106,9 +111,12 @@ export default function Vendors() {
   const parents = filtered.filter(s => !s.parent_subcontractor_id);
   const orderedList = [];
   parents.forEach(parent => {
-    orderedList.push({ ...parent, _isChild: false });
-    const children = filtered.filter(s => s.parent_subcontractor_id === parent.id);
-    children.forEach(child => orderedList.push({ ...child, _isChild: true }));
+    const isExpanded = expandedParents[parent.id] !== false; // default expanded
+    orderedList.push({ ...parent, _isChild: false, _isExpanded: isExpanded, _hasChildren: true });
+    if (isExpanded) {
+      const children = filtered.filter(s => s.parent_subcontractor_id === parent.id);
+      children.forEach(child => orderedList.push({ ...child, _isChild: true, _parentId: parent.id }));
+    }
   });
   // Also include any children whose parent is filtered out (show them at top-level)
   const orphanChildren = filtered.filter(s => s.parent_subcontractor_id && !parents.some(p => p.id === s.parent_subcontractor_id));
@@ -197,38 +205,66 @@ export default function Vendors() {
               <p className="text-sm text-muted-foreground">{search ? 'No results' : 'No subcontractors yet'}</p>
             </div>
           ) : (
-            orderedList.map(s => {
-              const isSelected = selected?.id === s.id;
-              const tradeCls = TRADE_COLORS[s.trade] || TRADE_COLORS.General;
-              return (
-                <div
-                  key={s.id}
-                  onClick={() => setSelected(s)}
-                  className={`flex items-center gap-3 cursor-pointer border-b hover:bg-muted/30 transition-colors ${isSelected ? 'bg-primary/5 border-l-2 border-l-primary' : ''} ${s._isChild ? 'pl-8 pr-4 py-2.5 bg-muted/10' : 'px-4 py-3'}`}
-                >
-                  {s._isChild && <GitBranch className="w-3.5 h-3.5 text-muted-foreground shrink-0 -ml-1" />}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className={`truncate ${s._isChild ? 'text-sm' : 'text-sm font-semibold'}`}>{s.name}</p>
-                      {s.onboarding_status === 'Onboarding' && (
-                        <span className="text-xs font-medium px-1.5 py-0 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Onboarding</span>
+            <div className="space-y-0.5 py-2">
+              {orderedList.map(s => {
+                const isSelected = selected?.id === s.id;
+                const tradeCls = TRADE_COLORS[s.trade] || TRADE_COLORS.General;
+                const isParent = s._isExpanded !== undefined;
+                
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => setSelected(s)}
+                    className={`flex items-center gap-2 cursor-pointer transition-all ${
+                      s._isChild 
+                        ? 'pl-7 pr-3 py-1.5 bg-muted/20 border-l-2 border-l-muted/50 hover:bg-muted/40' 
+                        : `px-3 py-2 ${isSelected ? 'bg-primary/10 border-l-2 border-l-primary' : 'hover:bg-muted/30 border-l-2 border-l-transparent'}`
+                    } ${isSelected ? '' : ''}`}
+                  >
+                    {/* Tree connector for children */}
+                    {s._isChild && (
+                      <CornerDownRight className="w-3 h-3 text-muted-foreground/60 shrink-0 ml-1" />
+                    )}
+                    
+                    {/* Expand/collapse toggle for parents */}
+                    {isParent && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleParent(s.id); }}
+                        className="p-0.5 hover:bg-muted/50 rounded"
+                      >
+                        {s._isExpanded ? (
+                          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                        )}
+                      </button>
+                    )}
+                    
+                    {/* Icon placeholder for alignment */}
+                    {!isParent && !s._isChild && <div className="w-4 h-4" />}
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className={`truncate ${s._isChild ? 'text-xs' : 'text-sm font-semibold'}`}>{s.name}</p>
+                        {s.onboarding_status === 'Onboarding' && (
+                          <span className="text-xs font-medium px-1.5 py-0 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Onboarding</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                        {s.trade && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${tradeCls}`}>{s.trade}</span>}
+                        {s.compliance_status && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${COMPLIANCE_STYLES[s.compliance_status] || COMPLIANCE_STYLES.Pending}`}>{s.compliance_status}</span>}
+                        {s.region && <span className="text-xs text-muted-foreground">{s.region}</span>}
+                      </div>
+                      {s.installer_name && (
+                        <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                          <span className="font-medium">Lead Tech:</span> {s.installer_name}{s.installer_trade ? ` · ${s.installer_trade}` : ''}
+                        </p>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      {s.trade && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${tradeCls}`}>{s.trade}</span>}
-                      {s.compliance_status && <span className={`text-xs font-medium px-1.5 py-0 rounded border ${COMPLIANCE_STYLES[s.compliance_status] || COMPLIANCE_STYLES.Pending}`}>{s.compliance_status}</span>}
-                      {s.region && <span className="text-xs text-muted-foreground">{s.region}</span>}
-                    </div>
-                    {s.installer_name && (
-                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                        <span className="font-medium">Lead Tech:</span> {s.installer_name}{s.installer_trade ? ` · ${s.installer_trade}` : ''}
-                      </p>
-                    )}
                   </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
       </div>
