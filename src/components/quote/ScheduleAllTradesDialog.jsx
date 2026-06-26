@@ -180,21 +180,21 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                       <span className={`text-xs font-medium px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
                     </div>
                     <Select
-                      value={contractorAssignments[trade] || ''}
-                      onValueChange={(val) => handleContractorChange(trade, val)}
+                      value={contractorAssignments[trade] || 'none'}
+                      onValueChange={(val) => handleContractorChange(trade, val === 'none' ? null : val)}
                     >
                       <SelectTrigger className="h-8 text-xs">
                         <SelectValue placeholder="Select contractor (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={null}>— No contractor —</SelectItem>
+                        <SelectItem value="none">— No contractor —</SelectItem>
                         {tradeContractors.map(con => (
                           <SelectItem key={con.name} value={con.name}>
                             {con.name}
                           </SelectItem>
                         ))}
                         {tradeContractors.length === 0 && (
-                          <SelectItem disabled value="">No contractors available</SelectItem>
+                          <SelectItem disabled value="unavailable">No contractors available</SelectItem>
                         )}
                       </SelectContent>
                     </Select>
