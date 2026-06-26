@@ -13,6 +13,7 @@ import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadines
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
+import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 
 function ExpandedScopePanel({ q, materialLineItems, onSendGeneralLabour, onQuoteUpdate }) {
   const queryClient = useQueryClient();
@@ -277,6 +278,18 @@ export default function SchedulingDataGrid({
                     <tr>
                       <td colSpan={11} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
                         <div className="px-6 py-4">
+                          {/* Action Items */}
+                          <div className="mb-4">
+                            <ActionItemsPanel
+                              quote={q}
+                              p1Verified={payment1VerifiedByQuote[q.id]}
+                              matEta={materialEtaByQuote[q.id]}
+                              materialLineItems={materialLineItems}
+                              onToggleActioned={() => toggleActioned(q, { stopPropagation: () => {} })}
+                              toggling={togglingId === q.id}
+                            />
+                          </div>
+
                           {/* Inline scope summary + optional full ScopePanel */}
                           <div className="mb-3 flex items-center justify-between gap-4">
                             <UnifiedScopeMaterialsView quote={q} />
