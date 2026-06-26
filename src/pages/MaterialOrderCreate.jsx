@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, Package } from 'lucide-react';
+import { Combobox } from '@/components/ui/combobox';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
@@ -37,7 +38,11 @@ export default function MaterialOrderCreate() {
     delivery_time: '',
     buzz_code: '',
     notes: '',
+    lead_id: '',
+    quote_id: '',
   });
+
+  const [selectedLead, setSelectedLead] = useState(null);
 
   const [materials, setMaterials] = useState([]);
 
@@ -45,6 +50,29 @@ export default function MaterialOrderCreate() {
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
   });
+
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 200),
+  });
+
+  const handleLeadSelect = (lead) => {
+    if (!lead) {
+      setSelectedLead(null);
+      setPO(p => ({ ...p, lead_id: '', customer_id: '', quote_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '' }));
+      return;
+    }
+    setSelectedLead(lead);
+    setPO(p => ({
+      ...p,
+      lead_id: lead.id,
+      customer_id: lead.customer_id || '',
+      customer_name: lead.customer_name || '',
+      customer_email: lead.email || '',
+      customer_phone: lead.phone || '',
+      customer_address: lead.address || '',
+    }));
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data) => {
@@ -242,6 +270,29 @@ export default function MaterialOrderCreate() {
         </div>
 
         <h3 className="text-sm font-semibold text-foreground mb-4 pt-4 border-t">Customer Information</h3>
+        <div className="mb-4">
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Link to Lead (Optional)</Label>
+          <Combobox
+            options={leads.map(lead => ({
+              value: lead.id,
+              label: `${lead.customer_name} — ${lead.renovation_type || 'Lead'} (${lead.store_number || 'N/A'})`,
+              data: lead,
+            }))}
+            value={selectedLead?.id || ''}
+            onChange={(value) => {
+              const lead = leads.find(l => l.id === value);
+              handleLeadSelect(lead);
+            }}
+            placeholder="Search leads..."
+            className="w-full"
+          />
+          {selectedLead && (
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+              <ClipboardList className="w-3 h-3" />
+              Linked to lead #{selectedLead.lead_number} — {selectedLead.renovation_type}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Name *</Label>

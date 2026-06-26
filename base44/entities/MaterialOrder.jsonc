@@ -6,6 +6,14 @@
       "type": "string",
       "description": "Unique identifier for the material order"
     },
+    "lead_id": {
+      "type": "string",
+      "description": "Reference to Lead entity"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "Reference to Customer entity"
+    },
     "customer_name": {
       "type": "string",
       "description": "Customer name"
