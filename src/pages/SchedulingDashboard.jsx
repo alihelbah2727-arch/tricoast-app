@@ -2,12 +2,17 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { useNavigate, Link } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight, Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock, CalendarDays, MessageSquare, Filter, AlertTriangle, LayoutList, Calendar, Package } from 'lucide-react';
+import {
+  Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight,
+  Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock,
+  CalendarDays, MessageSquare, Filter, AlertTriangle, LayoutList, Calendar,
+  Package, ShoppingCart, TrendingUp, ArrowRight, Boxes, ExternalLink
+} from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
 import { toast } from 'sonner';
@@ -53,23 +58,13 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
 
   const startEdit = (item) => {
     setEditingId(item.id);
-    setEditValues({
-      scope_description: item.scope_description || item.description || '',
-      contractor_notes: item.contractor_notes || '',
-    });
+    setEditValues({ scope_description: item.scope_description || item.description || '', contractor_notes: item.contractor_notes || '' });
   };
-
-  const cancelEdit = () => {
-    setEditingId(null);
-    setEditValues({});
-  };
-
+  const cancelEdit = () => { setEditingId(null); setEditValues({}); };
   const saveEdit = async (itemId) => {
     setSaving(true);
     await base44.entities.ServiceLineItem.update(itemId, editValues);
-    setSaving(false);
-    setEditingId(null);
-    setEditValues({});
+    setSaving(false); setEditingId(null); setEditValues({});
     refetch();
     if (onItemsUpdated) onItemsUpdated();
     toast.success('Scope details saved');
@@ -77,15 +72,11 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
 
   return (
     <div className="border-t pt-3">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors w-full text-left"
-      >
+      <button onClick={() => setOpen(o => !o)} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors w-full text-left">
         {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
         <Wrench className="w-3.5 h-3.5" />
         Scope Details ({items.length} item{items.length !== 1 ? 's' : ''})
       </button>
-
       {open && (
         <div className="mt-3 space-y-3">
           {Object.entries(grouped).map(([category, catItems]) => {
@@ -94,8 +85,7 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
             return (
               <div key={category}>
                 <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-semibold border mb-2 ${config.color}`}>
-                  <Icon className="w-3 h-3" />
-                  {category}
+                  <Icon className="w-3 h-3" />{category}
                 </div>
                 <ul className="space-y-2 pl-1">
                   {catItems.map(item => (
@@ -103,66 +93,33 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-medium text-foreground">{item.line_item_name}</span>
                         {editingId !== item.id && (
-                          <button
-                            onClick={() => startEdit(item)}
-                            className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-                            title="Edit scope"
-                          >
+                          <button onClick={() => startEdit(item)} className="shrink-0 text-muted-foreground hover:text-foreground transition-colors" title="Edit scope">
                             <Pencil className="w-3 h-3" />
                           </button>
                         )}
                       </div>
-
                       {editingId === item.id ? (
                         <div className="mt-2 space-y-2">
                           <div>
                             <label className="text-xs text-muted-foreground block mb-1">Scope Description</label>
-                            <textarea
-                              className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring"
-                              rows={3}
-                              value={editValues.scope_description}
-                              onChange={e => setEditValues(v => ({ ...v, scope_description: e.target.value }))}
-                              placeholder="Describe the scope of work..."
-                            />
+                            <textarea className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring" rows={3} value={editValues.scope_description} onChange={e => setEditValues(v => ({ ...v, scope_description: e.target.value }))} placeholder="Describe the scope of work..." />
                           </div>
                           <div>
                             <label className="text-xs text-muted-foreground block mb-1">Contractor Notes</label>
-                            <textarea
-                              className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring"
-                              rows={2}
-                              value={editValues.contractor_notes}
-                              onChange={e => setEditValues(v => ({ ...v, contractor_notes: e.target.value }))}
-                              placeholder="Special instructions..."
-                            />
+                            <textarea className="w-full px-2 py-1.5 rounded-md border border-input bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-ring" rows={2} value={editValues.contractor_notes} onChange={e => setEditValues(v => ({ ...v, contractor_notes: e.target.value }))} placeholder="Special instructions..." />
                           </div>
                           <div className="flex gap-1.5 justify-end">
-                            <button onClick={cancelEdit} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded border">
-                              <X className="w-3 h-3" /> Cancel
-                            </button>
-                            <button
-                              onClick={() => saveEdit(item.id)}
-                              disabled={saving}
-                              className="flex items-center gap-1 text-xs bg-primary text-primary-foreground px-2 py-1 rounded hover:bg-primary/90 disabled:opacity-50"
-                            >
-                              <Save className="w-3 h-3" /> Save
-                            </button>
+                            <button onClick={cancelEdit} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded border"><X className="w-3 h-3" /> Cancel</button>
+                            <button onClick={() => saveEdit(item.id)} disabled={saving} className="flex items-center gap-1 text-xs bg-primary text-primary-foreground px-2 py-1 rounded hover:bg-primary/90 disabled:opacity-50"><Save className="w-3 h-3" /> Save</button>
                           </div>
                         </div>
                       ) : (
                         <>
-                          {(() => {
-                            const trade = getItemTrade(item);
-                            const desc = getScopeDesc(item, trade);
-                            return desc ? <p className="text-muted-foreground mt-0.5 leading-relaxed">{desc}</p> : null;
-                          })()}
-                          {item.contractor_notes && (
-                            <p className="mt-1 text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 leading-relaxed">📝 {item.contractor_notes}</p>
-                          )}
+                          {(() => { const trade = getItemTrade(item); const desc = getScopeDesc(item, trade); return desc ? <p className="text-muted-foreground mt-0.5 leading-relaxed">{desc}</p> : null; })()}
+                          {item.contractor_notes && <p className="mt-1 text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 leading-relaxed">📝 {item.contractor_notes}</p>}
                           {item.assigned_scopes?.length > 0 && (
                             <div className="flex flex-wrap gap-1 mt-1">
-                              {item.assigned_scopes.map(scope => (
-                                <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>
-                              ))}
+                              {item.assigned_scopes.map(scope => <span key={scope} className="px-1.5 py-0.5 bg-muted rounded text-xs text-muted-foreground">{scope}</span>)}
                             </div>
                           )}
                         </>
@@ -179,7 +136,185 @@ function ScopeSection({ quoteId, onItemsUpdated }) {
   );
 }
 
+// ─── Materials Pulse Tab ───────────────────────────────────────────────────────
+function MaterialsPulseTab({ quotes, quoteReports, materialLineItems, materialOrders }) {
+  const now = new Date();
+
+  const payment1VerifiedByQuote = useMemo(() => {
+    const map = {};
+    quoteReports.forEach(r => { if (r.quote_id) map[r.quote_id] = !!r.payment_1_verified; });
+    return map;
+  }, [quoteReports]);
+
+  const soldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
+
+  const materialEtaByQuote = useMemo(() => {
+    const map = {};
+    materialLineItems.forEach(item => {
+      if (!item.quote_id || item.source !== 'Online') return;
+      if (!map[item.quote_id]) map[item.quote_id] = { total: 0, withEta: 0, delivered: 0 };
+      map[item.quote_id].total++;
+      if (item.eta) map[item.quote_id].withEta++;
+      if (item.online_order_status === 'Delivered') map[item.quote_id].delivered++;
+    });
+    return map;
+  }, [materialLineItems]);
+
+  const withOnlineMaterials = soldQuotes.filter(q => materialEtaByQuote[q.id]?.total > 0);
+  const missingEta = withOnlineMaterials.filter(q => {
+    const m = materialEtaByQuote[q.id];
+    return m && m.withEta < m.total;
+  });
+  const allEtaReady = withOnlineMaterials.filter(q => {
+    const m = materialEtaByQuote[q.id];
+    return m && m.withEta === m.total && m.delivered < m.total;
+  });
+  const fullyDelivered = withOnlineMaterials.filter(q => {
+    const m = materialEtaByQuote[q.id];
+    return m && m.delivered === m.total && m.total > 0;
+  });
+
+  return (
+    <div>
+      <div className="grid gap-4 sm:grid-cols-3 mb-8">
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-amber-50"><AlertTriangle className="w-5 h-5 text-amber-600" /></div>
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">Missing ETA</p>
+              <p className="text-2xl font-bold">{missingEta.length}</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-blue-50"><Package className="w-5 h-5 text-blue-600" /></div>
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">ETA Confirmed</p>
+              <p className="text-2xl font-bold">{allEtaReady.length}</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-emerald-50"><CheckCircle2 className="w-5 h-5 text-emerald-600" /></div>
+            <div>
+              <p className="text-xs text-muted-foreground font-medium">Fully Delivered</p>
+              <p className="text-2xl font-bold">{fullyDelivered.length}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {missingEta.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-amber-700 mb-3 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" /> Missing ETA — Action Required
+          </h3>
+          <div className="space-y-2">
+            {missingEta.map(q => {
+              const m = materialEtaByQuote[q.id];
+              return (
+                <Card key={q.id} className="p-4 border-amber-200 bg-amber-50/30">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-semibold">{q.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded-full font-medium">{m.withEta}/{m.total} ETAs entered</span>
+                      <Link to={`/quote/${q.id}`}>
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1"><ExternalLink className="w-3 h-3" />Open Quote</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {allEtaReady.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
+            <Package className="w-4 h-4" /> ETA Confirmed — Awaiting Delivery
+          </h3>
+          <div className="space-y-2">
+            {allEtaReady.map(q => {
+              const onlineItems = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
+              const latestEta = onlineItems.map(m => m.eta).sort().pop();
+              return (
+                <Card key={q.id} className="p-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-semibold">{q.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {latestEta && <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-medium">Latest ETA: {format(new Date(latestEta + 'T12:00:00'), 'MMM d, yyyy')}</span>}
+                      <Link to={`/quote/${q.id}`}>
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1"><ExternalLink className="w-3 h-3" />Open Quote</Button>
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {withOnlineMaterials.length === 0 && (
+        <Card className="p-12 text-center">
+          <Package className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+          <p className="text-muted-foreground">No online material orders tracked for sold jobs.</p>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// ─── Purchasing Quick Links Tab ────────────────────────────────────────────────
+function PurchasingTab() {
+  const quickLinks = [
+    { label: 'Purchasing Dashboard', desc: 'Material orders, POs, and vendor management', path: '/purchasing', icon: ShoppingCart, color: 'bg-blue-50 text-blue-600' },
+    { label: 'PO Tracking', desc: 'Track purchase order statuses across projects', path: '/po-tracking', icon: TrendingUp, color: 'bg-purple-50 text-purple-600' },
+    { label: 'Materials Status', desc: 'Completion status of material line items', path: '/materials-status', icon: Boxes, color: 'bg-amber-50 text-amber-600' },
+    { label: 'Arrived Materials', desc: 'Confirm on-site material arrivals', path: '/arrived-materials', icon: CheckCircle2, color: 'bg-emerald-50 text-emerald-600' },
+  ];
+
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground mb-6">Quick access to purchasing and procurement tools.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {quickLinks.map(link => {
+          const Icon = link.icon;
+          return (
+            <Link key={link.path} to={link.path}>
+              <Card className="p-5 hover:shadow-md transition-all cursor-pointer group border hover:border-primary/30">
+                <div className="flex items-start gap-4">
+                  <div className={`p-2.5 rounded-xl ${link.color}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm group-hover:text-primary transition-colors">{link.label}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{link.desc}</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors mt-0.5" />
+                </div>
+              </Card>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── Main Hub ─────────────────────────────────────────────────────────────────
 export default function SchedulingDashboard() {
+  const [hubTab, setHubTab] = useState('scheduling');
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('All');
   const [storeFilter, setStoreFilter] = useState('All');
@@ -197,7 +332,6 @@ export default function SchedulingDashboard() {
   const [metricFilter, setMetricFilter] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
 
-
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -210,9 +344,7 @@ export default function SchedulingDashboard() {
     if (user && isScheduling && assignedDistricts.length > 0 && activeDistricts === null) {
       setActiveDistricts(new Set(assignedDistricts));
     }
-    if (user && isScheduling) {
-      setStatusTab(['Sold']);
-    }
+    if (user && isScheduling) setStatusTab(['Sold']);
   }, [user]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
@@ -275,7 +407,7 @@ export default function SchedulingDashboard() {
     const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || viewMode === 'p1_verified' || !activeDistricts || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
-    const matchMetric = !metricFilter || 
+    const matchMetric = !metricFilter ||
       (metricFilter === 'needs_action' && !q.scheduling_notified) ||
       (metricFilter === 'actioned' && q.scheduling_notified) ||
       (metricFilter === 'ready' && q.scheduling_ready) ||
@@ -312,7 +444,6 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.Contractor.list(null, 200),
   });
 
-  // Map quoteId -> payment urgency badge info
   const paymentUrgencyByQuote = useMemo(() => {
     const map = {};
     const nowMs = now.getTime();
@@ -324,13 +455,9 @@ export default function SchedulingDashboard() {
       const quote = quotes.find(q => q.id === r.quote_id);
       if (!quote) return;
       const hasStart = quote.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v);
-      if (days >= 60 && !hasStart) {
-        map[r.quote_id] = { days, label: 'CRITICAL', emoji: '🚨', color: 'bg-red-100 text-red-800 border-red-300' };
-      } else if (days >= 30 && !hasStart) {
-        map[r.quote_id] = { days, label: 'Urgent', emoji: '🔴', color: 'bg-orange-100 text-orange-800 border-orange-300' };
-      } else if (days >= 5 && !quote.scheduling_notified) {
-        map[r.quote_id] = { days, label: 'Overdue', emoji: '⚠️', color: 'bg-amber-100 text-amber-800 border-amber-300' };
-      }
+      if (days >= 60 && !hasStart) map[r.quote_id] = { days, label: 'CRITICAL', emoji: '🚨', color: 'bg-red-100 text-red-800 border-red-300' };
+      else if (days >= 30 && !hasStart) map[r.quote_id] = { days, label: 'Urgent', emoji: '🔴', color: 'bg-orange-100 text-orange-800 border-orange-300' };
+      else if (days >= 5 && !quote.scheduling_notified) map[r.quote_id] = { days, label: 'Overdue', emoji: '⚠️', color: 'bg-amber-100 text-amber-800 border-amber-300' };
     });
     return map;
   }, [quoteReports, quotes]);
@@ -365,7 +492,6 @@ export default function SchedulingDashboard() {
     enabled: quotes.length > 0,
   });
 
-  // Map quoteId -> { total: n, withEta: n } for online material items
   const materialEtaByQuote = useMemo(() => {
     const map = {};
     materialLineItems.forEach(item => {
@@ -395,497 +521,340 @@ export default function SchedulingDashboard() {
     return map;
   }, [materialOrders, materialLineItems]);
 
+  const HUB_TABS = [
+    { id: 'scheduling', label: 'Scheduling', icon: CalendarClock },
+    { id: 'materials', label: 'Materials Pulse', icon: Package },
+    { id: 'purchasing', label: 'Purchasing', icon: ShoppingCart },
+  ];
+
   return (
     <div>
-      {/* Header */}
-      <div className="mb-8">
+      {/* Hub Header */}
+      <div className="mb-6">
         <div className="flex items-center gap-3 mb-1">
           <div className="p-2.5 rounded-xl bg-teal-500/10">
             <CalendarClock className="w-5 h-5 text-teal-600" />
           </div>
-          <h1 className="text-2xl font-bold">Scheduling Dashboard</h1>
+          <div>
+            <h1 className="text-2xl font-bold">Operations Hub</h1>
+            <p className="text-sm text-muted-foreground">Scheduling · Materials · Purchasing</p>
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground ml-14">
-          {`${statusQuotes.length} project${statusQuotes.length !== 1 ? 's' : ''}`}
-        </p>
       </div>
 
-      {/* At-a-Glance Metrics */}
-      {!loadingQuotes && quotes.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
-          <Card 
-            className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'all' ? 'ring-2 ring-primary' : ''}`}
-            onClick={() => setMetricFilter('all')}
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-teal-50">
-                <CalendarDays className="w-5 h-5 text-teal-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Total Projects</p>
-                <p className="text-2xl font-bold">{statusQuotes.length}</p>
-              </div>
-            </div>
-          </Card>
-          <Card 
-            className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'needs_action' ? 'ring-2 ring-amber-500' : ''}`}
-            onClick={() => setMetricFilter('needs_action')}
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-50">
-                <Clock className="w-5 h-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Needs Action</p>
-                <p className="text-2xl font-bold">{needsActionCount}</p>
-              </div>
-            </div>
-          </Card>
-          <Card 
-            className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'actioned' ? 'ring-2 ring-emerald-500' : ''}`}
-            onClick={() => setMetricFilter('actioned')}
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-emerald-50">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Actioned</p>
-                <p className="text-2xl font-bold">{actionedCount}</p>
-              </div>
-            </div>
-          </Card>
-          <Card 
-            className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'ready' ? 'ring-2 ring-blue-500' : ''}`}
-            onClick={() => setMetricFilter('ready')}
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-50">
-                <HardHat className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Ready to Schedule</p>
-                <p className="text-2xl font-bold">{statusQuotes.filter(q => q.scheduling_ready).length}</p>
-              </div>
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {/* Smart Summary */}
-      {!loadingQuotes && quotes.length > 0 && (
-        <SchedulingSmartSummary quotes={quotes} servicesByQuote={servicesByQuote} />
-      )}
-
-      {/* Capacity Planning */}
-      {!loadingQuotes && quotes.length > 0 && (
-        <div className="mb-8">
-          <button
-            onClick={() => setCapacityExpanded(e => !e)}
-            className="flex items-center gap-2 mb-3 w-full text-left group"
-          >
-            <Zap className="w-4 h-4 text-amber-500" />
-            <h2 className="text-sm font-bold text-foreground">Capacity Planning</h2>
-            {capacityExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
-          </button>
-          {capacityExpanded && <CapacityPlanningDashboard quotes={quotes} />}
-        </div>
-      )}
-
-      {/* View Tabs */}
-      {!loadingQuotes && quotes.length > 0 && (
-        <div className="flex gap-2 mb-6">
-          <button
-            onClick={() => setViewTab('list')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              viewTab === 'list'
-                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-            }`}
-          >
-            <LayoutList className="w-4 h-4" />
-            List View
-          </button>
-          <button
-            onClick={() => setViewTab('gantt')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              viewTab === 'gantt'
-                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-            }`}
-          >
-            <CalendarDays className="w-4 h-4" />
-            Gantt Chart
-          </button>
-          <button
-            onClick={() => setViewTab('calendar')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-              viewTab === 'calendar'
-                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-            }`}
-          >
-            <Calendar className="w-4 h-4" />
-            Calendar
-          </button>
-        </div>
-      )}
-
-      {/* Gantt Chart View */}
-      {viewTab === 'gantt' && !loadingQuotes && quotes.length > 0 && (
-        <div className="mb-8">
-          <div className="bg-card border rounded-xl p-4">
-            <GanttChart
-              quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)}
-              payment1ByQuote={payment1ByQuote}
-              payment2ByQuote={payment2ByQuote}
-              poOrderedByQuote={poOrderedByQuote}
-              contractSignedByQuote={contractSignedByQuote}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Calendar View */}
-      {viewTab === 'calendar' && !loadingQuotes && quotes.length > 0 && (
-        <div className="mb-8">
-          <div className="bg-card border rounded-xl p-4">
-            <TradeCalendarView quotes={quotes} />
-          </div>
-        </div>
-      )}
-
-      {/* Action Tabs */}
-      {viewTab === 'list' && (
-        <>
-          <div className="flex gap-2 mb-4">
+      {/* Hub Tab Navigation */}
+      <div className="flex gap-1 mb-8 border-b">
+        {HUB_TABS.map(tab => {
+          const Icon = tab.icon;
+          return (
             <button
-              onClick={() => setActionFilter('needs_action')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-                actionFilter === 'needs_action'
-                  ? 'bg-amber-50 border-amber-300 text-amber-800'
-                  : 'bg-card border-border text-muted-foreground hover:border-primary/40'
+              key={tab.id}
+              onClick={() => setHubTab(tab.id)}
+              className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium border-b-2 transition-all -mb-px ${
+                hubTab === tab.id
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
               }`}
             >
-              <Clock className="w-4 h-4" />
-              Needs Action
-              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>
-                {needsActionCount}
-              </span>
+              <Icon className="w-4 h-4" />
+              {tab.label}
             </button>
-            <button
-              onClick={() => setActionFilter('actioned')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-                actionFilter === 'actioned'
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                  : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-              }`}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              Actioned
-              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>
-                {actionedCount}
-              </span>
-            </button>
+          );
+        })}
+      </div>
+
+      {/* ── Scheduling Tab ── */}
+      {hubTab === 'scheduling' && (
+        <div>
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{statusQuotes.length} project{statusQuotes.length !== 1 ? 's' : ''}</p>
           </div>
 
-          {/* View Mode Toggle */}
-          <div className="flex gap-2 mb-4">
-            <button
-              onClick={() => setViewMode('p1_verified')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-                viewMode === 'p1_verified'
-                  ? 'bg-teal-50 border-teal-300 text-teal-800'
-                  : 'bg-card border-border text-muted-foreground hover:border-teal-300'
-              }`}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              P1 Verified
-              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'p1_verified' ? 'bg-teal-200 text-teal-800' : 'bg-muted text-muted-foreground'}`}>
-                {statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length}
-              </span>
-            </button>
-            <button
-              onClick={() => setViewMode('all_sold')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
-                viewMode === 'all_sold'
-                  ? 'bg-blue-50 border-blue-300 text-blue-800'
-                  : 'bg-card border-border text-muted-foreground hover:border-blue-300'
-              }`}
-            >
-              <Eye className="w-4 h-4" />
-              All Sold Jobs
-              <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'all_sold' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>
-                {statusQuotes.filter(q => q.status === 'Sold').length}
-              </span>
-            </button>
-          </div>
-
-          {/* District Territory Filter */}
-          {isScheduling && assignedDistricts.length > 0 && viewMode === 'p1_verified' && (
-            <div className="mb-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowDistrictFilter(!showDistrictFilter)}
-                  className="h-7 text-xs gap-1"
-                >
-                  <Filter className="w-3 h-3" />
-                  {showDistrictFilter ? 'Hide' : 'Select'} Districts
-                </Button>
-              </div>
-              {showDistrictFilter && (
-                <Card className="p-3">
-                  <div className="flex flex-wrap gap-2">
-                    {assignedDistricts.map(d => {
-                      const isActive = activeDistricts?.has(d);
-                      return (
-                        <button
-                          key={d}
-                          onClick={() => {
-                            setActiveDistricts(prev => {
-                              const next = new Set(prev);
-                              if (next.has(d)) { next.delete(d); } else { next.add(d); }
-                              return next;
-                            });
-                          }}
-                          className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${
-                            isActive
-                              ? 'bg-teal-500 text-white border-teal-500'
-                              : 'bg-card text-muted-foreground border-border hover:border-teal-400'
-                          }`}
-                        >
-                          {d}
-                        </button>
-                      );
-                    })}
-                    <button
-                      onClick={() => setActiveDistricts(new Set(assignedDistricts))}
-                      className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all"
-                    >
-                      Show All
-                    </button>
-                  </div>
-                </Card>
-              )}
+          {/* At-a-Glance Metrics */}
+          {!loadingQuotes && quotes.length > 0 && (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'all' ? 'ring-2 ring-primary' : ''}`} onClick={() => setMetricFilter('all')}>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-teal-50"><CalendarDays className="w-5 h-5 text-teal-600" /></div>
+                  <div><p className="text-xs text-muted-foreground font-medium">Total Projects</p><p className="text-2xl font-bold">{statusQuotes.length}</p></div>
+                </div>
+              </Card>
+              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'needs_action' ? 'ring-2 ring-amber-500' : ''}`} onClick={() => setMetricFilter('needs_action')}>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-amber-50"><Clock className="w-5 h-5 text-amber-600" /></div>
+                  <div><p className="text-xs text-muted-foreground font-medium">Needs Action</p><p className="text-2xl font-bold">{needsActionCount}</p></div>
+                </div>
+              </Card>
+              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'actioned' ? 'ring-2 ring-emerald-500' : ''}`} onClick={() => setMetricFilter('actioned')}>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-emerald-50"><CheckCircle2 className="w-5 h-5 text-emerald-600" /></div>
+                  <div><p className="text-xs text-muted-foreground font-medium">Actioned</p><p className="text-2xl font-bold">{actionedCount}</p></div>
+                </div>
+              </Card>
+              <Card className={`p-4 cursor-pointer transition-all hover:shadow-md ${metricFilter === 'ready' ? 'ring-2 ring-blue-500' : ''}`} onClick={() => setMetricFilter('ready')}>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-blue-50"><HardHat className="w-5 h-5 text-blue-600" /></div>
+                  <div><p className="text-xs text-muted-foreground font-medium">Ready to Schedule</p><p className="text-2xl font-bold">{statusQuotes.filter(q => q.scheduling_ready).length}</p></div>
+                </div>
+              </Card>
             </div>
           )}
 
-          {/* Filters */}
-          <Card className="p-4 mb-6">
-            <div className="flex flex-col gap-3">
-              {metricFilter && (
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-primary">
-                    Filtered by: {metricFilter === 'all' ? 'All Projects' : metricFilter === 'needs_action' ? 'Needs Action' : metricFilter === 'actioned' ? 'Actioned' : 'Ready to Schedule'}
-                  </p>
-                  <button
-                    onClick={() => setMetricFilter(null)}
-                    className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-                  >
-                    <X className="w-3 h-3" /> Clear filter
-                  </button>
-                </div>
-              )}
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by customer, quote number, or renovation type..."
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {allRegions.length > 1 && (
-                  <Select value={regionFilter} onValueChange={setRegionFilter}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Region" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
-                {allDistricts.length > 1 && (
-                  <Select value={districtFilter} onValueChange={setDistrictFilter}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="District" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
-                {allStores.length > 1 && (
-                  <Select value={storeFilter} onValueChange={setStoreFilter}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Store" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-            </div>
-          </Card>
+          {!loadingQuotes && quotes.length > 0 && (
+            <SchedulingSmartSummary quotes={quotes} servicesByQuote={servicesByQuote} />
+          )}
 
-          {/* List Content */}
-          {isLoading ? (
-            <div className="flex justify-center py-20">
-              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+          {!loadingQuotes && quotes.length > 0 && (
+            <div className="mb-8">
+              <button onClick={() => setCapacityExpanded(e => !e)} className="flex items-center gap-2 mb-3 w-full text-left group">
+                <Zap className="w-4 h-4 text-amber-500" />
+                <h2 className="text-sm font-bold text-foreground">Capacity Planning</h2>
+                {capacityExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground ml-1" /> : <ChevronRight className="w-4 h-4 text-muted-foreground ml-1" />}
+              </button>
+              {capacityExpanded && <CapacityPlanningDashboard quotes={quotes} />}
             </div>
-          ) : filtered.length === 0 ? (
-            <Card className="p-12 text-center">
-              <CalendarClock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-              <p className="text-muted-foreground font-medium">No projects found</p>
-              <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {filtered.map(q => {
-                const isStale = staleQuoteIds.has(q.id);
-                const urgency = paymentUrgencyByQuote[q.id];
-                const p1Verified = payment1VerifiedByQuote[q.id];
-                const p1Known = q.id in payment1VerifiedByQuote;
-                const matEta = materialEtaByQuote[q.id];
-                const hasOnlineMaterials = matEta && matEta.total > 0;
-                const allEtaEntered = hasOnlineMaterials && matEta.withEta === matEta.total;
-                const latestEta = allEtaEntered
-                  ? materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta).map(m => m.eta).sort().pop()
-                  : null;
-                const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
-                // Auto-mark as actioned if trades have been scheduled
-                if (hasScheduled && !q.scheduling_notified) {
-                  base44.entities.Quote.update(q.id, { scheduling_notified: true }).then(() =>
-                    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })
-                  );
-                }
+          )}
+
+          {!loadingQuotes && quotes.length > 0 && (
+            <div className="flex gap-2 mb-6">
+              {[
+                { id: 'list', label: 'List View', icon: LayoutList },
+                { id: 'gantt', label: 'Gantt Chart', icon: CalendarDays },
+                { id: 'calendar', label: 'Calendar', icon: Calendar },
+              ].map(vt => {
+                const Icon = vt.icon;
                 return (
-                <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
-                  <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
-                        {p1Known && (
-                          p1Verified
-                            ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 Verified</span>
-                            : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500"><Clock className="w-3 h-3" />Awaiting P1</span>
-                        )}
-                        {hasOnlineMaterials && (
-                          allEtaEntered
-                            ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />Materials Ready{latestEta ? ` · ${format(new Date(latestEta + 'T12:00:00'), 'MMM d')}` : ''}</span>
-                            : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600"><Package className="w-3 h-3" />Awaiting ETA ({matEta.withEta}/{matEta.total})</span>
-                        )}
-                        {urgency && (
-                          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
-                            <span>{urgency.emoji}</span>
-                            {urgency.label} — {urgency.days}d unscheduled
-                          </div>
-                        )}
-                        {isStale && !urgency && (
-                          <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
-                            <AlertTriangle className="w-3 h-3" />
-                            Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
-                          </div>
-                        )}
-                        <h3 className="text-base font-semibold">{q.customer_name}</h3>
-                        <StatusPill status={q.status} />
-                      </div>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
-                        {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
-                        {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
-                        {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
-                        {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs text-muted-foreground hidden sm:block">
-                        Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant={q.scheduling_notified ? 'outline' : 'default'}
-                        className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
-                        disabled={togglingId === q.id}
-                        onClick={() => toggleActioned(q)}
-                      >
-                        {q.scheduling_notified
-                          ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</>
-                          : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>
-                        }
-                      </Button>
-                      {canEditScopes && (
-                        <Button
-                          size="sm"
-                          variant={expandedScope === q.id ? 'secondary' : 'outline'}
-                          className="gap-1.5 h-8 text-xs"
-                          onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}
-                        >
-                          <HardHat className="w-3.5 h-3.5" />
-                          Scope Documents
-                          {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                        </Button>
-                      )}
-                      <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}>
-                        <MessageSquare className="w-3.5 h-3.5" /> Comments
-                      </Button>
-                      <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setDetailQuote(q)}>
-                        <Eye className="w-3.5 h-3.5" /> View Details
-                      </Button>
-                      <SchedulingReadinessBadge
-                        quote={q}
-                        onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
-                      />
-                      {hasScheduled && (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-xs font-medium text-teal-800">
-                          <CheckCircle2 className="w-3 h-3" />
-                          Scheduled
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {expandedScope !== q.id && (
-                    <div className="px-5 pb-4 border-t pt-3">
-                      <UnifiedScopeMaterialsView quote={q} />
-                    </div>
-                  )}
-
-                  {canEditScopes && expandedScope === q.id && (
-                    <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
-                      <ScopePanel
-                        quote={q}
-                        services={servicesByQuote[q.id] || []}
-                        buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
-                        onSendGeneralLabour={() => setGeneralLabourSendQuote(q)}
-                        onQuoteUpdate={async (data) => {
-                          await base44.entities.Quote.update(q.id, data);
-                          queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-                        }}
-                        suggestedScheduleDate={(() => {
-                          // Use latest ETA from online materials as the suggested start date
-                          const onlineItems = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
-                          if (onlineItems.length === 0) return undefined;
-                          return onlineItems.map(m => m.eta).sort().pop();
-                        })()}
-                      />
-                    </div>
-                  )}
-                </Card>
-              );
+                  <button key={vt.id} onClick={() => setViewTab(vt.id)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewTab === vt.id ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
+                    <Icon className="w-4 h-4" />{vt.label}
+                  </button>
+                );
               })}
             </div>
           )}
-        </>
+
+          {viewTab === 'gantt' && !loadingQuotes && quotes.length > 0 && (
+            <div className="mb-8">
+              <div className="bg-card border rounded-xl p-4">
+                <GanttChart quotes={quotes.filter(q => q.status === 'Sold' && q.is_active !== false)} payment1ByQuote={payment1ByQuote} payment2ByQuote={payment2ByQuote} poOrderedByQuote={poOrderedByQuote} contractSignedByQuote={contractSignedByQuote} />
+              </div>
+            </div>
+          )}
+
+          {viewTab === 'calendar' && !loadingQuotes && quotes.length > 0 && (
+            <div className="mb-8">
+              <div className="bg-card border rounded-xl p-4"><TradeCalendarView quotes={quotes} /></div>
+            </div>
+          )}
+
+          {viewTab === 'list' && (
+            <>
+              <div className="flex gap-2 mb-4">
+                <button onClick={() => setActionFilter('needs_action')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'needs_action' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
+                  <Clock className="w-4 h-4" />Needs Action
+                  <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'needs_action' ? 'bg-amber-200 text-amber-800' : 'bg-muted text-muted-foreground'}`}>{needsActionCount}</span>
+                </button>
+                <button onClick={() => setActionFilter('actioned')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'actioned' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
+                  <CheckCircle2 className="w-4 h-4" />Actioned
+                  <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{actionedCount}</span>
+                </button>
+              </div>
+
+              <div className="flex gap-2 mb-4">
+                <button onClick={() => setViewMode('p1_verified')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewMode === 'p1_verified' ? 'bg-teal-50 border-teal-300 text-teal-800' : 'bg-card border-border text-muted-foreground hover:border-teal-300'}`}>
+                  <CheckCircle2 className="w-4 h-4" />P1 Verified
+                  <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'p1_verified' ? 'bg-teal-200 text-teal-800' : 'bg-muted text-muted-foreground'}`}>{statusQuotes.filter(q => payment1VerifiedByQuote[q.id] === true).length}</span>
+                </button>
+                <button onClick={() => setViewMode('all_sold')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewMode === 'all_sold' ? 'bg-blue-50 border-blue-300 text-blue-800' : 'bg-card border-border text-muted-foreground hover:border-blue-300'}`}>
+                  <Eye className="w-4 h-4" />All Sold Jobs
+                  <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'all_sold' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>{statusQuotes.filter(q => q.status === 'Sold').length}</span>
+                </button>
+              </div>
+
+              {isScheduling && assignedDistricts.length > 0 && viewMode === 'p1_verified' && (
+                <div className="mb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Districts</p>
+                    <Button variant="outline" size="sm" onClick={() => setShowDistrictFilter(!showDistrictFilter)} className="h-7 text-xs gap-1">
+                      <Filter className="w-3 h-3" />{showDistrictFilter ? 'Hide' : 'Select'} Districts
+                    </Button>
+                  </div>
+                  {showDistrictFilter && (
+                    <Card className="p-3">
+                      <div className="flex flex-wrap gap-2">
+                        {assignedDistricts.map(d => {
+                          const isActive = activeDistricts?.has(d);
+                          return (
+                            <button key={d} onClick={() => setActiveDistricts(prev => { const next = new Set(prev); if (next.has(d)) { next.delete(d); } else { next.add(d); } return next; })} className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${isActive ? 'bg-teal-500 text-white border-teal-500' : 'bg-card text-muted-foreground border-border hover:border-teal-400'}`}>{d}</button>
+                          );
+                        })}
+                        <button onClick={() => setActiveDistricts(new Set(assignedDistricts))} className="px-3 py-1.5 rounded-full text-sm font-medium border border-dashed border-muted-foreground/40 text-muted-foreground hover:border-primary/60 transition-all">Show All</button>
+                      </div>
+                    </Card>
+                  )}
+                </div>
+              )}
+
+              <Card className="p-4 mb-6">
+                <div className="flex flex-col gap-3">
+                  {metricFilter && (
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-primary">Filtered by: {metricFilter === 'all' ? 'All Projects' : metricFilter === 'needs_action' ? 'Needs Action' : metricFilter === 'actioned' ? 'Actioned' : 'Ready to Schedule'}</p>
+                      <button onClick={() => setMetricFilter(null)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><X className="w-3 h-3" /> Clear filter</button>
+                    </div>
+                  )}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input placeholder="Search by customer, quote number, or renovation type..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {allRegions.length > 1 && (
+                      <Select value={regionFilter} onValueChange={setRegionFilter}>
+                        <SelectTrigger className="w-full"><SelectValue placeholder="Region" /></SelectTrigger>
+                        <SelectContent>{allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}</SelectContent>
+                      </Select>
+                    )}
+                    {allDistricts.length > 1 && (
+                      <Select value={districtFilter} onValueChange={setDistrictFilter}>
+                        <SelectTrigger className="w-full"><SelectValue placeholder="District" /></SelectTrigger>
+                        <SelectContent>{allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}</SelectContent>
+                      </Select>
+                    )}
+                    {allStores.length > 1 && (
+                      <Select value={storeFilter} onValueChange={setStoreFilter}>
+                        <SelectTrigger className="w-full"><SelectValue placeholder="Store" /></SelectTrigger>
+                        <SelectContent>{allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}</SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                </div>
+              </Card>
+
+              {isLoading ? (
+                <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
+              ) : filtered.length === 0 ? (
+                <Card className="p-12 text-center">
+                  <CalendarClock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+                  <p className="text-muted-foreground font-medium">No projects found</p>
+                  <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {filtered.map(q => {
+                    const isStale = staleQuoteIds.has(q.id);
+                    const urgency = paymentUrgencyByQuote[q.id];
+                    const p1Verified = payment1VerifiedByQuote[q.id];
+                    const p1Known = q.id in payment1VerifiedByQuote;
+                    const matEta = materialEtaByQuote[q.id];
+                    const hasOnlineMaterials = matEta && matEta.total > 0;
+                    const allEtaEntered = hasOnlineMaterials && matEta.withEta === matEta.total;
+                    const latestEta = allEtaEntered ? materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta).map(m => m.eta).sort().pop() : null;
+                    const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
+                    if (hasScheduled && !q.scheduling_notified) {
+                      base44.entities.Quote.update(q.id, { scheduling_notified: true }).then(() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] }));
+                    }
+                    return (
+                      <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
+                        <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-3 flex-wrap">
+                              <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
+                              {p1Known && (p1Verified
+                                ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 Verified</span>
+                                : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500"><Clock className="w-3 h-3" />Awaiting P1</span>
+                              )}
+                              {hasOnlineMaterials && (allEtaEntered
+                                ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />Materials Ready{latestEta ? ` · ${format(new Date(latestEta + 'T12:00:00'), 'MMM d')}` : ''}</span>
+                                : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600"><Package className="w-3 h-3" />Awaiting ETA ({matEta.withEta}/{matEta.total})</span>
+                              )}
+                              {urgency && (
+                                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
+                                  <span>{urgency.emoji}</span>{urgency.label} — {urgency.days}d unscheduled
+                                </div>
+                              )}
+                              {isStale && !urgency && (
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
+                                  <AlertTriangle className="w-3 h-3" />Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
+                                </div>
+                              )}
+                              <h3 className="text-base font-semibold">{q.customer_name}</h3>
+                              <StatusPill status={q.status} />
+                            </div>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
+                              {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
+                              {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
+                              {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
+                              {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                            <span className="text-xs text-muted-foreground hidden sm:block">Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}</span>
+                            <Button size="sm" variant={q.scheduling_notified ? 'outline' : 'default'} className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`} disabled={togglingId === q.id} onClick={() => toggleActioned(q)}>
+                              {q.scheduling_notified ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</> : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>}
+                            </Button>
+                            {canEditScopes && (
+                              <Button size="sm" variant={expandedScope === q.id ? 'secondary' : 'outline'} className="gap-1.5 h-8 text-xs" onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}>
+                                <HardHat className="w-3.5 h-3.5" />Scope Documents
+                                {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                              </Button>
+                            )}
+                            <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}><MessageSquare className="w-3.5 h-3.5" /> Comments</Button>
+                            <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setDetailQuote(q)}><Eye className="w-3.5 h-3.5" /> View Details</Button>
+                            <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
+                            {hasScheduled && (
+                              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-xs font-medium text-teal-800">
+                                <CheckCircle2 className="w-3 h-3" />Scheduled
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {expandedScope !== q.id && (
+                          <div className="px-5 pb-4 border-t pt-3"><UnifiedScopeMaterialsView quote={q} /></div>
+                        )}
+
+                        {canEditScopes && expandedScope === q.id && (
+                          <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
+                            <ScopePanel
+                              quote={q}
+                              services={servicesByQuote[q.id] || []}
+                              buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
+                              onSendGeneralLabour={() => setGeneralLabourSendQuote(q)}
+                              onQuoteUpdate={async (data) => {
+                                await base44.entities.Quote.update(q.id, data);
+                                queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                              }}
+                              suggestedScheduleDate={(() => {
+                                const onlineItems = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
+                                if (onlineItems.length === 0) return undefined;
+                                return onlineItems.map(m => m.eta).sort().pop();
+                              })()}
+                            />
+                          </div>
+                        )}
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       )}
 
-      {detailQuote && (
-        <JobDetailDrawer quote={detailQuote} onClose={() => setDetailQuote(null)} />
+      {/* ── Materials Pulse Tab ── */}
+      {hubTab === 'materials' && (
+        <MaterialsPulseTab
+          quotes={quotes}
+          quoteReports={quoteReports}
+          materialLineItems={materialLineItems}
+          materialOrders={materialOrders}
+        />
       )}
+
+      {/* ── Purchasing Tab ── */}
+      {hubTab === 'purchasing' && <PurchasingTab />}
+
+      {detailQuote && <JobDetailDrawer quote={detailQuote} onClose={() => setDetailQuote(null)} />}
 
       {generalLabourSendQuote && (
         <SendScopeDialog
