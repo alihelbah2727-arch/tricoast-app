@@ -4,7 +4,6 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { CalendarClock, FileText, Package, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, BookOpen, Calendar } from 'lucide-react';
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
-import PaymentMilestonesSection from '@/components/operations/PaymentMilestonesSection';
 import PipelineKPICards from '@/components/operations/PipelineKPICards';
 
 const SCHEDULING_CARDS = [
@@ -98,13 +97,6 @@ export default function OperationsDashboard() {
             {PURCHASING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
           </div>
         </section>
-      )}
-
-
-
-      {/* Payment Milestones */}
-      {showScheduling && (
-        <PaymentMilestonesSection />
       )}
 
       {/* Project Calendar */}
