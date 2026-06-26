@@ -455,8 +455,19 @@ export default function Reporting() {
             </div>
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
-                <Pie data={statusBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={({ name, value }) => `${name}: ${value}`} onClick={(data) => setClickedFilter({ type: 'status', value: data.name })}>
-                  {statusBreakdown.map((entry, idx) => (<Cell key={idx} fill={STATUS_COLORS[entry.name] || '#94a3b8'} style={{ cursor: 'pointer' }} />))}
+                <Pie 
+                  data={statusBreakdown} 
+                  dataKey="value" 
+                  nameKey="name" 
+                  cx="50%" 
+                  cy="50%" 
+                  outerRadius={80} 
+                  label={({ name, value }) => `${name}: ${value}`} 
+                  onClick={(data) => setClickedFilter({ type: 'status', value: data.name })}
+                >
+                  {statusBreakdown.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.name] || '#94a3b8'} style={{ cursor: 'pointer' }} />
+                  ))}
                 </Pie>
                 <Tooltip />
               </PieChart>
