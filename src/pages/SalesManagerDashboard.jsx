@@ -1037,12 +1037,12 @@ export default function SalesManagerDashboard() {
                 <thead className="border-b bg-muted/30">
                   <tr>
                     <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Vendor</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Order #</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Store</th>
                     <th className="text-left px-5 py-3 font-medium text-xs">Order Date</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Expected Delivery</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs">Delivery Date</th>
                     <th className="text-left px-5 py-3 font-medium text-xs">Status</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Total Value</th>
+                    <th className="text-right px-5 py-3 font-medium text-xs">Total Amount</th>
                     <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
                   </tr>
                 </thead>
@@ -1066,34 +1066,32 @@ export default function SalesManagerDashboard() {
                         const quote = quotes.find(q => q.id === o.quote_id);
                         return quote?.region === selectedRegion;
                       })
-                      .sort((a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0))
+                      .sort((a, b) => new Date(b.order_date || 0) - new Date(a.order_date || 0))
                       .map(order => {
-                        const quote = quotes.find(q => q.id === order.quote_id);
-                        const statusColors = {
-                          Draft: 'bg-slate-100 text-slate-700',
-                          Ordered: 'bg-blue-100 text-blue-700',
-                          Shipped: 'bg-amber-100 text-amber-700',
-                          Delivered: 'bg-emerald-100 text-emerald-700',
-                          Cancelled: 'bg-red-100 text-red-700',
-                        };
-                        return (
-                          <tr key={order.id} className="hover:bg-muted/20">
-                            <td className="px-5 py-3 font-medium">{quote?.customer_name || order.customer_name || '—'}</td>
-                            <td className="px-5 py-3 text-muted-foreground">{quote?.quote_number || '—'}</td>
-                            <td className="px-5 py-3 text-sm">{order.vendor_name || '—'}</td>
-                            <td className="px-5 py-3 text-muted-foreground">
-                              {order.created_date ? new Date(order.created_date).toLocaleDateString() : '—'}
-                            </td>
-                            <td className="px-5 py-3 text-muted-foreground">
-                              {order.eta ? new Date(order.eta).toLocaleDateString() : '—'}
-                            </td>
-                            <td className="px-5 py-3">
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[order.status] || 'bg-muted text-muted-foreground'}`}>
-                                {order.status}
-                              </span>
-                            </td>
+                       const quote = quotes.find(q => q.id === order.quote_id);
+                       const orderStatus = order.status || 'Incomplete';
+                       const statusColors = {
+                         Incomplete: 'bg-amber-100 text-amber-700',
+                         Complete: 'bg-emerald-100 text-emerald-700',
+                       };
+                       return (
+                         <tr key={order.id} className="hover:bg-muted/20">
+                           <td className="px-5 py-3 font-medium">{order.customer_name || '—'}</td>
+                           <td className="px-5 py-3 text-muted-foreground">{order.order_number || '—'}</td>
+                           <td className="px-5 py-3 text-sm">{order.target_store_name || order.target_store_number || '—'}</td>
+                           <td className="px-5 py-3 text-muted-foreground">
+                             {order.order_date ? new Date(order.order_date).toLocaleDateString() : '—'}
+                           </td>
+                           <td className="px-5 py-3 text-muted-foreground">
+                             {order.delivery_date ? new Date(order.delivery_date).toLocaleDateString() : '—'}
+                           </td>
+                           <td className="px-5 py-3">
+                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[orderStatus] || 'bg-muted text-muted-foreground'}`}>
+                               {orderStatus}
+                             </span>
+                           </td>
                             <td className="px-5 py-3 text-right font-medium">
-                              {formatCurrency(order.total_value || 0)}
+                              {formatCurrency(order.total_amount || order.total_value || 0)}
                             </td>
                             <td className="px-5 py-3 text-center">
                               <Button variant="ghost" size="sm" onClick={() => navigate(`/material-order/${order.id}`)} className="gap-1.5 text-xs">
