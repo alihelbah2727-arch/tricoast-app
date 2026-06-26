@@ -33,7 +33,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
       >
         <td className="px-4 py-3">
           <div className="font-mono text-sm text-foreground">
-            {lead.lead_number ? `#${lead.lead_number}` : '—'}
+            {lead.booking_id || lead.lead_number ? `#${lead.booking_id || lead.lead_number}` : '—'}
           </div>
         </td>
         <td className="px-4 py-3">
