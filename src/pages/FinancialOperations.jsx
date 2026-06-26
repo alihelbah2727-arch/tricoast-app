@@ -15,6 +15,7 @@ import { differenceInDays, format } from 'date-fns';
 import { toast } from 'sonner';
 import { buildContractHTML } from '@/lib/contractUtils';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
+import SecondPaymentReminders from '@/components/finance/SecondPaymentReminders';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import {
   DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck,
@@ -677,46 +678,7 @@ export default function FinancialOperations() {
 
       {/* ======================== ALERTS ======================== */}
       {activeTab === 'alerts' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">{unreadCount > 0 ? `${unreadCount} unread reminder${unreadCount !== 1 ? 's' : ''}` : 'All caught up'}</p>
-            {unreadCount > 0 && <Button variant="outline" size="sm" onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending} className="gap-2"><CheckCheck className="w-4 h-4" />Mark all as read</Button>}
-          </div>
-          <div className="flex gap-1.5">
-            {['All', 'Unread', 'Read'].map(f => (
-              <button key={f} onClick={() => setAlertFilter(f)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${alertFilter === f ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {f}{f === 'Unread' && unreadCount > 0 && <span className="ml-1.5 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-xs">{unreadCount}</span>}
-              </button>
-            ))}
-          </div>
-          {loadingAlerts ? <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
-            : filteredAlerts.length === 0 ? <Card className="p-12 text-center"><BellRing className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" /><p className="text-muted-foreground">No reminders found.</p></Card>
-            : (
-              <div className="space-y-3">
-                {filteredAlerts.map(n => (
-                  <Card key={n.id} className={`p-4 transition-all ${!n.read ? 'border-primary/30 bg-primary/5' : ''}`}>
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-3 flex-1 min-w-0">
-                        {!n.read && <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-2" />}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1 flex-wrap">
-                            {n.quote_number && <Badge variant="outline" className="text-xs font-mono">{n.quote_number}</Badge>}
-                            <span className="text-xs text-muted-foreground">{n.user_email}</span>
-                          </div>
-                          <p className="text-sm text-foreground leading-snug">{n.message}</p>
-                          <p className="text-xs text-muted-foreground mt-1.5">{n.created_date ? format(new Date(n.created_date), 'MMM d, yyyy • h:mm a') : ''}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {n.quote_id && <Button size="sm" variant="ghost" className="h-8 text-xs gap-1.5" onClick={() => navigate(`/quote/${n.quote_id}`)}><LinkIcon className="w-3 h-3" />View Quote</Button>}
-                        {!n.read && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => markReadMutation.mutate(n.id)}>Mark read</Button>}
-                      </div>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-        </div>
+        <SecondPaymentReminders />
       )}
 
       {/* ======================== PAYMENT HOLDS ======================== */}
