@@ -62,6 +62,7 @@ import InstallerDirectoryPage from '@/pages/hr/InstallerDirectoryPage';
 import CompliancePage from '@/pages/hr/CompliancePage';
 import LegalPage from '@/pages/hr/LegalPage';
 import PurchasingVendors from '@/pages/PurchasingVendors';
+import PurchasingDashboard from '@/pages/PurchasingDashboard';
 import DocumentRepository from '@/pages/hr/DocumentRepository';
 import RoughMaterialsAdvisor from '@/pages/RoughMaterialsAdvisor';
 import SupportChat from '@/pages/SupportChat';
@@ -110,6 +111,7 @@ const AuthenticatedApp = () => {
         <Route path="/payment-holds" element={<PaymentHolds />} />
         <Route path="/subcontractors" element={<Vendors />} />
         <Route path="/vendors" element={<PurchasingVendors />} />
+        <Route path="/purchasing" element={<PurchasingDashboard />} />
         <Route path="/sales-reps" element={<SalesReps />} />
         <Route path="/sales-rep/:email" element={<SalesRepProfile />} />
         <Route path="/contractor-dashboard" element={<ContractorDashboard />} />
