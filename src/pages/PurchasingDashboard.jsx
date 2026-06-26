@@ -9,6 +9,7 @@ import ArrivedMaterialsReport from './ArrivedMaterialsReport';
 import PurchasingVendors from './PurchasingVendors';
 import POTracking from './POTracking';
 import InvoiceReconciliation from './InvoiceReconciliation';
+import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
 
 const TABS = [
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
@@ -42,6 +43,9 @@ export default function PurchasingDashboard() {
           </Button>
         )}
       </div>
+
+      {/* Action Items */}
+      <PurchasingActionItems onTabChange={setActiveTab} />
 
       {/* Tab Bar */}
       <div className="flex gap-1 flex-wrap border-b mb-6 pb-0">
