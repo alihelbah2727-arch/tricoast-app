@@ -1180,7 +1180,6 @@ export default function QuoteBuilder() {
                     <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Home">Home</SelectItem>
-                      <SelectItem value="Town House">Town House</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
