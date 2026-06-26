@@ -5,7 +5,6 @@ import { Card } from '@/components/ui/card';
 import { CalendarClock, FileText, Package, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, BookOpen, Calendar } from 'lucide-react';
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
 import PaymentMilestonesSection from '@/components/operations/PaymentMilestonesSection';
-import ActionRequiredPanel from '@/components/operations/ActionRequiredPanel';
 import PipelineKPICards from '@/components/operations/PipelineKPICards';
 
 const SCHEDULING_CARDS = [
@@ -61,9 +60,6 @@ export default function OperationsDashboard() {
         <h1 className="text-2xl font-bold">Operations Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">Central hub for scheduling and purchasing operations</p>
       </div>
-
-      {/* Action Required Panel */}
-      <ActionRequiredPanel />
 
       {/* Pipeline KPI Cards */}
       <PipelineKPICards />
