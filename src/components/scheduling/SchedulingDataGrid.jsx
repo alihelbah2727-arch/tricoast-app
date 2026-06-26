@@ -122,7 +122,7 @@ export default function SchedulingDataGrid({
 
   return (
     <div className="border rounded-xl overflow-hidden bg-card shadow-sm">
-      <div className="overflow-hidden">
+      <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
           <thead className="bg-muted/50 border-b sticky top-0 z-10">
             <tr>
