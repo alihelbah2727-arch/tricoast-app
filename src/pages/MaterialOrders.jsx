@@ -188,6 +188,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           <Link to={`/quote/${quote.id}`} className="text-xs text-muted-foreground hover:text-primary transition-colors font-mono shrink-0">
             {quote.quote_number}
           </Link>
+          {quote.lead_id && <span className="text-xs text-muted-foreground hidden sm:inline">Lead #{quote.lead_id.slice(-6)}</span>}
           {quote.store_name && <span className="text-xs text-muted-foreground hidden sm:inline">{quote.store_name}{quote.store_number ? ` #${quote.store_number}` : ''}</span>}
           {quote.renovation_type && <span className="text-xs bg-muted px-2 py-0.5 rounded hidden md:inline">{quote.renovation_type}</span>}
           {!isSalesRep ? (
