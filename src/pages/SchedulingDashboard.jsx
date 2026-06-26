@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Search, CalendarClock, User, MapPin, Wrench, Eye, ChevronDown, ChevronRight,
-  Zap, Droplets, Wind, Pencil, Save, X, HardHat, CheckCircle2, Clock,
-  CalendarDays, MessageSquare, Filter, AlertTriangle, LayoutList, Calendar,
-  Package, ShoppingCart, TrendingUp, ArrowRight, Boxes, ExternalLink
+  Search, CalendarClock, ChevronDown, ChevronRight,
+  Zap, Droplets, Wind, X, CheckCircle2, Clock,
+  CalendarDays, Filter, LayoutList, Calendar,
+  Package, ShoppingCart, TrendingUp, ArrowRight, Boxes, ExternalLink, Eye, AlertTriangle,
+  HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare
 } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
@@ -28,6 +29,7 @@ import CapacityPlanningDashboard from '@/components/scheduling/CapacityPlanningD
 import GanttChart from '@/components/scheduling/GanttChart';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
+import SchedulingDataGrid from '@/components/scheduling/SchedulingDataGrid';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -324,8 +326,6 @@ export default function SchedulingDashboard() {
   const [statusTab, setStatusTab] = useState(['Sold']);
   const [viewMode, setViewMode] = useState('p1_verified');
   const [actionFilter, setActionFilter] = useState('needs_action');
-  const [expandedScope, setExpandedScope] = useState(null);
-  const [togglingId, setTogglingId] = useState(null);
   const [viewTab, setViewTab] = useState('list');
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
@@ -352,24 +352,7 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.Quote.list('-updated_date', 500),
   });
 
-  const { data: allServiceItems = [] } = useQuery({
-    queryKey: ['scheduling-service-lines', expandedScope],
-    queryFn: async () => {
-      if (!expandedScope) return [];
-      return base44.entities.ServiceLineItem.filter({ quote_id: expandedScope });
-    },
-    enabled: !!expandedScope,
-    staleTime: 0,
-  });
-
-  const servicesByQuote = useMemo(() => {
-    const map = {};
-    allServiceItems.forEach(item => {
-      if (!map[item.quote_id]) map[item.quote_id] = [];
-      map[item.quote_id].push(item);
-    });
-    return map;
-  }, [allServiceItems]);
+  const servicesByQuote = {};
 
   const statusQuotes = useMemo(() =>
     quotes.filter(q => Array.isArray(statusTab) ? statusTab.includes(q.status) : q.status === statusTab),
@@ -428,14 +411,7 @@ export default function SchedulingDashboard() {
     return stale;
   }, [filtered, actionFilter]);
 
-  const toggleActioned = async (q) => {
-    setTogglingId(q.id);
-    const newVal = !q.scheduling_notified;
-    await base44.entities.Quote.update(q.id, { scheduling_notified: newVal });
-    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    toast.success(newVal ? 'Marked as actioned' : 'Moved back to needs action');
-    setTogglingId(null);
-  };
+
 
   const isLoading = loadingQuotes;
 
@@ -731,110 +707,21 @@ export default function SchedulingDashboard() {
 
               {isLoading ? (
                 <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
-              ) : filtered.length === 0 ? (
-                <Card className="p-12 text-center">
-                  <CalendarClock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-                  <p className="text-muted-foreground font-medium">No projects found</p>
-                  <p className="text-sm text-muted-foreground mt-1">Try a different filter.</p>
-                </Card>
               ) : (
-                <div className="space-y-4">
-                  {filtered.map(q => {
-                    const isStale = staleQuoteIds.has(q.id);
-                    const urgency = paymentUrgencyByQuote[q.id];
-                    const p1Verified = payment1VerifiedByQuote[q.id];
-                    const p1Known = q.id in payment1VerifiedByQuote;
-                    const matEta = materialEtaByQuote[q.id];
-                    const hasOnlineMaterials = matEta && matEta.total > 0;
-                    const allEtaEntered = hasOnlineMaterials && matEta.withEta === matEta.total;
-                    const latestEta = allEtaEntered ? materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta).map(m => m.eta).sort().pop() : null;
-                    const hasScheduled = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
-                    if (hasScheduled && !q.scheduling_notified) {
-                      base44.entities.Quote.update(q.id, { scheduling_notified: true }).then(() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] }));
-                    }
-                    return (
-                      <Card key={q.id} className={`overflow-hidden transition-all ${urgency?.label === 'CRITICAL' ? 'border-2 border-red-400 bg-red-50/20 shadow-md' : urgency?.label === 'Urgent' ? 'border-2 border-orange-400 bg-orange-50/20 shadow-md' : isStale ? 'border-2 border-amber-400 bg-amber-50/30 shadow-md' : ''}`}>
-                        <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-3 flex-wrap">
-                              <p className="text-xs font-mono text-primary font-semibold">{q.quote_number}</p>
-                              {p1Known && (p1Verified
-                                ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 Verified</span>
-                                : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500"><Clock className="w-3 h-3" />Awaiting P1</span>
-                              )}
-                              {hasOnlineMaterials && (allEtaEntered
-                                ? <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-xs font-medium text-teal-700"><Package className="w-3 h-3" />Materials Ready{latestEta ? ` · ${format(new Date(latestEta + 'T12:00:00'), 'MMM d')}` : ''}</span>
-                                : <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-600"><Package className="w-3 h-3" />Awaiting ETA ({matEta.withEta}/{matEta.total})</span>
-                              )}
-                              {urgency && (
-                                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${urgency.color}`}>
-                                  <span>{urgency.emoji}</span>{urgency.label} — {urgency.days}d unscheduled
-                                </div>
-                              )}
-                              {isStale && !urgency && (
-                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
-                                  <AlertTriangle className="w-3 h-3" />Stale ({Math.round((now - new Date(q.updated_date)) / (1000 * 60 * 60))}h)
-                                </div>
-                              )}
-                              <h3 className="text-base font-semibold">{q.customer_name}</h3>
-                              <StatusPill status={q.status} />
-                            </div>
-                            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
-                              {q.renovation_type && <span className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5" />{q.renovation_type}</span>}
-                              {q.sales_rep_name && <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" />{q.sales_rep_name}</span>}
-                              {q.region && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{q.region}</span>}
-                              {q.customer_address && <span className="text-xs">{q.customer_address}</span>}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                            <span className="text-xs text-muted-foreground hidden sm:block">Updated {q.updated_date ? format(new Date(q.updated_date), 'MMM d, yyyy') : '—'}</span>
-                            <Button size="sm" variant={q.scheduling_notified ? 'outline' : 'default'} className={`gap-1.5 h-8 text-xs ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`} disabled={togglingId === q.id} onClick={() => toggleActioned(q)}>
-                              {q.scheduling_notified ? <><CheckCircle2 className="w-3.5 h-3.5" /> Actioned</> : <><Clock className="w-3.5 h-3.5" /> Mark Actioned</>}
-                            </Button>
-                            {canEditScopes && (
-                              <Button size="sm" variant={expandedScope === q.id ? 'secondary' : 'outline'} className="gap-1.5 h-8 text-xs" onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}>
-                                <HardHat className="w-3.5 h-3.5" />Scope Documents
-                                {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                              </Button>
-                            )}
-                            <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => openComments(q.id, q.quote_number)}><MessageSquare className="w-3.5 h-3.5" /> Comments</Button>
-                            <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setDetailQuote(q)}><Eye className="w-3.5 h-3.5" /> View Details</Button>
-                            <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
-                            {hasScheduled && (
-                              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-100 border border-teal-300 text-xs font-medium text-teal-800">
-                                <CheckCircle2 className="w-3 h-3" />Scheduled
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {expandedScope !== q.id && (
-                          <div className="px-5 pb-4 border-t pt-3"><UnifiedScopeMaterialsView quote={q} /></div>
-                        )}
-
-                        {canEditScopes && expandedScope === q.id && (
-                          <div className="border-t px-5 pb-5 pt-1 bg-muted/20">
-                            <ScopePanel
-                              quote={q}
-                              services={servicesByQuote[q.id] || []}
-                              buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, servicesByQuote[q.id] || [], [])}
-                              onSendGeneralLabour={() => setGeneralLabourSendQuote(q)}
-                              onQuoteUpdate={async (data) => {
-                                await base44.entities.Quote.update(q.id, data);
-                                queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-                              }}
-                              suggestedScheduleDate={(() => {
-                                const onlineItems = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
-                                if (onlineItems.length === 0) return undefined;
-                                return onlineItems.map(m => m.eta).sort().pop();
-                              })()}
-                            />
-                          </div>
-                        )}
-                      </Card>
-                    );
-                  })}
-                </div>
+                <SchedulingDataGrid
+                  rows={filtered}
+                  paymentUrgencyByQuote={paymentUrgencyByQuote}
+                  payment1VerifiedByQuote={payment1VerifiedByQuote}
+                  materialEtaByQuote={materialEtaByQuote}
+                  materialLineItems={materialLineItems}
+                  staleQuoteIds={staleQuoteIds}
+                  canEditScopes={canEditScopes}
+                  servicesByQuote={servicesByQuote}
+                  onCommentOpen={(id, num) => openComments(id, num)}
+                  onDetailOpen={(q) => setDetailQuote(q)}
+                  onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
+                  contractors={contractors}
+                />
               )}
             </>
           )}
