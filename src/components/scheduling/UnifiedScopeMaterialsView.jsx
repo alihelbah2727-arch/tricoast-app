@@ -4,7 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronRight, Wrench, Package, CheckCircle2, Circle, AlertTriangle, Clock } from 'lucide-react';
+import { ChevronDown, ChevronRight, Wrench, Package, CheckCircle2, Circle, AlertTriangle, Clock, CalendarClock } from 'lucide-react';
+import { format } from 'date-fns';
 import { getScopeDesc, getItemTrade } from '@/lib/getScopeDesc';
 
 const TRADE_CONFIG = {
@@ -88,6 +89,13 @@ export default function UnifiedScopeMaterialsView({ quote }) {
   const orderedCount = materialsByStatus.ordered?.length || 0;
   const pendingCount = materialsByStatus.pending?.length || 0;
 
+  // Latest ETA across all online material items that have an ETA entered
+  const onlineEtas = materialItems
+    .filter(m => m.source === 'Online' && m.eta)
+    .map(m => m.eta)
+    .sort();
+  const latestEta = onlineEtas.length > 0 ? onlineEtas[onlineEtas.length - 1] : null;
+
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       {/* Progress */}
@@ -155,6 +163,14 @@ export default function UnifiedScopeMaterialsView({ quote }) {
             </div>
           </CollapsibleContent>
         </Collapsible>
+      )}
+
+      {/* ETA badge */}
+      {latestEta && (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium bg-teal-50 text-teal-700 border-teal-200">
+          <CalendarClock className="w-3 h-3" />
+          ETA: {format(new Date(latestEta + 'T12:00:00'), 'MMM d, yyyy')}
+        </span>
       )}
 
       {serviceItems.length === 0 && materialItems.length === 0 && (
