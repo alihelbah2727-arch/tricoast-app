@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown, GitBranch, ExternalLink, Eye } from 'lucide-react';
 import { format } from 'date-fns';
+import LeadProgressBar from '@/components/leads/LeadProgressBar';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -87,10 +88,8 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
         <td className="px-4 py-3 text-sm text-muted-foreground">
           {lead.assigned_to_name || '—'}
         </td>
-        <td className="px-4 py-3">
-          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${STATUS_COLORS[lead.status] || 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-            {lead.status}
-          </span>
+        <td className="px-4 py-3 min-w-[180px]">
+          <LeadProgressBar lead={lead} quote={latestQuote} />
         </td>
         <td className="px-4 py-3 text-xs text-muted-foreground">
           {latestQuote ? (
@@ -178,7 +177,7 @@ export default function LeadsTable({ leads, allQuotes, isAdmin, onOpen, onEdit, 
               {colHeader('Renovation', 'renovation_type')}
               {colHeader('Store', 'store_number')}
               {colHeader('Assigned To', 'assigned_to_name')}
-              {colHeader('Status', 'status')}
+              {colHeader('Progress', 'status')}
               <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Quote</th>
               {colHeader('Created', 'created_date')}
               <th className="px-4 py-3 w-20" />
