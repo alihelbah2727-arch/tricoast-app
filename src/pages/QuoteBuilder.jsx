@@ -1162,12 +1162,6 @@ export default function QuoteBuilder() {
                    <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Number</Label>
                    <Input value={quote.quote_number} readOnly className="bg-muted/50 font-mono" />
                  </div>
-                 {quote.lead_id && (
-                   <div>
-                     <Label className="text-xs text-muted-foreground mb-1.5 block">Lead ID</Label>
-                     <Input value={quote.lead_id} readOnly className="bg-muted/50 font-mono text-xs" />
-                   </div>
-                 )}
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
                     <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold} disabled={isSold} />
