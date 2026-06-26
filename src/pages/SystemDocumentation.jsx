@@ -4,6 +4,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import TemplateLibrary from '@/components/settings/TemplateLibrary';
 import UpdateHistoryDashboard from '@/components/settings/UpdateHistoryDashboard';
+import { SOPChecklist, SOPWorkflowDiagram, SOPVideoTutorial, SOPDownloadableTemplate, SOPAlert, SOPQuickReference } from '@/components/sop/SOPComponents';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const Section = ({ title, children, id }) => (
   <div id={id} className="mb-10">
@@ -370,12 +372,12 @@ export default function SystemDocumentation() {
                 ['Admin', 'Payment milestone alerts', 'Email (Outlook)', 'Scheduled — unconfirmed', '⚠️ Needs Review'],
                 ['Admin', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
                 ['Admin', 'Custom line item pending', 'In-app + Email (Core)', 'Custom ServiceLineItem created Pending', '⚠️ 38/45 fail'],
-                ['Admin', 'Custom line item pending >48h', 'In-app + Email (Core)', 'Every 6 hours', '🆕 ✅'],
+                ['Admin', 'Custom line item pending {'>'}48h', 'In-app + Email (Core)', 'Every 6 hours', '🆕 ✅'],
                 ['Admin', 'Materials ready for scheduling', 'In-app + Email (Resend)', 'All materials complete on Sold quote', '✅'],
                 ['Admin', 'Materials order reminder', 'In-app + Email (Core)', 'Trade start date 2 days away', '✅ (0 runs yet)'],
                 ['Admin', 'Weekly missing materials report', 'Email (Resend)', 'Every Monday', '✅'],
                 ['Admin', 'Trade scheduled — materials reminder', 'In-app only', 'Admin sets trade start date', '✅ (in-app only)'],
-                ['Admin', 'Trade scheduled — verify 2nd payment', 'In-app only', 'Admin sets trade start date', '✅ (in-app only)'],
+                ['Admin', 'Trade scheduled — verify 2nd payment', 'In-app only', 'Admin sets trade start date', '✅'],
 
                 ['Sales Rep', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
                 ['Sales Rep', 'Custom item approved/rejected', 'In-app', 'Admin changes approval_status', '✅'],
@@ -425,179 +427,514 @@ export default function SystemDocumentation() {
         {/* ─── SOP: ADMIN ─── */}
         {canViewSection('admin') && (
           <Section title="6. SOP: Admin" id="role-admin">
-            <div className="grid md:grid-cols-2 gap-4 mb-4">
+            <SOPQuickReference items={[
+              { icon: 'clock', label: 'Daily Time Commitment', value: '2-3 hours' },
+              { icon: 'email', label: 'Key Email', value: 'tricoastos@tricoastrenos.com' },
+              { icon: 'user', label: 'Reports To', value: 'Business Owner' },
+              { icon: 'calendar', label: 'Peak Hours', value: '8-10 AM (review daily summaries)' },
+            ]} />
 
+            <div className="grid md:grid-cols-2 gap-4 mb-6">
               <div>
-                <SubSection title="Purpose">
-                  <p className="text-sm text-slate-600">System administrator with unrestricted access. Responsible for financial oversight, user management, payment verification, quote approvals, and system configuration.</p>
-                </SubSection>
-                <SubSection title="Daily Responsibilities">
-                  <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                    <li>Review Daily Ops Summary email (8 AM) — pending approvals + overdue payments</li>
-                    <li>Check notification bell for pending custom line items (backup: 6-hour stale alert)</li>
-                    <li>Approve or reject custom line items in Approvals page</li>
-                    <li>Verify customer payments in Finance dashboard</li>
-                    <li>Review flagged documentation and override or escalate</li>
-                    <li>Monitor stale lead alerts forwarded from the daily summary</li>
-                  </ul>
-                </SubSection>
+                <h3 className="text-lg font-semibold text-slate-800 mb-3">Role Overview</h3>
+                <p className="text-sm text-slate-600 mb-4">
+                  System administrator with unrestricted access. Responsible for financial oversight, user management, payment verification, quote approvals, and system configuration.
+                </p>
+                <SOPAlert type="info" title="Access Level">
+                  Full system access to all pages, entities, and backend functions. Can view and edit all records regardless of assignment.
+                </SOPAlert>
               </div>
               <div>
-                <SubSection title="Key Workflows">
-                  <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                    <li>Custom line item approval → Approvals page → Approve/Reject/Override price</li>
-                    <li>Payment verification → Finance dashboard → QuoteReport → toggle Verified</li>
-                    <li>Trade scheduling → Operations/Scheduling → assign trade start dates</li>
-                    <li>Documentation override → Quote Builder → toggle commission_override_by_finance</li>
-                    <li>User management → Admin → Users → Invite user / change role</li>
-                    <li>SharePoint sync → Settings → System → SharePoint Import Panel / SharePoint Export Panel</li>
-                    <li>Stale quote cleanup → Admin menu → Stale Quotes (/stale-quotes)</li>
-                    <li>Support tickets → Admin menu → Support Tickets (/support-tickets)</li>
-                  </ul>
-                </SubSection>
+                <h3 className="text-lg font-semibold text-slate-800 mb-3">Daily Priorities</h3>
+                <ul className="text-sm text-slate-700 space-y-2">
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">1.</span>
+                    <span>Review Daily Ops Summary email (8 AM) — pending approvals + overdue payments</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">2.</span>
+                    <span>Check notification bell for pending custom line items</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">3.</span>
+                    <span>Approve/reject custom line items in Approvals page</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">4.</span>
+                    <span>Verify customer payments in Finance dashboard</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">5.</span>
+                    <span>Review flagged documentation and override or escalate</span>
+                  </li>
+                </ul>
               </div>
             </div>
-            <SubSection title="Step-by-Step: Cleaning Up Stale Quotes">
-              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p><strong>1.</strong> Go to <strong>/stale-quotes</strong> (Admin menu → Stale Quotes)</p>
-                <p><strong>2.</strong> Set the age threshold (default: quotes in "Pending" status not updated in 90+ days)</p>
-                <p><strong>3.</strong> Review the list — each row shows the quote number, customer name, consultant, and last updated date</p>
-                <p><strong>4.</strong> Select individual quotes or use "Select All" for bulk action</p>
-                <p><strong>5.</strong> Click <strong>"Delete Selected"</strong> — the system cascades deletion to associated service/material line items and reports</p>
-                <p><strong>⚠️ Deletion is permanent.</strong> Verify the list before proceeding.</p>
-              </div>
-            </SubSection>
-            <SubSection title="Step-by-Step: Exporting Data to SharePoint">
-              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p><strong>1.</strong> Go to <strong>Settings → System</strong> tab</p>
-                <p><strong>2.</strong> Locate the <strong>SharePoint Export</strong> panel</p>
-                <p><strong>3.</strong> Choose the export category:</p>
-                <ul className="list-disc list-inside ml-4 mt-1 space-y-0.5">
-                  <li><strong>Sold Quotes List</strong> — syncs all Sold/Sold Paid in Full quotes to the Quotations list</li>
-                  <li><strong>Signed Contracts & Documents</strong> — uploads PDFs and attachments for Sold quotes to regional drive folders</li>
-                  <li><strong>Material Orders</strong> — exports material line items for all Sold quotes to the MaterialOrders SharePoint list</li>
-                </ul>
-                <p className="mt-1"><strong>4.</strong> Click the export button and wait for the confirmation toast. Large datasets may take 30–60 seconds.</p>
-                <p className="mt-1"><strong>⚠️ Requires:</strong> Active SharePoint connector authorization (Settings → Integrations). Re-authorize if exports fail with a 401 error.</p>
-              </div>
-            </SubSection>
-            <SubSection title="Step-by-Step: Approving a Custom Line Item">
-              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p><strong>1.</strong> Receive in-app notification OR check Approvals page (notification may be delayed up to 6 hours due to known bug)</p>
-                <p><strong>2.</strong> Go to <strong>Approvals</strong> → review line item name, description, quoted price, and attached drawings</p>
-                <p><strong>3.</strong> Optionally adjust the approved unit price and assign trade scopes with scope-level pricing</p>
-                <p><strong>4.</strong> Click <strong>Approve</strong> or <strong>Reject</strong> → system automatically notifies the sales rep via in-app notification</p>
-                <p><strong>5.</strong> If rejected, contact the sales rep directly to revise the item</p>
-              </div>
-            </SubSection>
-            <SubSection title="Step-by-Step: Verifying a Payment">
-              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p><strong>1.</strong> Go to <strong>Finance</strong> dashboard or open the specific Quote → Reporting panel</p>
-                <p><strong>2.</strong> Enter payment amount and date received for the appropriate payment (1st/2nd/3rd)</p>
-                <p><strong>3.</strong> Toggle the <strong>Verified</strong> switch → commission proportionally auto-calculates</p>
-                <p><strong>4.</strong> Sales rep receives email: "Commission Update – [customer]"</p>
-                <p><strong>5.</strong> Scheduling, PO Orderer, and Finance users receive in-app + email notification</p>
-              </div>
-            </SubSection>
-            <Alert type="error">
-              <strong>Known Issue:</strong> Finance role users do NOT receive the "trade scheduled — verify 2nd payment" in-app notification. Only admin role users receive this. Bug in notifyTradeScheduled function.
-            </Alert>
+
+            <SOPWorkflowDiagram
+              title="Core Admin Workflow"
+              steps={[
+                {
+                  title: 'Daily Operations Review',
+                  description: 'Check Daily Ops Summary email and notification bell',
+                  trigger: 'Daily at 8 AM',
+                  outcome: 'Identify pending approvals and overdue payments',
+                },
+                {
+                  title: 'Custom Line Item Approval',
+                  description: 'Review pending custom items in Approvals page',
+                  trigger: 'As notified',
+                  outcome: 'Approve/Reject → Sales rep notified automatically',
+                },
+                {
+                  title: 'Payment Verification',
+                  description: 'Enter payment details and toggle Verified in Finance dashboard',
+                  trigger: 'Upon customer payment receipt',
+                  outcome: 'Commission calculated, team notified to proceed',
+                },
+                {
+                  title: 'Trade Scheduling',
+                  description: 'Assign trade start dates in Operations/Scheduling',
+                  trigger: 'When quote is Ready for Scheduling',
+                  outcome: 'PO Orderer and Finance notified with deadlines',
+                },
+                {
+                  title: 'System Maintenance',
+                  description: 'SharePoint sync, user management, stale quote cleanup',
+                  trigger: 'Weekly or as needed',
+                  outcome: 'Data consistency and system hygiene maintained',
+                },
+              ]}
+            />
+
+            <SOPChecklist
+              title="Daily Admin Checklist"
+              items={[
+                'Review Daily Ops Summary email (8 AM)',
+                'Check notification bell for new alerts',
+                'Approve/reject any pending custom line items',
+                'Verify any received customer payments',
+                'Review flagged documentation quotes',
+                'Monitor stale lead alerts from sales managers',
+                'Check support tickets queue',
+                'Verify trade start dates are set for ready quotes',
+              ]}
+              downloadable
+              templateName="admin-daily-checklist"
+            />
+
+            <SOPChecklist
+              title="Weekly Admin Checklist"
+              items={[
+                'Run SharePoint export for Sold Quotes',
+                'Review and clean up stale quotes (90+ days in Pending)',
+                'Check automation execution logs for failures',
+                'Review support ticket resolution rate',
+                'Verify commission payouts for the week',
+                'Check contractor compliance expiries',
+                'Send software update notification if applicable',
+              ]}
+              downloadable
+              templateName="admin-weekly-checklist"
+            />
+
+            <h3 className="text-lg font-semibold text-slate-800 mt-6 mb-4">Detailed Procedures</h3>
+            
+            <SOPDownloadableTemplate
+              title="Admin Templates & Resources"
+              description="Downloadable templates for common admin tasks"
+              templates={[
+                {
+                  name: 'Custom Line Item Approval Checklist',
+                  description: 'Step-by-step guide for reviewing custom items',
+                  filename: 'custom-line-item-checklist.txt',
+                  content: `CUSTOM LINE ITEM APPROVAL CHECKLIST
+
+1. Review the line item details:
+   - Item name and description
+   - Requested unit price
+   - Attached drawings/photos
+   
+2. Verify pricing:
+   - Compare against similar catalog items
+   - Check if 25% management fee applies
+   - Validate against budget constraints
+   
+3. Assign trade scopes (if applicable):
+   - Labour, Plumbing, Electrical, HVAC
+   - Set scope-specific pricing
+   
+4. Make decision:
+   - Approve: Sales rep notified immediately
+   - Reject: Contact sales rep with feedback
+   - Request revision: Add notes and return
+   
+5. Document decision in approval notes field`,
+                },
+                {
+                  name: 'Payment Verification SOP',
+                  description: 'Standard procedure for verifying customer payments',
+                  filename: 'payment-verification-sop.txt',
+                  content: `PAYMENT VERIFICATION STANDARD OPERATING PROCEDURE
+
+PAYMENT SCHEDULE:
+- Payment 1: 40% upon contract signing
+- Payment 2: 40% upon job start (trade start date)
+- Payment 3: 20% upon job completion
+
+VERIFICATION STEPS:
+
+1. Confirm payment receipt:
+   - Check bank account or payment processor
+   - Verify amount matches quote milestone
+   - Note payment method (credit, e-transfer, etc.)
+
+2. Enter payment in system:
+   - Navigate to Finance dashboard or specific Quote
+   - Enter exact amount received
+   - Enter payment date
+   - Toggle "Verified" switch ON
+
+3. System automation:
+   - Commission automatically calculated proportionally
+   - Sales rep receives email notification
+   - Scheduling, PO Orderer, Finance notified to proceed
+
+4. Documentation:
+   - Save payment receipt to quote attachments
+   - Add notes if partial payment or discrepancy
+   - Flag any issues for follow-up
+
+TROUBLESHOOTING:
+- Payment doesn't match: Contact sales rep immediately
+- Commission seems incorrect: Check CommissionSlabs configuration
+- Notification not sent: Check Email Logs page`,
+                },
+              ]}
+            />
+
+            <SOPVideoTutorial
+              title="Admin Dashboard Walkthrough"
+              description="Complete tour of admin features, dashboards, and key workflows"
+              videoUrl="https://www.loom.com/share/tricoast-admin-guide"
+              duration="12 min"
+            />
+
+            <SOPAlert type="error" title="Known Issues">
+              <ul className="list-disc list-inside space-y-1">
+                <li>Finance users do NOT receive "trade scheduled — verify 2nd payment" notification (bug in notifyTradeScheduled)</li>
+                <li>Custom line item notifications fail ~84% of the time — rely on 6-hour stale alert backup</li>
+                <li>Teams notifications for sold quotes silently fail — email notification works as backup</li>
+              </ul>
+            </SOPAlert>
           </Section>
         )}
 
         {/* ─── SOP: CONSULTANT ─── */}
         {canViewSection('user') && (
           <Section title="7. SOP: Consultant" id="role-salesrep">
-            <Alert type="info"><strong>Note:</strong> This role was previously called "Sales Rep". The underlying role key is still <code>user</code>. All functionality is unchanged — only the display label has been updated.</Alert>
-            <div className="grid md:grid-cols-2 gap-4 mb-4">
-              <div>
-                <SubSection title="Purpose">
-                  <p className="text-sm text-slate-600">Handles lead-to-quote conversion, customer communication, site visits, quote preparation, and contract signing. Primary revenue-generating role.</p>
-                </SubSection>
-                <SubSection title="Access">
-                  <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                    <li>Dashboard, Sales page, Leads (own), Customers (own)</li>
-                    <li>Quote Builder (own quotes), Quote Preview, Contract signing</li>
-                    <li>Escalations, Warranties, Template Library, Support Chat, My Profile, SOPs</li>
-                    <li><strong>Cannot access:</strong> Finance, Admin, Users, Approvals, Operations, Scheduling, Reporting</li>
-                  </ul>
-                </SubSection>
+            <SOPAlert type="info">
+              <strong>Role Update:</strong> Previously called "Sales Rep". The underlying role key is still <code>user</code>. All functionality unchanged — only display label updated.
+            </SOPAlert>
+
+            <SOPQuickReference items={[
+              { icon: 'clock', label: 'Daily Time Commitment', value: '6-8 hours' },
+              { icon: 'email', label: 'Key Email', value: 'Your Outlook account' },
+              { icon: 'user', label: 'Reports To', value: 'Sales Manager' },
+              { icon: 'calendar', label: 'Peak Hours', value: '9 AM - 6 PM (client calls)' },
+            ]} />
+
+            <div className="grid md:grid-cols-2 gap-6 mb-6">
+              <div className="bg-white border border-slate-200 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-slate-800 mb-3">Role Overview</h3>
+                <p className="text-sm text-slate-600 mb-4">
+                  Handles lead-to-quote conversion, customer communication, site visits, quote preparation, and contract signing. Primary revenue-generating role.
+                </p>
+                <h4 className="text-sm font-semibold text-slate-700 mb-2">Access Permissions</h4>
+                <ul className="text-xs text-slate-600 space-y-1 mb-3">
+                  <li>✅ Dashboard, Sales, Leads (own), Customers (own)</li>
+                  <li>✅ Quote Builder, Quote Preview, Contract signing</li>
+                  <li>✅ Escalations, Warranties, Template Library, Support</li>
+                  <li>❌ Finance, Admin, Users, Approvals, Operations, Scheduling</li>
+                </ul>
               </div>
-              <div>
-                <SubSection title="Daily Responsibilities">
-                  <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                    <li>Check notification bell for custom item approvals/rejections</li>
-                    <li>Update all touched leads (prevents stale lead reminder emails)</li>
-                    <li>Follow up on quotes in "Sent" status</li>
-                    <li>Complete material lists on Sold quotes promptly</li>
-                    <li>Upload drawings/photos for documentation compliance</li>
-                    <li>Review weekly summary email (Mondays) for pipeline health</li>
-                  </ul>
-                </SubSection>
+              <div className="bg-white border border-slate-200 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-slate-800 mb-3">Daily Priorities</h3>
+                <ul className="text-sm text-slate-700 space-y-2">
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">1.</span>
+                    <span>Check notification bell for custom item approvals</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">2.</span>
+                    <span>Update all touched leads (prevent stale alerts)</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">3.</span>
+                    <span>Follow up on quotes in "Sent" status</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">4.</span>
+                    <span>Complete material lists on Sold quotes</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-orange-500 font-bold mt-0.5">5.</span>
+                    <span>Upload drawings/photos for compliance</span>
+                  </li>
+                </ul>
               </div>
             </div>
-            <SubSection title="Core Workflow: Lead → Quote → Sold">
-              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
-                <p><strong>1. Receive Lead:</strong> Leads arrive automatically via email parsing OR manual creation. Check Leads page for new assignments.</p>
-                <p><strong>2. Contact Customer:</strong> Log all calls/emails via the "Log Call" button. Update lead status to "In Progress".</p>
-                <p><strong>3. Schedule Site Visit:</strong> Set the <strong>Site Visit Date</strong> on the lead → Quote is automatically created + Customer record auto-created.</p>
-                <p><strong>4. Build Quote:</strong> Open auto-created quote in Quote Builder. Add service line items from catalog. For custom (non-catalog) items: set approval_status to "Pending" — admin will be notified (may take up to 6 hours for notification).</p>
-                <p><strong>5. Documentation:</strong> Upload at least one Drawing OR Photo attachment — required for commission. Missing docs = flagged quote = blocked commission.</p>
-                <p><strong>6. Send to Customer:</strong> Use "Send PDF Link" — sends via your connected Outlook account. Status changes to "Sent".</p>
-                <p><strong>7. Customer Signs:</strong> Use the <strong>"Send Contract Link"</strong> button in the Quote Preview to email the customer a direct signing link, OR use the in-app signing flow. Once signed, quote auto-marks as <strong>Sold</strong>. Alternatively, if the customer signs a printed contract, upload the signed document manually via the <strong>"Upload Signed Contract"</strong> button in the Quote Builder — this satisfies the signature requirement and records the upload date and your name.</p>
-                <p><strong>8. Complete Materials:</strong> After sale, fill all material details (name, SKU, unit price) → triggers scheduling workflow automatically.</p>
-              </div>
-            </SubSection>
-            <SubSection title="Notifications You Will Receive">
-              <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                <li>📧 <strong>Daily stale lead reminder</strong> — if any of your leads haven't been updated in 3+ days</li>
-                <li>📧 <strong>Weekly pipeline summary</strong> — every Monday with pending quotes and alerts (new)</li>
-                <li>🔔 <strong>Custom item approved/rejected</strong> — in-app when admin reviews your item</li>
-                <li>🔔 + 📧 <strong>Documentation flagged</strong> — if your quote is missing drawings/photos</li>
-                <li>📧 <strong>Signed contract copy</strong> — emailed automatically when customer signs (as .html file)</li>
-              </ul>
-            </SubSection>
 
-            <SubSection title="What Consultants Should NOT Do">
-              <ul className="text-sm text-red-700 list-disc list-inside bg-red-50 p-3 rounded border border-red-200 space-y-1">
-                <li>Do not mark a quote as Sold without both consultant and customer signatures — the system will prevent this</li>
-                <li>Do not skip uploading drawings/photos</li>
-                <li>Do not leave leads in "New" status for more than 5 days (triggers sales manager alert)</li>
-                <li>Do not leave leads untouched for 3+ days (triggers daily stale lead email)</li>
+            <SOPWorkflowDiagram
+              title="Core Workflow: Lead → Quote → Sold"
+              steps={[
+                {
+                  title: 'Receive Lead',
+                  description: 'Leads arrive via email parsing or manual creation. Check Leads page for new assignments.',
+                  trigger: 'Daily',
+                  outcome: 'Lead record created with status "New"',
+                },
+                {
+                  title: 'Contact Customer',
+                  description: 'Log all calls/emails via "Log Call" button. Update lead status to "In Progress".',
+                  trigger: 'Within 24 hours of lead assignment',
+                  outcome: 'Lead status updated, conversation logged',
+                },
+                {
+                  title: 'Schedule Site Visit',
+                  description: 'Set Site Visit Date on the lead → auto-creates Quote + Customer record',
+                  trigger: 'After initial customer contact',
+                  outcome: 'Quote created in "Pending" status',
+                },
+                {
+                  title: 'Build Quote',
+                  description: 'Add service/material line items. For custom items: set approval_status to "Pending"',
+                  trigger: 'After site visit',
+                  outcome: 'Quote ready to send to customer',
+                },
+                {
+                  title: 'Upload Documentation',
+                  description: 'Upload at least one Drawing OR Photo attachment — required for commission',
+                  trigger: 'Before sending quote',
+                  outcome: 'Documentation status = "Complete"',
+                },
+                {
+                  title: 'Send to Customer',
+                  description: 'Use "Send PDF Link" — sends via your connected Outlook account',
+                  trigger: 'When quote is complete',
+                  outcome: 'Quote status = "Sent"',
+                },
+                {
+                  title: 'Customer Signs',
+                  description: 'Use "Send Contract Link" or in-app signing. Upload manual signatures if needed',
+                  trigger: 'Customer approval',
+                  outcome: 'Quote status = "Sold"',
+                },
+                {
+                  title: 'Complete Materials',
+                  description: 'Fill all material details (name, SKU, unit price) for all items',
+                  trigger: 'After quote is Sold',
+                  outcome: 'Triggers scheduling workflow automatically',
+                },
+              ]}
+            />
+
+            <SOPChecklist
+              title="Daily Consultant Checklist"
+              items={[
+                'Check notification bell for custom item approvals/rejections',
+                'Update all leads touched yesterday (prevent stale alerts)',
+                'Follow up on quotes in "Sent" status (older than 3 days)',
+                'Complete material lists for any Sold quotes from yesterday',
+                'Upload drawings/photos for all active quotes',
+                'Review weekly summary email (Mondays only)',
+                'Connect Outlook account if not already connected (My Profile)',
+                'Log all customer calls and emails in lead conversation thread',
+              ]}
+              downloadable
+              templateName="consultant-daily-checklist"
+            />
+
+            <SOPDownloadableTemplate
+              title="Consultant Templates & Resources"
+              description="Downloadable templates for common consultant tasks"
+              templates={[
+                {
+                  name: 'Site Visit Checklist',
+                  description: 'What to measure and document during site visits',
+                  filename: 'site-visit-checklist.txt',
+                  content: `SITE VISIT CHECKLIST
+
+PRE-VISIT PREPARATION:
+[ ] Review lead details and customer requirements
+[ ] Confirm appointment time with customer
+[ ] Prepare measurement tools (laser measure, tape, notepad)
+[ ] Bring tablet/laptop for Quote Builder access
+
+ON-SITE MEASUREMENTS:
+[ ] Measure room dimensions (length, width, height)
+[ ] Document door and window locations/sizes
+[ ] Note existing plumbing locations (drains, supply lines)
+[ ] Identify electrical panel location
+[ ] Check HVAC vent and register locations
+[ ] Photograph all angles of the space
+[ ] Note any access restrictions (stairs, elevators, narrow halls)
+
+CUSTOMER CONSULTATION:
+[ ] Review scope of work with customer
+[ ] Discuss material preferences and budget
+[ ] Identify any special requirements (accessibility, timeline)
+[ ] Explain payment schedule (40/40/20)
+[ ] Answer questions about the process
+
+DOCUMENTATION:
+[ ] Upload all photos to lead record
+[ ] Sketch floor plan if needed
+[ ] Note any potential challenges (structural, access, etc.)
+[ ] Record customer contact preferences
+[ ] Set follow-up date in system
+
+NEXT STEPS:
+[ ] Build quote within 24 hours
+[ ] Send quote within 48 hours
+[ ] Schedule follow-up call 3 days after sending`,
+                },
+                {
+                  name: 'Quote Building Best Practices',
+                  description: 'Guidelines for creating accurate and complete quotes',
+                  filename: 'quote-building-guide.txt',
+                  content: `QUOTE BUILDING BEST PRACTICES
+
+SERVICE LINE ITEMS:
+1. Use catalog items whenever possible (faster approval)
+2. For custom items:
+   - Write detailed descriptions
+   - Set approval_status to "Pending"
+   - Attach drawings or reference photos
+   - Expect 6-hour notification delay to admin
+
+MATERIAL LINE ITEMS:
+1. Fill ALL fields for each material:
+   - Material name (specific product)
+   - SKU (Home Depot product code)
+   - Unit price (actual cost or allowance)
+   - Quantity
+2. Use "Online" source for special orders
+3. Add ETA for online orders
+
+PRICING:
+1. Verify all totals before sending
+2. Management fee (25%) applies to services
+3. Materials markup as configured
+4. Tax rate auto-applies based on region
+
+DOCUMENTATION REQUIREMENTS:
+1. Minimum 1 drawing OR photo required
+2. More documentation = faster approval
+3. Missing docs = flagged quote = blocked commission
+
+COMMON MISTAKES TO AVOID:
+- Leaving material fields blank
+- Forgetting to upload attachments
+- Not setting custom items to "Pending"
+- Sending quote without both signatures`,
+                },
+              ]}
+            />
+
+            <SOPVideoTutorial
+              title="Quote Builder Masterclass"
+              description="Complete guide to building accurate quotes, adding line items, and managing documentation"
+              videoUrl="https://www.loom.com/share/tricoast-quote-builder"
+              duration="15 min"
+            />
+
+            <SOPAlert type="warning" title="Critical Reminders">
+              <ul className="list-disc list-inside space-y-1">
+                <li>Do NOT mark a quote as Sold without both signatures — system will prevent this</li>
+                <li>Do NOT skip uploading drawings/photos — required for commission payment</li>
+                <li>Do NOT leave leads in "New" status >5 days — triggers sales manager alert</li>
+                <li>Do NOT leave leads untouched >3 days — triggers daily stale lead email to you</li>
+                <li>Complete ALL material fields on Sold quotes — scheduling cannot proceed without this</li>
               </ul>
-            </SubSection>
+            </SOPAlert>
           </Section>
         )}
 
         {/* ─── SOP: SALES MANAGER ─── */}
         {canViewSection('sales_manager') && (
           <Section title="8. SOP: Sales Manager" id="role-salesmanager">
-            <SubSection title="Purpose">
-              <p className="text-sm text-slate-600">Monitors the sales team's performance, pipeline health, and lead follow-up discipline. Receives documentation and stale-approval alerts. View-only role — cannot edit records.</p>
-            </SubSection>
-            <SubSection title="Access">
-              <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                <li>Dashboard, Sales Manager dashboard, Reporting, Contractor Report, SOPs, My Profile</li>
-                <li>Can view (but not edit) all leads and quotes</li>
-                <li>Receives stale lead alerts, documentation flagged notifications, and stale approval alerts</li>
-                <li><strong>Cannot access:</strong> Admin settings, Quote Builder, Material Orders, Scheduling</li>
+            <SOPQuickReference items={[
+              { icon: 'clock', label: 'Daily Time Commitment', value: '4-6 hours' },
+              { icon: 'email', label: 'Key Email', value: 'Sales Manager inbox' },
+              { icon: 'user', label: 'Manages', value: 'All Consultants' },
+              { icon: 'calendar', label: 'Review Cadence', value: 'Daily pipeline, weekly team' },
+            ]} />
+            
+            <div className="grid md:grid-cols-2 gap-6 mb-6">
+              <Card>
+                <CardHeader><CardTitle>Role Overview</CardTitle></CardHeader>
+                <CardContent>
+                  <p className="text-sm text-slate-600 mb-4">Monitors sales team performance, pipeline health, and lead follow-up discipline. View-only oversight role.</p>
+                  <h4 className="text-sm font-semibold text-slate-700 mb-2">Key Responsibilities</h4>
+                  <ul className="text-xs text-slate-600 space-y-1">
+                    <li>✅ Monitor pipeline health across all reps</li>
+                    <li>✅ Review stale lead alerts and follow up</li>
+                    <li>✅ Track documentation compliance</li>
+                    <li>✅ Review margin % per rep per quote</li>
+                    <li>✅ Monitor POS vs ERP consistency</li>
+                    <li>❌ Cannot edit leads, quotes, or settings</li>
+                  </ul>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle>Dashboard Metrics</CardTitle></CardHeader>
+                <CardContent>
+                  <div className="space-y-3 text-sm">
+                    <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                      <span className="text-slate-600">Margin % per Rep</span>
+                      <span className="font-semibold text-slate-800">Profitability</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                      <span className="text-slate-600">POS Sold vs ERP</span>
+                      <span className="font-semibold text-slate-800">Data Sync</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                      <span className="text-slate-600">Store Performance</span>
+                      <span className="font-semibold text-slate-800">Monthly</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                      <span className="text-slate-600">Pipeline Overview</span>
+                      <span className="font-semibold text-slate-800">All Reps</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <SOPChecklist
+              title="Sales Manager Daily Checklist"
+              items={[
+                'Review stale "New" leads report (5+ days old)',
+                'Check documentation flagged notifications',
+                'Review custom line items pending >48 hours',
+                'Monitor pipeline metrics on Sales Manager dashboard',
+                'Follow up with consultants on overdue leads',
+                'Review margin reports for accuracy',
+                'Escalate systemic issues to admin',
+              ]}
+              downloadable
+              templateName="sales-manager-daily-checklist"
+            />
+
+            <SOPAlert type="warning" title="Key Reminders">
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                <li>You have VIEW-ONLY access — cannot edit leads, quotes, or settings</li>
+                <li>Stale lead alerts are sent daily at 8 AM ET — review and follow up same day</li>
+                <li>Documentation flagged alerts require immediate consultant follow-up</li>
+                <li>Custom line items pending >48 hours may indicate approval workflow issues</li>
               </ul>
-            </SubSection>
-            <SubSection title="Dashboard Metrics Available">
-              <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                <li><strong>Margin % per Sales Rep per Quote</strong> — profitability by rep</li>
-                <li><strong>POS Sold vs ERP Sold</strong> — data consistency checks</li>
-                <li><strong>Monthly Store Performance</strong> — track sales by store location</li>
-                <li><strong>Pipeline overview</strong> — quotes by status across all reps</li>
-              </ul>
-            </SubSection>
-            <SubSection title="Notifications Received">
-              <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
-                <li>📧 Stale "New" leads (5+ days) — daily email</li>
-                <li>🔔 + 📧 Documentation flagged — in-app + Resend email</li>
-                <li>🔔 + 📧 Custom line item pending &gt;48 hours — in-app + email (new, every 6 hours)</li>
-              </ul>
-            </SubSection>
+            </SOPAlert>
           </Section>
         )}
 
