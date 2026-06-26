@@ -1,0 +1,79 @@
+import React, { useState } from 'react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/AuthContext';
+import MaterialOrders from './MaterialOrders';
+import MaterialsStatus from './MaterialsStatus';
+import ArrivedMaterialsReport from './ArrivedMaterialsReport';
+import PurchasingVendors from './PurchasingVendors';
+import POTracking from './POTracking';
+import InvoiceReconciliation from './InvoiceReconciliation';
+
+const TABS = [
+  { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
+  { id: 'po',        label: 'PO Tracking',            icon: ClipboardList,    desc: 'Order status' },
+  { id: 'status',    label: 'Materials Status',       icon: PackageSearch,    desc: 'Completeness check' },
+  { id: 'arrived',   label: 'Arrived Materials',      icon: CheckCircle2,     desc: 'On-site confirmations' },
+  { id: 'recon',     label: 'Invoice Reconciliation', icon: ReceiptText,      desc: 'PO vs invoice' },
+  { id: 'vendors',   label: 'Vendors',                icon: Building2,        desc: 'Directory & PO gen' },
+];
+
+export default function PurchasingDashboard() {
+  const [activeTab, setActiveTab] = useState('orders');
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const isPOOrderer = user?.role === 'po_orderer';
+
+  const active = TABS.find(t => t.id === activeTab);
+
+  return (
+    <div className="space-y-0 -mt-1">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div>
+          <h1 className="text-2xl font-bold">Purchasing Hub</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">All purchasing tools in one place</p>
+        </div>
+        {(isAdmin || isPOOrderer) && (
+          <Button className="gap-2" onClick={() => navigate('/material-order-create')}>
+            <Plus className="w-4 h-4" /> Create PO
+          </Button>
+        )}
+      </div>
+
+      {/* Tab Bar */}
+      <div className="flex gap-1 flex-wrap border-b mb-6 pb-0">
+        {TABS.map(tab => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap ${
+                isActive
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Content */}
+      <div>
+        {activeTab === 'orders'  && <MaterialOrders />}
+        {activeTab === 'po'      && <POTracking />}
+        {activeTab === 'status'  && <MaterialsStatus />}
+        {activeTab === 'arrived' && <ArrivedMaterialsReport />}
+        {activeTab === 'recon'   && <InvoiceReconciliation />}
+        {activeTab === 'vendors' && <PurchasingVendors />}
+      </div>
+    </div>
+  );
+}
