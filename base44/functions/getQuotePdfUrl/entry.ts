@@ -19,6 +19,24 @@ const CONSTRUCTION_ORDER = [
 const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
 
+// Format description with bullet points for PDF (converts lines starting with - or • to proper bullets)
+const formatDescForPDF = (desc) => {
+  if (!desc) return '';
+  const lines = desc.split('\n').filter(l => l.trim() !== '');
+  const hasBullets = lines.some(line => line.trim().startsWith('-') || line.trim().startsWith('•'));
+
+  if (hasBullets) {
+    return lines.map(line => {
+      const isBullet = line.trim().startsWith('-') || line.trim().startsWith('•');
+      if (isBullet) {
+        return `<div style="display:flex;gap:4px;"><span style="color:#F26522;font-weight:700;">•</span><span>${line.replace(/^[-•]\s*/, '').trim()}</span></div>`;
+      }
+      return `<div>${line}</div>`;
+    }).join('');
+  }
+  return desc;
+};
+
 Deno.serve(async (req) => {
   try {
     const { quote_id } = await req.json();
@@ -83,7 +101,7 @@ Deno.serve(async (req) => {
           .filter(key => renoGrouped[key])
           .map(key => {
             const items = renoGrouped[key];
-            const listItems = items.map(s => `<li>${getDesc(s)}</li>`).join('');
+            const listItems = items.map(s => `<li>${formatDescForPDF(getDesc(s))}</li>`).join('');
             return `<div style="font-weight:700;margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px;padding:0;">${listItems}</ul>`;
           }).join('');
         return `<div style="font-weight:800;font-size:13px;margin:16px 0 6px 0;padding:4px 8px;background:#f0f0f0;border-left:3px solid #F26522;">${renoType}</div>${innerHtml}`;
@@ -99,7 +117,7 @@ Deno.serve(async (req) => {
         .filter(key => grouped[key])
         .map(key => {
           const items = grouped[key];
-          const listItems = items.map(s => `<li>${getDesc(s)}</li>`).join('');
+          const listItems = items.map(s => `<li>${formatDescForPDF(getDesc(s))}</li>`).join('');
           return `<div style="font-weight:700;margin:12px 0 6px 0;">${key}</div><ul style="margin:0 0 10px 18px;padding:0;">${listItems}</ul>`;
         }).join('');
     }
@@ -112,7 +130,8 @@ Deno.serve(async (req) => {
           const effectivePrice = (m.unit_price || 0) > 0 ? m.unit_price : (m.material_allowance || 0);
           const rowTotal = effectivePrice * (m.quantity || 1);
           const label = effectivePrice > 0 ? ` (${(m.unit_price || 0) > 0 ? 'unit price' : 'allowance'} ${rowTotal.toFixed(2)})` : '';
-          return `<li>${m.material}${m.description ? ' – ' + m.description : ''}${label}</li>`;
+          const matDesc = m.description ? formatDescForPDF(m.description) : '';
+          return `<li>${m.material}${matDesc ? ' – ' + matDesc : ''}${label}</li>`;
         }).join('')}
       </ul>` : '';
 
