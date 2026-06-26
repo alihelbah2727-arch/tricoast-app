@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import OnboardingChecklist from '@/components/subcontractors/OnboardingChecklist';
@@ -35,13 +35,28 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const installers = subcontractor.installers || [];
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' });
+  const [uploadingBadge, setUploadingBadge] = useState(false);
+  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
+
+  const handleBadgeUpload = async (file) => {
+    if (!file) return;
+    setUploadingBadge(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setNewForm(f => ({ ...f, home_depot_badge_document_url: file_url, home_depot_badge_document_name: file.name }));
+      toast.success('Home Depot badge uploaded');
+    } catch (error) {
+      toast.error('Failed to upload Home Depot badge');
+    } finally {
+      setUploadingBadge(false);
+    }
+  };
 
   const handleAdd = () => {
     if (!newForm.name.trim()) return;
     updateMutation.mutate({ installers: [...installers, newForm] }, {
-      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }
+      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' }); }
     });
   };
 
@@ -49,7 +64,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     if (!newForm.name.trim()) return;
     const updated = installers.map((inst, i) => i === editing ? newForm : inst);
     updateMutation.mutate({ installers: updated }, {
-      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }
+      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' }); }
     });
   };
 
@@ -61,7 +76,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
   const startEdit = (idx) => {
     setEditing(idx);
-    setNewForm({ ...installers[idx], capacity: installers[idx].capacity ?? 5, current_job_count: installers[idx].current_job_count ?? 0, liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '' });
+    setNewForm({ ...installers[idx], capacity: installers[idx].capacity ?? 5, current_job_count: installers[idx].current_job_count ?? 0, liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '', home_depot_badge_expiry: installers[idx].home_depot_badge_expiry || '', home_depot_badge_document_url: installers[idx].home_depot_badge_document_url || '', home_depot_badge_document_name: installers[idx].home_depot_badge_document_name || '' });
     setAdding(false);
   };
 
@@ -115,13 +130,37 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               <Input type="date" value={newForm.license_expiry} onChange={e => setN('license_expiry', e.target.value)} />
             </div>
             <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badge Expiry</Label>
+              <Input type="date" value={newForm.home_depot_badge_expiry} onChange={e => setN('home_depot_badge_expiry', e.target.value)} />
+            </div>
+            <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Job Capacity</Label>
               <Input type="number" value={newForm.capacity} onChange={e => setN('capacity', parseInt(e.target.value) || 0)} placeholder="5" min="0" />
               <p className="text-xs text-muted-foreground mt-1">Max simultaneous jobs</p>
             </div>
           </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badge Document</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={e => handleBadgeUpload(e.target.files[0])}
+                disabled={uploadingBadge}
+                className="text-xs"
+              />
+              {uploadingBadge && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
+            </div>
+            {newForm.home_depot_badge_document_name && (
+              <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                <Paperclip className="w-3 h-3 text-emerald-600" />
+                <span className="text-emerald-700 truncate flex-1">{newForm.home_depot_badge_document_name}</span>
+                <button onClick={() => { setN('home_depot_badge_document_name', ''); setN('home_depot_badge_document_url', ''); }} className="text-red-600 hover:text-red-700"><X className="w-3 h-3" /></button>
+              </div>
+            )}
+          </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '' }); }}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' }); }}>Cancel</Button>
             <Button size="sm" onClick={editing !== null ? handleSave : handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
               <Check className="w-3.5 h-3.5 mr-1" /> Save
             </Button>
