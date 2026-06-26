@@ -251,6 +251,17 @@ export default function SchedulingDashboard() {
   const needsActionCount = statusQuotes.filter(q => !q.scheduling_notified).length;
   const actionedCount = statusQuotes.filter(q => !!q.scheduling_notified).length;
 
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['scheduling-quote-reports'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 500),
+  });
+
+  const payment1VerifiedByQuote = useMemo(() => {
+    const map = {};
+    quoteReports.forEach(r => { if (r.quote_id) map[r.quote_id] = !!r.payment_1_verified; });
+    return map;
+  }, [quoteReports]);
+
   const now = new Date();
   const filtered = statusQuotes.filter(q => {
     const matchSearch = !search ||
@@ -301,11 +312,6 @@ export default function SchedulingDashboard() {
     queryFn: () => base44.entities.Contractor.list(null, 200),
   });
 
-  const { data: quoteReports = [] } = useQuery({
-    queryKey: ['scheduling-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 500),
-  });
-
   // Map quoteId -> payment urgency badge info
   const paymentUrgencyByQuote = useMemo(() => {
     const map = {};
@@ -332,12 +338,6 @@ export default function SchedulingDashboard() {
   const payment1ByQuote = useMemo(() => {
     const map = {};
     quoteReports.forEach(r => { if (r.quote_id && r.payment_1_date) map[r.quote_id] = r.payment_1_date; });
-    return map;
-  }, [quoteReports]);
-
-  const payment1VerifiedByQuote = useMemo(() => {
-    const map = {};
-    quoteReports.forEach(r => { if (r.quote_id) map[r.quote_id] = !!r.payment_1_verified; });
     return map;
   }, [quoteReports]);
 
