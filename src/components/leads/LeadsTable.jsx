@@ -32,6 +32,11 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
         onClick={() => onOpen(lead)}
       >
         <td className="px-4 py-3">
+          <div className="font-mono text-sm text-foreground">
+            {lead.lead_number ? `#${lead.lead_number}` : '—'}
+          </div>
+        </td>
+        <td className="px-4 py-3">
           <div className="flex items-center gap-2">
             {isChild && <div className="w-4 h-4 border-l-2 border-b-2 border-primary/30 rounded-bl ml-1 shrink-0" />}
             <div>
@@ -43,9 +48,6 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, onOpen, onEdit, onDelete, 
                   </span>
                 )}
               </div>
-              {lead.lead_number && (
-                <div className="text-xs text-muted-foreground font-mono">#{lead.lead_number}</div>
-              )}
               {lead.address && (
                 <div className="text-xs text-muted-foreground truncate max-w-[200px]">{lead.address}</div>
               )}
@@ -155,6 +157,7 @@ export default function LeadsTable({ leads, allQuotes, isAdmin, onOpen, onEdit, 
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-b">
             <tr>
+              {colHeader('Lead ID', 'lead_number')}
               {colHeader('Customer', 'customer_name')}
               {colHeader('Contact', 'phone')}
               {colHeader('Renovation', 'renovation_type')}
