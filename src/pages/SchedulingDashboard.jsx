@@ -30,6 +30,7 @@ import GanttChart from '@/components/scheduling/GanttChart';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SchedulingDataGrid from '@/components/scheduling/SchedulingDataGrid';
+import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -545,6 +546,17 @@ export default function SchedulingDashboard() {
           <div className="mb-4 flex items-center justify-between">
             <p className="text-sm text-muted-foreground">{statusQuotes.length} project{statusQuotes.length !== 1 ? 's' : ''}</p>
           </div>
+
+          {/* Daily Overview */}
+          {!loadingQuotes && quotes.length > 0 && (
+            <DailyActivityOverview
+              quotes={statusQuotes}
+              quoteReports={quoteReports}
+              materialLineItems={materialLineItems}
+              payment1VerifiedByQuote={payment1VerifiedByQuote}
+              materialEtaByQuote={materialEtaByQuote}
+            />
+          )}
 
           {/* At-a-Glance Metrics */}
           {!loadingQuotes && quotes.length > 0 && (

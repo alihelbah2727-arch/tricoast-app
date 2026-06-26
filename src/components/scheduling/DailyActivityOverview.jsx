@@ -1,0 +1,244 @@
+import React, { useState } from 'react';
+import { format, isToday, parseISO, isThisWeek } from 'date-fns';
+import {
+  CalendarDays, CheckCircle2, Clock, AlertTriangle, Package,
+  ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+/**
+ * Builds a list of notable activity items across all quotes for "today's" overview.
+ * Looks at: actioned today, scheduled today, P1 verified today, ETAs entered today, contracts signed today.
+ */
+function buildDailyActivity({ quotes, quoteReports, materialLineItems }) {
+  const activities = [];
+
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+
+  quotes.forEach(q => {
+    // Actioned today (scheduling_notified set and updated today)
+    if (q.scheduling_notified && q.updated_date && isToday(new Date(q.updated_date))) {
+      activities.push({
+        id: `actioned-${q.id}`,
+        type: 'actioned',
+        icon: CheckCircle2,
+        color: 'text-emerald-600',
+        bg: 'bg-emerald-50',
+        label: `${q.customer_name} marked as actioned`,
+        sub: q.quote_number,
+        linkTo: `/quote/${q.id}`,
+        ts: q.updated_date,
+      });
+    }
+
+    // Trade dates scheduled today
+    if (q.trade_start_dates) {
+      Object.entries(q.trade_start_dates).forEach(([trade, date]) => {
+        if (date && isToday(new Date(date))) {
+          activities.push({
+            id: `trade-${q.id}-${trade}`,
+            type: 'scheduled',
+            icon: CalendarClock,
+            color: 'text-blue-600',
+            bg: 'bg-blue-50',
+            label: `${trade} start date set for ${q.customer_name}`,
+            sub: q.quote_number,
+            linkTo: `/quote/${q.id}`,
+            ts: date,
+          });
+        }
+      });
+    }
+
+    // Contract signed today
+    if (q.customer_signature_date && isToday(new Date(q.customer_signature_date))) {
+      activities.push({
+        id: `contract-${q.id}`,
+        type: 'contract',
+        icon: FileText,
+        color: 'text-purple-600',
+        bg: 'bg-purple-50',
+        label: `Contract signed — ${q.customer_name}`,
+        sub: q.quote_number,
+        linkTo: `/quote/${q.id}`,
+        ts: q.customer_signature_date,
+      });
+    }
+  });
+
+  // P1 verified today
+  quoteReports.forEach(r => {
+    if (r.payment_1_verified && r.payment_1_email_sent_at && isToday(new Date(r.payment_1_email_sent_at))) {
+      const q = quotes.find(q => q.id === r.quote_id);
+      if (q) {
+        activities.push({
+          id: `p1-${r.quote_id}`,
+          type: 'p1',
+          icon: DollarSign,
+          color: 'text-teal-600',
+          bg: 'bg-teal-50',
+          label: `P1 verified — ${q.customer_name}`,
+          sub: q.quote_number,
+          linkTo: `/quote/${q.id}`,
+          ts: r.payment_1_email_sent_at,
+        });
+      }
+    }
+  });
+
+  // Sort by timestamp descending (most recent first)
+  activities.sort((a, b) => new Date(b.ts) - new Date(a.ts));
+  return activities;
+}
+
+/**
+ * Builds a "pending for today" list — critical items that still need action.
+ */
+function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote }) {
+  const pending = [];
+
+  quotes.forEach(q => {
+    const p1 = payment1VerifiedByQuote[q.id];
+
+    // P1 verified but not yet actioned
+    if (p1 && !q.scheduling_notified) {
+      pending.push({
+        id: `action-${q.id}`,
+        icon: Clock,
+        color: 'text-amber-600',
+        bg: 'bg-amber-50',
+        label: `Needs action — ${q.customer_name}`,
+        sub: q.quote_number,
+        linkTo: `/quote/${q.id}`,
+      });
+    }
+
+    // P1 verified, actioned, but no trade dates yet
+    if (p1 && q.scheduling_notified) {
+      const hasStart = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
+      if (!hasStart) {
+        pending.push({
+          id: `schedule-${q.id}`,
+          icon: CalendarDays,
+          color: 'text-blue-600',
+          bg: 'bg-blue-50',
+          label: `No trade dates set — ${q.customer_name}`,
+          sub: q.quote_number,
+          linkTo: `/quote/${q.id}`,
+        });
+      }
+    }
+
+    // Online materials missing ETAs
+    const matEta = materialEtaByQuote[q.id];
+    if (matEta && matEta.total > 0 && matEta.withEta < matEta.total) {
+      pending.push({
+        id: `eta-${q.id}`,
+        icon: Package,
+        color: 'text-red-600',
+        bg: 'bg-red-50',
+        label: `Missing ETAs (${matEta.withEta}/${matEta.total}) — ${q.customer_name}`,
+        sub: q.quote_number,
+        linkTo: `/quote/${q.id}`,
+      });
+    }
+  });
+
+  return pending.slice(0, 10); // cap at 10 so it doesn't overwhelm
+}
+
+function ActivityRow({ item }) {
+  const Icon = item.icon;
+  return (
+    <Link to={item.linkTo} className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-muted/60 transition-colors group">
+      <div className={`p-1.5 rounded-md ${item.bg} shrink-0`}>
+        <Icon className={`w-3.5 h-3.5 ${item.color}`} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-medium text-foreground truncate">{item.label}</p>
+        {item.sub && <p className="text-xs text-muted-foreground font-mono">{item.sub}</p>}
+      </div>
+      {item.ts && (
+        <span className="text-xs text-muted-foreground shrink-0">
+          {isToday(new Date(item.ts)) ? format(new Date(item.ts), 'h:mm a') : format(new Date(item.ts), 'MMM d')}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote }) {
+  const [open, setOpen] = useState(true);
+  const [tab, setTab] = useState('pending');
+
+  const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems });
+  const pending = buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote });
+
+  const todayLabel = format(new Date(), 'EEEE, MMMM d');
+
+  return (
+    <div className="border rounded-xl bg-card shadow-sm mb-6">
+      {/* Header */}
+      <button
+        className="w-full flex items-center justify-between px-4 py-3 text-left"
+        onClick={() => setOpen(o => !o)}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-lg bg-primary/10">
+            <Zap className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">Today's Overview</p>
+            <p className="text-xs text-muted-foreground">{todayLabel}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {pending.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
+              {pending.length} pending
+            </span>
+          )}
+          {activity.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+              {activity.length} done today
+            </span>
+          )}
+          {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        </div>
+      </button>
+
+      {open && (
+        <div className="border-t">
+          {/* Tab switcher */}
+          <div className="flex gap-0 border-b px-4">
+            <button
+              onClick={() => setTab('pending')}
+              className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px ${tab === 'pending' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            >
+              Pending ({pending.length})
+            </button>
+            <button
+              onClick={() => setTab('activity')}
+              className={`px-4 py-2 text-xs font-medium border-b-2 transition-all -mb-px ${tab === 'activity' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            >
+              Done Today ({activity.length})
+            </button>
+          </div>
+
+          <div className="px-2 py-2 max-h-64 overflow-y-auto">
+            {tab === 'pending' && (
+              pending.length === 0
+                ? <p className="text-xs text-muted-foreground text-center py-6">🎉 All caught up — no pending actions!</p>
+                : pending.map(item => <ActivityRow key={item.id} item={item} />)
+            )}
+            {tab === 'activity' && (
+              activity.length === 0
+                ? <p className="text-xs text-muted-foreground text-center py-6">No activity recorded today yet.</p>
+                : activity.map(item => <ActivityRow key={item.id} item={item} />)
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
