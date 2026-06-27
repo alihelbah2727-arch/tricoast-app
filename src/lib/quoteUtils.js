@@ -330,7 +330,7 @@ export function generateQuoteHTML(quote, serviceItems, materialItems) {
   <div class="totals">
     <div class="total-row">
       <span>Subtotal</span>
-      <span style="font-weight: 600;">$${subtotal.toFixed(2)} <span style="font-weight: 400; color: #888;">(+${quote.region === 'British Columbia' ? 'GST' : 'HST'})</span></span>
+      <span style="font-weight: 600;">$${subtotal.toFixed(2)} <span style="font-weight: 400; color: #888;">(+${ ['Alberta','Calgary','Edmonton'].includes(quote.region) ? 'GST' : quote.region === 'British Columbia' ? 'PST+GST' : 'HST'})</span></span>
     </div>
     <div class="total-final">
       <span>TOTAL</span>

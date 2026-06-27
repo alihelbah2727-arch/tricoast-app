@@ -52,6 +52,8 @@ const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', '
 const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 const CANADIAN_REGIONS = [
   'Alberta',
+  'Calgary',
+  'Edmonton',
   'British Columbia',
   'Manitoba',
   'New Brunswick',
