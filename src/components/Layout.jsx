@@ -29,6 +29,7 @@ const NAV_GROUPS = [
     label: 'Operations',
     icon: PackageSearch,
     schedulingOrPOOrAdmin: true,
+    hideFromSalesRep: true,
     items: [
       { path: '/operations', label: 'Operations Dashboard', icon: PackageSearch },
       { path: '/scheduling', label: 'OPS Hub', icon: CalendarClock },
@@ -163,6 +164,7 @@ export default function Layout() {
       if (group.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
       if (group.adminOrFinance && !isAdmin && !isFinance) return false;
       if (group.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
+      if (group.hideFromSalesRep && isUser) return false;
       if (group.type === 'dropdown') {
         const visibleItems = group.items.filter(filterItem);
         return visibleItems.length > 0;
