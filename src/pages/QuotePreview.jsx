@@ -22,7 +22,10 @@ import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
-const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
+const getTaxLabel = (region) => {
+  if (region === 'British Columbia' || region === 'Alberta' || region === 'Calgary' || region === 'Edmonton') return 'GST';
+  return 'HST';
+};
 
 export default function QuotePreview() {
   const { id } = useParams();
@@ -1068,11 +1071,15 @@ export default function QuotePreview() {
               )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
-                <span>Subtotal</span>
-                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)} <span style={{ fontWeight: '400', color: '#888' }}>(+{taxLabel})</span></span>
+                <span>Subtotal (pre-tax)</span>
+                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.subtotal)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #f0f0f0', fontSize: '12px' }}>
+                <span>{taxLabel} ({quote.tax_rate || 13}%)</span>
+                <span style={{ fontWeight: '600' }}>{formatCurrency(freshTotals.taxAmount)}</span>
               </div>
               <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
-                <span>TOTAL</span>
+                <span>TOTAL (incl. {taxLabel})</span>
                 <span>{formatCurrency(freshTotals.total)}</span>
               </div>
               {freshTotals.monthlyLoan > 0 && (

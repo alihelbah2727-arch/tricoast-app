@@ -39,7 +39,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   const showTotalsEffective = showPrices && showTotals;
 
   const color = TRADE_COLORS[trade] || '#1B2A4A';
-  const hstRate = quote.tax_rate || 13;
+  const isAlberta = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region);
+  const taxLabel = isAlberta ? 'GST' : 'HST';
+  const hstRate = isAlberta ? 5 : (quote.tax_rate || 13);
   const condoEnabled = quote.condo_charge_enabled ?? false;
 
   const filteredItems = items.filter(s => s.line_item_name && !s.is_hidden_from_subcontractor);
@@ -93,12 +95,14 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
       ${assignedAt ? `<div class="meta-value assigned-at">Assigned: ${assignedAt}</div>` : ''}
     </div>` : '';
 
+  // For "Totals Only" mode: show total + tax but NOT management fee
+  const showMgmtFee = !showMgmtFeeOnly && mgmtFeeTotal > 0;
+
   const totalsHtml = showTotalsEffective ? `
     <div class="totals-box">
       ${!showMgmtFeeOnly ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
-      ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
-      
-      ${!showMgmtFeeOnly ? `<div class="totals-row"><span>HST (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>` : ''}
+      ${showMgmtFee ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
+      ${!showMgmtFeeOnly ? `<div class="totals-row"><span>${taxLabel} (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>` : ''}
       ${!showMgmtFeeOnly ? `<div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>` : ''}
     </div>` : showMgmtFeeOnly && mgmtFeeTotal > 0 ? `
     <div class="totals-box">
