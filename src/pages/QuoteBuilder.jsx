@@ -869,9 +869,6 @@ export default function QuoteBuilder() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => safeNavigate('/')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
           <div>
             <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
             <div className="flex items-center gap-2 mt-1">
@@ -1723,9 +1720,6 @@ export default function QuoteBuilder() {
 
       {/* Bottom Actions */}
       <div className="flex justify-end gap-2 pb-8 flex-wrap items-center">
-        <Button variant="outline" onClick={() => safeNavigate('/')}>
-          <ArrowLeft className="w-4 h-4" /> Back
-        </Button>
         {isNew && (
           <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
             <Upload className="w-4 h-4" /> Load Template

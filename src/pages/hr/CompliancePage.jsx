@@ -13,9 +13,6 @@ export default function CompliancePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/hr')}>
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
         <div>
           <h1 className="text-2xl font-bold">Compliance Center</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Track contractor credentials, certifications, and compliance status.</p>

@@ -36,9 +36,6 @@ export default function SalesRepProfile() {
     <div>
       {/* Header */}
       <div className="flex items-center gap-3 mb-8">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/users')}>
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
         <div className="p-2.5 rounded-xl bg-primary/10">
           <User className="w-5 h-5 text-primary" />
         </div>

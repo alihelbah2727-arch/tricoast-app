@@ -269,9 +269,6 @@ export default function MaterialOrder() {
     return (
       <div>
         <div className="flex items-center gap-3 mb-8">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/quote/${id}`)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-primary/10">
               <Package className="w-5 h-5 text-primary" />
@@ -340,9 +337,6 @@ export default function MaterialOrder() {
       {/* Top Bar */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => setPoType(null)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-primary/10">
               <Package className="w-5 h-5 text-primary" />

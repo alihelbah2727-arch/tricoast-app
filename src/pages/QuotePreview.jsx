@@ -694,9 +694,6 @@ export default function QuotePreview() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <Button variant="ghost" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
-          <ArrowLeft className="w-4 h-4" /> Back to Quote
-        </Button>
         <div className="flex gap-2 flex-wrap items-center">
           <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={handleOpenContractPreview} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
