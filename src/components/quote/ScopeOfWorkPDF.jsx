@@ -4,7 +4,11 @@ import { FileText } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 
-const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
+const getTaxLabel = (region) => {
+  if (region === 'Alberta' || region === 'Calgary' || region === 'Edmonton') return 'GST';
+  if (region === 'British Columbia') return 'PST+GST';
+  return 'HST';
+};
 
 export default function ScopeOfWorkPDF({ quote, services, materials }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
