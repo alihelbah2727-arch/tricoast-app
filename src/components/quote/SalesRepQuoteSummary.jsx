@@ -96,7 +96,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
         )}
       </div>
       <div className="flex justify-between items-center pb-4 border-b">
-        <span className="text-sm text-muted-foreground">Subtotal (+HST)</span>
+        <span className="text-sm text-muted-foreground">Subtotal (+{['Alberta','Calgary','Edmonton'].includes(quote?.region) ? 'GST' : quote?.region === 'British Columbia' ? 'PST+GST' : 'HST'})</span>
         <span className="text-lg font-semibold">{formatCurrency(totals.subtotal)}</span>
       </div>
       <div className="flex justify-between items-center pb-4 border-b border-primary/30">
