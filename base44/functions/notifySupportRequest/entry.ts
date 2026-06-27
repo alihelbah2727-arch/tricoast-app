@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
       body: bodyHtml 
     });
 
-    return Response.json({ success: true, notified: adminUsers.length });
+    return Response.json({ success: true, notified: 1 });
   } catch (error) {
     console.error('notifySupportRequest error:', error);
     return Response.json({ error: error.message }, { status: 500 });
