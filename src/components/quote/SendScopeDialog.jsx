@@ -77,24 +77,56 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
     }
   };
 
+  const handlePreview = () => {
+    const html = getScopeHtml();
+    setPreviewHtml(html);
+    setStep('preview');
+  };
+
   const handleOpenChange = (newOpen) => {
     if (!newOpen) {
       setRecipientType('contractor');
       setSelectedContractorId('');
       setManualEmail('');
       setSelectedAttachmentIds(new Set());
+      setStep('form');
+      setPreviewHtml('');
     }
     onOpenChange(newOpen);
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md flex flex-col max-h-[85vh]">
+      <DialogContent className={`flex flex-col ${step === 'preview' ? 'max-w-3xl max-h-[90vh]' : 'max-w-md max-h-[85vh]'}`}>
         <DialogHeader>
-          <DialogTitle>Send {trade} Scope of Work</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            {step === 'preview' && (
+              <button onClick={() => setStep('form')} className="text-muted-foreground hover:text-foreground transition-colors mr-1">
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+            {step === 'preview' ? `Preview – ${trade} Scope` : `Send ${trade} Scope of Work`}
+          </DialogTitle>
         </DialogHeader>
 
+        {step === 'preview' && (
+          <>
+            <div className="flex-1 border border-border rounded-lg overflow-hidden" style={{ minHeight: '60vh' }}>
+              <iframe srcDoc={previewHtml} className="w-full h-full" style={{ minHeight: '60vh' }} title="Scope Preview" />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setStep('form')}><ArrowLeft className="w-4 h-4 mr-1.5" />Back</Button>
+              <Button onClick={handleSend} disabled={sending} className="gap-2">
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {sending ? 'Sending...' : 'Send Scope'}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+
+        {step === 'form' && (<>
         <div className="space-y-4 overflow-y-auto flex-1 pr-1">
+...
           {/* Recipient Selection */}
           <div>
             <Label className="text-xs text-muted-foreground mb-2 block">Send to</Label>
@@ -211,8 +243,9 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)}>
-            Cancel
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={handlePreview} className="gap-2">
+            <Eye className="w-4 h-4" /> Preview
           </Button>
           <Button
             onClick={handleSend}
@@ -227,6 +260,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             {sending ? 'Sending...' : 'Send Scope'}
           </Button>
         </DialogFooter>
+        </>)}
       </DialogContent>
     </Dialog>
   );
