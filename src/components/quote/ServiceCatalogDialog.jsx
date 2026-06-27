@@ -86,25 +86,36 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
 
   const handleAddService = (service) => {
     // Determine service type from the trade with non-zero value
-    let serviceType = 'Custom';
+    let serviceType = 'Labour';
     if (service.plumbing > 0) serviceType = 'Plumbing';
     else if (service.electrical > 0) serviceType = 'Electrical';
     else if (service.hvac > 0) serviceType = 'HVAC';
     else if (service.labour > 0) serviceType = 'Labour';
-    
+
     onAddService({
-      service_type: service.title || serviceType,
-      category: service.title || serviceType,
+      service_type: serviceType,
+      category: serviceType,
       line_item_name: service.line_item,
-      description: service.description,
-      labour_description: service.labour_description,
-      plumbing_description: service.plumbing_description,
-      electrical_description: service.electrical_description,
-      hvac_description: service.hvac_description,
+      description: service.description || '',
+      labour_description: service.labour_description || '',
+      plumbing_description: service.plumbing_description || '',
+      electrical_description: service.electrical_description || '',
+      hvac_description: service.hvac_description || '',
+      contractor_notes: '',
       quantity: 1,
       unit_price: service.unit_price || 0,
       total_price: service.unit_price || 0,
       is_custom: false,
+      is_optional: false,
+      approval_status: 'N/A',
+      sort_order: 0,
+      service_number: service.service_number ? String(service.service_number) : '',
+      scope_labour_prices: {
+        Labour: service.labour || 0,
+        Plumbing: service.plumbing || 0,
+        Electrical: service.electrical || 0,
+        HVAC: service.hvac || 0,
+      },
     });
     onOpenChange(false);
   };
