@@ -17,6 +17,8 @@ export const APPROVAL_CONFIG = {
 export const CATEGORY_ORDER = { 'Plumbing': 1, 'Electrical': 2, 'HVAC': 3, 'Custom': 4 };
 
 export const REGION_TAX_RATES = {
+  'Calgary': 5,
+  'Edmonton': 5,
   'Alberta': 5,
   'British Columbia': 12,
   'Manitoba': 12,
