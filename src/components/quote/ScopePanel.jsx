@@ -9,6 +9,7 @@ import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
   Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff
 } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
@@ -37,6 +38,22 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [sendScopeTrade, setSendScopeTrade] = useState(null);
   const [sendScopeItems, setSendScopeItems] = useState([]);
   const sendScopeItemsRef = React.useRef([]);
+  const [sendScopeConfig, setSendScopeConfig] = useState({ priceMode: 'full', showLineAmounts: true, showTotals: true });
+
+  const SEND_CONFIGS = [
+    { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: true, showTotals: true },
+    { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true },
+    { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
+  ];
+
+  const openSendDialog = (trade, config) => {
+    const tradeItems = getTradeItems(trade);
+    sendScopeItemsRef.current = tradeItems;
+    setSendScopeItems(tradeItems);
+    setSendScopeTrade(trade);
+    setSendScopeConfig(config);
+    setSendScopeOpen(true);
+  };
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [scheduleAllOpen, setScheduleAllOpen] = useState(false);
@@ -470,9 +487,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
                     {generatingPdfTrade === trade ? 'Generating...' : 'PDF'}
                   </Button>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => { const tradeItems = getTradeItems(trade); sendScopeItemsRef.current = tradeItems; setSendScopeItems(tradeItems); setSendScopeTrade(trade); setSendScopeOpen(true); }} disabled={items.length === 0}>
-                    <Send className="w-3.5 h-3.5" /> Send
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" disabled={items.length === 0}>
+                        <Send className="w-3.5 h-3.5" /> Send <ChevronDown className="w-3 h-3 ml-0.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {SEND_CONFIGS.map(cfg => (
+                        <DropdownMenuItem key={cfg.label} onClick={() => openSendDialog(trade, cfg)}>
+                          {cfg.label}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   {localStartDates[trade] && (
                     <span
                       className="text-xs px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700 cursor-pointer hover:bg-teal-100 transition-colors"
@@ -911,12 +939,24 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           trade={sendScopeTrade}
           quoteId={quote.id}
           contractors={contractors}
-          priceMode={sendPriceMode}
-          hideMgmtFeeFromItems={sendHideMgmtFeeFromItems}
-          attachQuotePdf={sendAttachQuotePdf}
-          showLineAmounts={showLineAmounts}
-          showTotals={showTotals}
-          getScopeHtml={() => buildScopeHtmlForTrade(sendScopeTrade, sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems)}
+          priceMode={sendScopeConfig.priceMode}
+          hideMgmtFeeFromItems={hideMgmtFeeFromItems}
+          attachQuotePdf={attachQuotePdf}
+          showLineAmounts={sendScopeConfig.showLineAmounts}
+          showTotals={sendScopeConfig.showTotals}
+          getScopeHtml={() => {
+            const items = sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems;
+            return buildTradeScopeHtml(quote, items, sendScopeTrade, {
+              showPrices: sendScopeConfig.priceMode === 'full',
+              showMgmtFeeOnly: sendScopeConfig.priceMode === 'mgmt_only',
+              showLineAmounts: sendScopeConfig.showLineAmounts,
+              showTotals: sendScopeConfig.showTotals,
+              hideMgmtFeeFromItems,
+              mgmtFeeEnabled: sendScopeConfig.priceMode !== 'none' && quote.management_fee_enabled,
+              contractor: selectedContractors[sendScopeTrade] || null,
+              contractorAssignedAt: contractorAssignedAt[sendScopeTrade] || null,
+            });
+          }}
         />
       )}
 

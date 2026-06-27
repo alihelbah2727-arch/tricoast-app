@@ -853,8 +853,8 @@ COMMON MISTAKES TO AVOID:
               <ul className="list-disc list-inside space-y-1">
                 <li>Do NOT mark a quote as Sold without both signatures — system will prevent this</li>
                 <li>Do NOT skip uploading drawings/photos — required for commission payment</li>
-                <li>Do NOT leave leads in "New" status >5 days — triggers sales manager alert</li>
-                <li>Do NOT leave leads untouched >3 days — triggers daily stale lead email to you</li>
+                <li>Do NOT leave leads in "New" status {'>'}5 days — triggers sales manager alert</li>
+                <li>Do NOT leave leads untouched {'>'}3 days — triggers daily stale lead email to you</li>
                 <li>Complete ALL material fields on Sold quotes — scheduling cannot proceed without this</li>
               </ul>
             </SOPAlert>
@@ -932,7 +932,7 @@ COMMON MISTAKES TO AVOID:
                 <li>You have VIEW-ONLY access — cannot edit leads, quotes, or settings</li>
                 <li>Stale lead alerts are sent daily at 8 AM ET — review and follow up same day</li>
                 <li>Documentation flagged alerts require immediate consultant follow-up</li>
-                <li>Custom line items pending >48 hours may indicate approval workflow issues</li>
+                <li>Custom line items pending {'>'}48 hours may indicate approval workflow issues</li>
               </ul>
             </SOPAlert>
           </Section>

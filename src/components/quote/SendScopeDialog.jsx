@@ -6,12 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Send, FileText } from 'lucide-react';
+import { Loader2, Send, FileText, Eye, ArrowLeft } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
 export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, showTotals }) {
   const [sending, setSending] = useState(false);
+  const [step, setStep] = useState('form'); // 'form' | 'preview'
+  const [previewHtml, setPreviewHtml] = useState('');
   const [recipientType, setRecipientType] = useState('contractor'); // 'contractor' or 'manual'
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
