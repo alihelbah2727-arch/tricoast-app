@@ -40,8 +40,9 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   const color = TRADE_COLORS[trade] || '#1B2A4A';
   const isAlberta = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region);
-  const taxLabel = isAlberta ? 'GST' : 'HST';
-  const hstRate = isAlberta ? 5 : (quote.tax_rate || 13);
+  const isBC = quote.region === 'British Columbia';
+  const taxLabel = isAlberta ? 'GST' : isBC ? 'PST+GST' : 'HST';
+  const hstRate = isAlberta ? 5 : isBC ? 12 : (quote.tax_rate || 13);
   const condoEnabled = quote.condo_charge_enabled ?? false;
 
   const filteredItems = items.filter(s => s.line_item_name && !s.is_hidden_from_subcontractor);

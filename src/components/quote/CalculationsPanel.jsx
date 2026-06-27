@@ -28,8 +28,9 @@ const GENERAL_PERMIT_ITEM = {
 export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false }) {
   const [showStrataDialog, setShowStrataDialog] = useState(false);
   const [permitNotified, setPermitNotified] = useState(false);
-  const isGST = ['British Columbia', 'Alberta', 'Calgary', 'Edmonton'].includes(quote.region);
-  const taxLabel = isGST ? 'GST' : 'HST';
+  const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
+    : quote.region === 'British Columbia' ? 'PST+GST'
+    : 'HST';
 
   const handlePermitToggle = async (v) => {
     if (readOnly) return;

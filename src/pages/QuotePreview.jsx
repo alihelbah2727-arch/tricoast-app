@@ -23,7 +23,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const getTaxLabel = (region) => {
-  if (region === 'British Columbia' || region === 'Alberta' || region === 'Calgary' || region === 'Edmonton') return 'GST';
+  if (region === 'Alberta' || region === 'Calgary' || region === 'Edmonton') return 'GST';
+  if (region === 'British Columbia') return 'PST+GST';
   return 'HST';
 };
 

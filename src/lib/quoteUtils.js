@@ -18,7 +18,7 @@ export const CATEGORY_ORDER = { 'Plumbing': 1, 'Electrical': 2, 'HVAC': 3, 'Cust
 
 export const REGION_TAX_RATES = {
   'Alberta': 5,
-  'British Columbia': 5,
+  'British Columbia': 12,
   'Manitoba': 12,
   'New Brunswick': 15,
   'Newfoundland and Labrador': 15,
