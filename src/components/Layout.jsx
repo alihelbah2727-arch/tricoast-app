@@ -29,6 +29,7 @@ const NAV_GROUPS = [
     label: 'Operations',
     icon: PackageSearch,
     schedulingOrPOOrAdmin: true,
+    hideFromSalesRep: true,
     items: [
       { path: '/operations', label: 'Operations Dashboard', icon: PackageSearch },
       { path: '/scheduling', label: 'OPS Hub', icon: CalendarClock },
