@@ -114,9 +114,7 @@ export default function QuotePreview() {
   const [showContractLinkDialog, setShowContractLinkDialog] = useState(false);
   const [sendingContractLink, setSendingContractLink] = useState(false);
   const [inviting, setInviting] = useState(false);
-  const [showPrintPreview, setShowPrintPreview] = useState(false);
-  const [previewHTML, setPreviewHTML] = useState(null);
-  const [previewTitle, setPreviewTitle] = useState('');
+
   const [showUploadContractDialog, setShowUploadContractDialog] = useState(false);
   const [uploadingContract, setUploadingContract] = useState(false);
   const [contractUploadFile, setContractUploadFile] = useState(null);
@@ -566,23 +564,11 @@ export default function QuotePreview() {
 
   const validMaterials = materials.filter(m => m.material);
 
-  const handleOpenPrintPreview = () => {
-    setPreviewHTML(buildScopeHTML());
-    setPreviewTitle(`Quote Preview — ${quote.quote_number}`);
-    setShowPrintPreview(true);
-  };
-
-  const handleOpenContractPreview = (html, title) => {
-    setPreviewHTML(html);
-    setPreviewTitle(title);
-    setShowPrintPreview(true);
-  };
-
-  const handlePrintPreview = () => {
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(previewHTML);
-    printWindow.document.close();
-    setTimeout(() => printWindow.print(), 250);
+  const handleOpenContractPreview = (html) => {
+    const w = window.open('', '_blank');
+    w.document.write(html);
+    w.document.close();
+    setTimeout(() => w.print(), 250);
   };
 
   const handleUploadSignedContract = async () => {
@@ -684,7 +670,7 @@ export default function QuotePreview() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-2 flex-wrap items-center">
-          <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={handleOpenContractPreview} />
+          <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             <Download className="w-4 h-4" /> Send PDF Link
@@ -701,8 +687,8 @@ export default function QuotePreview() {
             <Upload className="w-4 h-4" /> Upload Signed Contract
           </Button>
           {/* Invite Customer button hidden for now */}
-          <Button onClick={handleOpenPrintPreview} className="gap-2">
-            <Printer className="w-4 h-4" /> Print / PDF
+          <Button onClick={() => { const w = window.open('', '_blank'); w.document.write(buildScopeHTML()); w.document.close(); setTimeout(() => w.print(), 250); }} className="gap-2">
+            <Printer className="w-4 h-4" /> Print / Download
           </Button>
         </div>
       </div>
@@ -1371,24 +1357,7 @@ export default function QuotePreview() {
         </DialogContent>
       </Dialog>
 
-      {/* Print Preview Dialog */}
-      <Dialog open={showPrintPreview} onOpenChange={setShowPrintPreview}>
-        <DialogContent className="max-w-5xl w-full h-[90vh] flex flex-col p-0 gap-0">
-          <DialogHeader className="flex flex-row items-center justify-between px-6 py-4 border-b shrink-0">
-            <DialogTitle>{previewTitle}</DialogTitle>
-            <Button onClick={handlePrintPreview} className="gap-2 mr-6">
-              <Printer className="w-4 h-4" /> Print / Save as PDF
-            </Button>
-          </DialogHeader>
-          <div className="flex-1 overflow-hidden">
-            <iframe
-              srcDoc={previewHTML || ''}
-              className="w-full h-full border-0"
-              title="Print Preview"
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }
