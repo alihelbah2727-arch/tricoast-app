@@ -42,14 +42,24 @@ Deno.serve(async (req) => {
       <p>Please log into the app to follow up.</p>
     `;
 
-    // Send to dedicated tech support email
-    await base44.asServiceRole.integrations.Core.SendEmail({ 
-      to: 'techsupport@tricoastrenos.com', 
-      subject, 
-      body: bodyHtml 
-    });
+    // Send in-app notifications to all admins
+    const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+    await Promise.all(admins.map(admin =>
+      base44.asServiceRole.entities.Notification.create({
+        user_email: admin.email,
+        type: 'support',
+        message: `Support ticket from ${user_name || user_email} [${categoryLabel}]: ${message.substring(0, 120)}${message.length > 120 ? '...' : ''}`,
+        read: false,
+      })
+    ));
 
-    return Response.json({ success: true, notified: 1 });
+    // Try to email admins — may fail in sandbox; non-blocking
+    const emailTargets = [...admins.map(a => a.email).filter(Boolean), 'techsupport@tricoastrenos.com'];
+    await Promise.allSettled(emailTargets.map(to =>
+      base44.asServiceRole.integrations.Core.SendEmail({ to, subject, body: bodyHtml })
+    ));
+
+    return Response.json({ success: true, notified: admins.length });
   } catch (error) {
     console.error('notifySupportRequest error:', error);
     return Response.json({ error: error.message }, { status: 500 });

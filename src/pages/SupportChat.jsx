@@ -166,7 +166,7 @@ export default function SupportChat() {
         setDirectUploading(false);
       }
       
-      const response = await base44.functions.invoke('notifySupportRequest', {
+      await base44.functions.invoke('notifySupportRequest', {
         message: directMessage.trim(),
         user_name: user?.full_name,
         user_email: user?.email,
@@ -174,7 +174,6 @@ export default function SupportChat() {
         category: directCategory,
         file_urls: fileUrls,
       });
-      console.log('Support ticket response:', response);
       setDirectSent(true);
       setDirectMessage('');
       setDirectFile(null);
@@ -184,10 +183,9 @@ export default function SupportChat() {
       toast({ title: '✅ Support ticket created', description: 'An admin will follow up with you shortly.' });
     } catch (error) {
       console.error('Support ticket error:', error);
-      const errorMsg = error?.response?.data?.error || error?.message || 'Unknown error';
       toast({ 
         title: 'Failed to send', 
-        description: `Error: ${errorMsg}. Please try again or contact an admin directly.`, 
+        description: 'Could not submit ticket. Please try again.', 
         variant: 'destructive' 
       });
       setDirectUploading(false);
