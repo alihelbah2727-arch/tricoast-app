@@ -32,15 +32,24 @@ Deno.serve(async (req) => {
       </div>
     `;
 
-    for (const recipient of recipients) {
-      if (recipient.email) {
-        await base44.asServiceRole.integrations.Core.SendEmail({
+    await Promise.all(recipients.map(async (recipient) => {
+      if (!recipient.email) return;
+      await Promise.all([
+        base44.asServiceRole.integrations.Core.SendEmail({
           to: recipient.email,
           subject: `Quote Approval Request — ${quote_number} (${customer_name})`,
           body: emailBody,
-        });
-      }
-    }
+        }),
+        base44.asServiceRole.entities.Notification.create({
+          user_email: recipient.email,
+          type: 'approval',
+          message: `${sales_rep_name} requested approval to send quote ${quote_number} to ${customer_name}.`,
+          quote_id,
+          quote_number,
+          read: false,
+        }),
+      ]);
+    }));
 
     return Response.json({ success: true, notified: recipients.length });
   } catch (error) {
