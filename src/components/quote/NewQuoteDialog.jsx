@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar } from 'lucide-react';
+import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, FileText } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const RENOVATION_TYPES = [
   '3PC Bathroom', '4 Piece Bathroom', 'Powder Room',
@@ -27,6 +28,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   const [siteVisitDate, setSiteVisitDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [createdQuoteId, setCreatedQuoteId] = useState(null);
 
   // New lead form
   const [newLead, setNewLead] = useState({
@@ -62,6 +64,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setSiteVisitDate('');
     setError('');
     setSubmitting(false);
+    setCreatedQuoteId(null);
     setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '' });
   };
 
@@ -84,8 +87,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: selectedLead.id, force: true });
       const quoteId = res?.data?.quote_id;
       if (!quoteId) throw new Error(res?.data?.message || 'Could not create quote');
-      handleClose(false);
-      navigate(`/quote/${quoteId}`);
+      setCreatedQuoteId(quoteId);
     } catch (e) {
       setError(e?.response?.data?.error || e?.message || 'Failed to create quote');
     } finally {
@@ -119,8 +121,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
       const quoteId = res?.data?.quote_id;
       if (!quoteId) throw new Error('Could not create quote from lead');
-      handleClose(false);
-      navigate(`/quote/${quoteId}`);
+      setCreatedQuoteId(quoteId);
     } catch (e) {
       setError(e?.response?.data?.error || e?.message || 'Failed to create quote');
     } finally {
@@ -143,7 +144,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         </DialogHeader>
 
         {/* Step 1: Choose mode */}
-        {!mode && (
+        {!createdQuoteId && !mode && (
           <div className="flex flex-col gap-3 py-2">
             <p className="text-sm text-muted-foreground">How would you like to create this quote?</p>
             <button
@@ -174,7 +175,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         )}
 
         {/* Step 2a: From existing lead */}
-        {mode === 'existing' && (
+        {!createdQuoteId && mode === 'existing' && (
           <div className="space-y-4">
             <div>
               <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Search Leads</Label>
@@ -236,8 +237,38 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
           </div>
         )}
 
+        {/* Step 3: Quote created — choose next action */}
+        {createdQuoteId && (
+          <div className="flex flex-col gap-3 py-2">
+            <p className="text-sm text-muted-foreground">Quote created! What would you like to do next?</p>
+            <Link to={`/quote/${createdQuoteId}`} onClick={() => handleClose(false)}>
+              <button className="flex items-start gap-4 p-4 rounded-xl border-2 border-border hover:border-primary hover:bg-primary/5 transition-all text-left w-full">
+                <div className="p-2 rounded-lg bg-orange-50 text-orange-600 mt-0.5">
+                  <Hammer className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">Build Quote</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Go to the quote builder and start adding line items.</p>
+                </div>
+              </button>
+            </Link>
+            <Link to={`/quote/${createdQuoteId}?loadTemplate=true`} onClick={() => handleClose(false)}>
+              <button className="flex items-start gap-4 p-4 rounded-xl border-2 border-border hover:border-primary hover:bg-primary/5 transition-all text-left w-full">
+                <div className="p-2 rounded-lg bg-purple-50 text-purple-600 mt-0.5">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">Load from Template</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Pre-fill the quote from a saved template.</p>
+                </div>
+              </button>
+            </Link>
+            <Button variant="ghost" className="w-full" onClick={() => handleClose(false)}>Maybe Later</Button>
+          </div>
+        )}
+
         {/* Step 2b: New lead + quote */}
-        {mode === 'new' && (
+        {!createdQuoteId && mode === 'new' && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
