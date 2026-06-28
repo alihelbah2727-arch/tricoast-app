@@ -1169,7 +1169,7 @@ export default function QuoteBuilder() {
       {/* Two-column layout: main content left, sticky summary right */}
       <div className="flex gap-6 items-start">
       {/* LEFT COLUMN — all sections */}
-      <div className="flex-1 min-w-0 space-y-6">
+      <div className="flex-1 min-w-0 space-y-4">
 
       {/* Quote Details */}
       <div id="section-details" className="scroll-mt-16" />
@@ -1331,7 +1331,7 @@ export default function QuoteBuilder() {
             </div>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="px-6 pb-6">
+            <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
               <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} />
             </div>
           </CollapsibleContent>
@@ -1355,7 +1355,7 @@ export default function QuoteBuilder() {
             {materialsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="px-6 pb-6">
+            <div className="px-6 pb-6 max-h-[50vh] overflow-y-auto">
               {isSalesRep ? (
                 <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
               ) : (
@@ -1561,7 +1561,7 @@ export default function QuoteBuilder() {
       </div>{/* end LEFT COLUMN */}
 
       {/* RIGHT COLUMN — sticky summary/calculations */}
-      <div className="hidden xl:block w-80 shrink-0">
+      <div className="hidden lg:block w-72 xl:w-80 shrink-0">
         <div className="sticky top-14 space-y-4">
           {!isEstimator && !isSalesRep && !isPOOrderer && (
             <>
@@ -1590,9 +1590,9 @@ export default function QuoteBuilder() {
       </div>
       </div>{/* end two-column flex */}
 
-      {/* Calculations fallback for smaller screens (< xl) */}
+      {/* Calculations fallback for smaller screens (< lg) */}
       {!isEstimator && !isSalesRep && !isPOOrderer && (
-        <div className="xl:hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="lg:hidden grid grid-cols-1 gap-4">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
             <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
@@ -1604,7 +1604,7 @@ export default function QuoteBuilder() {
         </div>
       )}
       {isSalesRep && (
-        <div className="xl:hidden">
+        <div className="lg:hidden">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
             <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
@@ -1751,93 +1751,6 @@ export default function QuoteBuilder() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Bottom Actions */}
-      <div className="flex justify-end gap-2 pb-8 flex-wrap items-center">
-        {isNew && (
-          <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
-            <Upload className="w-4 h-4" /> Load Template
-          </Button>
-        )}
-        {(isSalesRep || isAdmin) && !isSold && (
-          <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
-            <Calculator className="w-4 h-4" />
-          </Button>
-        )}
-        {!isNew && (isAdmin || isSalesRep) && !isSold && (
-          <>
-            <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
-              <ClipboardList className="w-4 h-4" /> Add from Catalog
-            </Button>
-            <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
-              <FileText className="w-4 h-4" /> Save as Template
-            </Button>
-            <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
-              <GitBranch className="w-4 h-4" /> Save Version
-            </Button>
-          </>
-        )}
-        {!isNew && (
-          <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
-            <MessageSquare className="w-4 h-4" /> Comments
-          </Button>
-        )}
-        {!isNew && (isAdmin || isPOOrderer) && (
-          <>
-            <Button variant="outline" onClick={exportCSV} className="gap-2">
-              <FileDown className="w-4 h-4" /> Export CSV
-            </Button>
-            <Button variant="outline" onClick={() => navigate(`/material-order/${id}`)} className="gap-2">
-              <Package className="w-4 h-4" /> Material List
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
-              className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-            >
-              <Hammer className="w-4 h-4" /> Rough Materials
-            </Button>
-            {isSold && (
-              quote.materials_completion_notified ? (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
-                  <CheckCircle2 className="w-4 h-4" /> PO Notified
-                </div>
-              ) : (
-                <Button
-                  variant="outline"
-                  onClick={handleAlertMaterialsComplete}
-                  disabled={alertingMaterials || !canAlertMaterials}
-                  className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                  title={!canAlertMaterials ? 'Requires all materials to have name, SKU, price/allowance + at least one drawing/photo' : 'Alert PO orderers that materials are complete'}
-                >
-                  {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
-                  {alertingMaterials ? 'Notifying...' : 'Alert Materials Complete'}
-                </Button>
-              )
-            )}
-          </>
-        )}
-        {!isNew && quote.status !== 'Cancelled' && (
-          <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
-            <Eye className="w-4 h-4" /> Preview
-          </Button>
-        )}
-        {!isNew && user?.role === 'admin' && quote.status !== 'Cancelled' && (
-          <Button
-            variant="outline"
-            onClick={() => setShowCancelDialog(true)}
-            className="gap-2 border-red-300 text-red-700 hover:bg-red-50"
-          >
-            <AlertCircle className="w-4 h-4" /> Cancel Quote
-          </Button>
-        )}
-        {!isPOOrderer && (
-          <Button onClick={saveQuote} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? 'Saving...' : 'Save Quote'}
-          </Button>
-        )}
-      </div>
-
       {/* Strata Permit Dialog (top condo toggle) */}
       <AlertDialog open={showStrataDialogTop} onOpenChange={setShowStrataDialogTop}>
         <AlertDialogContent className="max-w-md">
@@ -1890,6 +1803,18 @@ export default function QuoteBuilder() {
         quotes={existingQuote || []}
       />
 
+      {/* Sticky save bar — visible on mobile/tablet where right column is hidden */}
+      {!isPOOrderer && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur border-t px-4 py-3 flex justify-between items-center gap-3">
+          <span className="text-xs text-muted-foreground">
+            {hasUnsavedChanges ? '● Unsaved changes' : '✓ All saved'}
+          </span>
+          <Button onClick={saveQuote} disabled={saving} className="gap-2">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? 'Saving...' : 'Save Quote'}
+          </Button>
+        </div>
+      )}
 
     </div>
   );
