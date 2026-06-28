@@ -690,14 +690,10 @@ export default function QuotePreview() {
           <Button onClick={() => {
             const el = printRef.current;
             if (!el) return;
-            const style = document.createElement('style');
-            style.id = '__print_style__';
-            style.innerHTML = `@media print { body > * { display: none !important; } #__print_target__ { display: block !important; } }`;
-            el.id = '__print_target__';
-            document.head.appendChild(style);
-            window.print();
-            el.removeAttribute('id');
-            style.remove();
+            const w = window.open('', '_blank');
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Quote ${quote.quote_number}</title><style>body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#111;}@media print{@page{margin:0.5in}}</style></head><body>${el.innerHTML}</body></html>`);
+            w.document.close();
+            setTimeout(() => w.print(), 400);
           }} className="gap-2">
             <Printer className="w-4 h-4" /> Print / Download
           </Button>
