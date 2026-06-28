@@ -25,6 +25,7 @@ import JobActivityFeed from '@/components/JobActivityFeed';
 import PipelineSummary from '@/components/PipelineSummary';
 import QuoteEngagementDashboard from '@/pages/QuoteEngagementDashboard';
 import AdminSmartSummary from '@/components/admin/AdminSmartSummary';
+import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefing';
 
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged'];
@@ -313,6 +314,8 @@ export default function Dashboard() {
       </div>
 
 
+
+      <DashboardDailyBriefing />
 
       {/* Tab Bar */}
       <div className="flex gap-1 border-b mb-6 overflow-x-auto">
