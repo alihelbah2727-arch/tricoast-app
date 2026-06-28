@@ -17,9 +17,6 @@ const ESCALATIONS_WARRANTIES_CARDS = [
   { title: 'Warranties', description: 'Manage customer warranties and claims', icon: ShieldCheck, path: '/warranties', color: 'bg-emerald-100 text-emerald-700' },
 ];
 
-const PURCHASING_CARDS = [
-  { title: 'Purchasing Hub', description: 'Material orders, PO tracking, vendors, invoice reconciliation & more — all in one place', icon: Package, path: '/purchasing', color: 'bg-emerald-100 text-emerald-700' },
-];
 
 function NavCard({ title, description, icon: Icon, path, color }) {
   const navigate = useNavigate();
@@ -51,7 +48,6 @@ export default function OperationsDashboard() {
   const isDataAdmin = user?.role === 'data_admin';
 
   const showScheduling = isAdmin || isScheduling || isFinance || isDataAdmin;
-  const showPurchasing = isAdmin || isPOOrderer || isFinance || isScheduling || isDataAdmin;
 
   return (
     <div className="space-y-8">
@@ -85,18 +81,6 @@ export default function OperationsDashboard() {
             </div>
           </section>
         </>
-      )}
-
-      {showPurchasing && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Package className="w-5 h-5 text-emerald-600" />
-            <h2 className="text-lg font-semibold">Purchasing</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {PURCHASING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
-          </div>
-        </section>
       )}
 
       {/* Project Calendar */}
