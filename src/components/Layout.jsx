@@ -124,6 +124,10 @@ export default function Layout() {
       if (u && !u.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
       }
+      // Redirect consultant (user role) to Sales hub if landing on dashboard
+      if (u?.role === 'user' && window.location.pathname === '/') {
+        navigate('/sales');
+      }
     });
   }, []);
 
