@@ -688,12 +688,12 @@ export default function QuotePreview() {
           </Button>
           {/* Invite Customer button hidden for now */}
           <Button onClick={() => {
-            const html = buildScopeHTML();
+            const el = printRef.current;
+            if (!el) return;
             const w = window.open('', '_blank');
-            w.document.open();
-            w.document.write(html);
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Quote ${quote.quote_number}</title><style>body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#111;}@media print{@page{margin:0.5in}}</style></head><body>${el.innerHTML}</body></html>`);
             w.document.close();
-            w.onload = () => w.print();
+            setTimeout(() => w.print(), 400);
           }} className="gap-2">
             <Printer className="w-4 h-4" /> Print / Download
           </Button>
