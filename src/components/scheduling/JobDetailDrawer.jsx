@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { format } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, HardHat as HardHatIcon } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
 import StatusPill from '@/components/StatusPill';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
@@ -49,6 +51,10 @@ function InfoRow({ label, value }) {
 
 export default function JobDetailDrawer({ quote, onClose }) {
   const quoteId = quote?.id;
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [newComment, setNewComment] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
 
   const { data: services = [] } = useQuery({
     queryKey: ['drawer-services', quoteId],
@@ -88,6 +94,20 @@ export default function JobDetailDrawer({ quote, onClose }) {
     queryFn: () => base44.entities.ActionPin.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
+
+  const handleAddComment = async () => {
+    if (!newComment.trim()) return;
+    setSubmittingComment(true);
+    await base44.entities.QuoteComment.create({
+      quote_id: quoteId,
+      content: newComment.trim(),
+      author_name: user?.full_name || user?.email,
+      author_email: user?.email,
+    });
+    setNewComment('');
+    queryClient.invalidateQueries({ queryKey: ['drawer-comments', quoteId] });
+    setSubmittingComment(false);
+  };
 
   const leadId = quote?.lead_id;
   const { data: lead } = useQuery({
@@ -336,21 +356,41 @@ export default function JobDetailDrawer({ quote, onClose }) {
           )}
 
           {/* Comments */}
-          {comments.length > 0 && (
-            <Section title={`Comments (${comments.length})`} icon={Activity} defaultOpen={false}>
-              <div className="space-y-2">
-                {comments.map(c => (
-                  <div key={c.id} className="text-xs bg-muted/30 rounded-lg p-2.5">
-                    <p className="text-foreground">{c.content}</p>
-                    <div className="flex items-center gap-2 mt-1 text-muted-foreground">
-                      <span>{c.author_name || c.author_email}</span>
-                      {c.created_date && <span>{format(new Date(c.created_date), 'MMM d, h:mm a')}</span>}
-                    </div>
+          <Section title={`Comments (${comments.length})`} icon={MessageSquare} defaultOpen={true}>
+            <div className="space-y-3">
+              {comments.length === 0 && (
+                <p className="text-xs text-muted-foreground italic">No comments yet.</p>
+              )}
+              {comments.map(c => (
+                <div key={c.id} className="text-xs bg-muted/30 rounded-lg p-2.5">
+                  <p className="text-foreground">{c.content}</p>
+                  <div className="flex items-center gap-2 mt-1 text-muted-foreground">
+                    <span className="font-medium">{c.author_name || c.author_email}</span>
+                    {c.created_date && <span>{format(new Date(c.created_date), 'MMM d, h:mm a')}</span>}
                   </div>
-                ))}
+                </div>
+              ))}
+              {/* Compose */}
+              <div className="pt-2 border-t flex gap-2">
+                <Textarea
+                  placeholder="Add a comment..."
+                  value={newComment}
+                  onChange={e => setNewComment(e.target.value)}
+                  rows={2}
+                  className="text-xs resize-none flex-1"
+                  onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleAddComment(); }}
+                />
+                <Button
+                  size="icon"
+                  className="h-9 w-9 shrink-0 self-end"
+                  disabled={!newComment.trim() || submittingComment}
+                  onClick={handleAddComment}
+                >
+                  {submittingComment ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                </Button>
               </div>
-            </Section>
-          )}
+            </div>
+          </Section>
 
           {/* Activity Log */}
           <Section title={`Activity Log (${activityLogs.length} events)`} icon={Activity} defaultOpen={false}>
