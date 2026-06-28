@@ -654,21 +654,15 @@ export default function QuotePreview() {
 
       const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
 
-      // Generate the quote PDF and attach it (gracefully skip if PDF generation fails)
-      let pdfUrl = null;
-      try {
-        const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
-        pdfUrl = pdfRes.data?.file_url || null;
-      } catch (pdfErr) {
-        console.warn('PDF generation failed, sending without attachment:', pdfErr.message);
-      }
+      // Attach the preview-version HTML (same as what the customer sees on-screen)
+      const scopeUrl = await generateAndUploadScopeHTML();
 
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
-        attachment_url: pdfUrl || undefined,
-        attachment_name: pdfUrl ? `quote-${(quote.customer_name || '').replace(/[^a-zA-Z0-9]/g, '_')}-${(quote.renovation_type || '').replace(/[^a-zA-Z0-9]/g, '_')}-${quote.quote_number}.pdf` : undefined,
+        attachment_url: scopeUrl,
+        attachment_name: `quote-${(quote.customer_name || '').replace(/[^a-zA-Z0-9]/g, '_')}-${(quote.renovation_type || '').replace(/[^a-zA-Z0-9]/g, '_')}-${quote.quote_number}.html`,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote sent to ${recipients.join(', ')}` });
