@@ -687,7 +687,18 @@ export default function QuotePreview() {
             <Upload className="w-4 h-4" /> Upload Signed Contract
           </Button>
           {/* Invite Customer button hidden for now */}
-          <Button onClick={() => { const w = window.open('', '_blank'); w.document.write(buildScopeHTML()); w.document.close(); setTimeout(() => w.print(), 250); }} className="gap-2">
+          <Button onClick={() => {
+            const el = printRef.current;
+            if (!el) return;
+            const style = document.createElement('style');
+            style.id = '__print_style__';
+            style.innerHTML = `@media print { body > * { display: none !important; } #__print_target__ { display: block !important; } }`;
+            el.id = '__print_target__';
+            document.head.appendChild(style);
+            window.print();
+            el.removeAttribute('id');
+            style.remove();
+          }} className="gap-2">
             <Printer className="w-4 h-4" /> Print / Download
           </Button>
         </div>
