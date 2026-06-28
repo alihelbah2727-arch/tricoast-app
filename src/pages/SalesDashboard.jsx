@@ -16,6 +16,7 @@ import LeadPerformance from './LeadPerformance';
 import SalesManagerDashboard from './SalesManagerDashboard';
 import WinLossChart from '@/components/sales/WinLossChart';
 import CommissionTracker from '@/components/sales/CommissionTracker';
+import SalesDailyBriefing from '@/components/sales/SalesDailyBriefing';
 
 const ALL_TABS = [
   { id: 'leads',        label: 'Leads',            icon: UserCheck,      roles: 'all' },
@@ -57,6 +58,8 @@ export default function SalesDashboard() {
           <p className="text-sm text-muted-foreground mt-0.5">Leads, customers, quotes and performance in one place</p>
         </div>
       </div>
+
+      <SalesDailyBriefing />
 
       {/* Tab Bar */}
       <div className="flex gap-1 flex-wrap border-b mb-6 pb-0">
