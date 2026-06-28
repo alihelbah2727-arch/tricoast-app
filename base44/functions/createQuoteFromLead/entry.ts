@@ -15,6 +15,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     // Support both direct invocation (lead_id) and entity automation payload (event.entity_id)
     const lead_id = body.lead_id || body.event?.entity_id;
+    const force = body.force === true; // allow bypassing the duplicate guard
 
     if (!lead_id) {
       return Response.json({ error: 'lead_id is required' }, { status: 400 });
@@ -28,8 +29,8 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Lead not found' }, { status: 404 });
     }
 
-    // Guard: don't create duplicate quote
-    if (lead.quote_created_from_site_visit) {
+    // Guard: don't create duplicate quote (bypass with force=true)
+    if (lead.quote_created_from_site_visit && !force) {
       return Response.json({ message: 'Quote already created for this lead', skipped: true });
     }
 

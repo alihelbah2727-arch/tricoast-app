@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload, LayoutDashboard, ListChecks, TrendingUp, Hammer } from 'lucide-react';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
+import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
@@ -591,41 +592,8 @@ export default function Dashboard() {
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
 
-      {/* New Quote Template Prompt */}
-      <AlertDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Create New Quote</AlertDialogTitle>
-            <AlertDialogDescription>
-              Would you like to start from a saved template, or create a blank quote?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <Button
-              variant="outline"
-              className="flex-1 gap-2"
-              onClick={() => {
-                setShowNewQuotePrompt(false);
-                setSelectedTemplate('pick');
-              }}
-            >
-              <Upload className="w-4 h-4" /> Load from Template
-            </Button>
-            <Button
-              className="flex-1 gap-2"
-              onClick={() => {
-                setShowNewQuotePrompt(false);
-                navigate('/quote/new');
-              }}
-            >
-              <Plus className="w-4 h-4" /> Blank Quote
-            </Button>
-          </div>
-          <div className="flex justify-end pt-1">
-            <button className="text-xs text-muted-foreground hover:underline" onClick={() => setShowNewQuotePrompt(false)}>Cancel</button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* New Quote Dialog */}
+      <NewQuoteDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt} />
 
       {/* Load Template Dialog (from New Quote prompt) */}
       <LoadTemplateDialog

@@ -1,0 +1,303 @@
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar } from 'lucide-react';
+
+const RENOVATION_TYPES = [
+  '3PC Bathroom', '4 Piece Bathroom', 'Powder Room',
+  'Basement Bath New Build', 'Full Kitchen Renovation',
+  'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install',
+];
+
+const REGIONS = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
+
+export default function NewQuoteDialog({ open, onOpenChange }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState(null); // 'existing' | 'new'
+  const [leadSearch, setLeadSearch] = useState('');
+  const [selectedLead, setSelectedLead] = useState(null);
+  const [siteVisitDate, setSiteVisitDate] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  // New lead form
+  const [newLead, setNewLead] = useState({
+    customer_name: '', phone: '', email: '', address: '',
+    region: '', renovation_type: '', site_visit_date: '',
+  });
+
+  const { data: leads = [], isLoading: leadsLoading } = useQuery({
+    queryKey: ['leads-for-quote-dialog', user?.email, user?.role],
+    queryFn: () => {
+      const q = {};
+      if (user?.role === 'user') q.assigned_to_email = user.email;
+      return base44.entities.Lead.filter(q, '-created_date', 200);
+    },
+    enabled: open && mode === 'existing',
+  });
+
+  const filteredLeads = leads.filter(l => {
+    if (!leadSearch) return true;
+    const s = leadSearch.toLowerCase();
+    return (
+      l.customer_name?.toLowerCase().includes(s) ||
+      l.phone?.includes(s) ||
+      l.email?.toLowerCase().includes(s) ||
+      l.address?.toLowerCase().includes(s)
+    );
+  });
+
+  const reset = () => {
+    setMode(null);
+    setLeadSearch('');
+    setSelectedLead(null);
+    setSiteVisitDate('');
+    setError('');
+    setSubmitting(false);
+    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '' });
+  };
+
+  const handleClose = (val) => {
+    reset();
+    onOpenChange(val);
+  };
+
+  const handleFromExistingLead = async () => {
+    if (!selectedLead || !siteVisitDate) {
+      setError('Please select a lead and enter a site visit date.');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      // Update lead with site visit date
+      await base44.entities.Lead.update(selectedLead.id, { site_visit_date: siteVisitDate });
+      // Create quote from lead
+      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: selectedLead.id, force: true });
+      const quoteId = res?.data?.quote_id;
+      if (!quoteId) throw new Error(res?.data?.message || 'Could not create quote');
+      handleClose(false);
+      navigate(`/quote/${quoteId}`);
+    } catch (e) {
+      setError(e?.response?.data?.error || e?.message || 'Failed to create quote');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFromNewLead = async () => {
+    if (!newLead.customer_name || !newLead.site_visit_date) {
+      setError('Customer name and site visit date are required.');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      // Create lead
+      const lead = await base44.entities.Lead.create({
+        customer_name: newLead.customer_name,
+        phone: newLead.phone,
+        email: newLead.email,
+        address: newLead.address,
+        region: newLead.region,
+        renovation_type: newLead.renovation_type,
+        site_visit_date: newLead.site_visit_date,
+        assigned_to_email: user?.email,
+        assigned_to_name: user?.full_name,
+        status: 'In Progress',
+        date_lead_captured: new Date().toISOString().split('T')[0],
+      });
+      // Create quote from new lead
+      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
+      const quoteId = res?.data?.quote_id;
+      if (!quoteId) throw new Error('Could not create quote from lead');
+      handleClose(false);
+      navigate(`/quote/${quoteId}`);
+    } catch (e) {
+      setError(e?.response?.data?.error || e?.message || 'Failed to create quote');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {mode && (
+              <button onClick={() => { setMode(null); setError(''); setSelectedLead(null); }} className="mr-1 text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+            Create New Quote
+          </DialogTitle>
+        </DialogHeader>
+
+        {/* Step 1: Choose mode */}
+        {!mode && (
+          <div className="flex flex-col gap-3 py-2">
+            <p className="text-sm text-muted-foreground">How would you like to create this quote?</p>
+            <button
+              onClick={() => setMode('existing')}
+              className="flex items-start gap-4 p-4 rounded-xl border-2 border-border hover:border-primary hover:bg-primary/5 transition-all text-left"
+            >
+              <div className="p-2 rounded-lg bg-blue-50 text-blue-600 mt-0.5">
+                <UserCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm">From an Existing Lead</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Select a lead, set the site visit date, and the quote will be created automatically.</p>
+              </div>
+            </button>
+            <button
+              onClick={() => setMode('new')}
+              className="flex items-start gap-4 p-4 rounded-xl border-2 border-border hover:border-primary hover:bg-primary/5 transition-all text-left"
+            >
+              <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600 mt-0.5">
+                <FilePlus className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm">Create a New Lead & Quote</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Enter customer details and site visit date to create a new lead and quote together.</p>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* Step 2a: From existing lead */}
+        {mode === 'existing' && (
+          <div className="space-y-4">
+            <div>
+              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">Search Leads</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Name, phone, email or address..."
+                  value={leadSearch}
+                  onChange={e => { setLeadSearch(e.target.value); setSelectedLead(null); }}
+                  className="pl-9"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            <div className="max-h-52 overflow-y-auto border rounded-lg divide-y">
+              {leadsLoading ? (
+                <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+              ) : filteredLeads.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-6">No leads found</p>
+              ) : filteredLeads.slice(0, 20).map(lead => (
+                <button
+                  key={lead.id}
+                  onClick={() => { setSelectedLead(lead); setSiteVisitDate(lead.site_visit_date || ''); }}
+                  className={`w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors ${selectedLead?.id === lead.id ? 'bg-primary/5 border-l-2 border-primary' : ''}`}
+                >
+                  <p className="font-medium text-sm">{lead.customer_name}</p>
+                  <p className="text-xs text-muted-foreground">{[lead.renovation_type, lead.region, lead.phone].filter(Boolean).join(' · ')}</p>
+                </button>
+              ))}
+            </div>
+
+            {selectedLead && (
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" /> Site Visit Date
+                </Label>
+                <Input
+                  type="date"
+                  value={siteVisitDate}
+                  onChange={e => setSiteVisitDate(e.target.value)}
+                />
+              </div>
+            )}
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <div className="flex gap-2 pt-1">
+              <Button variant="outline" className="flex-1" onClick={() => handleClose(false)}>Cancel</Button>
+              <Button
+                className="flex-1 gap-2"
+                onClick={handleFromExistingLead}
+                disabled={!selectedLead || !siteVisitDate || submitting}
+              >
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                Create Quote
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2b: New lead + quote */}
+        {mode === 'new' && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Customer Name *</Label>
+                <Input placeholder="Full name" value={newLead.customer_name} onChange={e => setNewLead(p => ({ ...p, customer_name: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Phone</Label>
+                <Input placeholder="Phone number" value={newLead.phone} onChange={e => setNewLead(p => ({ ...p, phone: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Email</Label>
+                <Input placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
+              </div>
+              <div className="col-span-2">
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Address</Label>
+                <Input placeholder="Property address" value={newLead.address} onChange={e => setNewLead(p => ({ ...p, address: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Region</Label>
+                <Select value={newLead.region} onValueChange={v => setNewLead(p => ({ ...p, region: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
+                  <SelectContent>
+                    {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Renovation Type</Label>
+                <Select value={newLead.renovation_type} onValueChange={v => setNewLead(p => ({ ...p, renovation_type: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                  <SelectContent>
+                    {RENOVATION_TYPES.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="col-span-2">
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" /> Site Visit Date *
+                </Label>
+                <Input type="date" value={newLead.site_visit_date} onChange={e => setNewLead(p => ({ ...p, site_visit_date: e.target.value }))} />
+              </div>
+            </div>
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <div className="flex gap-2 pt-1">
+              <Button variant="outline" className="flex-1" onClick={() => handleClose(false)}>Cancel</Button>
+              <Button
+                className="flex-1 gap-2"
+                onClick={handleFromNewLead}
+                disabled={!newLead.customer_name || !newLead.site_visit_date || submitting}
+              >
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                Create Lead & Quote
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
