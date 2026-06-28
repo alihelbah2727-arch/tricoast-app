@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { format, isToday, isTomorrow, isPast, differenceInDays, addHours } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
-import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 
 // ── LocalStorage snooze/dismiss ──────────────────────────────────────────────
 const SNOOZE_KEY = 'lead_actions_snoozed';
@@ -387,14 +386,6 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
 
   return (
     <div className="space-y-4 mb-6">
-      {/* Smart Summary */}
-      <LeadsSummaryCard 
-        actionItems={summaryActionItems} 
-        leads={leads} 
-        role={currentUser.role}
-        currentUserEmail={currentUser.email}
-      />
-
       {/* Action Items & Activities Card — only if there's content */}
       {(actionItems.length > 0 || scheduledUpcoming.length > 0 || overdueActivities.length > 0) && (
         <Card className="p-5">
