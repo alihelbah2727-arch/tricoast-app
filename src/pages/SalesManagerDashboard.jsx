@@ -15,7 +15,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature, FileClock, Package, Truck, CheckCircle2 } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
-import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefing';
+import SalesDailyBriefing from '@/components/sales/SalesDailyBriefing';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -242,7 +242,7 @@ export default function SalesManagerDashboard() {
         <p className="text-sm text-muted-foreground mt-1">Team performance, pipeline analytics, and revenue tracking</p>
       </div>
 
-      <DashboardDailyBriefing />
+      <SalesDailyBriefing />
 
       {/* Filters */}
       <Card className="p-4 space-y-4">
