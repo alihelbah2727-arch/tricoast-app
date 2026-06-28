@@ -1166,6 +1166,11 @@ export default function QuoteBuilder() {
         </div>
       )}
 
+      {/* Two-column layout: main content left, sticky summary right */}
+      <div className="flex gap-6 items-start">
+      {/* LEFT COLUMN — all sections */}
+      <div className="flex-1 min-w-0 space-y-6">
+
       {/* Quote Details */}
       <div id="section-details" className="scroll-mt-16" />
       <Card className="overflow-hidden" data-tour="quote-details">
@@ -1509,39 +1514,6 @@ export default function QuoteBuilder() {
         </Card>
       )}
 
-      {/* Calculations — admins/estimators see full breakdown, sales reps see summary only */}
-      {!isEstimator && !isSalesRep && !isPOOrderer && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="p-6">
-            <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
-          </Card>
-          <Card className="p-6">
-            <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
-            <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
-          </Card>
-        </div>
-      )}
-
-      {/* Sales Rep Quote Summary */}
-      {isSalesRep && (
-        <Card className="p-6">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
-          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
-          {!isNew && (
-            <div className="mt-4">
-              <QuoteEngagementWidget
-                quoteId={id}
-                quoteStatus={quote.status}
-                quoteSentDate={quote.updated_date}
-              />
-            </div>
-          )}
-        </Card>
-      )}
-
-
-
       {/* Version History — admin and sales reps */}
       {(isAdmin || isSalesRep) && !isNew && (
         <Card className="p-6">
@@ -1584,6 +1556,65 @@ export default function QuoteBuilder() {
             )}
           </Tabs>
         </Card>
+      )}
+
+      </div>{/* end LEFT COLUMN */}
+
+      {/* RIGHT COLUMN — sticky summary/calculations */}
+      <div className="hidden xl:block w-80 shrink-0">
+        <div className="sticky top-14 space-y-4">
+          {!isEstimator && !isSalesRep && !isPOOrderer && (
+            <>
+              <Card className="p-5">
+                <h3 className="text-sm font-semibold text-foreground mb-3">Summary</h3>
+                <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
+              </Card>
+              <Card className="p-5">
+                <h3 className="text-sm font-semibold text-foreground mb-3">Commission</h3>
+                <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
+              </Card>
+            </>
+          )}
+          {isSalesRep && (
+            <Card className="p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3">Quote Summary</h3>
+              <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
+              {!isNew && (
+                <div className="mt-4">
+                  <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      </div>
+      </div>{/* end two-column flex */}
+
+      {/* Calculations fallback for smaller screens (< xl) */}
+      {!isEstimator && !isSalesRep && !isPOOrderer && (
+        <div className="xl:hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="p-6">
+            <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
+          </Card>
+          <Card className="p-6">
+            <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
+            <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
+          </Card>
+        </div>
+      )}
+      {isSalesRep && (
+        <div className="xl:hidden">
+          <Card className="p-6">
+            <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
+            <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
+            {!isNew && (
+              <div className="mt-4">
+                <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
+              </div>
+            )}
+          </Card>
+        </div>
       )}
 
       {/* Template Dialogs */}
