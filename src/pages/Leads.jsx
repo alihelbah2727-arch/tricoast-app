@@ -49,6 +49,7 @@ const EMPTY_FORM = {
   assigned_to_email: '',
   assigned_to_name: '',
   status: 'New',
+  is_private: false,
   notes: '',
   source: '',
   site_visit_date: '',
@@ -90,7 +91,13 @@ export default function Leads() {
     queryFn: () => {
       if (!currentUser) return [];
       if (isAdmin) return base44.entities.Lead.list('-created_date', 500);
-      return base44.entities.Lead.filter({ assigned_to_email: currentUser.email }, '-created_date', 500);
+      // Sales reps see their assigned leads plus non-private leads
+      return base44.entities.Lead.filter({
+        $or: [
+          { assigned_to_email: currentUser.email },
+          { is_private: false }
+        ]
+      }, '-created_date', 500);
     },
     enabled: !!currentUser,
   });
@@ -231,6 +238,7 @@ export default function Leads() {
       assigned_to_email: lead.assigned_to_email || '',
       assigned_to_name: lead.assigned_to_name || '',
       status: lead.status || 'New',
+      is_private: lead.is_private || false,
       notes: lead.notes || '',
       source: lead.source || '',
       site_visit_date: lead.site_visit_date || '',
@@ -264,7 +272,7 @@ export default function Leads() {
   };
 
   const handleSubmit = async () => {
-    if (!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.address.trim() || !form.store_number) return;
+    if (!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.renovation_type.trim() || !form.address.trim() || !form.store_number) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form });
       return;
@@ -558,13 +566,24 @@ export default function Leads() {
                 <Input value={form.address} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, address: e.target.value })); }} placeholder="Full address" />
               </div>
               <div>
-                <Label>Renovation Type</Label>
+                <Label>Renovation Type *</Label>
                 <Select value={form.renovation_type} onValueChange={v => setForm(p => ({ ...p, renovation_type: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
                     {RENOVATION_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="col-span-2">
+                <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.is_private}
+                    onChange={e => setForm(p => ({ ...p, is_private: e.target.checked }))}
+                    className="w-4 h-4 rounded border-muted foreground"
+                  />
+                  <span>Private Lead (visible only to me)</span>
+                </label>
               </div>
               <div>
                 <Label>Source</Label>
@@ -649,7 +668,7 @@ export default function Leads() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.address.trim() || !form.store_number || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.renovation_type.trim() || !form.address.trim() || !form.store_number || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
               {editingLead ? 'Save Changes' : 'Add Lead'}
             </Button>
           </DialogFooter>

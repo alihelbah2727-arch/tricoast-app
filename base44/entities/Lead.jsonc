@@ -89,6 +89,11 @@
       "default": "New",
       "description": "Current status of the lead"
     },
+    "is_private": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this lead is private and visible only to the assigned sales rep"
+    },
     "closing_reason_category": {
       "type": "string",
       "enum": [
