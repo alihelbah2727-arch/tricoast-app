@@ -84,6 +84,7 @@ export default function Dashboard() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [regionFilter, setRegionFilter] = useState('All');
   const [salesRepFilter, setSalesRepFilter] = useState('All');
+  const [siteVisitFilter, setSiteVisitFilter] = useState('All');
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   const [sketchPadOpen, setSketchPadOpen] = useState(false);
   const [showNewQuotePrompt, setShowNewQuotePrompt] = useState(false);
@@ -116,7 +117,7 @@ export default function Dashboard() {
   }, [reports]);
 
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, showInactive],
+    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive],
     queryFn: () => {
       if (!user) return [];
       const filterQuery = {};
@@ -142,6 +143,13 @@ export default function Dashboard() {
       // Sales rep filter (admin/manager)
       if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
         filterQuery.sales_rep_name = salesRepFilter;
+      }
+
+      // Site visit filter
+      if (siteVisitFilter === 'Booked') {
+        filterQuery.site_visit_date = { $exists: true, $ne: null };
+      } else if (siteVisitFilter === 'Not Booked') {
+        filterQuery.site_visit_date = { $in: [null, undefined] };
       }
 
       // Active/inactive filter
@@ -423,6 +431,14 @@ export default function Dashboard() {
                 className="pl-9"
               />
             </div>
+            <Select value={siteVisitFilter} onValueChange={setSiteVisitFilter}>
+              <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue placeholder="Site Visit" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Site Visits</SelectItem>
+                <SelectItem value="Booked">Booked</SelectItem>
+                <SelectItem value="Not Booked">Not Booked</SelectItem>
+              </SelectContent>
+            </Select>
             {(isAdmin || isSalesManager) && allSalesReps.length > 0 && (
               <Select value={salesRepFilter} onValueChange={setSalesRepFilter}>
                 <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue placeholder="All Sales Reps" /></SelectTrigger>
