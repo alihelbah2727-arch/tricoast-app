@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText } from 'lucide-react';
+import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, User, Phone, Mail, MapPin, Pencil, Trash2 } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,7 @@ import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
+import CustomerProfileDialog from '@/components/customers/CustomerProfileDialog';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Home Depot', 'Referral', 'Other'];
@@ -63,6 +64,8 @@ export default function Leads() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedLead, setSelectedLead] = useState(null);
   const [activeView, setActiveView] = useState('leads');
+  const [activeTab, setActiveTab] = useState('leads'); // 'leads' | 'customers' — for consultant merged view
+  const [profileCustomer, setProfileCustomer] = useState(null);
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const [showImport, setShowImport] = useState(false);
   const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
@@ -121,6 +124,14 @@ export default function Leads() {
     queryKey: ['activity-logs-for-leads'],
     queryFn: () => base44.entities.QuoteActivityLog.list('-created_date', 500),
     enabled: !!currentUser,
+  });
+
+  // Fetch customers (for consultant merged view)
+  const isConsultant = currentUser?.role === 'user';
+  const { data: myCustomers = [] } = useQuery({
+    queryKey: ['customers-for-leads', currentUser?.email],
+    queryFn: () => base44.entities.Customer.filter({ assigned_to_email: currentUser.email }, 'name', 500),
+    enabled: !!currentUser && isConsultant,
   });
 
   // Fetch stores for the form
@@ -352,22 +363,46 @@ export default function Leads() {
         <div className="flex items-center gap-2">
           {/* View toggle */}
           <div className="flex bg-muted rounded-lg p-1 gap-1">
-            <button
-              onClick={() => setActiveView('leads')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeView === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <LayoutList className="w-3.5 h-3.5" /> Leads
-            </button>
-            <button
-              onClick={() => setActiveView('calendar')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeView === 'calendar' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" /> Calendar
-            </button>
+            {isConsultant && (
+              <>
+                <button
+                  onClick={() => { setActiveTab('leads'); setActiveView('leads'); }}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <UserCheck className="w-3.5 h-3.5" /> Leads
+                </button>
+                <button
+                  onClick={() => { setActiveTab('customers'); setActiveView('leads'); }}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    activeTab === 'customers' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5" /> Customers
+                </button>
+              </>
+            )}
+            {!isConsultant && (
+              <>
+                <button
+                  onClick={() => setActiveView('leads')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    activeView === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <LayoutList className="w-3.5 h-3.5" /> Leads
+                </button>
+                <button
+                  onClick={() => setActiveView('calendar')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                    activeView === 'calendar' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5" /> Calendar
+                </button>
+              </>
+            )}
           </div>
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowImport(true)} className="gap-2">
@@ -392,7 +427,50 @@ export default function Leads() {
         />
       )}
 
-      {activeView === 'leads' && <>
+      {/* Consultant Customers Tab */}
+      {isConsultant && activeTab === 'customers' && (
+        <div>
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{myCustomers.length} customers</p>
+          </div>
+          {myCustomers.length === 0 ? (
+            <Card className="p-12 text-center">
+              <User className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+              <p className="text-muted-foreground">No customers yet</p>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {myCustomers.map(c => (
+                <div
+                  key={c.id}
+                  className="relative rounded-xl cursor-pointer hover:shadow-lg transition-all duration-200 overflow-hidden group"
+                  style={{ background: 'linear-gradient(135deg, #dde3f0 0%, #eef0f8 40%, #f8f9ff 100%)', boxShadow: '0 2px 12px 0 rgba(100,110,160,0.08)' }}
+                  onClick={() => setProfileCustomer(c)}
+                >
+                  <div className="flex items-stretch gap-0 p-3">
+                    <div className="flex items-center justify-center shrink-0 mr-3">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #b0b8d8 0%, #8a90b8 100%)' }}>
+                        <User className="w-5 h-5 text-white" />
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-[13px] text-slate-800 truncate mb-1">{c.name}</p>
+                      <div className="space-y-0.5 text-[11px] text-slate-700">
+                        {c.email && <div className="flex items-center gap-1.5"><Mail className="w-3 h-3 text-blue-500" /><span className="truncate">{c.email}</span></div>}
+                        {c.phone && <div className="flex items-center gap-1.5"><Phone className="w-3 h-3 text-green-500" /><span>{c.phone}</span></div>}
+                        {c.address && <div className="flex items-center gap-1.5"><MapPin className="w-3 h-3 text-red-500" /><span className="truncate">{c.address}</span></div>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <CustomerProfileDialog customer={profileCustomer} onClose={() => setProfileCustomer(null)} />
+        </div>
+      )}
+
+      {(!isConsultant || activeTab === 'leads') && activeView === 'leads' && <>
       {/* Admin: Leads by Rep Chart */}
       {isAdmin && salesReps.length > 0 && leads.length > 0 && (
         <LeadsByRepChart leads={leads} salesReps={salesReps} />
@@ -460,7 +538,7 @@ export default function Leads() {
         />
       )}
 
-      </> }
+      </>}
 
       {/* Bulk Import Dialog */}
       {isAdmin && (

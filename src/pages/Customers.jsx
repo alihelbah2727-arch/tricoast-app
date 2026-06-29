@@ -10,10 +10,12 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useNavigate } from 'react-router-dom';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
+  const navigate = useNavigate();
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
@@ -26,7 +28,10 @@ export default function Customers() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    base44.auth.me().then(setCurrentUser);
+    base44.auth.me().then(u => {
+      setCurrentUser(u);
+      if (u?.role === 'user') navigate('/leads', { replace: true });
+    });
   }, []);
 
   const isAdmin = currentUser?.role === 'admin';
