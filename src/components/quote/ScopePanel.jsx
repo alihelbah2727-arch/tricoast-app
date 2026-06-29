@@ -44,6 +44,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: true, showTotals: true },
     { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true },
     { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
+    { label: 'All Details', priceMode: 'full', showLineAmounts: true, showTotals: true },
   ];
 
   const openSendDialog = (trade, config) => {
