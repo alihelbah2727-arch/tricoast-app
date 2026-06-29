@@ -181,12 +181,12 @@ export default function Vendors() {
       {/* Left: Subcontractor list */}
       <div className="w-80 shrink-0 flex flex-col border-r bg-background overflow-hidden">
         <div className="p-4 border-b">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-primary" />
-              <h1 className="text-lg font-bold">Subcontractors</h1>
+          <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <Building2 className="w-5 h-5 text-primary shrink-0" />
+              <h1 className="text-lg font-bold truncate">Subcontractors</h1>
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1.5 shrink-0">
               <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setBulkDialog(true)}>
                 <Upload className="w-3.5 h-3.5" /> Bulk
               </Button>
