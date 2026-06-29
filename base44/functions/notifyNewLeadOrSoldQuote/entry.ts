@@ -1,19 +1,21 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { Resend } from 'npm:resend@4.0.0';
 
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const { event, data } = await req.json();
 
+    const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
     const notifyEmail = 'tricoastos@tricoastrenos.com';
 
     if (event.type === 'create' && event.entity_name === 'Lead') {
       // New lead notification
-      await base44.integrations.Core.SendEmail({
-        from_name: 'Tri Coast Renovations',
+      await resend.emails.send({
+        from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
         to: notifyEmail,
         subject: `New Lead Added: ${data.customer_name}`,
-        body: `
+        html: `
           <p>A new lead has been added to your system.</p>
           <p><strong>Customer Name:</strong> ${data.customer_name}<br/>
           <strong>Renovation Type:</strong> ${data.renovation_type}<br/>
@@ -26,18 +28,16 @@ Deno.serve(async (req) => {
         `,
       });
     } else if (event.type === 'update' && event.entity_name === 'Quote' && (data.status === 'Sold' || data.status === 'Sold Paid in Full')) {
-      // Sold quote notification — send to admin via Teams and email
+      // Sold quote notification
       const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
-      
+
       if (admins.length > 0) {
         const adminEmail = admins[0].email;
-        
-        // Send email to admin
-        await base44.integrations.Core.SendEmail({
-          from_name: 'Tri Coast Renovations',
+        await resend.emails.send({
+          from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
           to: adminEmail,
           subject: `Quote Sold: ${data.quote_number}`,
-          body: `
+          html: `
             <p>A quote has been marked as sold.</p>
             <p><strong>Quote Number:</strong> ${data.quote_number}<br/>
             <strong>Customer:</strong> ${data.customer_name}<br/>
@@ -47,8 +47,6 @@ Deno.serve(async (req) => {
             <p>Congratulations on the sale!</p>
           `,
         });
-        
-
       }
     }
 
