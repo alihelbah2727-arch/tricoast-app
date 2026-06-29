@@ -3,8 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload, LayoutDashboard, ListChecks, TrendingUp, Hammer, Check, X, MessageSquare } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload, LayoutDashboard, ListChecks, TrendingUp, Hammer, MessageSquare } from 'lucide-react';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
@@ -31,39 +30,25 @@ import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefin
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 
-function InlineNotesCell({ text: initialText, onSave }) {
-  const [editing, setEditing] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [value, setValue] = useState(initialText || '');
-  const text = initialText || '';
+function InlineDiscussionCell({ quoteId }) {
+  const { data: comments = [] } = useQuery({
+    queryKey: ['quoteComments-dashboard', quoteId],
+    queryFn: () => base44.entities.QuoteComment.filter({ quote_id: quoteId }, '-created_date', 1),
+    enabled: !!quoteId,
+  });
+
+  const latestComment = comments[0];
+  const text = latestComment?.message || '';
   const isLong = text.length > 80;
+  const [expanded, setExpanded] = useState(false);
 
-  const handleSave = (e) => {
-    e.stopPropagation();
-    onSave(value);
-    setEditing(false);
-  };
-
-  const handleCancel = (e) => {
-    e.stopPropagation();
-    setValue(initialText || '');
-    setEditing(false);
-  };
-
-  if (editing) {
+  if (!latestComment) {
     return (
-      <div className="flex flex-col gap-1" onClick={e => e.stopPropagation()}>
-        <Textarea
-          value={value}
-          onChange={e => setValue(e.target.value)}
-          className="text-xs min-h-[60px] resize-none p-1.5"
-          autoFocus
-          rows={3}
-        />
-        <div className="flex gap-1 justify-end">
-          <button onClick={handleCancel} className="p-1 rounded text-muted-foreground hover:text-foreground"><X className="w-3 h-3" /></button>
-          <button onClick={handleSave} className="p-1 rounded text-emerald-600 hover:text-emerald-700"><Check className="w-3 h-3" /></button>
-        </div>
+      <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+        <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
+        <a href={`/quote/${quoteId}#section-comments`} className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs">
+          Add
+        </a>
       </div>
     );
   }
@@ -71,29 +56,25 @@ function InlineNotesCell({ text: initialText, onSave }) {
   return (
     <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
       <div className="flex-1 min-w-0">
-        {text ? (
-          <>
-            <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>{text}</p>
-            {isLong && (
-              <button
-                onClick={() => setExpanded(v => !v)}
-                className="text-xs text-primary hover:underline mt-0.5"
-              >
-                {expanded ? 'less' : 'more'}
-              </button>
-            )}
-          </>
-        ) : (
-          <span className="text-xs text-muted-foreground/50 italic">—</span>
+        <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
+          <span className="font-medium text-foreground">{latestComment.author_name?.split(' ')[0] || latestComment.author_email?.split('@')[0]}:</span> {text}
+        </p>
+        {isLong && (
+          <button
+            onClick={() => setExpanded(v => !v)}
+            className="text-xs text-primary hover:underline mt-0.5"
+          >
+            {expanded ? 'less' : 'more'}
+          </button>
         )}
       </div>
-      <button
-        onClick={() => { setValue(initialText || ''); setEditing(true); }}
+      <a
+        href={`/quote/${quoteId}#section-comments`}
         className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
-        title="Edit comments"
+        title="View discussion"
       >
         <MessageSquare className="w-3 h-3" />
-      </button>
+      </a>
     </div>
   );
 }
@@ -250,19 +231,7 @@ export default function Dashboard() {
     },
   });
 
-  const saveCommentsMutation = useMutation({
-    mutationFn: async ({ quoteId, comments }) => {
-      const existing = reports.find(r => r.quote_id === quoteId);
-      if (existing) {
-        await base44.entities.QuoteReport.update(existing.id, { comments });
-      } else {
-        await base44.entities.QuoteReport.create({ quote_id: quoteId, comments });
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['quoteReports-dashboard'] });
-    },
-  });
+
 
   const { data: customers = [] } = useQuery({
     queryKey: ['customers-export'],
@@ -536,10 +505,7 @@ export default function Dashboard() {
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     <td className="px-4 py-3">
-                      <InlineNotesCell
-                        text={reportMap[q.id]?.comments || ''}
-                        onSave={(comments) => saveCommentsMutation.mutate({ quoteId: q.id, comments })}
-                      />
+                      <InlineDiscussionCell quoteId={q.id} />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3">
