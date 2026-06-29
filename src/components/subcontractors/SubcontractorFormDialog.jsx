@@ -5,8 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Paperclip, X, Upload } from 'lucide-react';
-
+import { Paperclip, X, Upload, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
@@ -16,15 +15,14 @@ const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
   compliance_status: 'Pending', parent_subcontractor_id: '',
   liability_insurance_expiry: '', wsib_expiry: '', license_number: '', hst_number: '',
-  home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '',
+  home_depot_badges: [],
 };
 
 export default function SubcontractorFormDialog({ open, onClose, onSave, subcontractor, isSaving }) {
   const [form, setForm] = useState(EMPTY);
-  const [uploading, setUploading] = useState({ wsib: false, license: false, home_depot_badge: false });
+  const [uploading, setUploading] = useState({ wsib: false, license: false, badge: false });
   const wsibInputRef = useRef(null);
   const licenseInputRef = useRef(null);
-  const homeDepotBadgeInputRef = useRef(null);
 
   const { data: allSubcontractors = [] } = useQuery({
     queryKey: ['subcontractors'],
@@ -32,41 +30,68 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
     enabled: open,
   });
 
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
   const handleFileUpload = async (file, type) => {
     if (!file) return;
-    
     const isWSIB = type === 'wsib';
     const isLicense = type === 'license';
-    const isHomeDepotBadge = type === 'home_depot_badge';
     setUploading(prev => ({ ...prev, [type]: true }));
-    
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      setForm(f => ({
-        ...f,
-        [isWSIB ? 'wsib_document_url' : isLicense ? 'license_document_url' : 'home_depot_badge_document_url']: file_url,
-        [isWSIB ? 'wsib_document_name' : isLicense ? 'license_document_name' : 'home_depot_badge_document_name']: file.name,
-      }));
-      toast.success(`${isWSIB ? 'WSIB' : isLicense ? 'Business license' : 'Home Depot badge'} document uploaded`);
+      if (isWSIB) {
+        setForm(f => ({ ...f, wsib_document_url: file_url, wsib_document_name: file.name }));
+      } else if (isLicense) {
+        setForm(f => ({ ...f, license_document_url: file_url, license_document_name: file.name }));
+      }
+      toast.success((isWSIB ? 'WSIB' : isLicense ? 'Business license' : 'Document') + ' uploaded');
     } catch (error) {
-      toast.error(`Failed to upload ${isWSIB ? 'WSIB' : isLicense ? 'license' : 'Home Depot badge'} document`);
+      toast.error('Failed to upload document');
     } finally {
       setUploading(prev => ({ ...prev, [type]: false }));
     }
   };
 
   const handleRemoveDocument = (type) => {
-    const isWSIB = type === 'wsib';
-    const isLicense = type === 'license';
-    const isHomeDepotBadge = type === 'home_depot_badge';
+    if (type === 'wsib') {
+      setForm(f => ({ ...f, wsib_document_url: '', wsib_document_name: '' }));
+      if (wsibInputRef.current) wsibInputRef.current.value = '';
+    } else if (type === 'license') {
+      setForm(f => ({ ...f, license_document_url: '', license_document_name: '' }));
+      if (licenseInputRef.current) licenseInputRef.current.value = '';
+    }
+  };
+
+  const handleAddBadge = () => {
     setForm(f => ({
       ...f,
-      [isWSIB ? 'wsib_document_url' : isLicense ? 'license_document_url' : 'home_depot_badge_document_url']: '',
-      [isWSIB ? 'wsib_document_name' : isLicense ? 'license_document_name' : 'home_depot_badge_document_name']: '',
+      home_depot_badges: [...f.home_depot_badges, { installer_name: '', badge_number: '', expiry_date: '', document_url: '', document_name: '' }]
     }));
-    if (isWSIB && wsibInputRef.current) wsibInputRef.current.value = '';
-    if (!isWSIB && !isHomeDepotBadge && licenseInputRef.current) licenseInputRef.current.value = '';
-    if (isHomeDepotBadge && homeDepotBadgeInputRef.current) homeDepotBadgeInputRef.current.value = '';
+  };
+
+  const handleUpdateBadge = (index, field, value) => {
+    const updated = [...form.home_depot_badges];
+    updated[index] = { ...updated[index], [field]: value };
+    setForm(f => ({ ...f, home_depot_badges: updated }));
+  };
+
+  const handleRemoveBadge = (index) => {
+    setForm(f => ({ ...f, home_depot_badges: f.home_depot_badges.filter((_, i) => i !== index) }));
+  };
+
+  const handleUploadBadgeDocument = async (index, file) => {
+    if (!file) return;
+    setUploading(prev => ({ ...prev, badge: true }));
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      handleUpdateBadge(index, 'document_url', file_url);
+      handleUpdateBadge(index, 'document_name', file.name);
+      toast.success('Badge document uploaded');
+    } catch (error) {
+      toast.error('Failed to upload badge document');
+    } finally {
+      setUploading(prev => ({ ...prev, badge: false }));
+    }
   };
 
   useEffect(() => {
@@ -90,14 +115,10 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         wsib_document_name: subcontractor.wsib_document_name || '',
         license_document_url: subcontractor.license_document_url || '',
         license_document_name: subcontractor.license_document_name || '',
-        home_depot_badge_expiry: subcontractor.home_depot_badge_expiry || '',
-        home_depot_badge_document_url: subcontractor.home_depot_badge_document_url || '',
-        home_depot_badge_document_name: subcontractor.home_depot_badge_document_name || '',
+        home_depot_badges: subcontractor.home_depot_badges || [],
       } : EMPTY);
     }
   }, [open, subcontractor]);
-
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
@@ -112,18 +133,13 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Parent Company (optional)</Label>
-            <Select
-              value={form.parent_subcontractor_id || 'none'}
-              onValueChange={v => set('parent_subcontractor_id', v === 'none' ? '' : v)}
-            >
+            <Select value={form.parent_subcontractor_id || 'none'} onValueChange={v => set('parent_subcontractor_id', v === 'none' ? '' : v)}>
               <SelectTrigger><SelectValue placeholder="No parent (top-level)" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">— No parent (top-level) —</SelectItem>
-                {allSubcontractors
-                  .filter(s => s.id !== subcontractor?.id)
-                  .filter(s => !s.parent_subcontractor_id) // only top-level companies as parents
-                  .map(s => <SelectItem key={s.id} value={s.id}>{s.name}{s.trade ? ` · ${s.trade}` : ''}</SelectItem>)
-                }
+                {allSubcontractors.filter(s => s.id !== subcontractor?.id).filter(s => !s.parent_subcontractor_id).map(s => (
+                  <SelectItem key={s.id} value={s.id}>{s.name}{s.trade ? ` · ${s.trade}` : ''}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -163,7 +179,6 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
             <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} placeholder="Additional notes..." />
           </div>
 
-          {/* Compliance */}
           <div className="pt-1 border-t space-y-3">
             <p className="text-xs font-semibold text-muted-foreground">Compliance</p>
             <div>
@@ -181,66 +196,10 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Liability Insurance Expiry</Label>
                 <Input type="date" value={form.liability_insurance_expiry} onChange={e => set('liability_insurance_expiry', e.target.value)} />
-                <div className="mt-2">
-                  <Label className="text-xs text-muted-foreground mb-1 block">Liability Insurance Document</Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      ref={licenseInputRef}
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={e => handleFileUpload(e.target.files[0], 'license')}
-                      disabled={uploading.license}
-                      className="text-xs"
-                    />
-                    {uploading.license && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
-                  </div>
-                  {form.license_document_name && (
-                    <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-                      <Paperclip className="w-3 h-3 text-emerald-600" />
-                      <span className="text-emerald-700 truncate flex-1">{form.license_document_name}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-100"
-                        onClick={() => handleRemoveDocument('license')}
-                      >
-                        <X className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">WSIB/WCB Expiry</Label>
                 <Input type="date" value={form.wsib_expiry} onChange={e => set('wsib_expiry', e.target.value)} />
-                <div className="mt-2">
-                  <Label className="text-xs text-muted-foreground mb-1 block">WSIB Document</Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      ref={wsibInputRef}
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={e => handleFileUpload(e.target.files[0], 'wsib')}
-                      disabled={uploading.wsib}
-                      className="text-xs"
-                    />
-                    {uploading.wsib && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
-                  </div>
-                  {form.wsib_document_name && (
-                    <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-                      <Paperclip className="w-3 h-3 text-emerald-600" />
-                      <span className="text-emerald-700 truncate flex-1">{form.wsib_document_name}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-100"
-                        onClick={() => handleRemoveDocument('wsib')}
-                      >
-                        <X className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">License Number</Label>
@@ -250,41 +209,55 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
                 <Label className="text-xs text-muted-foreground mb-1.5 block">HST Number</Label>
                 <Input value={form.hst_number} onChange={e => set('hst_number', e.target.value)} placeholder="e.g. 123456789RT0001" />
               </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Home Depot Badge Expiry</Label>
-                <Input type="date" value={form.home_depot_badge_expiry} onChange={e => set('home_depot_badge_expiry', e.target.value)} />
-                <div className="mt-2">
-                  <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badge Document</Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      ref={homeDepotBadgeInputRef}
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={e => handleFileUpload(e.target.files[0], 'home_depot_badge')}
-                      disabled={uploading.home_depot_badge}
-                      className="text-xs"
-                    />
-                    {uploading.home_depot_badge && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
-                  </div>
-                  {form.home_depot_badge_document_name && (
-                    <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-                      <Paperclip className="w-3 h-3 text-emerald-600" />
-                      <span className="text-emerald-700 truncate flex-1">{form.home_depot_badge_document_name}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-100"
-                        onClick={() => handleRemoveDocument('home_depot_badge')}
-                      >
-                        <X className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
+            </div>
+
+            <div className="pt-3 border-t">
+              <div className="flex items-center justify-between mb-2">
+                <Label className="text-xs font-semibold text-muted-foreground">Home Depot Badges</Label>
+                <Button type="button" variant="outline" size="sm" onClick={handleAddBadge} className="h-7 text-xs gap-1">
+                  <Plus className="w-3 h-3" /> Add Badge
+                </Button>
               </div>
+              {form.home_depot_badges && form.home_depot_badges.length > 0 ? (
+                <div className="space-y-2">
+                  {form.home_depot_badges.map((badge, idx) => (
+                    <div key={idx} className="p-3 border rounded-lg bg-muted/30 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-medium">Badge #{idx + 1}</p>
+                        <button onClick={() => handleRemoveBadge(idx)} className="text-destructive hover:text-destructive/80"><X className="w-3.5 h-3.5" /></button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label className="text-xs text-muted-foreground mb-1 block">Installer Name</Label>
+                          <Input value={badge.installer_name} onChange={e => handleUpdateBadge(idx, 'installer_name', e.target.value)} placeholder="John Doe" className="text-xs" />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground mb-1 block">Badge Number</Label>
+                          <Input value={badge.badge_number} onChange={e => handleUpdateBadge(idx, 'badge_number', e.target.value)} placeholder="HD-12345" className="text-xs" />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground mb-1 block">Expiry Date</Label>
+                          <Input type="date" value={badge.expiry_date} onChange={e => handleUpdateBadge(idx, 'expiry_date', e.target.value)} className="text-xs" />
+                        </div>
+                        <div className="flex items-end">
+                          <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => handleUploadBadgeDocument(idx, e.target.files[0])} disabled={uploading.badge} className="text-xs" />
+                        </div>
+                      </div>
+                      {badge.document_name && (
+                        <div className="flex items-center gap-2 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                          <Paperclip className="w-3 h-3 text-emerald-600" />
+                          <span className="text-emerald-700 truncate flex-1">{badge.document_name}</span>
+                          {badge.document_url && <a href={badge.document_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">View</a>}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground italic">No badges added yet. Click "Add Badge" to add multiple Home Depot badges.</p>
+              )}
             </div>
           </div>
-
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>

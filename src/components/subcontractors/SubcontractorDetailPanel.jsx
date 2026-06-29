@@ -37,15 +37,28 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
   const [viewingDocs, setViewingDocs] = useState(null); // installer index for doc viewer
-  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' });
+  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
 
-  const handleBadgeUpload = async (file) => {
+  const handleBadgeUpload = async (file, badgeIndex = null) => {
     if (!file) return;
     setUploadingBadge(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      setNewForm(f => ({ ...f, home_depot_badge_document_url: file_url, home_depot_badge_document_name: file.name }));
+      const newBadge = {
+        installer_name: newForm.name,
+        badge_number: '',
+        expiry_date: newForm.home_depot_badge_expiry || '',
+        document_url: file_url,
+        document_name: file.name
+      };
+      if (badgeIndex !== null) {
+        const updated = [...newForm.home_depot_badges];
+        updated[badgeIndex] = { ...updated[badgeIndex], document_url: file_url, document_name: file.name };
+        setNewForm(f => ({ ...f, home_depot_badges: updated }));
+      } else {
+        setNewForm(f => ({ ...f, home_depot_badges: [...f.home_depot_badges, newBadge] }));
+      }
       toast.success('Home Depot badge uploaded');
     } catch (error) {
       toast.error('Failed to upload Home Depot badge');
@@ -57,7 +70,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const handleAdd = () => {
     if (!newForm.name.trim()) return;
     updateMutation.mutate({ installers: [...installers, newForm] }, {
-      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' }); }
+      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
     });
   };
 
@@ -65,7 +78,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     if (!newForm.name.trim()) return;
     const updated = installers.map((inst, i) => i === editing ? newForm : inst);
     updateMutation.mutate({ installers: updated }, {
-      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' }); }
+      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
     });
   };
 
@@ -77,22 +90,26 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
   const startEdit = (idx) => {
     setEditing(idx);
-    setNewForm({ ...installers[idx], capacity: installers[idx].capacity ?? 5, current_job_count: installers[idx].current_job_count ?? 0, liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '', home_depot_badge_expiry: installers[idx].home_depot_badge_expiry || '', home_depot_badge_document_url: installers[idx].home_depot_badge_document_url || '', home_depot_badge_document_name: installers[idx].home_depot_badge_document_name || '' });
+    setNewForm({ ...installers[idx], capacity: installers[idx].capacity ?? 5, current_job_count: installers[idx].current_job_count ?? 0, liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '', home_depot_badges: installers[idx].home_depot_badges || [] });
     setAdding(false);
   };
 
   const getInstallerDocuments = (installer) => {
     const docs = [];
-    if (installer.home_depot_badge_document_url) {
-      const d = installer.home_depot_badge_expiry ? new Date(installer.home_depot_badge_expiry) : null;
-      const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
-      docs.push({
-        type: 'Home Depot Badge',
-        url: installer.home_depot_badge_document_url,
-        name: installer.home_depot_badge_document_name,
-        expiry: installer.home_depot_badge_expiry,
-        daysLeft,
-        icon: BadgeCheck
+    // Handle multiple Home Depot badges
+    if (installer.home_depot_badges && installer.home_depot_badges.length > 0) {
+      installer.home_depot_badges.forEach((badge, idx) => {
+        const d = badge.expiry_date ? new Date(badge.expiry_date) : null;
+        const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
+        docs.push({
+          type: `Home Depot Badge${installer.home_depot_badges.length > 1 ? ` ${idx + 1}` : ''}`,
+          url: badge.document_url,
+          name: badge.document_name,
+          expiry: badge.expiry_date,
+          daysLeft,
+          icon: BadgeCheck,
+          badgeNumber: badge.badge_number
+        });
       });
     }
     if (installer.liability_insurance_expiry) {
@@ -172,8 +189,23 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               <p className="text-xs text-muted-foreground mt-1">Max simultaneous jobs</p>
             </div>
           </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badge Document</Label>
+          <div className="col-span-2">
+            <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badges</Label>
+            <div className="space-y-2 mb-2">
+              {newForm.home_depot_badges && newForm.home_depot_badges.map((badge, idx) => (
+                <div key={idx} className="flex items-center gap-2 p-2 border rounded bg-card">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate">{badge.document_name || `Badge ${idx + 1}`}</p>
+                    {badge.badge_number && <p className="text-xs text-muted-foreground">#{badge.badge_number}</p>}
+                    {badge.expiry_date && <p className="text-xs text-muted-foreground">Expires: {new Date(badge.expiry_date).toLocaleDateString('en-CA')}</p>}
+                  </div>
+                  {badge.document_url && (
+                    <a href={badge.document_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs">View</a>
+                  )}
+                  <button onClick={() => { const updated = newForm.home_depot_badges.filter((_, i) => i !== idx); setN('home_depot_badges', updated); }} className="text-destructive hover:text-destructive/80"><X className="w-3.5 h-3.5" /></button>
+                </div>
+              ))}
+            </div>
             <div className="flex items-center gap-2">
               <Input
                 type="file"
@@ -184,16 +216,10 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               />
               {uploadingBadge && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
             </div>
-            {newForm.home_depot_badge_document_name && (
-              <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-                <Paperclip className="w-3 h-3 text-emerald-600" />
-                <span className="text-emerald-700 truncate flex-1">{newForm.home_depot_badge_document_name}</span>
-                <button onClick={() => { setN('home_depot_badge_document_name', ''); setN('home_depot_badge_document_url', ''); }} className="text-red-600 hover:text-red-700"><X className="w-3 h-3" /></button>
-              </div>
-            )}
+            <p className="text-xs text-muted-foreground mt-1">Upload multiple badges for different locations/installers</p>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' }); }}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }}>Cancel</Button>
             <Button size="sm" onClick={editing !== null ? handleSave : handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
               <Check className="w-3.5 h-3.5 mr-1" /> Save
             </Button>

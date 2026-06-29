@@ -221,18 +221,36 @@
       "type": "string",
       "description": "HST registration number"
     },
-    "home_depot_badge_expiry": {
-      "type": "string",
-      "format": "date",
-      "description": "Home Depot badge expiry date"
-    },
-    "home_depot_badge_document_url": {
-      "type": "string",
-      "description": "URL to uploaded Home Depot badge document"
-    },
-    "home_depot_badge_document_name": {
-      "type": "string",
-      "description": "Filename of uploaded Home Depot badge document"
+    "home_depot_badges": {
+      "type": "array",
+      "default": [],
+      "description": "Multiple Home Depot badges for different installers/locations",
+      "items": {
+        "type": "object",
+        "properties": {
+          "installer_name": {
+            "type": "string",
+            "description": "Name of the installer this badge belongs to"
+          },
+          "badge_number": {
+            "type": "string",
+            "description": "Home Depot badge number"
+          },
+          "expiry_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Badge expiry date"
+          },
+          "document_url": {
+            "type": "string",
+            "description": "URL to uploaded badge document"
+          },
+          "document_name": {
+            "type": "string",
+            "description": "Filename of uploaded badge document"
+          }
+        }
+      }
     },
     "documents": {
       "type": "array",
