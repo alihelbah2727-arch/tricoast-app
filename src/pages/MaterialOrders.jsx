@@ -365,7 +365,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect }) {
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
@@ -386,6 +386,13 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
           {po.buzz_code && <span className="text-xs text-muted-foreground hidden md:inline">Buzz: <span className="font-medium text-foreground">{po.buzz_code}</span></span>}
           {po.materials_arrived_date && (
             <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Arrived: {format(new Date(po.materials_arrived_date), 'MMM d, yyyy')}</span>
+          )}
+          {quoteReport && (
+            quoteReport.payment_1_verified
+              ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">✓ P1 Received</span>
+              : quoteReport.payment_1_amount > 0
+                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-700">⏳ P1 Pending</span>
+                : null
           )}
           <Select value={po.status} onValueChange={val => onStatusChange(po.id, val)}>
             <SelectTrigger className="h-6 text-xs px-1 w-auto border-none shadow-none p-0 focus:ring-0">
@@ -941,20 +948,26 @@ export default function MaterialOrders() {
           )}
 
           <div className="space-y-2">
-            {filteredStandalonePOs.map(po => (
-              <StandalonePOCard
-                key={po.id}
-                po={po}
-                poMaterials={materials.filter(m => m.material_order_id === po.id)}
-                onSend={(po) => { sendDialogPORef.current = po; setSendDialogPO(po); }}
-                onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
-                onStatusChange={updatePOStatus}
-                sendingEmail={sendingEmail}
-                deletingId={deletingId}
-                vendorMap={vendorMap}
-                isSelected={selectedArrivedPOs.has(po.id)}
-                onToggleSelect={() => toggleSelectArrivedPO(po.id)}
-              />
+            {filteredStandalonePOs.map(po => {
+              const poQuote = quotes.find(q => q.quote_number === po.order_number);
+              const poReport = poQuote ? payment1ByQuote[poQuote.id] : null;
+              return (
+                <StandalonePOCard
+                  key={po.id}
+                  po={po}
+                  poMaterials={materials.filter(m => m.material_order_id === po.id)}
+                  onSend={(po) => { sendDialogPORef.current = po; setSendDialogPO(po); }}
+                  onDelete={async (id) => { setDeletingId(id); await deleteMutation.mutateAsync(id); setDeletingId(null); }}
+                  onStatusChange={updatePOStatus}
+                  sendingEmail={sendingEmail}
+                  deletingId={deletingId}
+                  vendorMap={vendorMap}
+                  isSelected={selectedArrivedPOs.has(po.id)}
+                  onToggleSelect={() => toggleSelectArrivedPO(po.id)}
+                  quoteReport={poReport}
+                />
+              );
+            })}
             ))}
           </div>
         </>
