@@ -398,59 +398,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
         </div>
       </div>
 
-      {/* Unified Output Options — applies to screen preview, PDF, and Send */}
-      <div className="mb-4 bg-muted/30 border border-border/60 rounded-xl p-3 space-y-2.5">
-        <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-          <FileText className="w-3.5 h-3.5 text-muted-foreground" /> Output Options
-          <span className="text-muted-foreground font-normal ml-1">— applies to screen, PDF &amp; Send</span>
-        </p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {/* Price mode radio group */}
-          <div className="flex items-center gap-1 border border-border/60 rounded-lg overflow-hidden">
-            {[
-              { value: 'full', label: 'Full prices' },
-              { value: 'mgmt_only', label: 'Mgmt fee only' },
-              { value: 'none', label: 'Hide prices' },
-            ].map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => setPriceMode(opt.value)}
-                className={`text-xs px-3 py-1.5 transition-colors ${priceMode === opt.value ? 'bg-secondary text-secondary-foreground font-semibold' : 'text-muted-foreground hover:bg-muted/50'}`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Sub-options when prices are shown */}
-          {priceMode === 'full' && (
-            <>
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                <Checkbox checked={showLineAmounts} onCheckedChange={setShowLineAmounts} />
-                Line amounts
-              </label>
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                <Checkbox checked={showTotals} onCheckedChange={setShowTotals} />
-                Totals
-              </label>
-            </>
-          )}
-
-          {/* Divider */}
-          <span className="text-border/80 text-xs select-none">|</span>
-
-          {!isSalesRep && (
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-              <Checkbox checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
-              Include MGMT fee
-            </label>
-          )}
+      {!isSalesRep && (
+        <div className="mb-4 flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-            <Checkbox checked={attachQuotePdf} onCheckedChange={setAttachQuotePdf} />
-            Attach Quote PDF on Send
+            <Checkbox checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
+            Include MGMT fee
           </label>
         </div>
-      </div>
+      )}
 
       <div className="space-y-3">
         {TRADES.map(trade => {
