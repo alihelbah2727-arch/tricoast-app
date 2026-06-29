@@ -362,7 +362,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   };
 
   return (
-    <div className="mt-8">
+    <div className="mt-8 overflow-hidden">
       {/* Header row */}
       <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
         <div className="flex items-center gap-3">
@@ -464,25 +464,25 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           return (
             <div key={trade} className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${isExpanded ? 'shadow-md' : ''}`}>
               <div
-                className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/20 transition-colors"
+                className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/20 transition-colors min-w-0 gap-2"
                 onClick={() => toggleExpand(trade)}
               >
-                <div className="flex items-center gap-3">
-                  <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${colors.bg} ${colors.text} ${colors.border} border`}>
+                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                  <span className={`px-2.5 py-1 rounded-md text-xs font-bold shrink-0 ${colors.bg} ${colors.text} ${colors.border} border`}>
                     {trade}
                   </span>
-                  <span className="text-xs text-muted-foreground">{items.length} item{items.length !== 1 ? 's' : ''}</span>
+                  <span className="text-xs text-muted-foreground shrink-0">{items.length} item{items.length !== 1 ? 's' : ''}</span>
                   {showFinancials && showTotals && total > 0 && (
-                    <span className="text-xs font-semibold text-foreground">
+                    <span className="text-xs font-semibold text-foreground shrink-0">
                       {formatCurrency(total)}
                       {quote.management_fee_enabled && !isSalesRep && <span className="ml-1 text-muted-foreground font-normal">(+25% mgmt)</span>}
                     </span>
                   )}
                   {tradeAttachments.length > 0 && (
-                    <span className="text-xs text-muted-foreground">📎 {tradeAttachments.length}</span>
+                    <span className="text-xs text-muted-foreground shrink-0">📎 {tradeAttachments.length}</span>
                   )}
                 </div>
-                <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
                   <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0 || generatingPdfTrade === trade}>
                     {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
                     {generatingPdfTrade === trade ? 'Generating...' : 'PDF'}
