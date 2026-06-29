@@ -134,6 +134,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
+  const isConsultant = user?.role === 'consultant';
   const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
 
   const { data: reports = [] } = useQuery({
@@ -399,7 +400,7 @@ export default function Dashboard() {
             {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
           </Button>
-          {isAdmin && (
+          {(isAdmin || isConsultant) && (
             <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
               <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
