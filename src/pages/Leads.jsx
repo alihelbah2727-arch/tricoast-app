@@ -211,6 +211,8 @@ export default function Leads() {
       // Pre-assign to self if sales rep
       assigned_to_email: !isAdmin && currentUser ? currentUser.email : '',
       assigned_to_name: !isAdmin && currentUser ? currentUser.full_name : '',
+      // Pre-populate region from user's assigned region
+      region: currentUser?.region || '',
     });
     setShowForm(true);
   };

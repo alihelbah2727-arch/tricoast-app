@@ -36,7 +36,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   // New lead form
   const [newLead, setNewLead] = useState({
     customer_name: '', phone: '', email: '', address: '',
-    region: '', renovation_type: '', site_visit_date: '',
+    region: user?.region || '', renovation_type: '', site_visit_date: '',
     booking_id: '',
   });
 
@@ -75,7 +75,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setSubmitting(false);
     setCreatedQuoteId(null);
     setIsPrivateLead(false);
-    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '', booking_id: '' });
+    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: user?.region || '', renovation_type: '', site_visit_date: '', booking_id: '' });
   };
 
   const handleClose = (val) => {
