@@ -288,27 +288,6 @@ export default function Dashboard() {
     enabled: !!user && (isAdmin || isEstimator || isFinance),
   });
 
-  const { data: leads = [] } = useQuery({
-    queryKey: ['leads-dashboard'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 1000),
-    enabled: !!user,
-    staleTime: 60000,
-  });
-
-  const leadNumberMap = useMemo(() => {
-    const map = {};
-    leads.forEach(l => { map[l.id] = l.lead_number; });
-    return map;
-  }, [leads]);
-
-  const leadMap = useMemo(() => {
-    const map = {};
-    leads.forEach(l => { 
-      if (l.lead_number) map[l.id] = l.lead_number; 
-    });
-    return map;
-  }, [leads]);
-
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
   
   const allSalesReps = useMemo(() => {
@@ -580,7 +559,7 @@ export default function Dashboard() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && leadNumberMap[q.lead_id] && <div className="text-xs text-muted-foreground font-mono">Lead: {leadNumberMap[q.lead_id]}</div>}
+                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>
