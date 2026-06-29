@@ -53,6 +53,11 @@
       ],
       "default": "Active"
     },
+    "is_archived": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this employee record has been archived"
+    },
     "start_date": {
       "type": "string",
       "format": "date",

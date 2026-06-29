@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X, FileText, ClipboardList } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Phone, Mail, MapPin, FolderOpen, X, FileText, ClipboardList, PowerOff, Archive, ArchiveRestore } from 'lucide-react';
 import EmployeeFormDialog from './EmployeeFormDialog';
 import EmployeeProjectsPanel from './EmployeeProjectsPanel';
 import EmployeeDocumentsPanel from './EmployeeDocumentsPanel';
@@ -55,6 +55,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   const [search, setSearch] = useState('');
   const [filterDept, setFilterDept] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [activeTab, setActiveTab] = useState('active'); // active | inactive | archived
   const [projectsEmployee, setProjectsEmployee] = useState(null);
   const [docsEmployee, setDocsEmployee] = useState(null);
   const [onboardingEmployee, setOnboardingEmployee] = useState(null);
@@ -77,7 +78,10 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     const matchDeptType = departmentFilter === undefined ? true : 
       departmentFilter === 'office' ? !isField : 
       departmentFilter === 'field' ? isField : true;
-    return matchSearch && matchDept && matchStatus && matchRegion && matchDeptType;
+    const matchTab = activeTab === 'archived' ? e.is_archived === true :
+      activeTab === 'inactive' ? (!e.is_archived && e.status === 'Terminated') :
+      (!e.is_archived && e.status !== 'Terminated');
+    return matchSearch && matchDept && matchStatus && matchRegion && matchDeptType && matchTab;
   });
 
   const handleDelete = async (id) => {
@@ -86,8 +90,30 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
     queryClient.invalidateQueries({ queryKey: ['employees'] });
   };
 
+  const handleStatusChange = async (emp, updates) => {
+    await base44.entities.Employee.update(emp.id, updates);
+    queryClient.invalidateQueries({ queryKey: ['employees'] });
+  };
+
   return (
     <div className="space-y-4">
+      {/* Status Tabs */}
+      <div className="flex gap-1 border-b border-border">
+        {[
+          { key: 'active', label: 'Active' },
+          { key: 'inactive', label: 'Inactive' },
+          { key: 'archived', label: 'Archived' },
+        ].map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => { setActiveTab(tab.key); setFilterStatus(''); }}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors -mb-px ${activeTab === tab.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap gap-2 items-center justify-between">
         <div className="flex gap-2 flex-wrap flex-1">
           <div className="relative min-w-52">
@@ -98,10 +124,12 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
             <option value="">All Departments</option>
             {['Sales','Operations','Finance','HR','Management','Admin'].map(d => <option key={d} value={d}>{d}</option>)}
           </select>
-          <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-            <option value="">All Statuses</option>
-            {['Active','On Leave','Terminated','Pending Onboarding'].map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
+          {activeTab === 'active' && (
+            <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+              <option value="">All Statuses</option>
+              {['Active','On Leave','Pending Onboarding'].map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          )}
         </div>
         <Button size="sm" className="gap-2 shrink-0" onClick={() => dialogRef.current.openNew?.()}>
           <Plus className="w-4 h-4" /> Add Employee
@@ -127,6 +155,24 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
+                  {emp.is_archived ? (
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-600" title="Restore" onClick={() => handleStatusChange(emp, { is_archived: false, status: 'Active' })}>
+                      <ArchiveRestore className="w-3.5 h-3.5" />
+                    </Button>
+                  ) : emp.status === 'Terminated' ? (
+                    <>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-600" title="Reactivate" onClick={() => handleStatusChange(emp, { status: 'Active' })}>
+                        <ArchiveRestore className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-orange-600" title="Archive" onClick={() => { if (confirm(`Archive "${emp.full_name}"?`)) handleStatusChange(emp, { is_archived: true }); }}>
+                        <Archive className="w-3.5 h-3.5" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-amber-600" title="Mark Inactive" onClick={() => handleStatusChange(emp, { status: 'Terminated' })}>
+                      <PowerOff className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => dialogRef.current.openEdit?.(emp)}><Pencil className="w-3.5 h-3.5" /></Button>
                   <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(emp.id)}><Trash2 className="w-3.5 h-3.5" /></Button>
                 </div>
