@@ -97,8 +97,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   };
 
   const handleFromNewLead = async () => {
-    if (!newLead.customer_name || !newLead.site_visit_date) {
-      setError('Customer name and site visit date are required.');
+    if (!newLead.customer_name || !newLead.site_visit_date || !newLead.booking_id || !newLead.email || !newLead.renovation_type) {
+      setError('Customer name, Lead ID#, email, renovation type, and site visit date are required.');
       return;
     }
     setSubmitting(true);
@@ -278,7 +278,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                 <Input placeholder="Full name" value={newLead.customer_name} onChange={e => setNewLead(p => ({ ...p, customer_name: e.target.value }))} />
               </div>
               <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Lead ID # (Booking ID)</Label>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Lead ID # (Booking ID) *</Label>
                 <Input placeholder="e.g. 701697076" value={newLead.booking_id} onChange={e => setNewLead(p => ({ ...p, booking_id: e.target.value }))} />
               </div>
               <div>
@@ -286,7 +286,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                 <Input placeholder="Phone number" value={newLead.phone} onChange={e => setNewLead(p => ({ ...p, phone: e.target.value }))} />
               </div>
               <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Email</Label>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Email *</Label>
                 <Input placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
               </div>
               <div className="col-span-2">
@@ -303,7 +303,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Renovation Type</Label>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Renovation Type *</Label>
                 <Select value={newLead.renovation_type} onValueChange={v => setNewLead(p => ({ ...p, renovation_type: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
