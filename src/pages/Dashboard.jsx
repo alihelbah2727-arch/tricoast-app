@@ -53,18 +53,14 @@ function InlineDiscussionCell({ quoteId }) {
 
   if (!latestComment) {
     return (
-      <>
-        <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
-          <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
-          <DialogTrigger asChild>
-            <button
-              onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}
-              className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs"
-            >
-              Add
-            </button>
-          </DialogTrigger>
-        </div>
+      <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+        <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
+        <button
+          onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}
+          className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs"
+        >
+          Add
+        </button>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
             <DialogHeader>
@@ -75,36 +71,32 @@ function InlineDiscussionCell({ quoteId }) {
             </div>
           </DialogContent>
         </Dialog>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
-      <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
-        <div className="flex-1 min-w-0">
-          <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
-            <span className="font-medium text-foreground">{latestComment.author_name?.split(' ')[0] || latestComment.author_email?.split('@')[0]}:</span> {text}
-          </p>
-          {isLong && (
-            <button
-              onClick={() => setExpanded(v => !v)}
-              className="text-xs text-primary hover:underline mt-0.5"
-            >
-              {expanded ? 'less' : 'more'}
-            </button>
-          )}
-        </div>
-        <DialogTrigger asChild>
+    <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+      <div className="flex-1 min-w-0">
+        <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
+          <span className="font-medium text-foreground">{latestComment.author_name?.split(' ')[0] || latestComment.author_email?.split('@')[0]}:</span> {text}
+        </p>
+        {isLong && (
           <button
-            onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}
-            className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
-            title="View discussion"
+            onClick={() => setExpanded(v => !v)}
+            className="text-xs text-primary hover:underline mt-0.5"
           >
-            <MessageSquare className="w-3 h-3" />
+            {expanded ? 'less' : 'more'}
           </button>
-        </DialogTrigger>
+        )}
       </div>
+      <button
+        onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}
+        className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
+        title="View discussion"
+      >
+        <MessageSquare className="w-3 h-3" />
+      </button>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
           <DialogHeader>
@@ -115,7 +107,7 @@ function InlineDiscussionCell({ quoteId }) {
           </div>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
 
