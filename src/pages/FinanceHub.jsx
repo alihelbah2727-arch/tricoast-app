@@ -14,7 +14,6 @@ import FinanceSmartSummary from '@/components/finance/FinanceSmartSummary';
 import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity';
-import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefing';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -342,8 +341,6 @@ export default function FinanceHub() {
         <h1 className="text-2xl font-bold text-foreground">Finance Hub</h1>
         <p className="text-sm text-muted-foreground mt-1">Centralized financial operations, payments, and compliance</p>
       </div>
-
-      <DashboardDailyBriefing />
 
       <div className="flex gap-1 bg-muted p-1 rounded-xl overflow-x-auto">
         {FINANCE_HUB_TABS.map(({ id, label, icon: Icon }) => {
