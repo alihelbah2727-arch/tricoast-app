@@ -526,7 +526,10 @@ export default function Dashboard() {
                         <span title="Merged quote" className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-sm font-mono font-medium text-primary">{q.quote_number}</td>
+                    <td className="px-4 py-3">
+                      <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
+                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
+                    </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>
                       {q.customer_address && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{q.customer_address}</div>}
