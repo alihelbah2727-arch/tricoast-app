@@ -574,17 +574,6 @@ export default function Leads() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="col-span-2">
-                <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.is_private}
-                    onChange={e => setForm(p => ({ ...p, is_private: e.target.checked }))}
-                    className="w-4 h-4 rounded border-muted foreground"
-                  />
-                  <span>Private Lead (visible only to me)</span>
-                </label>
-              </div>
               <div>
                 <Label>Source</Label>
                 <Select value={form.source} onValueChange={v => setForm(p => ({ ...p, source: v }))}>
@@ -635,6 +624,17 @@ export default function Leads() {
                     {LEAD_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="col-span-2">
+                <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.is_private}
+                    onChange={e => setForm(p => ({ ...p, is_private: e.target.checked }))}
+                    className="w-4 h-4 rounded border-muted foreground"
+                  />
+                  <span>Private Lead (visible only to me)</span>
+                </label>
               </div>
               <div>
                 <Label>Site Visit Date</Label>
