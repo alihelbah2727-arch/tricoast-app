@@ -566,7 +566,7 @@ export default function Leads() {
                 <Input value={form.address} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, address: e.target.value })); }} placeholder="Full address" />
               </div>
               <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Renovation Type *</Label>
+                <Label>Renovation Type *</Label>
                 <Select value={form.renovation_type} onValueChange={v => setForm(p => ({ ...p, renovation_type: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
@@ -574,8 +574,19 @@ export default function Leads() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="col-span-2">
+                <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.is_private}
+                    onChange={e => setForm(p => ({ ...p, is_private: e.target.checked }))}
+                    className="w-4 h-4 rounded border-muted foreground"
+                  />
+                  <span>Private Lead (visible only to me)</span>
+                </label>
+              </div>
               <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Source</Label>
+                <Label>Source</Label>
                 <Select value={form.source} onValueChange={v => setForm(p => ({ ...p, source: v }))}>
                   <SelectTrigger><SelectValue placeholder="Lead source" /></SelectTrigger>
                   <SelectContent>
@@ -624,17 +635,6 @@ export default function Leads() {
                     {LEAD_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="col-span-2">
-                <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.is_private}
-                    onChange={e => setForm(p => ({ ...p, is_private: e.target.checked }))}
-                    className="w-4 h-4 rounded border-muted foreground"
-                  />
-                  <span>Private Lead (visible only to me)</span>
-                </label>
               </div>
               <div>
                 <Label>Site Visit Date</Label>
