@@ -31,22 +31,22 @@ import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefin
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 
-function InlineNotesCell({ quote, onSave }) {
+function InlineNotesCell({ text: initialText, onSave }) {
   const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [value, setValue] = useState(quote.notes || '');
-  const text = quote.notes || '';
+  const [value, setValue] = useState(initialText || '');
+  const text = initialText || '';
   const isLong = text.length > 80;
 
   const handleSave = (e) => {
     e.stopPropagation();
-    onSave(quote.id, value);
+    onSave(value);
     setEditing(false);
   };
 
   const handleCancel = (e) => {
     e.stopPropagation();
-    setValue(quote.notes || '');
+    setValue(initialText || '');
     setEditing(false);
   };
 
@@ -88,9 +88,9 @@ function InlineNotesCell({ quote, onSave }) {
         )}
       </div>
       <button
-        onClick={() => { setValue(quote.notes || ''); setEditing(true); }}
+        onClick={() => { setValue(initialText || ''); setEditing(true); }}
         className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
-        title="Edit notes"
+        title="Edit comments"
       >
         <MessageSquare className="w-3 h-3" />
       </button>
@@ -250,12 +250,17 @@ export default function Dashboard() {
     },
   });
 
-  const saveNotesMutation = useMutation({
-    mutationFn: async ({ quoteId, notes }) => {
-      await base44.entities.Quote.update(quoteId, { notes });
+  const saveCommentsMutation = useMutation({
+    mutationFn: async ({ quoteId, comments }) => {
+      const existing = reports.find(r => r.quote_id === quoteId);
+      if (existing) {
+        await base44.entities.QuoteReport.update(existing.id, { comments });
+      } else {
+        await base44.entities.QuoteReport.create({ quote_id: quoteId, comments });
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quoteReports-dashboard'] });
     },
   });
 
@@ -506,7 +511,7 @@ export default function Dashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Notes</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                   {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
@@ -531,7 +536,10 @@ export default function Dashboard() {
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     <td className="px-4 py-3">
-                      <InlineNotesCell quote={q} onSave={(id, notes) => saveNotesMutation.mutate({ quoteId: id, notes })} />
+                      <InlineNotesCell
+                        text={reportMap[q.id]?.comments || ''}
+                        onSave={(comments) => saveCommentsMutation.mutate({ quoteId: q.id, comments })}
+                      />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3">
