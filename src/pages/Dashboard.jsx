@@ -29,6 +29,7 @@ import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefin
 
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
+const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
 function InlineDiscussionCell({ quoteId }) {
   const { data: comments = [] } = useQuery({
@@ -233,6 +234,15 @@ export default function Dashboard() {
   const toggleActiveMutation = useMutation({
     mutationFn: async ({ quoteId, is_active }) => {
       await base44.entities.Quote.update(quoteId, { is_active });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ quoteId, status }) => {
+      await base44.entities.Quote.update(quoteId, { status });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
@@ -524,11 +534,25 @@ export default function Dashboard() {
                       <InlineDiscussionCell quoteId={q.id} />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
-                    <td className="px-4 py-3">
-                      <StatusPill status={q.status} />
-                      {q.is_active === false && (
-                        <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Inactive</span>
-                      )}
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={q.status}
+                          onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status })}
+                        >
+                          <SelectTrigger className="w-32 h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {QUOTE_STATUSES.map(s => (
+                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {q.is_active === false && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Inactive</span>
+                        )}
+                      </div>
                     </td>
                     {!isPurchaser && <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
