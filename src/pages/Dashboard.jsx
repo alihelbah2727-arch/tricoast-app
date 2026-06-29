@@ -534,6 +534,9 @@ export default function Dashboard() {
                       <div className="font-medium">{q.customer_name}</div>
                       {q.customer_address && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{q.customer_address}</div>}
                     </td>
+                    {(isAdmin || isSalesManager || isEstimator || isFinance) && (
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                    )}
                     <td className="px-4 py-3">
                       <InlineDiscussionCell quoteId={q.id} />
                     </td>
