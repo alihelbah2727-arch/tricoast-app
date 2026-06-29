@@ -265,7 +265,7 @@ export default function UsersPage() {
                     <td className="px-4 py-3 text-sm font-medium">
                       <div className="flex items-center gap-2">
                         <Input
-                          defaultValue={user.display_name || formatName(user.full_name || '')}
+                          defaultValue={formatName(user.display_name || user.full_name || '')}
                           className="h-8 w-40 text-sm font-medium"
                           onBlur={e => {
                             const cleaned = formatName(e.target.value);
