@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { ClipboardList, AlertTriangle, CheckCircle2, Package, TrendingUp } from 'lucide-react';
 import { format, isToday, isPast, parseISO } from 'date-fns';
+import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 
 export default function DailyBriefingSummary() {
+  const [sheet, setSheet] = useState(null);
+  
   const { data: quotes = [] } = useQuery({
     queryKey: ['quotes-briefing'],
     queryFn: () => base44.entities.Quote.list('-created_date', 500),
@@ -24,7 +27,7 @@ export default function DailyBriefingSummary() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const stats = React.useMemo(() => {
+  const { stats, itemLists } = useMemo(() => {
     const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
     
     const materialsByQuote = {};
@@ -71,93 +74,116 @@ export default function DailyBriefingSummary() {
       .map(([store, { count, total }]) => ({ store, count, total }));
 
     return {
-      totalOrders: soldQuotes.length,
-      totalAllowance,
-      overdueOnline: overdueOnline.length,
-      incompletePOs: incompletePOs.length,
-      completePOs: completePOs.length,
-      arrivedToday: arrivedToday.length,
-      pendingDelivery: pendingDelivery.length,
-      topStores,
+      stats: {
+        totalOrders: soldQuotes.length,
+        totalAllowance,
+        overdueOnline: overdueOnline.length,
+        incompletePOs: incompletePOs.length,
+        completePOs: completePOs.length,
+        arrivedToday: arrivedToday.length,
+        pendingDelivery: pendingDelivery.length,
+        topStores,
+      },
+      itemLists: {
+        incompletePOs,
+        arrivedToday,
+        pendingDelivery,
+      },
     };
   }, [quotes, materials, materialOrders, today]);
 
+  function openSheet(title, key, type) {
+    setSheet({ title, items: itemLists[key] || [], type });
+  }
+
   return (
-    <Card className="p-5 mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
-      <div className="flex items-center gap-2 mb-4">
-        <ClipboardList className="w-5 h-5 text-primary" />
-        <h3 className="text-base font-bold text-foreground">Daily Purchasing Briefing</h3>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-        <div className="p-3 rounded-lg bg-white border shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <Package className="w-4 h-4 text-blue-600" />
-            <span className="text-xs font-medium text-muted-foreground">Active Orders</span>
-          </div>
-          <p className="text-xl font-bold text-foreground">{stats.totalOrders}</p>
+    <>
+      <Card className="p-5 mb-6 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
+        <div className="flex items-center gap-2 mb-4">
+          <ClipboardList className="w-5 h-5 text-primary" />
+          <h3 className="text-base font-bold text-foreground">Daily Purchasing Briefing</h3>
         </div>
 
-        <div className="p-3 rounded-lg bg-white border shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-4 h-4 text-primary" />
-            <span className="text-xs font-medium text-muted-foreground">Total Value</span>
-          </div>
-          <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
-        </div>
-
-        <div className="p-3 rounded-lg bg-white border shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <AlertTriangle className="w-4 h-4 text-red-500" />
-            <span className="text-xs font-medium text-muted-foreground">Overdue</span>
-          </div>
-          <p className={`text-xl font-bold ${stats.overdueOnline > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueOnline}</p>
-        </div>
-
-        <div className="p-3 rounded-lg bg-white border shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span className="text-xs font-medium text-muted-foreground">Complete POs</span>
-          </div>
-          <p className="text-xl font-bold text-emerald-600">{stats.completePOs}/{stats.incompletePOs + stats.completePOs}</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="p-3 rounded-lg bg-muted/30">
-          <p className="text-xs font-semibold text-muted-foreground mb-2">Today's Activity</p>
-          <div className="space-y-1">
-            <div className="flex justify-between text-sm">
-              <span className="text-foreground">Arrived</span>
-              <span className="font-semibold text-emerald-600">{stats.arrivedToday} orders</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          <div className="p-3 rounded-lg bg-white border shadow-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <Package className="w-4 h-4 text-blue-600" />
+              <span className="text-xs font-medium text-muted-foreground">Active Orders</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-foreground">Pending Delivery</span>
-              <span className="font-semibold text-amber-600">{stats.pendingDelivery} orders</span>
+            <p className="text-xl font-bold text-foreground">{stats.totalOrders}</p>
+          </div>
+
+          <div className="p-3 rounded-lg bg-white border shadow-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <TrendingUp className="w-4 h-4 text-primary" />
+              <span className="text-xs font-medium text-muted-foreground">Total Value</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-foreground">Incomplete</span>
-              <span className="font-semibold text-amber-600">{stats.incompletePOs} POs</span>
+            <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
+          </div>
+
+          <div className="p-3 rounded-lg bg-white border shadow-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <AlertTriangle className="w-4 h-4 text-red-500" />
+              <span className="text-xs font-medium text-muted-foreground">Overdue</span>
             </div>
+            <p className={`text-xl font-bold ${stats.overdueOnline > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueOnline}</p>
+          </div>
+
+          <div className="p-3 rounded-lg bg-white border shadow-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span className="text-xs font-medium text-muted-foreground">Complete POs</span>
+            </div>
+            <p className="text-xl font-bold text-emerald-600">{stats.completePOs}/{stats.incompletePOs + stats.completePOs}</p>
           </div>
         </div>
 
-        <div className="p-3 rounded-lg bg-muted/30">
-          <p className="text-xs font-semibold text-muted-foreground mb-2">Top Stores by Value</p>
-          <div className="space-y-1">
-            {stats.topStores.length > 0 ? (
-              stats.topStores.map((s, i) => (
-                <div key={s.store} className="flex justify-between text-sm">
-                  <span className="text-foreground truncate max-w-[150px]">{i + 1}. {s.store}</span>
-                  <span className="font-semibold text-primary">${s.total.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</span>
-                </div>
-              ))
-            ) : (
-              <p className="text-sm text-muted-foreground italic">No orders yet</p>
-            )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="p-3 rounded-lg bg-muted/30">
+            <p className="text-xs font-semibold text-muted-foreground mb-2">Today's Activity</p>
+            <div className="space-y-1">
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Arrived Today', 'arrivedToday', 'materialOrder')}>
+                <span className="text-foreground">Arrived</span>
+                <span className="font-semibold text-emerald-600">{stats.arrivedToday} orders</span>
+              </div>
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Pending Delivery', 'pendingDelivery', 'materialOrder')}>
+                <span className="text-foreground">Pending Delivery</span>
+                <span className="font-semibold text-amber-600">{stats.pendingDelivery} orders</span>
+              </div>
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Incomplete POs', 'incompletePOs', 'materialOrder')}>
+                <span className="text-foreground">Incomplete</span>
+                <span className="font-semibold text-amber-600">{stats.incompletePOs} POs</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg bg-muted/30">
+            <p className="text-xs font-semibold text-muted-foreground mb-2">Top Stores by Value</p>
+            <div className="space-y-1">
+              {stats.topStores.length > 0 ? (
+                stats.topStores.map((s, i) => (
+                  <div key={s.store} className="flex justify-between text-sm">
+                    <span className="text-foreground truncate max-w-[150px]">{i + 1}. {s.store}</span>
+                    <span className="font-semibold text-primary">${s.total.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground italic">No orders yet</p>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-    </Card>
+      </Card>
+
+      {sheet && (
+        <BriefingItemsSheet
+          open={!!sheet}
+          onClose={() => setSheet(null)}
+          title={sheet.title}
+          items={sheet.items}
+          type={sheet.type}
+        />
+      )}
+    </>
   );
 }
