@@ -1382,8 +1382,8 @@ export default function QuoteBuilder() {
       </Card>
 
       <div id="section-reporting" className="scroll-mt-16" />
-      {/* Reporting Section — hidden from estimators, sales reps, and po orderers */}
-      {!isEstimator && !isSalesRep && !isPOOrderer && <Card className="overflow-hidden">
+      {/* Reporting Section — hidden from sales reps and po orderers */}
+      {!isSalesRep && !isPOOrderer && <Card className="overflow-hidden">
         <Collapsible open={reportingOpen} onOpenChange={setReportingOpen}>
           <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-3">
@@ -1563,16 +1563,18 @@ export default function QuoteBuilder() {
       {/* RIGHT COLUMN — sticky summary/calculations */}
       <div className="hidden lg:block w-72 xl:w-80 shrink-0">
         <div className="sticky top-14 space-y-4">
-          {!isEstimator && !isSalesRep && !isPOOrderer && (
+          {!isSalesRep && !isPOOrderer && (
             <>
               <Card className="p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-3">Summary</h3>
                 <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
               </Card>
+              {!isEstimator && (
               <Card className="p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-3">Commission</h3>
                 <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
               </Card>
+              )}
             </>
           )}
           {isSalesRep && (
@@ -1591,16 +1593,18 @@ export default function QuoteBuilder() {
       </div>{/* end two-column flex */}
 
       {/* Calculations fallback for smaller screens (< lg) */}
-      {!isEstimator && !isSalesRep && !isPOOrderer && (
+      {!isSalesRep && !isPOOrderer && (
         <div className="lg:hidden grid grid-cols-1 gap-4">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
             <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
           </Card>
+          {!isEstimator && (
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
             <CommissionPanel total={totals.total} subtotal={totals.subtotal} />
           </Card>
+          )}
         </div>
       )}
       {isSalesRep && (
