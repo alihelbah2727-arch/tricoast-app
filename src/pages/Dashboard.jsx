@@ -590,19 +590,27 @@ export default function Dashboard() {
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
-                        <Select
-                          value={q.status}
-                          onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status })}
-                        >
-                          <SelectTrigger className="w-32 h-8 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {QUOTE_STATUSES.map(s => (
-                              <SelectItem key={s} value={s}>{s}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        {(isAdmin || isSalesManager || !['Sold', 'Sold Paid in Full'].includes(q.status)) ? (
+                          <Select
+                            value={q.status}
+                            onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status })}
+                          >
+                            <SelectTrigger className="w-32 h-8 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {QUOTE_STATUSES.map(s => (
+                                <SelectItem key={s} value={s}>{s}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Select value={q.status} disabled>
+                            <SelectTrigger className="w-32 h-8 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                          </Select>
+                        )}
                         {q.is_active === false && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Inactive</span>
                         )}
