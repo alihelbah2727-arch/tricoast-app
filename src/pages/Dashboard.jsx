@@ -103,6 +103,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
+  const isConsultant = user?.role === 'consultant';
   const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
 
   const { data: reports = [] } = useQuery({
@@ -505,7 +506,7 @@ export default function Dashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-6"></th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
+                  {!isConsultant && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
@@ -529,7 +530,7 @@ export default function Dashboard() {
                       <div className="font-medium">{q.customer_name}</div>
                       {q.customer_address && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{q.customer_address}</div>}
                     </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                    {!isConsultant && <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>}
                     <td className="px-4 py-3">
                       <InlineDiscussionCell quoteId={q.id} />
                     </td>
