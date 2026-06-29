@@ -90,6 +90,7 @@ export default function DashboardDailyBriefing() {
     const deliveriesToday = materialOrders.filter(po =>
       po.delivery_date && isToday(parseISO(po.delivery_date)) && !po.materials_arrived_date
     );
+    const flaggedQuotes = quotes.filter(q => q.documentation_status === 'flagged');
 
     return {
       stats: {
@@ -104,6 +105,7 @@ export default function DashboardDailyBriefing() {
         pendingApprovals: approvals.length,
         incompletePOs: incompletePOs.length,
         deliveriesToday: deliveriesToday.length,
+        flaggedQuotes: flaggedQuotes.length,
       },
       itemLists: {
         soldThisWeek,
@@ -116,12 +118,14 @@ export default function DashboardDailyBriefing() {
         incompletePOs,
         deliveriesToday,
         approvals,
+        flaggedQuotes,
       },
     };
   }, [quotes, leads, materialOrders, approvals]);
 
   const alerts = useMemo(() => {
     const items = [];
+    if (stats.flaggedQuotes > 0) items.push({ level: 'high', msg: `${stats.flaggedQuotes} quote${stats.flaggedQuotes > 1 ? 's' : ''} flagged for documentation issues`, sheetKey: 'flaggedQuotes', title: 'Flagged Quotes', type: 'quote' });
     if (stats.pendingApprovals > 0) items.push({ level: 'high', msg: `${stats.pendingApprovals} quote${stats.pendingApprovals > 1 ? 's' : ''} pending your approval`, sheetKey: 'approvals', title: 'Pending Approvals', type: 'pendingApproval' });
     if (stats.staleLeads > 0) items.push({ level: 'medium', msg: `${stats.staleLeads} lead${stats.staleLeads > 1 ? 's' : ''} stale for 7+ days`, sheetKey: 'staleLeads', title: 'Stale Leads', type: 'staleLeads' });
     if (stats.siteVisitsToday > 0) items.push({ level: 'info', msg: `${stats.siteVisitsToday} site visit${stats.siteVisitsToday > 1 ? 's' : ''} scheduled today`, sheetKey: 'siteVisitsToday', title: 'Site Visits Today', type: 'siteVisitsToday' });
@@ -185,6 +189,9 @@ export default function DashboardDailyBriefing() {
               )}
               {(isAdmin || isSalesManager) && (
                 <StatCard icon={AlertCircle} label="Pending Approvals" value={stats.pendingApprovals} color={stats.pendingApprovals > 0 ? 'text-purple-600' : 'text-emerald-600'} onClick={() => openSheet('Pending Approvals', 'approvals', 'pendingApproval')} />
+              )}
+              {(isAdmin || isFinance) && (
+                <StatCard icon={AlertTriangle} label="Flagged Docs" value={stats.flaggedQuotes} color={stats.flaggedQuotes > 0 ? 'text-red-600' : 'text-emerald-600'} onClick={() => openSheet('Flagged Quotes', 'flaggedQuotes', 'quote')} />
               )}
             </div>
 

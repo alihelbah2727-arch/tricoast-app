@@ -28,7 +28,7 @@ import AdminSmartSummary from '@/components/admin/AdminSmartSummary';
 import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefing';
 
 
-const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged'];
+const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
@@ -198,7 +198,8 @@ export default function Dashboard() {
 
   const filtered = quotes.filter(q => {
     const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase()) || q.quote_number?.toLowerCase().includes(search.toLowerCase());
-    return matchSearch;
+    const matchFlagged = statusFilter !== 'Flagged' || q.documentation_status === 'flagged';
+    return matchSearch && matchFlagged;
   });
 
   const exportCSV = (rows, headers, filename) => {
