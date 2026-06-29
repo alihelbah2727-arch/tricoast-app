@@ -968,7 +968,6 @@ export default function MaterialOrders() {
                 />
               );
             })}
-            ))}
           </div>
         </>
       )}
