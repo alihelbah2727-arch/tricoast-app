@@ -255,7 +255,7 @@ Deno.serve(async (req) => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: 'Tri Coast Renovations <onboarding@resend.dev>',
+          from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
           to: [quote.sales_rep_email],
           subject: `🎉 Contract Signed – ${quote.customer_name} – ${quote.quote_number}`,
           html: repEmailBody,
@@ -291,7 +291,7 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Tri Coast Renovations <onboarding@resend.dev>',
+        from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
         to: customerRecipients,
         subject: `Your Signed Contract – ${quote.renovation_type} – ${quote.quote_number}`,
         html: customerEmailBody,
