@@ -227,6 +227,12 @@ export default function QuoteBuilder() {
     enabled: !isNew,
   });
 
+  const { data: leadData } = useQuery({
+    queryKey: ['lead', report.lead_id],
+    queryFn: () => report.lead_id ? base44.entities.Lead.get(report.lead_id) : null,
+    enabled: !!report.lead_id,
+  });
+
   // Calculate totals early (before saveQuote) so it's available in dependency array
   const totals = useMemo(() => {
     return calculateQuoteTotals(
@@ -1265,19 +1271,23 @@ export default function QuoteBuilder() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Lead ID *</Label>
+                  <Input value={leadData?.lead_number || report.lead_id || ''} readOnly className="bg-muted/50 font-mono" />
+                </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
-                    <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
-                  </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
-                    <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
-                  </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
-                    <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold} disabled={isSold} />
-                </div>
+                   <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
+                 </div>
+                 <div>
+                   <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
+                   <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
+                 </div>
+                 <div>
+                   <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
+                   <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold} disabled={isSold} />
+               </div>
               </div>
 
               <div className="border-t pt-6" data-tour="customer-section">
