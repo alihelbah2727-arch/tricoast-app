@@ -1,5 +1,4 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { Resend } from 'npm:resend@4.0.0';
 
 Deno.serve(async (req) => {
   try {
@@ -10,8 +9,6 @@ Deno.serve(async (req) => {
     if (user && user.role !== 'admin') {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
-
-    const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
 
     // Fetch data
     const [soldQuotes, restrictedInstallers, expiredCredentials, financeUsers] = await Promise.all([
@@ -103,16 +100,15 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-    const { error } = await resend.emails.send({
-      from: 'Finance Digest <noreply@resend.dev>',
-      to: recipientEmails,
-      subject: `Finance Weekly Digest — ${new Date().toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}`,
-      html,
-    });
+    const subject = `Finance Weekly Digest — ${new Date().toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
-    if (error) {
-      console.error('Resend error:', error);
-      return Response.json({ error: error.message }, { status: 500 });
+    for (const email of recipientEmails) {
+      await base44.asServiceRole.integrations.Core.SendEmail({
+        from_name: 'Finance Digest',
+        to: email,
+        subject,
+        body: html,
+      });
     }
 
     console.log(`Finance digest sent to: ${recipientEmails.join(', ')}`);
