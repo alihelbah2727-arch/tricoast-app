@@ -37,7 +37,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
         <td className="px-4 py-3">
           <div className="flex items-center gap-2">
             <div className="font-mono text-sm text-foreground">
-              {lead.booking_id || lead.lead_number ? `#${lead.booking_id || lead.lead_number}` : '—'}
+              {lead.booking_id ? `#${lead.booking_id}` : '—'}
             </div>
             <Button
               variant="ghost"

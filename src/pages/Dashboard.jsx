@@ -207,7 +207,7 @@ export default function Dashboard() {
   const leadNumberMap = useMemo(() => {
     const map = {};
     leads.forEach(lead => {
-      map[lead.id] = lead.lead_number || lead.booking_id || lead.id;
+      map[lead.id] = lead.booking_id || lead.id;
     });
     return map;
   }, [leads]);

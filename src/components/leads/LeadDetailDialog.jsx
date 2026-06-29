@@ -226,8 +226,8 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <h2 className="text-lg font-bold">{lead.customer_name}</h2>
-                {lead.lead_number && (
-                  <span className="text-xs font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">#{lead.lead_number}</span>
+                {lead.booking_id && (
+                  <span className="text-xs font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">#{lead.booking_id}</span>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
