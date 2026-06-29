@@ -9,6 +9,7 @@ import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
+import QuoteComments from '@/components/quote/QuoteComments';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import StatusPill from '@/components/StatusPill';
 import MaterialOrderStatusChart from '@/components/MaterialOrderStatusChart';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
@@ -31,7 +33,8 @@ import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefin
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
-function InlineDiscussionCell({ quoteId, onNavigate }) {
+function InlineDiscussionCell({ quoteId }) {
+  const [dialogOpen, setDialogOpen] = useState(false);
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ['quoteComments-dashboard', quoteId],
     queryFn: () => base44.entities.QuoteComment.filter({ quote_id: quoteId }, '-created_date', 1),
@@ -50,41 +53,65 @@ function InlineDiscussionCell({ quoteId, onNavigate }) {
 
   if (!latestComment) {
     return (
-      <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
-        <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
-        <button
-          onClick={(e) => { e.stopPropagation(); onNavigate(`/quote/${quoteId}#section-comments`); }}
-          className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs"
-        >
-          Add
-        </button>
-      </div>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+          <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
+          <DialogTrigger asChild>
+            <button
+              onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}
+              className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs"
+            >
+              Add
+            </button>
+          </DialogTrigger>
+        </div>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Comments</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-hidden mt-4">
+            <QuoteComments quoteId={quoteId} />
+          </div>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   return (
-    <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
-      <div className="flex-1 min-w-0">
-        <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
-          <span className="font-medium text-foreground">{latestComment.author_name?.split(' ')[0] || latestComment.author_email?.split('@')[0]}:</span> {text}
-        </p>
-        {isLong && (
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+        <div className="flex-1 min-w-0">
+          <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
+            <span className="font-medium text-foreground">{latestComment.author_name?.split(' ')[0] || latestComment.author_email?.split('@')[0]}:</span> {text}
+          </p>
+          {isLong && (
+            <button
+              onClick={() => setExpanded(v => !v)}
+              className="text-xs text-primary hover:underline mt-0.5"
+            >
+              {expanded ? 'less' : 'more'}
+            </button>
+          )}
+        </div>
+        <DialogTrigger asChild>
           <button
-            onClick={() => setExpanded(v => !v)}
-            className="text-xs text-primary hover:underline mt-0.5"
+            onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}
+            className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
+            title="View discussion"
           >
-            {expanded ? 'less' : 'more'}
+            <MessageSquare className="w-3 h-3" />
           </button>
-        )}
+        </DialogTrigger>
       </div>
-      <button
-        onClick={(e) => { e.stopPropagation(); onNavigate(`/quote/${quoteId}#section-comments`); }}
-        className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
-        title="View discussion"
-      >
-        <MessageSquare className="w-3 h-3" />
-      </button>
-    </div>
+      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Comments</DialogTitle>
+        </DialogHeader>
+        <div className="flex-1 overflow-hidden mt-4">
+          <QuoteComments quoteId={quoteId} />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -546,7 +573,7 @@ export default function Dashboard() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     )}
                     <td className="px-4 py-3">
-                      <InlineDiscussionCell quoteId={q.id} onNavigate={navigate} />
+                      <InlineDiscussionCell quoteId={q.id} />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
