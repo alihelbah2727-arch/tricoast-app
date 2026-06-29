@@ -196,6 +196,22 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
+  // Fetch leads to get human-readable lead numbers
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads-for-dashboard'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+    enabled: !!user,
+  });
+
+  // Create a map of lead ID to lead number
+  const leadNumberMap = useMemo(() => {
+    const map = {};
+    leads.forEach(lead => {
+      map[lead.id] = lead.lead_number || lead.id;
+    });
+    return map;
+  }, [leads]);
+
   const { data: allUsers = [] } = useQuery({
     queryKey: ['allUsers-dashboard'],
     queryFn: () => base44.entities.User.list('-created_date', 200),
@@ -559,7 +575,7 @@ export default function Dashboard() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
+                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead: {leadNumberMap[q.lead_id] || q.lead_id}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>

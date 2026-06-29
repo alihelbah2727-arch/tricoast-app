@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
@@ -65,6 +65,21 @@ export default function SchedulingDataGrid({
   quoteReports = [],
   materialOrders = [],
 }) {
+  // Fetch leads to get human-readable lead numbers
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads-for-scheduling-grid'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+    staleTime: 60000,
+  });
+
+  // Create a map of lead ID to lead number
+  const leadNumberMap = React.useMemo(() => {
+    const map = {};
+    leads.forEach(lead => {
+      map[lead.id] = lead.lead_number || lead.id;
+    });
+    return map;
+  }, [leads]);
   const [expandedId, setExpandedId] = useState(null);
   const [expandedScope, setExpandedScope] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
@@ -176,7 +191,7 @@ export default function SchedulingDataGrid({
                         <span className="font-mono text-xs font-semibold text-primary">
                           {q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {q.quote_number || '—'}
                         </span>
-                        {q.lead_id && <span className="text-xs text-muted-foreground break-all">Lead #{q.lead_id}</span>}
+                        {q.lead_id && <span className="text-xs text-muted-foreground break-all">Lead #{leadNumberMap[q.lead_id] || q.lead_id}</span>}
                       </div>
                     </td>
 
