@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff } from 'lucide-react';
+import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 
 const COMPLIANCE_STYLES = {
@@ -38,6 +39,7 @@ export default function Vendors() {
   const [bulkDialog, setBulkDialog] = useState(false);
   const [expandedParents, setExpandedParents] = useState({});
   const [statusFilter, setStatusFilter] = useState('active'); // 'active' | 'inactive' | 'archived' | 'all'
+  const [tradeFilter, setTradeFilter] = useState('all');
 
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],
@@ -152,6 +154,8 @@ export default function Vendors() {
     if (statusFilter === 'active' && (s.archived || s.is_active === false)) return false;
     if (statusFilter === 'inactive' && (s.archived || s.is_active !== false)) return false;
     if (statusFilter === 'archived' && !s.archived) return false;
+    // Trade filter
+    if (tradeFilter !== 'all' && s.trade !== tradeFilter) return false;
     // Search filter
     return !search ||
       s.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -247,6 +251,20 @@ export default function Vendors() {
           <div className="relative mb-2">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search subcontractors..." className="pl-8 h-8 text-sm" />
+          </div>
+          <div className="mb-2">
+            <Select value={tradeFilter} onValueChange={setTradeFilter}>
+              <SelectTrigger className="h-8 text-xs">
+                <Filter className="w-3 h-3 mr-1 text-muted-foreground" />
+                <SelectValue placeholder="Filter by trade" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Trades</SelectItem>
+                {['Carpentry','Countertops','Electrical','Glass','HVAC','Labour','Multiple','Painting','Plumbing','Remediation','Tile'].map(t => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex gap-1">
             {[['active','Active'],['inactive','Inactive'],['archived','Archived'],['all','All']].map(([val, label]) => (

@@ -51,6 +51,26 @@
       "type": "string",
       "description": "Additional notes"
     },
+    "notes_log": {
+      "type": "array",
+      "default": [],
+      "description": "Activity/notes log entries for this subcontractor",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
     "is_active": {
       "type": "boolean",
       "default": true

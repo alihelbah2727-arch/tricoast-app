@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck, Archive, ArchiveRestore, PowerOff } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck, Archive, ArchiveRestore, PowerOff, MessageSquare } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import OnboardingChecklist from '@/components/subcontractors/OnboardingChecklist';
@@ -423,6 +423,68 @@ function ComplianceSection({ subcontractor, credentials = [] }) {
   );
 }
 
+function NotesLog({ subcontractor, updateMutation }) {
+  const [noteText, setNoteText] = useState('');
+  const notes = subcontractor.notes_log || [];
+
+  const handleAdd = () => {
+    if (!noteText.trim()) return;
+    const newEntry = { text: noteText.trim(), author: 'You', timestamp: new Date().toISOString() };
+    updateMutation.mutate({ notes_log: [newEntry, ...notes] }, {
+      onSuccess: () => { setNoteText(''); toast.success('Note added'); }
+    });
+  };
+
+  const handleDelete = (idx) => {
+    updateMutation.mutate({ notes_log: notes.filter((_, i) => i !== idx) }, {
+      onSuccess: () => toast.success('Note removed')
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2">
+        <Textarea
+          value={noteText}
+          onChange={e => setNoteText(e.target.value)}
+          placeholder="Add a note or activity update..."
+          className="text-sm resize-none"
+          rows={3}
+        />
+        <Button size="sm" className="self-end gap-1.5" onClick={handleAdd} disabled={!noteText.trim() || updateMutation.isPending}>
+          <Plus className="w-3.5 h-3.5" /> Add Note
+        </Button>
+      </div>
+
+      {notes.length === 0 ? (
+        <div className="text-center py-10">
+          <MessageSquare className="w-10 h-10 text-muted-foreground/20 mx-auto mb-2" />
+          <p className="text-sm text-muted-foreground">No notes yet. Add the first one above.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {notes.map((note, idx) => (
+            <div key={idx} className="flex gap-3 p-3 rounded-lg border bg-card group">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm whitespace-pre-wrap">{note.text}</p>
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  {note.author || 'Unknown'} · {note.timestamp ? format(new Date(note.timestamp), 'MMM d, yyyy · h:mm a') : ''}
+                </p>
+              </div>
+              <button
+                onClick={() => handleDelete(idx)}
+                className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive p-1 shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClose, allSubcontractors = [], onSetActive, onSetInactive, onArchive }) {
   const queryClient = useQueryClient();
   const [uploadingDoc, setUploadingDoc] = useState(false);
@@ -628,6 +690,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
           <TabsTrigger value="all_installers" className="gap-1.5"><Users className="w-3.5 h-3.5" />Installers ({(subcontractor.installers || []).length})</TabsTrigger>
           <TabsTrigger value="calendar" className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" />Calendar</TabsTrigger>
           <TabsTrigger value="compliance_docs" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance & Documents ({credentials.length + (subcontractor.documents || []).length})</TabsTrigger>
+          <TabsTrigger value="notes" className="gap-1.5"><MessageSquare className="w-3.5 h-3.5" />Notes {(subcontractor.notes_log || []).length > 0 && `(${(subcontractor.notes_log || []).length})`}</TabsTrigger>
         </TabsList>
 
         {subcontractor.onboarding_status === 'Onboarding' && (
@@ -686,6 +749,10 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
               </label>
             </div>
           </div>
+        </TabsContent>
+
+        <TabsContent value="notes" className="flex-1 overflow-y-auto p-5 mt-0">
+          <NotesLog subcontractor={subcontractor} updateMutation={updateMutation} />
         </TabsContent>
       </Tabs>
 
