@@ -172,11 +172,11 @@ export default function SchedulingDataGrid({
 
                     {/* Quote / Job # */}
                     <td className="px-3 py-3">
-                      <div className="flex flex-col gap-0.5">
+                      <div className="flex flex-col gap-0.5 min-w-[120px]">
                         <span className="font-mono text-xs font-semibold text-primary">
                           {q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {q.quote_number || '—'}
                         </span>
-                        {q.lead_id && <span className="text-xs text-muted-foreground">Lead #{q.lead_id.slice(-6)}</span>}
+                        {q.lead_id && <span className="text-xs text-muted-foreground break-all">Lead #{q.lead_id}</span>}
                       </div>
                     </td>
 
