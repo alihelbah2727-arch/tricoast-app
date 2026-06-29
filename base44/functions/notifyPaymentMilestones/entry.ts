@@ -1,4 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { Resend } from 'npm:resend@4.0.0';
 
 Deno.serve(async (req) => {
   try {
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
       return Response.json({ success: true, notified: 0, message: 'No admin users found' });
     }
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+    const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
     const formatCurrency = (v) => `$${(v || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     const rows = alerts.map(a => `
@@ -144,17 +145,15 @@ Deno.serve(async (req) => {
       </div>
     `;
 
-    const message = {
-      subject: `⚠️ Payment Milestone Alert — ${alerts.length} pending payment(s)`,
-      body: { contentType: 'HTML', content: body },
-      toRecipients: adminEmails.map(email => ({ emailAddress: { address: email } })),
-    };
-
-    await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
-    });
+    const subject = `⚠️ Payment Milestone Alert — ${alerts.length} pending payment(s)`;
+    for (const email of adminEmails) {
+      await resend.emails.send({
+        from: 'Tri Coast OS <noreply@tricoastrenovations.com>',
+        to: email,
+        subject,
+        html: body,
+      });
+    }
 
     return Response.json({ success: true, notified: adminEmails.length, alertCount: alerts.length });
   } catch (error) {
