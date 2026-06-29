@@ -36,7 +36,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   } = opts;
   const showFinancials = showPrices && !showMgmtFeeOnly;
   const showLineAmountsEffective = showFinancials && showLineAmounts;
-  const showTotalsEffective = showPrices && showTotals;
+  const showTotalsEffective = showTotals; // totals can show independently of line prices
 
   const color = TRADE_COLORS[trade] || '#1B2A4A';
   const isAlberta = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region);
@@ -99,12 +99,12 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // For "Totals Only" mode: show total + tax but NOT management fee
   const showMgmtFee = !showMgmtFeeOnly && mgmtFeeTotal > 0;
 
-  const totalsHtml = showTotalsEffective ? `
+  const totalsHtml = showTotalsEffective && !showMgmtFeeOnly ? `
     <div class="totals-box">
-      ${!showMgmtFeeOnly ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
-      ${showMgmtFee ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
-      ${!showMgmtFeeOnly ? `<div class="totals-row"><span>${taxLabel} (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>` : ''}
-      ${!showMgmtFeeOnly ? `<div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>` : ''}
+      ${showPrices ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
+      ${showPrices && showMgmtFee ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
+      <div class="totals-row"><span>${taxLabel} (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
+      <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>
     </div>` : showMgmtFeeOnly && mgmtFeeTotal > 0 ? `
     <div class="totals-box">
       <div class="totals-row grand"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>
