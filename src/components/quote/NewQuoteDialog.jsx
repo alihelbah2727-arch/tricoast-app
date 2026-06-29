@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, FileText } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { UserCheck, FilePlus, Search, Loader2, ArrowLeft, Calendar, Hammer, FileText, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const RENOVATION_TYPES = [
@@ -29,6 +30,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdQuoteId, setCreatedQuoteId] = useState(null);
+  const [isPrivateLead, setIsPrivateLead] = useState(false);
+  const [privateLeadNumber, setPrivateLeadNumber] = useState('');
 
   // New lead form
   const [newLead, setNewLead] = useState({
@@ -36,6 +39,11 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     region: '', renovation_type: '', site_visit_date: '',
     booking_id: '',
   });
+
+  const generatePrivateLeadNumber = () => {
+    const num = Math.floor(100000 + Math.random() * 900000);
+    return `PL-${num}`;
+  };
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
     queryKey: ['leads-for-quote-dialog', user?.email, user?.role],
@@ -66,6 +74,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setError('');
     setSubmitting(false);
     setCreatedQuoteId(null);
+    setIsPrivateLead(false);
     setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '', booking_id: '' });
   };
 
@@ -97,7 +106,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   };
 
   const handleFromNewLead = async () => {
-    if (!newLead.customer_name || !newLead.site_visit_date || !newLead.booking_id || !newLead.email || !newLead.renovation_type) {
+    const bookingIdValue = isPrivateLead && !newLead.booking_id ? generatePrivateLeadNumber() : newLead.booking_id;
+    if (!newLead.customer_name || !newLead.site_visit_date || !bookingIdValue || !newLead.email || !newLead.renovation_type) {
       setError('Customer name, Lead ID#, email, renovation type, and site visit date are required.');
       return;
     }
@@ -113,7 +123,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         region: newLead.region,
         renovation_type: newLead.renovation_type,
         site_visit_date: newLead.site_visit_date,
-        booking_id: newLead.booking_id,
+        booking_id: bookingIdValue,
+        source: isPrivateLead ? 'Private Lead' : undefined,
         assigned_to_email: user?.email,
         assigned_to_name: user?.full_name,
         status: 'In Progress',
@@ -279,7 +290,18 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               </div>
               <div>
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Lead ID # (Booking ID) *</Label>
-                <Input placeholder="e.g. 701697076" value={newLead.booking_id} onChange={e => setNewLead(p => ({ ...p, booking_id: e.target.value }))} />
+                {isPrivateLead ? (
+                  <div className="flex items-center gap-2">
+                    <Input
+                      placeholder="Auto-generated"
+                      value={generatePrivateLeadNumber()}
+                      disabled
+                      className="bg-muted/50 font-mono"
+                    />
+                  </div>
+                ) : (
+                  <Input placeholder="e.g. 701697076" value={newLead.booking_id} onChange={e => setNewLead(p => ({ ...p, booking_id: e.target.value }))} />
+                )}
               </div>
               <div>
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Phone</Label>
@@ -316,6 +338,16 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                   <Calendar className="w-3.5 h-3.5" /> Site Visit Date *
                 </Label>
                 <Input type="date" value={newLead.site_visit_date} onChange={e => setNewLead(p => ({ ...p, site_visit_date: e.target.value }))} />
+              </div>
+              <div className="col-span-2 flex items-center gap-2 pt-2">
+                <Switch
+                  checked={isPrivateLead}
+                  onCheckedChange={setIsPrivateLead}
+                  id="private-lead-toggle"
+                />
+                <label htmlFor="private-lead-toggle" className="text-sm font-medium cursor-pointer">
+                  Private Lead (auto-generate Lead ID#)
+                </label>
               </div>
             </div>
 
