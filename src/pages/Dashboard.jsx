@@ -203,11 +203,11 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
-  // Create a map of lead ID to lead number
+  // Create a map of lead ID to lead number (booking_id is the human-readable Lead #)
   const leadNumberMap = useMemo(() => {
     const map = {};
     leads.forEach(lead => {
-      map[lead.id] = lead.lead_number || lead.id;
+      map[lead.id] = lead.lead_number || lead.booking_id || lead.id;
     });
     return map;
   }, [leads]);

@@ -72,11 +72,11 @@ export default function SchedulingDataGrid({
     staleTime: 60000,
   });
 
-  // Create a map of lead ID to lead number
+  // Create a map of lead ID to lead number (booking_id is the human-readable Lead #)
   const leadNumberMap = React.useMemo(() => {
     const map = {};
     leads.forEach(lead => {
-      map[lead.id] = lead.lead_number || lead.id;
+      map[lead.id] = lead.lead_number || lead.booking_id || lead.id;
     });
     return map;
   }, [leads]);
@@ -191,7 +191,11 @@ export default function SchedulingDataGrid({
                         <span className="font-mono text-xs font-semibold text-primary">
                           {q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {q.quote_number || '—'}
                         </span>
-                        {q.lead_id && <span className="text-xs text-muted-foreground break-all">Lead #{leadNumberMap[q.lead_id] || q.lead_id}</span>}
+                        {q.lead_id && (
+                          <span className="text-xs text-muted-foreground break-all">
+                            Lead #{leadNumberMap[q.lead_id]?.split('-')[0] || q.lead_id}
+                          </span>
+                        )}
                       </div>
                     </td>
 
