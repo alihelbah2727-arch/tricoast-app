@@ -34,6 +34,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   const [newLead, setNewLead] = useState({
     customer_name: '', phone: '', email: '', address: '',
     region: '', renovation_type: '', site_visit_date: '',
+    booking_id: '',
   });
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
@@ -65,7 +66,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setError('');
     setSubmitting(false);
     setCreatedQuoteId(null);
-    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '' });
+    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '', booking_id: '' });
   };
 
   const handleClose = (val) => {
@@ -112,6 +113,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         region: newLead.region,
         renovation_type: newLead.renovation_type,
         site_visit_date: newLead.site_visit_date,
+        booking_id: newLead.booking_id,
         assigned_to_email: user?.email,
         assigned_to_name: user?.full_name,
         status: 'In Progress',
@@ -274,6 +276,10 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
               <div className="col-span-2">
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Customer Name *</Label>
                 <Input placeholder="Full name" value={newLead.customer_name} onChange={e => setNewLead(p => ({ ...p, customer_name: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Lead ID # (Booking ID)</Label>
+                <Input placeholder="e.g. 701697076" value={newLead.booking_id} onChange={e => setNewLead(p => ({ ...p, booking_id: e.target.value }))} />
               </div>
               <div>
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Phone</Label>
