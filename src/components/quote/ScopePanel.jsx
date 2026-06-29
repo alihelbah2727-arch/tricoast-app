@@ -484,10 +484,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
-                  <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" onClick={() => printScope(trade)} disabled={items.length === 0 || generatingPdfTrade === trade}>
-                    {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
-                    {generatingPdfTrade === trade ? 'Generating...' : 'PDF'}
-                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" disabled={items.length === 0}>
@@ -917,10 +913,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                   </div>
 
                   <div className="flex justify-end gap-2 border-t pt-3">
-                    <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => printScope(trade, edits)} disabled={edits.length === 0 || generatingPdfTrade === trade}>
-                      {generatingPdfTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
-                      {generatingPdfTrade === trade ? 'Generating...' : 'PDF'}
-                    </Button>
                     <Button size="sm" className="gap-1.5 text-xs" onClick={() => saveItems(trade)} disabled={savingTrade === trade}>
                       {savingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                       {savingTrade === trade ? 'Saving...' : 'Save Changes'}
