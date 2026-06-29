@@ -43,7 +43,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const SEND_CONFIGS = [
     { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: true, showTotals: true },
     { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true },
-    { label: 'No Line Amounts', priceMode: 'none', showLineAmounts: false, showTotals: true },
     { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
   ];
 
