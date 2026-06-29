@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload, LayoutDashboard, ListChecks, TrendingUp, Hammer } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, DollarSign, BarChart2, BellRing, Receipt, ChevronDown, ChevronRight, Wand2, PenLine, Activity, Upload, LayoutDashboard, ListChecks, TrendingUp, Hammer, Check, X, MessageSquare } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
@@ -29,6 +30,73 @@ import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefin
 
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
+
+function InlineNotesCell({ quote, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [value, setValue] = useState(quote.notes || '');
+  const text = quote.notes || '';
+  const isLong = text.length > 80;
+
+  const handleSave = (e) => {
+    e.stopPropagation();
+    onSave(quote.id, value);
+    setEditing(false);
+  };
+
+  const handleCancel = (e) => {
+    e.stopPropagation();
+    setValue(quote.notes || '');
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <div className="flex flex-col gap-1" onClick={e => e.stopPropagation()}>
+        <Textarea
+          value={value}
+          onChange={e => setValue(e.target.value)}
+          className="text-xs min-h-[60px] resize-none p-1.5"
+          autoFocus
+          rows={3}
+        />
+        <div className="flex gap-1 justify-end">
+          <button onClick={handleCancel} className="p-1 rounded text-muted-foreground hover:text-foreground"><X className="w-3 h-3" /></button>
+          <button onClick={handleSave} className="p-1 rounded text-emerald-600 hover:text-emerald-700"><Check className="w-3 h-3" /></button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+      <div className="flex-1 min-w-0">
+        {text ? (
+          <>
+            <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>{text}</p>
+            {isLong && (
+              <button
+                onClick={() => setExpanded(v => !v)}
+                className="text-xs text-primary hover:underline mt-0.5"
+              >
+                {expanded ? 'less' : 'more'}
+              </button>
+            )}
+          </>
+        ) : (
+          <span className="text-xs text-muted-foreground/50 italic">—</span>
+        )}
+      </div>
+      <button
+        onClick={() => { setValue(quote.notes || ''); setEditing(true); }}
+        className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
+        title="Edit notes"
+      >
+        <MessageSquare className="w-3 h-3" />
+      </button>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const [search, setSearch] = useState('');
@@ -176,6 +244,15 @@ export default function Dashboard() {
   const toggleActiveMutation = useMutation({
     mutationFn: async ({ quoteId, is_active }) => {
       await base44.entities.Quote.update(quoteId, { is_active });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    },
+  });
+
+  const saveNotesMutation = useMutation({
+    mutationFn: async ({ quoteId, notes }) => {
+      await base44.entities.Quote.update(quoteId, { notes });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
@@ -429,7 +506,7 @@ export default function Dashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Description</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Notes</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
                   {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
@@ -453,7 +530,9 @@ export default function Dashboard() {
                       {q.customer_address && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{q.customer_address}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground max-w-[200px] truncate" title={q.notes}>{q.notes || '—'}</td>
+                    <td className="px-4 py-3">
+                      <InlineNotesCell quote={q} onSave={(id, notes) => saveNotesMutation.mutate({ quoteId: id, notes })} />
+                    </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3">
                       <StatusPill status={q.status} />
