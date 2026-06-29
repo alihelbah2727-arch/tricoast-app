@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { Link } from 'react-router-dom';
 import LeadsByRepChart from '@/components/leads/LeadsByRepChart';
 import LeadDetailDialog from '@/components/leads/LeadDetailDialog';
@@ -67,7 +68,14 @@ export default function Leads() {
   const [showImport, setShowImport] = useState(false);
   const [quotePrompt, setQuotePrompt] = useState(null); // { leadId, quoteId }
   const [showNewQuoteDialog, setShowNewQuoteDialog] = useState(false);
+  const [isPrivateLead, setIsPrivateLead] = useState(false);
+  const [privateLeadNumber, setPrivateLeadNumber] = useState('');
   const queryClient = useQueryClient();
+
+  const generatePrivateLeadNumber = () => {
+    const num = Math.floor(100000 + Math.random() * 900000);
+    return `PL-${num}`;
+  };
 
   const { data: renoSettings = [] } = useQuery({
     queryKey: ['appSettings', 'renovation_types'],
@@ -196,6 +204,8 @@ export default function Leads() {
 
   const openCreate = () => {
     setEditingLead(null);
+    setIsPrivateLead(false);
+    setPrivateLeadNumber('');
     setForm({
       ...EMPTY_FORM,
       // Pre-assign to self if sales rep
@@ -264,7 +274,8 @@ export default function Leads() {
   };
 
   const handleSubmit = async () => {
-    if (!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.address.trim() || !form.store_number) return;
+    const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
+    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || !form.store_number) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form });
       return;
@@ -304,6 +315,8 @@ export default function Leads() {
 
     createMutation.mutate({
       ...form,
+      booking_id: bookingIdValue,
+      source: isPrivateLead ? 'Private Lead' : form.source,
       parent_lead_id: parentLead ? parentLead.id : undefined,
     });
   };
@@ -539,7 +552,18 @@ export default function Leads() {
               </div>
               <div>
                 <Label>Lead ID *</Label>
-                <Input value={form.booking_id} onChange={e => setForm(p => ({ ...p, booking_id: e.target.value }))} placeholder="e.g. 701697076" />
+                {isPrivateLead ? (
+                  <div className="flex items-center gap-2">
+                    <Input
+                      placeholder="Auto-generated"
+                      value={privateLeadNumber || generatePrivateLeadNumber()}
+                      disabled
+                      className="bg-muted/50 font-mono"
+                    />
+                  </div>
+                ) : (
+                  <Input value={form.booking_id} onChange={e => setForm(p => ({ ...p, booking_id: e.target.value }))} placeholder="e.g. 701697076" />
+                )}
               </div>
               <div>
                 <Label>Service Name</Label>
@@ -634,6 +658,21 @@ export default function Leads() {
                 <Label>Notes</Label>
                 <Input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." />
               </div>
+              {!editingLead && (
+                <div className="col-span-2 flex items-center gap-2 pt-2">
+                  <Switch
+                    checked={isPrivateLead}
+                    onCheckedChange={(val) => {
+                      setIsPrivateLead(val);
+                      setPrivateLeadNumber(val ? generatePrivateLeadNumber() : '');
+                    }}
+                    id="private-lead-toggle"
+                  />
+                  <label htmlFor="private-lead-toggle" className="text-sm font-medium cursor-pointer">
+                    Private Lead (auto-generate Lead ID#)
+                  </label>
+                </div>
+              )}
             </div>
           </div>
           {duplicateWarning && (
