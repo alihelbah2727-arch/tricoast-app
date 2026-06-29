@@ -32,16 +32,21 @@ const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
 function InlineDiscussionCell({ quoteId }) {
-  const { data: comments = [] } = useQuery({
+  const { data: comments = [], isLoading } = useQuery({
     queryKey: ['quoteComments-dashboard', quoteId],
     queryFn: () => base44.entities.QuoteComment.filter({ quote_id: quoteId }, '-created_date', 1),
     enabled: !!quoteId,
+    staleTime: 10000,
   });
 
   const latestComment = comments[0];
   const text = latestComment?.message || '';
   const isLong = text.length > 80;
   const [expanded, setExpanded] = useState(false);
+
+  if (isLoading) {
+    return <div className="text-xs text-muted-foreground/50 italic">Loading...</div>;
+  }
 
   if (!latestComment) {
     return (
