@@ -18,6 +18,7 @@ import SendScopeDialog from '@/components/quote/SendScopeDialog';
 import AttachmentLightbox from '@/components/quote/AttachmentLightbox';
 import TradeScheduleDialog from '@/components/quote/TradeScheduleDialog';
 import ScheduleAllTradesDialog from '@/components/quote/ScheduleAllTradesDialog';
+import AllOptionsDialog from '@/components/quote/AllOptionsDialog';
 import { toast } from 'sonner';
 
 
@@ -43,8 +44,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const SEND_CONFIGS = [
     { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: true, showTotals: true },
     { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true },
-    { label: 'No Line Amounts', priceMode: 'none', showLineAmounts: false, showTotals: true },
     { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
+    { label: 'All Options (Preview)', priceMode: 'all', showLineAmounts: false, showTotals: true, isMultiOption: true },
   ];
 
   const openSendDialog = (trade, config) => {
@@ -55,6 +56,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     setSendScopeConfig(config);
     setSendScopeOpen(true);
   };
+
+  const [allOptionsOpen, setAllOptionsOpen] = useState(false);
+  const [allOptionsTrade, setAllOptionsTrade] = useState(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [scheduleAllOpen, setScheduleAllOpen] = useState(false);
@@ -440,18 +444,25 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                 </div>
                 <div className="flex items-center gap-2 shrink-0" onClick={e => e.stopPropagation()}>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" disabled={items.length === 0}>
-                        <Send className="w-3.5 h-3.5" /> Send <ChevronDown className="w-3 h-3 ml-0.5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {SEND_CONFIGS.map(cfg => (
-                        <DropdownMenuItem key={cfg.label} onClick={() => openSendDialog(trade, cfg)}>
-                          {cfg.label}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8" disabled={items.length === 0}>
+                      <Send className="w-3.5 h-3.5" /> Send <ChevronDown className="w-3 h-3 ml-0.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {SEND_CONFIGS.map(cfg => (
+                      <DropdownMenuItem key={cfg.label} onClick={() => {
+                        if (cfg.isMultiOption) {
+                          setAllOptionsTrade(trade);
+                          setAllOptionsOpen(true);
+                        } else {
+                          openSendDialog(trade, cfg);
+                        }
+                      }}>
+                        {cfg.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
                   </DropdownMenu>
                   {localStartDates[trade] && (
                     <span
@@ -933,6 +944,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
         suggestedDate={suggestedScheduleDate}
         onSaved={(newDates) => setLocalStartDates(newDates)}
       />
+
+      {allOptionsTrade && (
+        <AllOptionsDialog
+          open={allOptionsOpen}
+          onOpenChange={setAllOptionsOpen}
+          trade={allOptionsTrade}
+          quoteId={quote.id}
+          quote={quote}
+          contractors={contractors}
+          items={getTradeItems(allOptionsTrade)}
+          attachments={attachments}
+        />
+      )}
     </div>
   );
 }
