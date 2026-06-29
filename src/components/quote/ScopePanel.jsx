@@ -576,14 +576,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
               )}
 
               {isExpanded && (
-                <div className="border-t bg-muted/10 p-4 space-y-4 overflow-hidden">
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-12 gap-1 text-xs font-semibold text-muted-foreground px-1">
+                <div className="border-t bg-muted/10 p-4 space-y-4 overflow-hidden w-full">
+                  <div className="space-y-2 w-full">
+                    <div className="grid grid-cols-12 gap-1 text-xs font-semibold text-muted-foreground px-1 min-w-0">
                       <div className="col-span-5 min-w-0 truncate">Line Item</div>
                       <div className="col-span-4 min-w-0 truncate">Description</div>
-                      <div className="col-span-1 text-center">Qty</div>
-                      {showFinancials && <div className="col-span-1 text-center">Unit Price</div>}
-                      {showFinancials && showLineAmounts && <div className="col-span-1 text-right">Total</div>}
+                      <div className="col-span-1 text-center truncate">Qty</div>
+                      {showFinancials && <div className="col-span-1 text-center truncate">Price</div>}
+                      {showFinancials && showLineAmounts && <div className="col-span-1 text-right truncate">Total</div>}
                     </div>
                     {(edits.length > 0 ? edits : items).map((item, idx) => {
                       const unitPrice = item.scope_labour_prices?.[trade] || 0;
@@ -593,18 +593,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       const displayTotal = displayUnitPrice * qty;
                       const lineContractors = contractors.filter(c => c.trade === trade || c.trade === 'Multiple' || !c.trade);
                       return (
-                        <div key={idx} className={`rounded-lg p-2 border space-y-1.5 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
+                        <div key={idx} className={`rounded-lg p-2 border space-y-1.5 w-full min-w-0 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
                           {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
-                          <div className="grid grid-cols-12 gap-1 items-center">
-                            <div className="col-span-5 min-w-0">
+                          <div className="grid grid-cols-12 gap-1 items-center min-w-0 w-full">
+                            <div className="col-span-5 min-w-0 overflow-hidden">
                               <Input
                                 value={item.line_item_name}
                                 onChange={e => updateItem(trade, idx, 'line_item_name', e.target.value)}
                                 placeholder="Line item name"
-                                className="h-7 text-xs truncate w-full"
+                                className="h-7 text-xs w-full min-w-0"
                               />
                             </div>
-                            <div className="col-span-4 min-w-0">
+                            <div className="col-span-4 min-w-0 overflow-hidden">
                               <Input
                                 value={parseScopeDesc(item)[trade] ?? (getScopeDesc(item, trade))}
                                 onChange={e => {
@@ -613,20 +613,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                                   updateItem(trade, idx, 'scope_description', JSON.stringify(parsed));
                                 }}
                                 placeholder="Scope description"
-                                className="h-7 text-xs truncate w-full"
+                                className="h-7 text-xs w-full min-w-0"
                               />
                             </div>
-                            <div className="col-span-1">
+                            <div className="col-span-1 min-w-0">
                               <Input
                                 type="number"
                                 min="1"
                                 value={qty}
                                 onChange={e => updateItem(trade, idx, 'quantity', parseInt(e.target.value) || 1)}
-                                className="h-7 text-xs text-center"
+                                className="h-7 text-xs text-center w-full px-1"
                               />
                             </div>
                             {showFinancials && (
-                              <div className="col-span-1">
+                              <div className="col-span-1 min-w-0">
                                 <Input
                                   type="number"
                                   min="0"
@@ -636,12 +636,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                                     const newPrice = parseFloat(e.target.value) || 0;
                                     updateItem(trade, idx, 'scope_labour_prices', { ...(item.scope_labour_prices || {}), [trade]: newPrice });
                                   }}
-                                  className="h-7 text-xs text-center"
+                                  className="h-7 text-xs text-center w-full px-1"
                                 />
                               </div>
                             )}
                             {showFinancials && showLineAmounts && (
-                              <div className="col-span-1 text-right text-xs font-medium text-foreground">
+                              <div className="col-span-1 text-right text-xs font-medium text-foreground truncate min-w-0">
                                 {displayTotal > 0 ? formatCurrency(displayTotal) : '—'}
                               </div>
                             )}
