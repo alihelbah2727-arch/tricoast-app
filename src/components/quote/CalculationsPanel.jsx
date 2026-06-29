@@ -25,7 +25,7 @@ const GENERAL_PERMIT_ITEM = {
   _is_strata_permit: true,
 };
 
-export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false }) {
+export default function CalculationsPanel({ totals, quote, setQuote, report = {}, serviceItems = [], setServiceItems, readOnly = false, hidePrices = false }) {
   const [showStrataDialog, setShowStrataDialog] = useState(false);
   const [permitNotified, setPermitNotified] = useState(false);
   const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
@@ -78,6 +78,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           <span className="text-sm font-medium">{formatCurrency(totals.managementFee)}</span>
         </div>
 
+        {!hidePrices && (
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Switch
@@ -107,9 +108,10 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
             <span className="text-sm font-medium">{formatCurrency(totals.condoCharge)}</span>
           )}
         </div>
+        )}
 
         {/* Permit — only shown for BC when condo charge is enabled */}
-        {quote.region === 'British Columbia' && quote.condo_charge_enabled && (
+        {!hidePrices && quote.region === 'British Columbia' && quote.condo_charge_enabled && (
           <div className="flex items-center justify-between gap-3 mt-2 pl-6 border-l-2 border-blue-200">
             <div className="flex items-center gap-2 shrink-0">
               <Switch
@@ -123,6 +125,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           </div>
         )}
 
+        {!hidePrices && (
         <div className="flex items-center justify-between gap-3 mt-2">
           <div className="flex items-center gap-2 shrink-0">
             <Switch
@@ -148,6 +151,7 @@ export default function CalculationsPanel({ totals, quote, setQuote, report = {}
           )}
           {!quote.contingency_enabled && <span className="text-sm text-muted-foreground">—</span>}
         </div>
+        )}
       </div>
 
       {totals.contingency > 0 && (

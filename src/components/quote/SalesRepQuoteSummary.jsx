@@ -23,11 +23,12 @@ const GENERAL_PERMIT_ITEM = {
   _is_strata_permit: true,
 };
 
-export default function SalesRepQuoteSummary({ totals, commission, quote, setQuote, setServiceItems, readOnly = false }) {
+export default function SalesRepQuoteSummary({ totals, commission, quote, setQuote, setServiceItems, readOnly = false, hidePrices = false }) {
   const [showStrataDialog, setShowStrataDialog] = useState(false);
   return (
     <>
     <div className="space-y-4">
+      {!hidePrices && (
       <div className="flex items-center justify-between pb-3 border-b">
         <div className="flex items-center gap-2">
           <Switch
@@ -50,9 +51,10 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
           <Label className="text-sm">10% Condo Charge</Label>
         </div>
       </div>
+      )}
 
       {/* Permit — BC only, when condo charge is on — toggle only for sales reps */}
-      {quote?.region === 'British Columbia' && quote?.condo_charge_enabled && (
+      {!hidePrices && quote?.region === 'British Columbia' && quote?.condo_charge_enabled && (
         <div className="flex items-center justify-between pb-3 border-b pl-4 border-l-2 border-blue-200">
           <div className="flex items-center gap-2">
             <Switch
@@ -71,6 +73,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
       )}
 
       {/* Contingency toggle */}
+      {!hidePrices && (
       <div className="flex items-center justify-between pb-3 border-b">
         <div className="flex items-center gap-2 shrink-0">
           <Switch
@@ -95,6 +98,7 @@ export default function SalesRepQuoteSummary({ totals, commission, quote, setQuo
           </div>
         )}
       </div>
+      )}
       <div className="flex justify-between items-center pb-4 border-b">
         <span className="text-sm text-muted-foreground">Subtotal (+{['Alberta','Calgary','Edmonton'].includes(quote?.region) ? 'GST' : quote?.region === 'British Columbia' ? 'PST+GST' : 'HST'})</span>
         <span className="text-lg font-semibold">{formatCurrency(totals.subtotal)}</span>

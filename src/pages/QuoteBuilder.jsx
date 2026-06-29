@@ -1567,7 +1567,7 @@ export default function QuoteBuilder() {
             <>
               <Card className="p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-3">Summary</h3>
-                <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
+                <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
               </Card>
               <Card className="p-5">
                 <h3 className="text-sm font-semibold text-foreground mb-3">Commission</h3>
@@ -1578,7 +1578,7 @@ export default function QuoteBuilder() {
           {isSalesRep && (
             <Card className="p-5">
               <h3 className="text-sm font-semibold text-foreground mb-3">Quote Summary</h3>
-              <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
+              <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
               {!isNew && (
                 <div className="mt-4">
                   <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
@@ -1595,7 +1595,7 @@ export default function QuoteBuilder() {
         <div className="lg:hidden grid grid-cols-1 gap-4">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} />
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
           </Card>
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Commission</h3>
@@ -1607,7 +1607,7 @@ export default function QuoteBuilder() {
         <div className="lg:hidden">
           <Card className="p-6">
             <h3 className="text-sm font-semibold text-foreground mb-4">Quote Summary</h3>
-            <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} />
+            <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
             {!isNew && (
               <div className="mt-4">
                 <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
