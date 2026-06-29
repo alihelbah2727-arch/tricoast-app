@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { Resend } from 'npm:resend@4.0.0';
 
 Deno.serve(async (req) => {
   try {
@@ -71,11 +72,17 @@ Deno.serve(async (req) => {
         </div>
       `;
 
-      await base44.asServiceRole.integrations.Core.SendEmail({
+      const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
+      const { error: sendError } = await resend.emails.send({
+        from: 'Tri Coast OS <noreply@tricoastrenovations.com>',
         to: 'operations@tricoastrenovations.com',
         subject: `⚠️ ${alertItems.length} Vendor Credential(s) Expiring or Expired`,
-        body,
+        html: body,
       });
+      if (sendError) {
+        console.error('Resend error:', sendError);
+        throw new Error(sendError.message);
+      }
 
       // Mark alerts as sent
       for (const cred of alertItems) {
