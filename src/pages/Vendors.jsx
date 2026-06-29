@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2 } from 'lucide-react';
+import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
 const COMPLIANCE_STYLES = {
@@ -37,6 +37,7 @@ export default function Vendors() {
   const [formDialog, setFormDialog] = useState(null); // null | 'create' | subcontractor obj
   const [bulkDialog, setBulkDialog] = useState(false);
   const [expandedParents, setExpandedParents] = useState({});
+  const [statusFilter, setStatusFilter] = useState('active'); // 'active' | 'inactive' | 'archived' | 'all'
 
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],
@@ -92,6 +93,32 @@ export default function Vendors() {
     onError: () => toast.error('Failed to delete subcontractor'),
   });
 
+  const statusMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Subcontractor.update(id, data),
+    onSuccess: (s, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+      toast.success('Subcontractor updated');
+      if (selected?.id === id) setSelected(null);
+    },
+    onError: () => toast.error('Failed to update subcontractor'),
+  });
+
+  const handleSetInactive = (e, s) => {
+    e.stopPropagation();
+    statusMutation.mutate({ id: s.id, data: { is_active: false, archived: false } });
+  };
+
+  const handleSetActive = (e, s) => {
+    e.stopPropagation();
+    statusMutation.mutate({ id: s.id, data: { is_active: true, archived: false } });
+  };
+
+  const handleArchive = (e, s) => {
+    e.stopPropagation();
+    if (!window.confirm(`Archive "${s.name}"? They will be hidden from active views.`)) return;
+    statusMutation.mutate({ id: s.id, data: { archived: true, is_active: false } });
+  };
+
   const handleDelete = (e, s) => {
     e.stopPropagation();
     if (!window.confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
@@ -120,12 +147,17 @@ export default function Vendors() {
     onError: () => toast.error('Some records failed to import'),
   });
 
-  const filtered = subcontractors.filter(s =>
-    !search ||
-    s.name?.toLowerCase().includes(search.toLowerCase()) ||
-    (s.trade || '').toLowerCase().includes(search.toLowerCase()) ||
-    (s.region || '').toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = subcontractors.filter(s => {
+    // Status filter
+    if (statusFilter === 'active' && (s.archived || s.is_active === false)) return false;
+    if (statusFilter === 'inactive' && (s.archived || s.is_active !== false)) return false;
+    if (statusFilter === 'archived' && !s.archived) return false;
+    // Search filter
+    return !search ||
+      s.name?.toLowerCase().includes(search.toLowerCase()) ||
+      (s.trade || '').toLowerCase().includes(search.toLowerCase()) ||
+      (s.region || '').toLowerCase().includes(search.toLowerCase());
+  });
 
   // Build display order: parents first, then their children indented beneath them
   const parents = filtered.filter(s => !s.parent_subcontractor_id);
@@ -212,9 +244,20 @@ export default function Vendors() {
             </Card>
           </div>
 
-          <div className="relative">
+          <div className="relative mb-2">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search subcontractors..." className="pl-8 h-8 text-sm" />
+          </div>
+          <div className="flex gap-1">
+            {[['active','Active'],['inactive','Inactive'],['archived','Archived'],['all','All']].map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setStatusFilter(val)}
+                className={`flex-1 text-xs py-1 rounded font-medium transition-colors ${statusFilter === val ? 'bg-primary text-primary-foreground' : 'bg-muted/50 text-muted-foreground hover:bg-muted'}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -267,7 +310,9 @@ export default function Vendors() {
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className={`truncate ${s._isChild ? 'text-xs' : 'text-sm font-semibold'}`}>{s.name}</p>
+                        <p className={`truncate ${s._isChild ? 'text-xs' : 'text-sm font-semibold'} ${s.archived || s.is_active === false ? 'text-muted-foreground' : ''}`}>{s.name}</p>
+                        {s.archived && <span className="text-xs font-medium px-1.5 py-0 rounded-full bg-slate-100 text-slate-500 border border-slate-200">Archived</span>}
+                        {!s.archived && s.is_active === false && <span className="text-xs font-medium px-1.5 py-0 rounded-full bg-amber-50 text-amber-600 border border-amber-200">Inactive</span>}
                         {s.onboarding_status === 'Onboarding' && (
                           <span className="text-xs font-medium px-1.5 py-0 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Onboarding</span>
                         )}
@@ -283,13 +328,29 @@ export default function Vendors() {
                         </p>
                       )}
                     </div>
-                    <button
-                      onClick={(e) => handleDelete(e, s)}
-                      className="shrink-0 p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="shrink-0 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {s.archived ? (
+                        <button onClick={(e) => handleSetActive(e, s)} className="p-1 rounded text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50 transition-colors" title="Restore">
+                          <ArchiveRestore className="w-3.5 h-3.5" />
+                        </button>
+                      ) : s.is_active === false ? (
+                        <>
+                          <button onClick={(e) => handleSetActive(e, s)} className="p-1 rounded text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50 transition-colors" title="Mark Active">
+                            <ArchiveRestore className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={(e) => handleArchive(e, s)} className="p-1 rounded text-muted-foreground hover:text-orange-600 hover:bg-orange-50 transition-colors" title="Archive">
+                            <Archive className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <button onClick={(e) => handleSetInactive(e, s)} className="p-1 rounded text-muted-foreground hover:text-amber-600 hover:bg-amber-50 transition-colors" title="Mark Inactive">
+                          <PowerOff className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button onClick={(e) => handleDelete(e, s)} className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Delete">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -306,6 +367,9 @@ export default function Vendors() {
             onEdit={(s) => setFormDialog(s)}
             onClose={() => setSelected(null)}
             allSubcontractors={subcontractors}
+            onSetActive={(s) => statusMutation.mutate({ id: s.id, data: { is_active: true, archived: false } })}
+            onSetInactive={(s) => statusMutation.mutate({ id: s.id, data: { is_active: false, archived: false } })}
+            onArchive={(s) => { if (window.confirm(`Archive "${s.name}"?`)) statusMutation.mutate({ id: s.id, data: { archived: true, is_active: false } }); }}
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground">

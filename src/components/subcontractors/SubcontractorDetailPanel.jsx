@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck } from 'lucide-react';
+import { Pencil, Mail, Phone, MapPin, UserCircle, FileText, ExternalLink, X, Upload, Loader2, Check, Plus, Trash2, ShieldCheck, AlertTriangle, Send, CalendarClock, Users, GitBranch, Building2, ClipboardList, Paperclip, ChevronRight, CornerDownRight, Eye, Award, BadgeCheck, Archive, ArchiveRestore, PowerOff } from 'lucide-react';
 import BulkInstallersUploadDialog from '@/components/subcontractors/BulkInstallersUploadDialog';
 import InstallerCalendar from '@/components/subcontractors/InstallerCalendar';
 import OnboardingChecklist from '@/components/subcontractors/OnboardingChecklist';
@@ -423,7 +423,7 @@ function ComplianceSection({ subcontractor, credentials = [] }) {
   );
 }
 
-export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClose, allSubcontractors = [] }) {
+export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClose, allSubcontractors = [], onSetActive, onSetInactive, onArchive }) {
   const queryClient = useQueryClient();
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docLabel, setDocLabel] = useState('');
@@ -500,9 +500,29 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
             </div>
             {subcontractor.region && <p className="text-sm text-muted-foreground mt-0.5">{subcontractor.region}</p>}
           </div>
-          <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={() => onEdit(subcontractor)}>
-            <Pencil className="w-3.5 h-3.5" /> Edit
-          </Button>
+          <div className="flex gap-1.5 shrink-0">
+            {subcontractor.archived ? (
+              <Button variant="outline" size="sm" className="gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50" onClick={() => onSetActive?.(subcontractor)}>
+                <ArchiveRestore className="w-3.5 h-3.5" /> Restore
+              </Button>
+            ) : subcontractor.is_active === false ? (
+              <>
+                <Button variant="outline" size="sm" className="gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50" onClick={() => onSetActive?.(subcontractor)}>
+                  <ArchiveRestore className="w-3.5 h-3.5" /> Activate
+                </Button>
+                <Button variant="outline" size="sm" className="gap-1.5 text-orange-700 border-orange-200 hover:bg-orange-50" onClick={() => onArchive?.(subcontractor)}>
+                  <Archive className="w-3.5 h-3.5" /> Archive
+                </Button>
+              </>
+            ) : (
+              <Button variant="outline" size="sm" className="gap-1.5 text-amber-700 border-amber-200 hover:bg-amber-50" onClick={() => onSetInactive?.(subcontractor)}>
+                <PowerOff className="w-3.5 h-3.5" /> Deactivate
+              </Button>
+            )}
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onEdit(subcontractor)}>
+              <Pencil className="w-3.5 h-3.5" /> Edit
+            </Button>
+          </div>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
           {subcontractor.contact_person && <span className="text-sm text-muted-foreground flex items-center gap-1"><UserCircle className="w-3.5 h-3.5" />{subcontractor.contact_person}</span>}
