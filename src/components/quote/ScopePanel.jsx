@@ -521,8 +521,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                       const price = getTradePrice(s, trade) * (s.quantity || 1);
                       const displayPrice = quote.management_fee_enabled ? price * 1.25 : price;
                       return (
-                        <li key={i} className="flex justify-between text-xs">
-                          <span className="text-muted-foreground truncate">• {getScopeDesc(s, trade) || s.line_item_name}</span>
+                        <li key={i} className="flex justify-between text-xs min-w-0 overflow-hidden">
+                          <span className="text-muted-foreground truncate min-w-0">• {getScopeDesc(s, trade) || s.line_item_name}</span>
                           {showFinancials && showLineAmounts && displayPrice > 0 && (
                             <span className="shrink-0 font-medium text-foreground ml-2">{formatCurrency(displayPrice)}</span>
                           )}
