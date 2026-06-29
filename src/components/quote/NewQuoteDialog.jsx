@@ -35,7 +35,6 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     customer_name: '', phone: '', email: '', address: '',
     region: '', renovation_type: '', site_visit_date: '',
     booking_id: '',
-    is_private: false,
   });
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
@@ -67,7 +66,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setError('');
     setSubmitting(false);
     setCreatedQuoteId(null);
-    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '', booking_id: '', is_private: false });
+    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: '', renovation_type: '', site_visit_date: '', booking_id: '' });
   };
 
   const handleClose = (val) => {
@@ -102,18 +101,6 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       setError('Customer name and site visit date are required.');
       return;
     }
-    if (!newLead.booking_id) {
-      setError('Lead ID # (Booking ID) is required.');
-      return;
-    }
-    if (!newLead.email) {
-      setError('Email is required.');
-      return;
-    }
-    if (!newLead.renovation_type) {
-      setError('Renovation type is required.');
-      return;
-    }
     setSubmitting(true);
     setError('');
     try {
@@ -127,7 +114,6 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         renovation_type: newLead.renovation_type,
         site_visit_date: newLead.site_visit_date,
         booking_id: newLead.booking_id,
-        is_private: newLead.is_private,
         assigned_to_email: user?.email,
         assigned_to_name: user?.full_name,
         status: 'In Progress',
@@ -292,8 +278,16 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                 <Input placeholder="Full name" value={newLead.customer_name} onChange={e => setNewLead(p => ({ ...p, customer_name: e.target.value }))} />
               </div>
               <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Lead ID # (Booking ID)</Label>
+                <Input placeholder="e.g. 701697076" value={newLead.booking_id} onChange={e => setNewLead(p => ({ ...p, booking_id: e.target.value }))} />
+              </div>
+              <div>
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Phone</Label>
                 <Input placeholder="Phone number" value={newLead.phone} onChange={e => setNewLead(p => ({ ...p, phone: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Email</Label>
+                <Input placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
               </div>
               <div className="col-span-2">
                 <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Address</Label>
@@ -309,15 +303,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                 </Select>
               </div>
               <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Lead ID # (Booking ID) *</Label>
-                <Input placeholder="e.g. 701697076" value={newLead.booking_id} onChange={e => setNewLead(p => ({ ...p, booking_id: e.target.value }))} />
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Email *</Label>
-                <Input placeholder="Email" value={newLead.email} onChange={e => setNewLead(p => ({ ...p, email: e.target.value }))} />
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Renovation Type *</Label>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Renovation Type</Label>
                 <Select value={newLead.renovation_type} onValueChange={v => setNewLead(p => ({ ...p, renovation_type: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                   <SelectContent>
@@ -330,17 +316,6 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                   <Calendar className="w-3.5 h-3.5" /> Site Visit Date *
                 </Label>
                 <Input type="date" value={newLead.site_visit_date} onChange={e => setNewLead(p => ({ ...p, site_visit_date: e.target.value }))} />
-              </div>
-              <div className="col-span-2">
-                <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={newLead.is_private}
-                    onChange={e => setNewLead(p => ({ ...p, is_private: e.target.checked }))}
-                    className="w-4 h-4 rounded border-muted foreground"
-                  />
-                  <span>Private Lead (visible only to me)</span>
-                </label>
               </div>
             </div>
 
