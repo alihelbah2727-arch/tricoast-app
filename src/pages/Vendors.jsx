@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight } from 'lucide-react';
+import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
 const COMPLIANCE_STYLES = {
@@ -77,6 +77,22 @@ export default function Vendors() {
       if (selected?.id === id) setSelected(s);
     },
   });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.Subcontractor.delete(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+      toast.success('Subcontractor deleted');
+      if (selected?.id === id) setSelected(null);
+    },
+    onError: () => toast.error('Failed to delete subcontractor'),
+  });
+
+  const handleDelete = (e, s) => {
+    e.stopPropagation();
+    if (!window.confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
+    deleteMutation.mutate(s.id);
+  };
 
   const handleSave = (form) => {
     if (formDialog && formDialog !== 'create') {
@@ -215,7 +231,7 @@ export default function Vendors() {
                   <div
                     key={s.id}
                     onClick={() => setSelected(s)}
-                    className={`flex items-center gap-2 cursor-pointer transition-all ${
+                    className={`group flex items-center gap-2 cursor-pointer transition-all ${
                       s._isChild 
                         ? 'pl-7 pr-3 py-1.5 bg-muted/20 border-l-2 border-l-muted/50 hover:bg-muted/40' 
                         : `px-3 py-2 ${isSelected ? 'bg-primary/10 border-l-2 border-l-primary' : 'hover:bg-muted/30 border-l-2 border-l-transparent'}`
@@ -261,6 +277,13 @@ export default function Vendors() {
                         </p>
                       )}
                     </div>
+                    <button
+                      onClick={(e) => handleDelete(e, s)}
+                      className="shrink-0 p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 );
               })}
