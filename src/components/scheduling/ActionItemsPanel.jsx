@@ -17,6 +17,7 @@ function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
     label: 'Payment 1 verified',
     done: !!p1Verified,
     critical: !p1Verified,
+    linkTo: !p1Verified ? `/quote/${quote.id}` : undefined,
   });
 
   // 2. Contract signed?
@@ -26,6 +27,7 @@ function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
     label: 'Contract signed',
     done: !!quote.customer_signature_date,
     critical: !quote.customer_signature_date,
+    linkTo: !quote.customer_signature_date ? `/quote/${quote.id}` : undefined,
   });
 
   // 3. Online materials have ETAs?
@@ -62,6 +64,7 @@ function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
     label: quote.scheduling_notified ? 'Marked as actioned' : 'Mark as actioned',
     done: !!quote.scheduling_notified,
     critical: false,
+    action: !quote.scheduling_notified ? 'toggle' : undefined,
   });
 
   return items;
@@ -102,10 +105,14 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
                   : item.critical
                     ? 'bg-red-50 text-red-700'
                     : 'bg-muted/50 text-foreground'}
-                ${item.id === 'notified' && !item.done ? 'cursor-pointer hover:bg-amber-50 hover:text-amber-800' : ''}
-                ${item.linkTo && !item.done ? 'cursor-pointer hover:bg-blue-50 hover:text-blue-800' : ''}
+                ${!item.done ? 'cursor-pointer hover:bg-muted/70' : ''}
               `}
-              onClick={item.id === 'notified' && !item.done ? onToggleActioned : undefined}
+              onClick={() => {
+                if (item.done) return;
+                if (item.action === 'toggle' && onToggleActioned) {
+                  onToggleActioned();
+                }
+              }}
             >
               {item.done
                 ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
@@ -125,7 +132,7 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
 
           if (item.linkTo && !item.done) {
             return (
-              <Link key={item.id} to={item.linkTo} onClick={e => e.stopPropagation()}>
+              <Link key={item.id} to={item.linkTo}>
                 {content}
               </Link>
             );
