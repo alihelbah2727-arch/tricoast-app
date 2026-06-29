@@ -53,7 +53,7 @@ function InlineDiscussionCell({ quoteId }) {
 
   if (!latestComment) {
     return (
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <>
         <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
           <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
           <DialogTrigger asChild>
@@ -65,20 +65,22 @@ function InlineDiscussionCell({ quoteId }) {
             </button>
           </DialogTrigger>
         </div>
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Comments</DialogTitle>
-          </DialogHeader>
-          <div className="flex-1 overflow-hidden mt-4">
-            <QuoteComments quoteId={quoteId} />
-          </div>
-        </DialogContent>
-      </Dialog>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+            <DialogHeader>
+              <DialogTitle>Comments</DialogTitle>
+            </DialogHeader>
+            <div className="flex-1 overflow-hidden mt-4">
+              <QuoteComments quoteId={quoteId} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      </>
     );
   }
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+    <>
       <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
         <div className="flex-1 min-w-0">
           <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
@@ -103,15 +105,17 @@ function InlineDiscussionCell({ quoteId }) {
           </button>
         </DialogTrigger>
       </div>
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Comments</DialogTitle>
-        </DialogHeader>
-        <div className="flex-1 overflow-hidden mt-4">
-          <QuoteComments quoteId={quoteId} />
-        </div>
-      </DialogContent>
-    </Dialog>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>Comments</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 overflow-hidden mt-4">
+            <QuoteComments quoteId={quoteId} />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
