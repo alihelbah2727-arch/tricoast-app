@@ -128,6 +128,10 @@ export default function Layout() {
       if (u?.role === 'user' && window.location.pathname === '/') {
         navigate('/sales');
       }
+      // Redirect scheduling role to Ops Hub if landing on dashboard
+      if (u?.role === 'scheduling' && window.location.pathname === '/') {
+        navigate('/scheduling');
+      }
     });
   }, []);
 
