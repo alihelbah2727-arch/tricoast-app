@@ -490,73 +490,96 @@ async function uploadFileToSharePoint(accessToken, driveId, folderPath, fileName
 // ── Main Handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
-  const base44 = createClientFromRequest(req);
+  try {
+    const base44 = createClientFromRequest(req);
 
-  const body = await req.json();
-  const quoteId = body.quote_id || body.data?.id || body.event?.entity_id;
+    const body = await req.json();
+    const quoteId = body.quote_id || body.data?.id || body.event?.entity_id;
+    const quoteStatus = body.data?.status;
 
-  if (!quoteId) {
-    return Response.json({ error: 'Missing quote_id' }, { status: 400 });
-  }
-
-  // Fetch all required data in parallel
-  const [quotes, services, materials, attachments] = await Promise.all([
-    base44.asServiceRole.entities.Quote.filter({ id: quoteId }),
-    base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId }),
-    base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId }),
-    base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: quoteId }),
-  ]);
-
-  const quote = quotes[0];
-  if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
-
-  // Fetch customer for region info
-  let customer = null;
-  if (quote.customer_id) {
-    const customers = await base44.asServiceRole.entities.Customer.filter({ id: quote.customer_id });
-    customer = customers[0];
-  }
-
-  const region = customer?.region || quote.region;
-  if (!region) return Response.json({ error: 'Quote/customer has no region set' }, { status: 400 });
-
-  // Get SharePoint access token and drive
-  const { accessToken } = await base44.asServiceRole.connectors.getConnection('share_point');
-  const driveId = await getSharePointDrive(accessToken, region);
-
-  const folderPath = quote.customer_name;
-  const quoteNum = quote.quote_number || quoteId;
-
-  // Generate all PDFs in parallel
-  const [summaryPdf, quotePdf, contractPdf, finishedMaterialsPdf] = await Promise.all([
-    htmlToPdf(buildSummaryHtml(quote, customer), `${quoteNum}-summary.pdf`),
-    htmlToPdf(buildScopeHtml(quote, services, materials), `${quoteNum}-quote.pdf`),
-    htmlToPdf(buildContractHtml(quote, services, materials), `${quoteNum}-contract.pdf`),
-    htmlToPdf(buildFinishedMaterialsPOHtml(quote, materials), `${quoteNum}-finished-materials-po.pdf`),
-  ]);
-
-  // Upload generated PDFs in parallel
-  await Promise.all([
-    uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-summary.pdf`, summaryPdf, 'application/pdf'),
-    uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-quote.pdf`, quotePdf, 'application/pdf'),
-    uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-contract.pdf`, contractPdf, 'application/pdf'),
-    uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-finished-materials-po.pdf`, finishedMaterialsPdf, 'application/pdf'),
-  ]);
-
-  // Upload existing attachments
-  for (const att of attachments) {
-    const attRes = await fetch(att.file_url);
-    if (attRes.ok) {
-      const attBuffer = await attRes.arrayBuffer();
-      const mimeType = att.file_type || 'application/octet-stream';
-      await uploadFileToSharePoint(accessToken, driveId, folderPath, att.file_name, attBuffer, mimeType);
+    if (!quoteId) {
+      return Response.json({ error: 'Missing quote_id' }, { status: 400 });
     }
-  }
 
-  return Response.json({
-    success: true,
-    files_uploaded: 4 + attachments.length,
-    folder: folderPath,
-    region,
-  });
+    // Only proceed if quote is sold (when triggered by automation)
+    if (quoteStatus && quoteStatus !== 'Sold' && quoteStatus !== 'Sold Paid in Full') {
+      return Response.json({ skipped: true, reason: `Quote status is "${quoteStatus}", not Sold` });
+    }
+
+    // Fetch all required data in parallel
+    const [quotes, services, materials, attachments] = await Promise.all([
+      base44.asServiceRole.entities.Quote.filter({ id: quoteId }),
+      base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId }),
+      base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId }),
+      base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: quoteId }),
+    ]);
+
+    const quote = quotes[0];
+    if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
+
+    // Only process sold quotes
+    if (quote.status !== 'Sold' && quote.status !== 'Sold Paid in Full') {
+      return Response.json({ skipped: true, reason: `Quote status is "${quote.status}", not Sold` });
+    }
+
+    // Fetch customer for region info
+    let customer = null;
+    if (quote.customer_id) {
+      const customers = await base44.asServiceRole.entities.Customer.filter({ id: quote.customer_id });
+      customer = customers[0];
+    }
+
+    const region = customer?.region || quote.region;
+    if (!region) return Response.json({ error: 'Quote/customer has no region set' }, { status: 400 });
+
+    // Get SharePoint access token and drive
+    console.log(`Connecting to SharePoint for region: ${region}`);
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('share_point');
+    const driveId = await getSharePointDrive(accessToken, region);
+
+    const folderPath = quote.customer_name;
+    const quoteNum = quote.quote_number || quoteId;
+
+    console.log(`Generating PDFs for quote: ${quoteNum}`);
+    // Generate all PDFs in parallel
+    const [summaryPdf, quotePdf, contractPdf, finishedMaterialsPdf] = await Promise.all([
+      htmlToPdf(buildSummaryHtml(quote, customer), `${quoteNum}-summary.pdf`),
+      htmlToPdf(buildScopeHtml(quote, services, materials), `${quoteNum}-quote.pdf`),
+      htmlToPdf(buildContractHtml(quote, services, materials), `${quoteNum}-contract.pdf`),
+      htmlToPdf(buildFinishedMaterialsPOHtml(quote, materials), `${quoteNum}-finished-materials-po.pdf`),
+    ]);
+
+    console.log(`Uploading PDFs to SharePoint folder: ${folderPath}`);
+    // Upload generated PDFs in parallel
+    await Promise.all([
+      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-summary.pdf`, summaryPdf, 'application/pdf'),
+      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-quote.pdf`, quotePdf, 'application/pdf'),
+      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-contract.pdf`, contractPdf, 'application/pdf'),
+      uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-finished-materials-po.pdf`, finishedMaterialsPdf, 'application/pdf'),
+    ]);
+
+    // Upload existing attachments
+    for (const att of attachments) {
+      if (!att.file_url) continue;
+      const attRes = await fetch(att.file_url);
+      if (attRes.ok) {
+        const attBuffer = await attRes.arrayBuffer();
+        const mimeType = att.file_type || 'application/octet-stream';
+        await uploadFileToSharePoint(accessToken, driveId, folderPath, att.file_name, attBuffer, mimeType);
+      } else {
+        console.warn(`Could not fetch attachment: ${att.file_name}`);
+      }
+    }
+
+    console.log(`Successfully uploaded ${4 + attachments.length} files for quote ${quoteNum}`);
+    return Response.json({
+      success: true,
+      files_uploaded: 4 + attachments.length,
+      folder: folderPath,
+      region,
+    });
+  } catch (error) {
+    console.error('uploadQuoteDocumentsToSharePoint error:', error.message, error.stack);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
 });
