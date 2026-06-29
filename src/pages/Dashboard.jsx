@@ -31,7 +31,7 @@ import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefin
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
-function InlineDiscussionCell({ quoteId }) {
+function InlineDiscussionCell({ quoteId, onNavigate }) {
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ['quoteComments-dashboard', quoteId],
     queryFn: () => base44.entities.QuoteComment.filter({ quote_id: quoteId }, '-created_date', 1),
@@ -52,9 +52,12 @@ function InlineDiscussionCell({ quoteId }) {
     return (
       <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
         <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
-        <a href={`/quote/${quoteId}#section-comments`} className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs">
+        <button
+          onClick={(e) => { e.stopPropagation(); onNavigate(`/quote/${quoteId}#section-comments`); }}
+          className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs"
+        >
           Add
-        </a>
+        </button>
       </div>
     );
   }
@@ -74,13 +77,13 @@ function InlineDiscussionCell({ quoteId }) {
           </button>
         )}
       </div>
-      <a
-        href={`/quote/${quoteId}#section-comments`}
+      <button
+        onClick={(e) => { e.stopPropagation(); onNavigate(`/quote/${quoteId}#section-comments`); }}
         className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5"
         title="View discussion"
       >
         <MessageSquare className="w-3 h-3" />
-      </a>
+      </button>
     </div>
   );
 }
@@ -543,7 +546,7 @@ export default function Dashboard() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     )}
                     <td className="px-4 py-3">
-                      <InlineDiscussionCell quoteId={q.id} />
+                      <InlineDiscussionCell quoteId={q.id} onNavigate={navigate} />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
