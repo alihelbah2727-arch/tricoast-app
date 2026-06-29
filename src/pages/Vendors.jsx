@@ -65,6 +65,10 @@ export default function Vendors() {
       toast.success('Subcontractor added');
       setFormDialog(null);
       setSelected(s);
+      // If newly created is a child, ensure parent is expanded
+      if (s.parent_subcontractor_id) {
+        setExpandedParents(prev => ({ ...prev, [s.parent_subcontractor_id]: true }));
+      }
     },
   });
 
@@ -127,10 +131,12 @@ export default function Vendors() {
   const parents = filtered.filter(s => !s.parent_subcontractor_id);
   const orderedList = [];
   parents.forEach(parent => {
+    const children = filtered.filter(s => s.parent_subcontractor_id === parent.id);
+    // Also check unfiltered list for children (so expand toggle shows even if children are filtered out)
+    const hasChildren = subcontractors.some(s => s.parent_subcontractor_id === parent.id);
     const isExpanded = expandedParents[parent.id] !== false; // default expanded
-    orderedList.push({ ...parent, _isChild: false, _isExpanded: isExpanded, _hasChildren: true });
+    orderedList.push({ ...parent, _isChild: false, _isExpanded: isExpanded, _hasChildren: hasChildren });
     if (isExpanded) {
-      const children = filtered.filter(s => s.parent_subcontractor_id === parent.id);
       children.forEach(child => orderedList.push({ ...child, _isChild: true, _parentId: parent.id }));
     }
   });
