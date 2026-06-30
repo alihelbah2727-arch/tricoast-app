@@ -255,11 +255,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       )}
 
       {/* Table header */}
-      <div className={`grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_1fr_48px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
+      <div className={`grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices ? 'grid-cols-[2fr_1fr_48px_72px_72px_72px_28px_28px]' : 'grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
         <span>Material</span>
         <span>SKU</span>
-        {!hidePrices && <span>Store</span>}
         <span className="text-center">Qty</span>
+        {!hidePrices && <span className="text-right">Allowance</span>}
         {!hidePrices && <span className="text-right">Unit $</span>}
         {!hidePrices && <span className="text-right">Retail</span>}
         <span />
@@ -275,7 +275,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           return (
             <div key={rowKey} className={!complete ? 'bg-amber-50/30' : ''}>
               {/* Main compact row */}
-              <div className={`flex items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid grid-cols-[2fr_1fr_1fr_48px_72px_72px_28px_28px]' : 'grid grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
+              <div className={`flex items-center gap-2 px-2 py-1.5 ${!hidePrices ? 'grid grid-cols-[2fr_1fr_48px_72px_72px_72px_28px_28px]' : 'grid grid-cols-[2fr_1fr_48px_28px_28px]'}`}>
                 {/* Material */}
                 <div className="flex items-center gap-1 min-w-0">
                   <MaterialSearch
@@ -305,17 +305,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   readOnly={readOnly} disabled={readOnly}
                 />
 
-                {/* Store */}
-                {!hidePrices && (
-                  <Input
-                    className="h-7 text-xs px-2"
-                    value={item.store}
-                    onChange={e => updateRow(idx, 'store', e.target.value)}
-                    placeholder="Store"
-                    readOnly={readOnly} disabled={readOnly}
-                  />
-                )}
-
                 {/* Qty */}
                 <Input
                   type="number" min="1"
@@ -324,6 +313,18 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
                   readOnly={readOnly} disabled={readOnly}
                 />
+
+                {/* Allowance */}
+                {!hidePrices && (
+                  <Input
+                    className="h-7 text-xs text-right px-2"
+                    inputMode="decimal"
+                    value={item.material_allowance}
+                    onChange={e => updateRow(idx, 'material_allowance', e.target.value)}
+                    onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)}
+                    readOnly={readOnly} disabled={readOnly}
+                  />
+                )}
 
                 {/* Unit Price */}
                 {!hidePrices && (
@@ -382,13 +383,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     </div>
                     {!hidePrices && (
                       <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">Material Allowance</label>
+                        <label className="text-xs text-muted-foreground mb-1 block">Store</label>
                         <Input
                           className="h-8 text-xs"
-                          inputMode="decimal"
-                          value={item.material_allowance}
-                          onChange={e => updateRow(idx, 'material_allowance', e.target.value)}
-                          onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)}
+                          value={item.store}
+                          onChange={e => updateRow(idx, 'store', e.target.value)}
+                          placeholder="Store"
                           readOnly={readOnly} disabled={readOnly}
                         />
                       </div>
