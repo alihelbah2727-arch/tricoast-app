@@ -29,6 +29,7 @@ function normalizeRow(row, allSubcontractors = []) {
   const rawCreatedOn = row['created on'] || row.created_on || '';
   const rawBadgeExpiry = row['badge expiry date'] || row.badge_expiry_date || row['badge expiry'] || '';
   const badgePrintStatus = row['badge & print status'] || row['badge_print_status'] || '';
+  const entuitiveId = row['entuitive id'] || row['entuitive_id'] || '';
 
   const vendorName = row.vendor_name || row['subcontractor'] || row['company'] || '';
   const vendor = vendorName ? allSubcontractors.find(s => s.name.toLowerCase() === vendorName.toLowerCase()) : null;
@@ -43,10 +44,11 @@ function normalizeRow(row, allSubcontractors = []) {
     _vendor_name: vendorName || '',
     _created_on: rawCreatedOn,
     _badge_print_status: badgePrintStatus,
+    _entuitive_id: entuitiveId,
   };
 }
 
-const SAMPLE_CSV = `First Name,Last Name,Created On MM/DD/YYYY,Badge Expiry Date,Cell,Email,Badge & Print Status\nJohn,Smith,06/01/2025,12/31/2026,(416) 555-0001,john@example.com,Active\nSarah,Lee,03/15/2025,09/30/2026,(416) 555-0002,sarah@example.com,Pending`;
+const SAMPLE_CSV = `First Name,Last Name,Created On MM/DD/YYYY,Badge Expiry Date,Cell,Email,Badge & Print Status,Entuitive ID\nJohn,Smith,06/01/2025,12/31/2026,(416) 555-0001,john@example.com,Active,ENT-00123\nSarah,Lee,03/15/2025,09/30/2026,(416) 555-0002,sarah@example.com,Pending,ENT-00456`;
 
 export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSaving, subcontractorName, allSubcontractors = [] }) {
   const [parsed, setParsed] = useState([]);
@@ -88,7 +90,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
 
   const handleSave = () => {
     if (parsed.length === 0) return;
-    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, ...rest }) => rest));
+    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, ...rest }) => rest));
   };
 
   const TRADE_COLORS = {
@@ -115,7 +117,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                 <Upload className="w-8 h-8 text-muted-foreground/50" />
                 <div className="text-center">
                   <p className="text-sm font-medium">Click to upload a CSV file</p>
-                  <p className="text-xs text-muted-foreground mt-1">Columns: First Name, Last Name, Created On (MM/DD/YYYY), Badge Expiry Date, Cell, Email, Badge &amp; Print Status</p>
+                  <p className="text-xs text-muted-foreground mt-1">Columns: First Name, Last Name, Created On (MM/DD/YYYY), Badge Expiry Date, Cell, Email, Badge &amp; Print Status, Entuitive ID</p>
                 </div>
                 <input ref={fileRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFile} />
               </label>
@@ -147,6 +149,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                        <th className="text-left px-3 py-2 font-medium">Cell</th>
                        <th className="text-left px-3 py-2 font-medium">Email</th>
                        <th className="text-left px-3 py-2 font-medium">Badge & Print</th>
+                       <th className="text-left px-3 py-2 font-medium">Entuitive ID</th>
                        <th className="px-2 py-2"></th>
                      </tr>
                    </thead>
@@ -159,6 +162,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                          <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
                          <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
                          <td className="px-3 py-2 text-muted-foreground">{r._badge_print_status || '—'}</td>
+                         <td className="px-3 py-2 text-muted-foreground">{r._entuitive_id || '—'}</td>
                          <td className="px-2 py-2">
                            <button onClick={() => removeRow(i)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
                          </td>

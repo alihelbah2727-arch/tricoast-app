@@ -316,8 +316,8 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
                           <Input value={badge.installer_name} onChange={e => handleUpdateBadge(idx, 'installer_name', e.target.value)} placeholder="John Doe" className="text-xs" />
                         </div>
                         <div>
-                          <Label className="text-xs text-muted-foreground mb-1 block">Badge Number</Label>
-                          <Input value={badge.badge_number} onChange={e => handleUpdateBadge(idx, 'badge_number', e.target.value)} placeholder="HD-12345" className="text-xs" />
+                          <Label className="text-xs text-muted-foreground mb-1 block">Entuitive ID</Label>
+                          <Input value={badge.badge_number} onChange={e => handleUpdateBadge(idx, 'badge_number', e.target.value)} placeholder="ENT-12345" className="text-xs" />
                         </div>
                         <div>
                           <Label className="text-xs text-muted-foreground mb-1 block">Expiry Date</Label>
