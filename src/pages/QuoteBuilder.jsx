@@ -10,7 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge } from 'lucide-react';
+import { Save, Eye, ArrowLeft, ChevronDown, ChevronRight, Loader2, Wrench, Hammer, FileDown, ClipboardList, Package, Paperclip, EyeOff, History, MessageSquare, Calculator, GitBranch, AlertCircle, CheckCircle2, PenLine, Wand2, BellRing, Upload, FileText, GitMerge, MoreHorizontal } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import DrawingPad from '@/components/leads/DrawingPad';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -898,108 +899,132 @@ export default function QuoteBuilder() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2 flex-wrap items-center">
-          {isNew && (
-            <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
-              <Upload className="w-4 h-4" /> Load Template
-            </Button>
-          )}
-          {(isSalesRep || isAdmin) && !isSold && (
-            <Button variant="outline" size="icon" onClick={() => setCalcOpen(true)} title="Calculator">
-              <Calculator className="w-4 h-4" />
-            </Button>
-          )}
+        <div className="flex gap-2 items-center flex-wrap">
+
+          {/* Client View toggle */}
           <div className="flex items-center gap-2 border rounded-lg px-3 py-1.5 bg-muted/50">
             <EyeOff className="w-4 h-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Client View</span>
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
+
+          {/* Add from Catalog — primary content action, always visible when applicable */}
           {!isNew && (isAdmin || isSalesRep) && !isSold && (
-            <>
-              <Button variant="outline" onClick={() => setShowMergeDialog(true)} className="gap-2">
-                <GitMerge className="w-4 h-4" /> Merge Quotes
-              </Button>
-              <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
-                <ClipboardList className="w-4 h-4" /> Add from Catalog
-              </Button>
-              <Button variant="outline" onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
-                <FileText className="w-4 h-4" /> Save as Template
-              </Button>
-              <Button variant="outline" onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
-                <GitBranch className="w-4 h-4" /> Save Version
-              </Button>
-            </>
-          )}
-          {!isNew && (
-            <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
-              <MessageSquare className="w-4 h-4" /> Comments
+            <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
+              <ClipboardList className="w-4 h-4" /> Add from Catalog
             </Button>
           )}
+
+          {/* Materials (PO Orderer / Admin) */}
           {!isNew && (isAdmin || isPOOrderer) && (
-            <>
-              <Button variant="outline" onClick={exportCSV} className="gap-2">
-                <FileDown className="w-4 h-4" /> Export CSV
-              </Button>
+            <Button variant="outline" onClick={() => navigate(`/material-order/${id}`)} className="gap-2">
+              <Package className="w-4 h-4" /> Material List
+            </Button>
+          )}
+
+          {/* Alert Materials Complete */}
+          {!isNew && (isAdmin || isPOOrderer) && isSold && (
+            quote.materials_completion_notified ? (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
+                <CheckCircle2 className="w-4 h-4" /> PO Notified
+              </div>
+            ) : (
               <Button
                 variant="outline"
-                onClick={() => navigate(`/material-order/${id}`)}
-                className="gap-2"
+                onClick={handleAlertMaterialsComplete}
+                disabled={alertingMaterials || !canAlertMaterials}
+                className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                title={!canAlertMaterials ? 'Requires all materials filled + at least one drawing/photo' : 'Alert PO orderers'}
               >
-                <Package className="w-4 h-4" /> Material List
+                {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
+                {alertingMaterials ? 'Notifying...' : 'Alert Materials'}
               </Button>
-              {(isAdmin || isPOOrderer) && (
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)}
-                  className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                >
-                  <Hammer className="w-4 h-4" /> Rough Materials
-                </Button>
-              )}
-              {isSold && (
-                quote.materials_completion_notified ? (
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
-                    <CheckCircle2 className="w-4 h-4" /> PO Notified
-                  </div>
-                ) : (
-                  <Button
-                    variant="outline"
-                    onClick={handleAlertMaterialsComplete}
-                    disabled={alertingMaterials || !canAlertMaterials}
-                    className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                    title={!canAlertMaterials ? 'Requires all materials to have name, SKU, price/allowance + at least one drawing/photo' : 'Alert PO orderers that materials are complete'}
-                  >
-                    {alertingMaterials ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
-                    {alertingMaterials ? 'Notifying...' : 'Alert Materials Complete'}
-                  </Button>
-                )
-              )}
-            </>
+            )
           )}
+
+          {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
-            <Button
-              variant="outline"
-              onClick={() => navigate(`/quote-preview/${id}`)}
-              className="gap-2"
-            >
+            <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
               <Eye className="w-4 h-4" /> Preview
             </Button>
           )}
-          {!isNew && user?.role === 'admin' && quote.status !== 'Cancelled' && (
-            <Button
-              variant="outline"
-              onClick={() => setShowCancelDialog(true)}
-              className="gap-2 border-red-300 text-red-700 hover:bg-red-50"
-            >
-              <AlertCircle className="w-4 h-4" /> Cancel Quote
+
+          {/* More actions dropdown */}
+          {!isNew && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <MoreHorizontal className="w-4 h-4" /> More
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                {(isSalesRep || isAdmin) && !isSold && (
+                  <>
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">Edit</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => setShowMergeDialog(true)} className="gap-2">
+                      <GitMerge className="w-4 h-4" /> Merge Quotes
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Tools</DropdownMenuLabel>
+                {(isSalesRep || isAdmin) && !isSold && (
+                  <DropdownMenuItem onClick={() => setCalcOpen(true)} className="gap-2">
+                    <Calculator className="w-4 h-4" /> Calculator
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
+                  <MessageSquare className="w-4 h-4" /> Comments
+                </DropdownMenuItem>
+                {(isAdmin || isPOOrderer) && (
+                  <DropdownMenuItem onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)} className="gap-2">
+                    <Hammer className="w-4 h-4" /> Rough Materials
+                  </DropdownMenuItem>
+                )}
+                {(isAdmin || isPOOrderer) && (
+                  <DropdownMenuItem onClick={exportCSV} className="gap-2">
+                    <FileDown className="w-4 h-4" /> Export CSV
+                  </DropdownMenuItem>
+                )}
+                {(isAdmin || isSalesRep) && !isSold && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">Version</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => setShowSaveTemplateDialog(true)} className="gap-2">
+                      <FileText className="w-4 h-4" /> Save as Template
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowVersionLabelDialog(true)} disabled={savingVersion} className="gap-2">
+                      <GitBranch className="w-4 h-4" /> Save Version
+                    </DropdownMenuItem>
+                  </>
+                )}
+                {user?.role === 'admin' && quote.status !== 'Cancelled' && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setShowCancelDialog(true)} className="gap-2 text-red-600 focus:text-red-600">
+                      <AlertCircle className="w-4 h-4" /> Cancel Quote
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          {/* Load Template — new quotes only */}
+          {isNew && (
+            <Button variant="outline" onClick={() => setShowLoadTemplateDialog(true)} className="gap-2">
+              <Upload className="w-4 h-4" /> Load Template
             </Button>
           )}
+
+          {/* Save Quote — primary CTA */}
           {!isPOOrderer && (
             <Button data-tour="save-quote-btn" onClick={saveQuote} disabled={saving} className="gap-2">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving...' : 'Save Quote'}
             </Button>
           )}
+
           {isSold && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-sm font-medium">
               <Eye className="w-4 h-4" /> Sold — Materials Editable
