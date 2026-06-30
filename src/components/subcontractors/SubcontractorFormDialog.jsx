@@ -73,7 +73,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
   const handleAddBadge = () => {
     setForm(f => ({
       ...f,
-      home_depot_badges: [...f.home_depot_badges, { installer_first_name: '', installer_last_name: '', badge_number: '', expiry_date: '', document_url: '', document_name: '' }]
+      home_depot_badges: [...f.home_depot_badges, { installer_name: '', badge_number: '', expiry_date: '', document_url: '', document_name: '' }]
     }));
   };
 
@@ -137,11 +137,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         license_document_name: subcontractor.license_document_name || '',
         liability_insurance_document_url: subcontractor.liability_insurance_document_url || '',
         liability_insurance_document_name: subcontractor.liability_insurance_document_name || '',
-        home_depot_badges: (subcontractor.home_depot_badges || []).map(badge => ({
-          ...badge,
-          installer_first_name: badge.installer_first_name || (badge.installer_name || '').split(' ')[0] || '',
-          installer_last_name: badge.installer_last_name || (badge.installer_name || '').split(' ').slice(1).join(' ') || '',
-        })),
+        home_depot_badges: subcontractor.home_depot_badges || [],
         contacts: subcontractor.contacts || [],
       } : EMPTY);
     }
@@ -315,16 +311,12 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
                         <button onClick={() => handleRemoveBadge(idx)} className="text-destructive hover:text-destructive/80"><X className="w-3.5 h-3.5" /></button>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <Label className="text-xs text-muted-foreground mb-1 block">First Name</Label>
-                        <Input value={badge.installer_first_name} onChange={e => handleUpdateBadge(idx, 'installer_first_name', e.target.value)} placeholder="John" className="text-xs" />
-                      </div>
-                      <div>
-                        <Label className="text-xs text-muted-foreground mb-1 block">Last Name</Label>
-                        <Input value={badge.installer_last_name} onChange={e => handleUpdateBadge(idx, 'installer_last_name', e.target.value)} placeholder="Doe" className="text-xs" />
-                      </div>
-                      <div>
-                        <Label className="text-xs text-muted-foreground mb-1 block">Entuitive ID</Label>
+                        <div>
+                          <Label className="text-xs text-muted-foreground mb-1 block">Installer Name</Label>
+                          <Input value={badge.installer_name} onChange={e => handleUpdateBadge(idx, 'installer_name', e.target.value)} placeholder="John Doe" className="text-xs" />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground mb-1 block">Entuitive ID</Label>
                           <Input value={badge.badge_number} onChange={e => handleUpdateBadge(idx, 'badge_number', e.target.value)} placeholder="ENT-12345" className="text-xs" />
                         </div>
                         <div>
@@ -366,13 +358,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => {
-            const badgesWithCombinedName = form.home_depot_badges.map(badge => ({
-              ...badge,
-              installer_name: `${badge.installer_first_name?.trim() || ''} ${badge.installer_last_name?.trim() || ''}`.trim(),
-            }));
-            onSave({ ...form, home_depot_badges: badgesWithCombinedName });
-          }} disabled={isSaving || !form.name.trim()}>
+          <Button onClick={() => onSave(form)} disabled={isSaving || !form.name.trim()}>
             {subcontractor ? 'Save Changes' : 'Add Subcontractor'}
           </Button>
         </div>

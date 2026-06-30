@@ -10,7 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
 const INSTALLER_TRADES = ['Carpentry', 'Countertops', 'Glass', 'Labour', 'Multiple', 'Painting', 'Remediation', 'Tile'];
-const EMPTY = { first_name: '', last_name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, home_depot_badge_expiry: '', home_depot_badge_print_status: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' };
+const EMPTY = { name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, home_depot_badge_expiry: '', home_depot_badge_print_status: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' };
 
 export default function InstallerFormDialog({ open, onClose, onSave, installer, vendorName, isSaving }) {
   const [form, setForm] = useState(EMPTY);
@@ -18,24 +18,18 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
   const homeDepotBadgeInputRef = useRef(null);
 
   useEffect(() => {
-    if (installer) {
-      const nameParts = (installer.name || '').split(' ');
-      const first_name = nameParts[0] || '';
-      const last_name = nameParts.slice(1).join(' ') || '';
-      setForm({ 
-        first_name,
-        last_name,
-        trade: installer.trade || '', 
-        email: installer.email || '', 
-        phone: installer.phone || '', 
-        notes: installer.notes || '', 
-        capacity: installer.capacity ?? 5,
-        home_depot_badge_expiry: installer.home_depot_badge_expiry || '',
-        home_depot_badge_print_status: installer.home_depot_badge_print_status || '',
-        home_depot_badge_document_url: installer.home_depot_badge_document_url || '',
-        home_depot_badge_document_name: installer.home_depot_badge_document_name || '',
-      });
-    }
+    if (installer) setForm({ 
+      name: installer.name || '', 
+      trade: installer.trade || '', 
+      email: installer.email || '', 
+      phone: installer.phone || '', 
+      notes: installer.notes || '', 
+      capacity: installer.capacity ?? 5,
+      home_depot_badge_expiry: installer.home_depot_badge_expiry || '',
+      home_depot_badge_print_status: installer.home_depot_badge_print_status || '',
+      home_depot_badge_document_url: installer.home_depot_badge_document_url || '',
+      home_depot_badge_document_name: installer.home_depot_badge_document_name || '',
+    });
     else setForm(EMPTY);
   }, [installer, open]);
 
@@ -76,15 +70,9 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
           <DialogTitle>{installer ? 'Edit Installer' : `Add Installer`}{vendorName ? ` — ${vendorName}` : ''}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">First Name <span className="text-destructive">*</span></Label>
-              <Input value={form.first_name} onChange={e => set('first_name', e.target.value)} placeholder="Jane" />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Last Name <span className="text-destructive">*</span></Label>
-              <Input value={form.last_name} onChange={e => set('last_name', e.target.value)} placeholder="Doe" />
-            </div>
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Full Name <span className="text-destructive">*</span></Label>
+            <Input value={form.name} onChange={e => set('name', e.target.value)} placeholder="Jane Doe" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Trade</Label>
@@ -163,10 +151,7 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => {
-            const combinedName = `${form.first_name.trim()} ${form.last_name.trim()}`.trim();
-            onSave({ ...form, name: combinedName });
-          }} disabled={isSaving || !form.first_name.trim() || !form.last_name.trim()} className="gap-2">
+          <Button onClick={() => onSave(form)} disabled={isSaving || !form.name.trim()} className="gap-2">
             {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
             {installer ? 'Save Changes' : 'Add Installer'}
           </Button>
