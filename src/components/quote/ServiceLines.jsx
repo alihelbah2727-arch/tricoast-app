@@ -1069,17 +1069,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   )}
                 </div>
               )}
-              <div className="flex items-center gap-2 mt-2">
-                <Switch
-                  checked={!!item.is_hidden_from_subcontractor}
-                  onCheckedChange={(checked) => updateRow(idx, 'is_hidden_from_subcontractor', checked)}
-                  id={`hide-${item._key || item.id}`}
-                />
-                <label htmlFor={`hide-${item._key || item.id}`} className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
-                  <EyeOff className="w-3 h-3" />
-                  Hide from subcontractor scope documents
-                </label>
-              </div>
+
             </div>
 
             {!isSalesRep && !isPOOrderer && (
