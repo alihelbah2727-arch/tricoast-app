@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2, AlertCircle, Search, ChevronDown } from 'lucide-react';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
@@ -117,6 +118,11 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const { data: materials = [] } = useQuery({
     queryKey: ['materials'],
     queryFn: () => base44.entities.Material.list('name', 500),
+  });
+
+  const { data: stores = [] } = useQuery({
+    queryKey: ['storeCatalog'],
+    queryFn: () => base44.entities.StoreCatalog.list('store_name', 500),
   });
 
   const finishedMaterials = materials.filter(m => !m.material_type || m.material_type === 'Finished');
@@ -384,13 +390,18 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     {!hidePrices && (
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">Store</label>
-                        <Input
-                          className="h-8 text-xs"
-                          value={item.store}
-                          onChange={e => updateRow(idx, 'store', e.target.value)}
-                          placeholder="Store"
-                          readOnly={readOnly} disabled={readOnly}
-                        />
+                        <Select value={item.store} onValueChange={(value) => updateRow(idx, 'store', value)} disabled={readOnly}>
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Select store" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {stores.map(store => (
+                              <SelectItem key={store.id} value={store.store_name || store.store_number}>
+                                {store.store_name} ({store.store_number})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                     )}
                   </div>
