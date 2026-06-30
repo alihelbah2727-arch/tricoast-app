@@ -37,7 +37,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
   const [viewingDocs, setViewingDocs] = useState(null); // installer index for doc viewer
-  const [newForm, setNewForm] = useState({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] });
+  const [newForm, setNewForm] = useState({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
 
   const handleBadgeUpload = async (file, badgeIndex = null) => {
@@ -68,17 +68,19 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   };
 
   const handleAdd = () => {
-    if (!newForm.name.trim()) return;
-    updateMutation.mutate({ installers: [...installers, newForm] }, {
-      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
+    const fullName = `${newForm.first_name} ${newForm.last_name}`.trim();
+    if (!fullName) return;
+    updateMutation.mutate({ installers: [...installers, { ...newForm, name: fullName }] }, {
+      onSuccess: () => { toast.success('Installer added'); setAdding(false); setNewForm({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
     });
   };
 
   const handleSave = () => {
-    if (!newForm.name.trim()) return;
-    const updated = installers.map((inst, i) => i === editing ? newForm : inst);
+    const fullName = `${newForm.first_name} ${newForm.last_name}`.trim();
+    if (!fullName) return;
+    const updated = installers.map((inst, i) => i === editing ? { ...newForm, name: fullName } : inst);
     updateMutation.mutate({ installers: updated }, {
-      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
+      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
     });
   };
 
@@ -90,7 +92,11 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
   const startEdit = (idx) => {
     setEditing(idx);
-    setNewForm({ ...installers[idx], capacity: installers[idx].capacity ?? 5, current_job_count: installers[idx].current_job_count ?? 0, liability_insurance_expiry: installers[idx].liability_insurance_expiry || '', wsib_expiry: installers[idx].wsib_expiry || '', license_expiry: installers[idx].license_expiry || '', home_depot_badges: installers[idx].home_depot_badges || [] });
+    const inst = installers[idx];
+    const nameParts = (inst.name || '').split(' ');
+    const first_name = nameParts[0] || '';
+    const last_name = nameParts.slice(1).join(' ') || '';
+    setNewForm({ ...inst, first_name, last_name, capacity: inst.capacity ?? 5, current_job_count: inst.current_job_count ?? 0, liability_insurance_expiry: inst.liability_insurance_expiry || '', wsib_expiry: inst.wsib_expiry || '', license_expiry: inst.license_expiry || '', home_depot_badges: inst.home_depot_badges || [] });
     setAdding(false);
   };
 
@@ -149,8 +155,12 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
           <p className="text-xs font-medium text-muted-foreground">{editing !== null ? 'Edit Installer' : 'New Installer'}</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs text-muted-foreground mb-1 block">Full Name *</Label>
-              <Input value={newForm.name} onChange={e => setN('name', e.target.value)} placeholder="Jane Doe" />
+              <Label className="text-xs text-muted-foreground mb-1 block">First Name *</Label>
+              <Input value={newForm.first_name} onChange={e => setN('first_name', e.target.value)} placeholder="John" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1 block">Last Name *</Label>
+              <Input value={newForm.last_name} onChange={e => setN('last_name', e.target.value)} placeholder="Smith" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">Trade</Label>
@@ -219,8 +229,8 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
             <p className="text-xs text-muted-foreground mt-1">Upload multiple badges for different locations/installers</p>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }}>Cancel</Button>
-            <Button size="sm" onClick={editing !== null ? handleSave : handleAdd} disabled={!newForm.name.trim() || updateMutation.isPending}>
+            <Button variant="outline" size="sm" onClick={() => { setAdding(false); setEditing(null); setNewForm({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }}>Cancel</Button>
+            <Button size="sm" onClick={editing !== null ? handleSave : handleAdd} disabled={!newForm.first_name.trim() || !newForm.last_name.trim() || updateMutation.isPending}>
               <Check className="w-3.5 h-3.5 mr-1" /> Save
             </Button>
           </div>
