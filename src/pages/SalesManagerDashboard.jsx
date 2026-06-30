@@ -307,6 +307,7 @@ export default function SalesManagerDashboard() {
           <TabsList className="h-auto bg-transparent p-0 gap-0 flex flex-wrap">
             {[
               { value: 'reps', label: 'Consultants', icon: Users },
+              { value: 'quotes', label: 'Quotes', icon: FileSignature },
               { value: 'pipeline', label: 'Pipeline', icon: Target },
               { value: 'analytics', label: 'Analytics', icon: BarChart2 },
               { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: quotes.filter(q => q.customer_signature).length, badgeColor: 'bg-emerald-500' },
@@ -330,6 +331,60 @@ export default function SalesManagerDashboard() {
             ))}
           </TabsList>
         </div>
+
+        {/* Quotes Tab */}
+        <TabsContent value="quotes" className="space-y-5 mt-0">
+          <Card className="overflow-hidden">
+            <div className="px-5 py-3.5 border-b flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileSignature className="w-4 h-4 text-primary" />
+                <h2 className="font-semibold text-sm">All Quotes</h2>
+                <span className="text-xs text-muted-foreground ml-1">({filteredQuotes.length} quotes)</span>
+              </div>
+              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate('/quotes')}>
+                Full Page <ArrowRight className="w-3 h-3" />
+              </Button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/40">
+                  <tr>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Type</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Status</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
+                    <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {filteredQuotes.slice(0, 20).map(q => (
+                    <tr key={q.id} className="hover:bg-muted/20 transition-colors">
+                      <td className="px-5 py-3 font-medium">{q.quote_number || '—'}</td>
+                      <td className="px-5 py-3">{q.customer_name}</td>
+                      <td className="px-5 py-3">{q.sales_rep_name || '—'}</td>
+                      <td className="px-5 py-3 text-muted-foreground">{q.renovation_type || '—'}</td>
+                      <td className="px-5 py-3">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                          q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'bg-emerald-50 text-emerald-700' :
+                          q.status === 'Pending' ? 'bg-amber-50 text-amber-700' :
+                          q.status === 'Sent' ? 'bg-blue-50 text-blue-700' :
+                          'bg-muted text-muted-foreground'
+                        }`}>{q.status}</span>
+                      </td>
+                      <td className="text-right px-4 py-3 font-semibold">{formatCurrency(q.total || 0)}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{new Date(q.quote_date || q.created_date).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                  {filteredQuotes.length === 0 && (
+                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No quotes for selected period</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </TabsContent>
 
         {/* Consultants Tab */}
         <TabsContent value="reps" className="space-y-5 mt-0">
