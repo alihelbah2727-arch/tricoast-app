@@ -55,6 +55,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
+  const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
@@ -147,7 +148,7 @@ export default function Dashboard() {
                 sub={approvals.length > 0 ? 'Needs attention' : 'All clear'}
                 icon={ShieldCheck}
                 color={approvals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
-                to="/approvals"
+                onClick={() => setApprovalsDrilldownOpen(true)}
               />
             )}
             {isSalesManager && !isAdmin && (
@@ -244,6 +245,40 @@ export default function Dashboard() {
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Recent Activity</h2>
         <JobActivityFeed limit={15} showActivityLog={true} />
       </section>
+
+      {/* Pending Approvals Drilldown */}
+      <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
+          <SheetHeader className="mb-4">
+            <SheetTitle>Pending Approvals ({approvals.length})</SheetTitle>
+          </SheetHeader>
+          <div className="space-y-2">
+            {approvals.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-8">No pending approvals.</p>
+            )}
+            {approvals.map(q => (
+              <div
+                key={q.id}
+                className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/40 cursor-pointer transition-colors"
+                onClick={() => { navigate(`/quote/${q.id}`); setApprovalsDrilldownOpen(false); }}
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{q.customer_name}</p>
+                  <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
+                  {q.sales_rep_name && <p className="text-xs text-muted-foreground">Rep: {q.sales_rep_name}</p>}
+                </div>
+                <div className="flex items-center gap-3 shrink-0 ml-3">
+                  <div className="text-right">
+                    <p className="text-sm font-bold">{formatCurrency(q.total || 0)}</p>
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-100 text-red-700">Needs Approval</span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Sold Quotes Drilldown */}
       <Sheet open={soldDrilldownOpen} onOpenChange={setSoldDrilldownOpen}>
