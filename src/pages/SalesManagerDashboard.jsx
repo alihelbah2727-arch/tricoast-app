@@ -41,9 +41,11 @@ export default function SalesManagerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = ['admin', 'sales_manager', 'finance'].includes(user?.role);
+  const isSalesManager = user?.role === 'sales_manager';
+  const userRegion = user?.region;
 
   const [selectedRep, setSelectedRep] = useState(null);
-  const [selectedRegion, setSelectedRegion] = useState('');
+  const [selectedRegion, setSelectedRegion] = useState(isSalesManager && userRegion ? userRegion : '');
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [dateRange, setDateRange] = useState('month');
   const [startDate, setStartDate] = useState('');
@@ -90,8 +92,9 @@ export default function SalesManagerDashboard() {
     const set = new Set();
     leads.forEach(l => l.region && set.add(l.region));
     quotes.forEach(q => q.region && set.add(q.region));
+    if (isSalesManager && userRegion) set.add(userRegion);
     return [...set].sort();
-  }, [leads, quotes]);
+  }, [leads, quotes, isSalesManager, userRegion]);
 
   const districts = useMemo(() => {
     const set = new Set();
@@ -247,7 +250,7 @@ export default function SalesManagerDashboard() {
             className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
           >
             <option value="">All Regions</option>
-            {regions.map(r => <option key={r} value={r}>{r}</option>)}
+            {regions.map(r => <option key={r} value={r}>{r}{isSalesManager && r === userRegion ? ' (Your Region)' : ''}</option>)}
           </select>
 
           {/* District select */}
@@ -263,9 +266,9 @@ export default function SalesManagerDashboard() {
           )}
 
           {/* Clear filters */}
-          {(selectedRep || selectedRegion || selectedDistrict) && (
+          {(selectedRep || (selectedRegion !== (isSalesManager && userRegion ? userRegion : '')) || selectedDistrict) && (
             <button
-              onClick={() => { setSelectedRep(null); setSelectedRegion(''); setSelectedDistrict(''); }}
+              onClick={() => { setSelectedRep(null); setSelectedRegion(isSalesManager && userRegion ? userRegion : ''); setSelectedDistrict(''); }}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors ml-1"
             >
               <X className="w-3 h-3" /> Clear
