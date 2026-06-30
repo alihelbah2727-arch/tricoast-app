@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Trash2, AlertCircle, Search, GitBranch, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, Search, GitBranch } from 'lucide-react';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 
@@ -129,7 +129,6 @@ function MaterialSearch({ value, materials, onChange, disabled }) {
 
 export default function MaterialLines({ materialItems, setMaterialItems, hidePrices, quoteId, readOnly = false, parentQuote = null }) {
   const queryClient = useQueryClient();
-  const [collapsedGroups, setCollapsedGroups] = useState({});
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null); // idx of the row that triggered the add
@@ -300,122 +299,6 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const incompleteCount = materialItems.filter(m => !isMaterialComplete(m)).length;
   const missingDrawing = !hasDrawingOrPhoto(attachments);
 
-  // Group items by store (category). Items without a store go to "Uncategorized".
-  const groups = materialItems.reduce((acc, item, idx) => {
-    const key = (item.store && item.store.trim()) ? item.store.trim() : 'Uncategorized';
-    if (!acc[key]) acc[key] = [];
-    acc[key].push({ item, idx });
-    return acc;
-  }, {});
-  const groupKeys = Object.keys(groups);
-
-  const toggleGroup = (key) => setCollapsedGroups(prev => ({ ...prev, [key]: !prev[key] }));
-
-  const renderItem = ({ item, idx }) => (
-    <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-lg p-2.5 border ${isMaterialComplete(item) ? 'border-border/50' : 'border-amber-300'}`}>
-      {!isMaterialComplete(item) && (
-        <div className="flex items-center gap-1.5 mb-3 text-amber-600 text-xs font-medium">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-          Incomplete — requires material name, SKU, and unit price to be sent for scheduling
-        </div>
-      )}
-      <div className="space-y-3">
-        <div>
-          <label className="text-xs text-muted-foreground mb-1.5 block">Material</label>
-          <div className="flex gap-1.5">
-            <MaterialSearch
-              value={item.material}
-              materials={finishedMaterials}
-              onChange={v => updateRow(idx, 'material', v)}
-              disabled={readOnly}
-            />
-            {!readOnly && (
-              <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" title="Add new material"
-                onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}>
-                <Plus className="w-4 h-4" />
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          <div>
-            <label className="text-xs text-muted-foreground mb-1.5 block">SKU</label>
-            <Input className="h-9 text-sm w-full" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1.5 block">Store</label>
-            <Input className="h-9 text-sm w-full" value={item.store} onChange={e => updateRow(idx, 'store', e.target.value)} placeholder="Store" readOnly={readOnly} disabled={readOnly} />
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1.5 block">Qty</label>
-            <Input type="number" min="1" className="h-9 text-sm w-full" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
-          </div>
-          {!hidePrices && (
-            <>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1.5 block">Allowance</label>
-                <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1.5 block">Unit Price</label>
-                <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
-              </div>
-            </>
-          )}
-        </div>
-        <div className="mt-3">
-          <label className="text-xs text-muted-foreground mb-1.5 block">Description</label>
-          <Input className="h-9 text-sm w-full" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-3">
-        {!hidePrices && (
-          <>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">Retail</label>
-              <div className="h-9 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">
-                AFS Unit Price
-                {creatingAddon === idx && <span className="ml-2 text-amber-600 text-xs font-normal">Creating add-on...</span>}
-              </label>
-              <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.price_per_unit_sold}
-                onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)}
-                onBlur={e => { const val = parseFloat(e.target.value) || 0; updateRow(idx, 'price_per_unit_sold', val); if (val > 0) createAfsAddonQuote(idx, val); }}
-                readOnly={readOnly} disabled={readOnly} />
-            </div>
-            <div>
-              {(() => {
-                const hasAllowance = (item.material_allowance || 0) > 0;
-                const hasUnitPrice = (item.unit_price || 0) > 0;
-                if (hasUnitPrice) return <>
-                  <label className="text-xs text-muted-foreground mb-1.5 block">Total Unit Price</label>
-                  <div className="h-9 flex items-center text-sm font-semibold">${((item.quantity || 1) * item.unit_price).toFixed(2)}</div>
-                </>;
-                if (hasAllowance) return <>
-                  <label className="text-xs text-muted-foreground mb-1.5 block">Total Allowance</label>
-                  <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
-                </>;
-                return <>
-                  <label className="text-xs text-muted-foreground mb-1.5 block">Total Allow.</label>
-                  <div className="h-9 flex items-center text-sm font-semibold">$0.00</div>
-                </>;
-              })()}
-            </div>
-          </>
-        )}
-        {!readOnly && (
-          <div className="flex items-end justify-start">
-            <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-
   return (
     <div>
       {incompleteCount > 0 && (
@@ -425,45 +308,134 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         </div>
       )}
 
-      <div className="space-y-3">
-        {groupKeys.map(groupKey => {
-          const groupItems = groups[groupKey];
-          const isCollapsed = !!collapsedGroups[groupKey];
-          const groupTotal = !hidePrices ? groupItems.reduce((sum, { item }) => {
-            const hasUnitPrice = (item.unit_price || 0) > 0;
-            return sum + (hasUnitPrice ? (item.quantity || 1) * item.unit_price : (item.total_allowance || 0));
-          }, 0) : 0;
-          const hasIncomplete = groupItems.some(({ item }) => !isMaterialComplete(item));
-
-          return (
-            <div key={groupKey} className="border rounded-lg overflow-hidden">
-              <button
-                type="button"
-                className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium transition-colors hover:bg-muted/60 ${hasIncomplete ? 'bg-amber-50' : 'bg-muted/30'}`}
-                onClick={() => toggleGroup(groupKey)}
-              >
-                <div className="flex items-center gap-2">
-                  {isCollapsed ? <ChevronRight className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-                  <span className={hasIncomplete ? 'text-amber-700' : 'text-foreground'}>{groupKey}</span>
-                  <span className="text-xs text-muted-foreground font-normal">({groupItems.length} item{groupItems.length !== 1 ? 's' : ''})</span>
-                  {hasIncomplete && <AlertCircle className="w-3.5 h-3.5 text-amber-500" />}
+      <div className="space-y-2">
+        {materialItems.map((item, idx) => (
+          <div key={item._key || item.id || idx} className={`bg-muted/30 rounded-lg p-2.5 border ${isMaterialComplete(item) ? 'border-border/50' : 'border-amber-300'}`}>
+            {!isMaterialComplete(item) && (
+              <div className="flex items-center gap-1.5 mb-3 text-amber-600 text-xs font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                Incomplete — requires material name, SKU, and unit price to be sent for scheduling
+              </div>
+            )}
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1.5 block">Material</label>
+                <div className="flex gap-1.5">
+                  <MaterialSearch
+                    value={item.material}
+                    materials={finishedMaterials}
+                    onChange={v => updateRow(idx, 'material', v)}
+                    disabled={readOnly}
+                  />
+                  {!readOnly && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9 shrink-0"
+                      title="Add new material"
+                      onClick={() => { setAddingFor(idx); setShowAddDialog(true); }}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
-                {!hidePrices && groupTotal > 0 && (
-                  <span className="text-xs font-semibold text-muted-foreground">${groupTotal.toFixed(2)}</span>
-                )}
-              </button>
-              {!isCollapsed && (
-                <div className="p-2 space-y-2 border-t">
-                  {groupItems.map(renderItem)}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1.5 block">SKU</label>
+                  <Input className="h-9 text-sm w-full" value={item.sku} onChange={e => updateRow(idx, 'sku', e.target.value)} placeholder="SKU" readOnly={readOnly} disabled={readOnly} />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1.5 block">Store</label>
+                  <Input className="h-9 text-sm w-full" value={item.store} onChange={e => updateRow(idx, 'store', e.target.value)} placeholder="Store" readOnly={readOnly} disabled={readOnly} />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1.5 block">Qty</label>
+                  <Input type="number" min="1" className="h-9 text-sm w-full" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
+                </div>
+                {!hidePrices ? (
+                  <>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1.5 block">Allowance</label>
+                      <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.material_allowance} onChange={e => updateRow(idx, 'material_allowance', e.target.value)} onBlur={e => updateRow(idx, 'material_allowance', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1.5 block">Unit Price</label>
+                      <Input className="h-9 text-sm w-full" inputMode="decimal" value={item.unit_price} onChange={e => updateRow(idx, 'unit_price', e.target.value)} onBlur={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} readOnly={readOnly} disabled={readOnly} />
+                    </div>
+                  </>
+                ) : null}
+              </div>
+              <div className="mt-3">
+                <label className="text-xs text-muted-foreground mb-1.5 block">Description</label>
+                <Input className="h-9 text-sm w-full" value={item.description} onChange={e => updateRow(idx, 'description', e.target.value)} placeholder="Description" readOnly={readOnly} disabled={readOnly} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-3">
+              {!hidePrices ? (
+                <>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1.5 block">Retail</label>
+                    <div className="h-9 flex items-center text-sm font-semibold">${(item.retail || 0).toFixed(2)}</div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1.5 block">
+                      AFS Unit Price
+                      {creatingAddon === idx && <span className="ml-2 text-amber-600 text-xs font-normal">Creating add-on...</span>}
+                    </label>
+                    <Input
+                      className="h-9 text-sm w-full"
+                      inputMode="decimal"
+                      value={item.price_per_unit_sold}
+                      onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)}
+                      onBlur={e => {
+                        const val = parseFloat(e.target.value) || 0;
+                        updateRow(idx, 'price_per_unit_sold', val);
+                        if (val > 0) createAfsAddonQuote(idx, val);
+                      }}
+                      readOnly={readOnly}
+                      disabled={readOnly}
+                    />
+                  </div>
+                  <div>
+                    {(() => {
+                      const hasAllowance = (item.material_allowance || 0) > 0;
+                      const hasUnitPrice = (item.unit_price || 0) > 0;
+                      if (hasUnitPrice) {
+                        return <>
+                          <label className="text-xs text-muted-foreground mb-1.5 block">Total Unit Price</label>
+                          <div className="h-9 flex items-center text-sm font-semibold">${((item.quantity || 1) * item.unit_price).toFixed(2)}</div>
+                        </>;
+                      } else if (hasAllowance) {
+                        return <>
+                          <label className="text-xs text-muted-foreground mb-1.5 block">Total Allowance</label>
+                          <div className="h-9 flex items-center text-sm font-semibold">${(item.total_allowance || 0).toFixed(2)}</div>
+                        </>;
+                      } else {
+                        return <>
+                          <label className="text-xs text-muted-foreground mb-1.5 block">Total Allow.</label>
+                          <div className="h-9 flex items-center text-sm font-semibold">$0.00</div>
+                        </>;
+                      }
+                    })()}
+                  </div>
+                </>
+              ) : null}
+              {!readOnly && (
+                <div className="flex items-end justify-start">
+                  <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
                 </div>
               )}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       {!readOnly && (
-        <div className="mt-3">
+        <div className="mt-4">
           <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
             <Plus className="w-4 h-4" /> Add Material Line
           </Button>
