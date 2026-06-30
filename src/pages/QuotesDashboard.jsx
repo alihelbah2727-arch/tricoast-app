@@ -20,7 +20,6 @@ import { MessageSquare } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
-import { useTour } from '@/components/onboarding/TourController';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
@@ -100,8 +99,6 @@ export default function QuotesDashboard() {
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
   const isConsultant = user?.role === 'consultant';
-  const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
-
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
@@ -242,9 +239,6 @@ export default function QuotesDashboard() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isTourSalesRep && (
-            <Button variant="outline" size="sm" onClick={restartTour} className="gap-2 text-xs">🎓 Start Tour</Button>
-          )}
           {(isAdmin || isEstimator || isFinance) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

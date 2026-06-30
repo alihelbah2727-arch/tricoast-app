@@ -7,7 +7,6 @@ import NotificationBell from '@/components/NotificationBell';
 import GlobalSearch from '@/components/GlobalSearch';
 import { CommentSidebarProvider } from '@/lib/CommentSidebarContext';
 import CommentSidebar from '@/components/CommentSidebar';
-import { TourProvider } from '@/components/onboarding/TourController';
 
 // Nav groups definition — each group can be a direct link or a dropdown
 const NAV_GROUPS = [
@@ -200,7 +199,6 @@ export default function Layout() {
   );
 
   return (
-    <TourProvider>
     <CommentSidebarProvider>
       <div className="min-h-screen bg-background flex flex-col">
 
@@ -387,6 +385,5 @@ export default function Layout() {
         <CommentSidebar />
       </div>
     </CommentSidebarProvider>
-    </TourProvider>
   );
 }

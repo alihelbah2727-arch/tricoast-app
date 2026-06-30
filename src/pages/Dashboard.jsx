@@ -13,7 +13,6 @@ import JobActivityFeed from '@/components/JobActivityFeed';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays, isAfter } from 'date-fns';
-import { useTour } from '@/components/onboarding/TourController';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const content = (
@@ -58,8 +57,6 @@ export default function Dashboard() {
   const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
-  const { isSalesRep: isTourSalesRep, restartTour } = useTour() || {};
-
   const { data: quotes = [] } = useQuery({
     queryKey: ['quotes-home-kpi'],
     queryFn: () => base44.entities.Quote.filter({ is_active: true }, '-created_date', 500),
@@ -110,9 +107,6 @@ export default function Dashboard() {
           <h1 className="text-2xl font-bold">{greeting()}, {user?.full_name?.split(' ')[0] || 'there'} 👋</h1>
           <p className="text-sm text-muted-foreground mt-1">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
-        {isTourSalesRep && (
-          <button onClick={restartTour} className="text-xs text-primary hover:underline">🎓 Start Tour</button>
-        )}
       </div>
 
       {/* KPI Cards — Admin / Sales Manager */}
