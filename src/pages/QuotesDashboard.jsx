@@ -409,7 +409,7 @@ export default function QuotesDashboard() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full min-w-[1200px]">
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-6"></th>
@@ -534,8 +534,11 @@ export default function QuotesDashboard() {
         </Card>
       )}
       {filtered.length > 15 && (
-        <div className="mt-3 text-center">
-          <button onClick={() => setShowAllQuotes(v => !v)} className="text-sm text-primary hover:underline">
+        <div className="mt-4 flex items-center justify-between gap-4">
+          <p className="text-sm text-muted-foreground">
+            Showing {showAllQuotes ? filtered.length : 15} of {filtered.length} quotes
+          </p>
+          <button onClick={() => setShowAllQuotes(v => !v)} className="text-sm text-primary hover:underline font-medium">
             {showAllQuotes ? 'Show less' : `Show all ${filtered.length} quotes`}
           </button>
         </div>
