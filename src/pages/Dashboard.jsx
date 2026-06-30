@@ -95,6 +95,12 @@ export default function Dashboard() {
     return { soldQuotes, recentSold, activeLeads, newLeads, pendingQuotes, revenue30d, incompleteOrders: materialOrders };
   }, [quotes, leads, materialOrders]);
 
+  // Sales managers go directly to their overview
+  if (isSalesManager) {
+    navigate('/sales', { replace: true });
+    return null;
+  }
+
   const greeting = () => {
     const h = new Date().getHours();
     if (h < 12) return 'Good morning';

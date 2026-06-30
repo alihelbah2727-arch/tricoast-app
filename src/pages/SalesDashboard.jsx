@@ -24,8 +24,8 @@ const ALL_TABS = [
   { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
   { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'] },
-  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'sales_manager'] },
-  { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'sales_manager'] },
+  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin'] },
+  { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin'] },
   { id: 'manager',      label: 'Manager Overview',  icon: Target,         roles: ['admin', 'sales_manager'] },
 ];
 
@@ -39,6 +39,7 @@ export default function SalesDashboard() {
   const isDataAdmin = role === 'data_admin';
 
   const visibleTabs = ALL_TABS.filter(t => {
+    if (isSalesManager) return t.id === 'manager';
     if (t.roles === 'all') {
       if (isDataAdmin && ['quotes', 'contracts', 'engagement'].includes(t.id)) return false;
       return true;
@@ -46,7 +47,7 @@ export default function SalesDashboard() {
     return t.roles.includes(role);
   });
 
-  const [activeTab, setActiveTab] = useState(visibleTabs[0]?.id || 'leads');
+  const [activeTab, setActiveTab] = useState(isSalesManager ? 'manager' : (visibleTabs[0]?.id || 'leads'));
 
   return (
     <div className="space-y-0 -mt-1">
