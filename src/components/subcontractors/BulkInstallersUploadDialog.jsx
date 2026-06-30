@@ -17,30 +17,36 @@ function parseCSV(text) {
     const row = {};
     headers.forEach((h, i) => { row[h] = vals[i] || ''; });
     return row;
-  }).filter(r => r.name || r['full name'] || r['installer name']);
+  }).filter(r => r['first name'] || r['last name'] || r.name || r['full name']);
 }
 
 // Normalize a parsed row into our installer shape
 function normalizeRow(row, allSubcontractors = []) {
-  const name = row.name || row['full name'] || row['installer name'] || '';
-  const tradeRaw = row.trade || row['trade specialty'] || '';
-  const trade = TRADES.find(t => t.toLowerCase() === tradeRaw.toLowerCase()) || '';
-  
+  const firstName = row['first name'] || row.first_name || '';
+  const lastName = row['last name'] || row.last_name || '';
+  const name = firstName && lastName ? `${firstName} ${lastName}` : (firstName || lastName || row.name || '');
+
+  const rawCreatedOn = row['created on'] || row.created_on || '';
+  const rawBadgeExpiry = row['badge expiry date'] || row.badge_expiry_date || row['badge expiry'] || '';
+  const badgePrintStatus = row['badge & print status'] || row['badge_print_status'] || '';
+
   const vendorName = row.vendor_name || row['subcontractor'] || row['company'] || '';
   const vendor = vendorName ? allSubcontractors.find(s => s.name.toLowerCase() === vendorName.toLowerCase()) : null;
-  
+
   return {
     name,
-    trade,
     email: row.email || row['email address'] || '',
-    phone: row.phone || row['phone number'] || row.cell || '',
-    notes: row.notes || row.note || '',
+    phone: row.cell || row.phone || row['phone number'] || '',
+    home_depot_badge_expiry: rawBadgeExpiry || undefined,
+    notes: [badgePrintStatus ? `Badge & Print: ${badgePrintStatus}` : '', row.notes || ''].filter(Boolean).join(' | ') || '',
     vendor_id: vendor?.id || '',
     _vendor_name: vendorName || '',
+    _created_on: rawCreatedOn,
+    _badge_print_status: badgePrintStatus,
   };
 }
 
-const SAMPLE_CSV = `name,trade,email,phone,vendor_name,notes\nJohn Smith,Plumbing,john@example.com,(416) 555-0001,ABC Plumbing Co,Lead plumber\nSarah Lee,Electrical,sarah@example.com,(416) 555-0002,XYZ Electric Ltd,`;
+const SAMPLE_CSV = `First Name,Last Name,Created On MM/DD/YYYY,Badge Expiry Date,Cell,Email,Badge & Print Status\nJohn,Smith,06/01/2025,12/31/2026,(416) 555-0001,john@example.com,Active\nSarah,Lee,03/15/2025,09/30/2026,(416) 555-0002,sarah@example.com,Pending`;
 
 export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSaving, subcontractorName, allSubcontractors = [] }) {
   const [parsed, setParsed] = useState([]);
@@ -82,7 +88,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
 
   const handleSave = () => {
     if (parsed.length === 0) return;
-    onSave(parsed.map(({ _vendor_name, ...rest }) => rest));
+    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, ...rest }) => rest));
   };
 
   const TRADE_COLORS = {
@@ -109,8 +115,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                 <Upload className="w-8 h-8 text-muted-foreground/50" />
                 <div className="text-center">
                   <p className="text-sm font-medium">Click to upload a CSV file</p>
-                  <p className="text-xs text-muted-foreground mt-1">Columns: name, trade, email, phone, vendor_name, notes</p>
-                  <p className="text-xs text-muted-foreground mt-1">Valid trades: {TRADES.join(', ')}</p>
+                  <p className="text-xs text-muted-foreground mt-1">Columns: First Name, Last Name, Created On (MM/DD/YYYY), Badge Expiry Date, Cell, Email, Badge &amp; Print Status</p>
                 </div>
                 <input ref={fileRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFile} />
               </label>
@@ -135,41 +140,31 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
               <div className="border rounded-lg overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/40 text-xs text-muted-foreground">
-                    <tr>
-                      <th className="text-left px-3 py-2 font-medium">Name</th>
-                      <th className="text-left px-3 py-2 font-medium">Trade</th>
-                      <th className="text-left px-3 py-2 font-medium">Email</th>
-                      <th className="text-left px-3 py-2 font-medium">Phone</th>
-                      <th className="text-left px-3 py-2 font-medium">Subcontractor</th>
-                      <th className="px-2 py-2"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {parsed.map((r, i) => (
-                      <tr key={i} className="hover:bg-muted/20">
-                        <td className="px-3 py-2 font-medium">{r.name || <span className="text-destructive italic">Missing</span>}</td>
-                        <td className="px-3 py-2">
-                          {r.trade ? (
-                            <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${TRADE_COLORS[r.trade] || 'bg-slate-50 text-slate-700'}`}>{r.trade}</span>
-                          ) : <span className="text-muted-foreground">—</span>}
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
-                        <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
-                        <td className="px-3 py-2 text-muted-foreground">
-                          {r._vendor_name ? (
-                            r.vendor_id
-                              ? <span className="text-emerald-700 font-medium">{r._vendor_name}</span>
-                              : <span className="text-amber-600" title="Subcontractor not found in existing records">{r._vendor_name} ⚠</span>
-                          ) : subcontractorName ? (
-                            <span className="text-emerald-700 font-medium">{subcontractorName}</span>
-                          ) : '—'}
-                        </td>
-                        <td className="px-2 py-2">
-                          <button onClick={() => removeRow(i)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
+                     <tr>
+                       <th className="text-left px-3 py-2 font-medium">Name</th>
+                       <th className="text-left px-3 py-2 font-medium">Created On</th>
+                       <th className="text-left px-3 py-2 font-medium">Badge Expiry</th>
+                       <th className="text-left px-3 py-2 font-medium">Cell</th>
+                       <th className="text-left px-3 py-2 font-medium">Email</th>
+                       <th className="text-left px-3 py-2 font-medium">Badge & Print</th>
+                       <th className="px-2 py-2"></th>
+                     </tr>
+                   </thead>
+                   <tbody className="divide-y">
+                     {parsed.map((r, i) => (
+                       <tr key={i} className="hover:bg-muted/20">
+                         <td className="px-3 py-2 font-medium">{r.name || <span className="text-destructive italic">Missing</span>}</td>
+                         <td className="px-3 py-2 text-muted-foreground">{r._created_on || '—'}</td>
+                         <td className="px-3 py-2 text-muted-foreground">{r.home_depot_badge_expiry || '—'}</td>
+                         <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
+                         <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
+                         <td className="px-3 py-2 text-muted-foreground">{r._badge_print_status || '—'}</td>
+                         <td className="px-2 py-2">
+                           <button onClick={() => removeRow(i)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
+                         </td>
+                       </tr>
+                     ))}
+                   </tbody>
                 </table>
               </div>
             </div>
