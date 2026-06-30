@@ -4,8 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2, AlertCircle, Search, ChevronDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Plus, Trash2, AlertCircle, Search, ChevronDown, Check } from 'lucide-react';
 import { generateQuoteNumber } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 
@@ -390,18 +391,46 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                     {!hidePrices && (
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">Store</label>
-                        <Select value={item.store} onValueChange={(value) => updateRow(idx, 'store', value)} disabled={readOnly}>
-                          <SelectTrigger className="h-8 text-xs">
-                            <SelectValue placeholder="Select store" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {stores.map(store => (
-                              <SelectItem key={store.id} value={store.store_name || store.store_number}>
-                                {store.store_name} ({store.store_number})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Popover>
+                          <PopoverTrigger asChild disabled={readOnly}>
+                            <Button
+                              variant="outline"
+                              className="h-8 w-full justify-between text-xs font-normal"
+                              disabled={readOnly}
+                            >
+                              <span className="truncate">{item.store || 'Select store'}</span>
+                              <ChevronDown className="h-3 w-3 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="p-0" align="start">
+                            <Command>
+                              <CommandInput placeholder="Search stores..." className="h-9" />
+                              <CommandList>
+                                <CommandEmpty>No store found.</CommandEmpty>
+                                <CommandGroup>
+                                  {stores.map(store => (
+                                    <CommandItem
+                                      key={store.id}
+                                      value={store.store_name || store.store_number}
+                                      onSelect={(value) => {
+                                        updateRow(idx, 'store', value);
+                                      }}
+                                    >
+                                      <Check
+                                        className={`mr-2 h-3 w-3 ${
+                                          item.store === (store.store_name || store.store_number)
+                                            ? 'opacity-100'
+                                            : 'opacity-0'
+                                        }`}
+                                      />
+                                      {store.store_name} ({store.store_number})
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                     )}
                   </div>
