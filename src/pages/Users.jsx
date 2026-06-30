@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen } from 'lucide-react';
+import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin } from 'lucide-react';
 import UserReportingCards from '@/components/users/UserReportingCards';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
@@ -251,6 +251,7 @@ export default function UsersPage() {
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Price Adj. %</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Districts</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned Stores</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Managed Regions</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date Added</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Last Login</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">First Sign-in</th>
@@ -401,6 +402,41 @@ export default function UsersPage() {
                           ))}
                         </SelectContent>
                       </Select>
+                    </td>
+                    <td className="px-4 py-3">
+                      {user.role === 'sales_manager' ? (
+                        <div>
+                          <div className="flex flex-wrap gap-1 mb-1">
+                            {(user.managed_regions || []).map(r => (
+                              <span key={r} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-purple-50 text-purple-700 font-medium">
+                                <MapPin className="w-2.5 h-2.5" />
+                                {r}
+                                <button onClick={() => {
+                                  const updated = (user.managed_regions || []).filter(reg => reg !== r);
+                                  updateMutation.mutate({ id: user.id, data: { managed_regions: updated } });
+                                }} className="hover:text-destructive">
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                          <Select onValueChange={v => {
+                            const current = user.managed_regions || [];
+                            if (!current.includes(v)) {
+                              updateMutation.mutate({ id: user.id, data: { managed_regions: [...current, v] } });
+                            }
+                          }}>
+                            <SelectTrigger className="w-40 h-7 text-xs">
+                              <SelectValue placeholder="+ Add region" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {REGIONS.filter(r => !(user.managed_regions || []).includes(r)).map(r => (
+                                <SelectItem key={r} value={r}>{r}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
                      {user.created_date ? format(new Date(user.created_date), 'MMM d, yyyy') : '—'}
