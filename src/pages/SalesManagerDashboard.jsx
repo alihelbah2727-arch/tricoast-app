@@ -360,7 +360,7 @@ export default function SalesManagerDashboard() {
                 </thead>
                 <tbody className="divide-y">
                   {filteredQuotes.slice(0, 20).map(q => (
-                    <tr key={q.id} className="hover:bg-muted/20 transition-colors">
+                    <tr key={q.id} onClick={() => navigate(`/quote/${q.id}`)} className="hover:bg-muted/20 transition-colors cursor-pointer">
                       <td className="px-5 py-3 font-medium">{q.quote_number || '—'}</td>
                       <td className="px-5 py-3">{q.customer_name}</td>
                       <td className="px-5 py-3">{q.sales_rep_name || '—'}</td>
