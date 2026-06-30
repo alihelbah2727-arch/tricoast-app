@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
-  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
@@ -94,6 +94,60 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [contractorAssignedAt, setContractorAssignedAt] = useState({});
   const [savingContractor, setSavingContractor] = useState(null);
   const [lightboxImages, setLightboxImages] = useState(null); // { images, index }
+  const [photoSelectMode, setPhotoSelectMode] = useState({}); // trade -> boolean
+  const [selectedPhotos, setSelectedPhotos] = useState({}); // trade -> Set of attachment ids
+  const [downloadingPhotos, setDownloadingPhotos] = useState(null); // trade
+
+  const togglePhotoSelect = (trade, id) => {
+    setSelectedPhotos(prev => {
+      const set = new Set(prev[trade] || []);
+      set.has(id) ? set.delete(id) : set.add(id);
+      return { ...prev, [trade]: set };
+    });
+  };
+
+  const downloadSelectedAsPdf = async (trade, allPhotos) => {
+    const ids = selectedPhotos[trade] || new Set();
+    const imgs = allPhotos.filter(f => {
+      const isImg = f.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f.file_name);
+      return isImg && ids.has(f.id);
+    });
+    if (imgs.length === 0) { toast.error('No images selected'); return; }
+    setDownloadingPhotos(trade);
+    try {
+      const { jsPDF } = await import('jspdf');
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 36;
+
+      for (let i = 0; i < imgs.length; i++) {
+        if (i > 0) pdf.addPage();
+        const img = imgs[i];
+        // Load image as data URL via fetch + blob
+        const resp = await fetch(img.file_url);
+        const blob = await resp.blob();
+        const dataUrl = await new Promise(res => {
+          const reader = new FileReader();
+          reader.onloadend = () => res(reader.result);
+          reader.readAsDataURL(blob);
+        });
+        const maxW = pageW - margin * 2;
+        const maxH = pageH - margin * 2 - 30;
+        pdf.addImage(dataUrl, 'JPEG', margin, margin + 20, maxW, maxH, undefined, 'FAST');
+        pdf.setFontSize(9);
+        pdf.setTextColor(100);
+        pdf.text(img.file_name || `Image ${i + 1}`, margin, margin + 12);
+      }
+      pdf.save(`${quote.quote_number || 'quote'}-${trade}-photos.pdf`);
+      setPhotoSelectMode(prev => ({ ...prev, [trade]: false }));
+      setSelectedPhotos(prev => ({ ...prev, [trade]: new Set() }));
+    } catch (e) {
+      toast.error('Failed to generate PDF');
+    } finally {
+      setDownloadingPhotos(null);
+    }
+  };
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-scope'],
@@ -773,110 +827,159 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     )}
                   </div>
 
-                  <div className="border-t pt-3 space-y-2">
-                    <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      <ImageIcon className="w-3.5 h-3.5" /> Site Photos &amp; Documents
-                    </label>
-
-                    {/* Upload controls */}
-                    <div className="flex items-center gap-2">
-                      <select
-                        className="text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-                        value={uploadTypeMap[trade] || 'Photo'}
-                        onChange={e => setUploadTypeMap(prev => ({ ...prev, [trade]: e.target.value }))}
-                      >
-                        <option value="Photo">Site Photo</option>
-                        <option value="Drawing">Permit / Drawing</option>
-                        <option value="Other">Other Document</option>
-                      </select>
-                      <label className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border cursor-pointer transition-colors ${uploadingTrade === trade ? 'opacity-50 pointer-events-none' : 'hover:bg-muted/40 border-input'}`}>
-                        {uploadingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                        {uploadingTrade === trade ? 'Uploading...' : 'Upload File'}
-                        <input type="file" className="hidden" accept="image/*,.pdf,.doc,.docx" onChange={e => handleFileUpload(trade, e)} />
-                      </label>
-                    </div>
-
-                    {/* Trade-specific files */}
-                    {tradeAttachments.length > 0 && (
-                      <div>
-                        <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">{trade} Files</p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {tradeAttachments.map((file, fileIdx) => {
-                            const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(file.file_name);
-                            const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
-                            return (
-                              <div key={file.id} className="relative group rounded-lg overflow-hidden border border-border/50 hover:border-primary/50 transition-colors">
-                                <button
-                                  className="w-full text-left"
-                                  onClick={() => setLightboxImages({ images: tradeAttachments, index: fileIdx })}
+                  {(() => {
+                    const allPhotos = [...tradeAttachments, ...attachments.filter(a => a.trade !== trade)];
+                    const imageFiles = allPhotos.filter(f => f.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f.file_name));
+                    const isSelecting = !!photoSelectMode[trade];
+                    const selectedSet = selectedPhotos[trade] || new Set();
+                    return (
+                      <div className="border-t pt-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                            <ImageIcon className="w-3.5 h-3.5" /> Site Photos &amp; Documents
+                          </label>
+                          {imageFiles.length > 0 && (
+                            isSelecting ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs text-muted-foreground">{selectedSet.size} selected</span>
+                                <Button size="sm" variant="outline" className="h-6 text-xs px-2 gap-1"
+                                  onClick={() => downloadSelectedAsPdf(trade, allPhotos)}
+                                  disabled={selectedSet.size === 0 || downloadingPhotos === trade}
                                 >
-                                  {isImg ? (
-                                    <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
-                                  ) : (
-                                    <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
-                                      <ImageIcon className="w-4 h-4 text-muted-foreground" />
-                                      <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
-                                    </div>
-                                  )}
-                                </button>
-                                {file.attachment_type && (
-                                  <span className="absolute top-1 left-1 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
-                                    {file.attachment_type}
-                                  </span>
-                                )}
-                                <button
-                                  onClick={() => deleteAttachment(file.id)}
-                                  className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-5 h-5 bg-destructive text-white rounded-full text-xs"
-                                  title="Remove"
+                                  {downloadingPhotos === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                                  Download PDF
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-6 text-xs px-2"
+                                  onClick={() => { setPhotoSelectMode(prev => ({ ...prev, [trade]: false })); setSelectedPhotos(prev => ({ ...prev, [trade]: new Set() })); }}
                                 >
-                                  <X className="w-3 h-3" />
-                                </button>
+                                  Cancel
+                                </Button>
                               </div>
-                            );
-                          })}
+                            ) : (
+                              <Button size="sm" variant="outline" className="h-6 text-xs px-2 gap-1"
+                                onClick={() => setPhotoSelectMode(prev => ({ ...prev, [trade]: true }))}
+                              >
+                                <CheckSquare className="w-3 h-3" /> Select to Download
+                              </Button>
+                            )
+                          )}
                         </div>
-                      </div>
-                    )}
 
-                    {/* All other quote attachments (not tagged to this trade) */}
-                    {(() => {
-                      const otherAttachments = attachments.filter(a => a.trade !== trade);
-                      if (otherAttachments.length === 0) return tradeAttachments.length === 0 ? <p className="text-xs text-muted-foreground italic">No files attached yet.</p> : null;
-                      return (
-                        <div>
-                          <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">All Quote Attachments</p>
-                          <div className="grid grid-cols-3 gap-2">
-                            {otherAttachments.map((file, fileIdx) => {
-                              const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(file.file_name);
-                              const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
-                              return (
-                                <div key={file.id} className="relative group rounded-lg overflow-hidden border border-dashed border-border/50 hover:border-primary/30 transition-colors">
-                                  <button
-                                    className="w-full text-left"
-                                    onClick={() => setLightboxImages({ images: otherAttachments, index: fileIdx })}
-                                  >
-                                    {isImg ? (
-                                      <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
-                                    ) : (
-                                      <div className="w-full h-16 bg-muted/20 flex flex-col items-center justify-center gap-1">
-                                        <ImageIcon className="w-4 h-4 text-muted-foreground/60" />
-                                        <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
+                        {/* Upload controls */}
+                        <div className="flex items-center gap-2">
+                          <select
+                            className="text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                            value={uploadTypeMap[trade] || 'Photo'}
+                            onChange={e => setUploadTypeMap(prev => ({ ...prev, [trade]: e.target.value }))}
+                          >
+                            <option value="Photo">Site Photo</option>
+                            <option value="Drawing">Permit / Drawing</option>
+                            <option value="Other">Other Document</option>
+                          </select>
+                          <label className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border cursor-pointer transition-colors ${uploadingTrade === trade ? 'opacity-50 pointer-events-none' : 'hover:bg-muted/40 border-input'}`}>
+                            {uploadingTrade === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                            {uploadingTrade === trade ? 'Uploading...' : 'Upload File'}
+                            <input type="file" className="hidden" accept="image/*,.pdf,.doc,.docx" onChange={e => handleFileUpload(trade, e)} />
+                          </label>
+                        </div>
+
+                        {/* Trade-specific files */}
+                        {tradeAttachments.length > 0 && (
+                          <div>
+                            <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">{trade} Files</p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {tradeAttachments.map((file, fileIdx) => {
+                                const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(file.file_name);
+                                const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
+                                const isSelected = selectedSet.has(file.id);
+                                return (
+                                  <div key={file.id} className={`relative group rounded-lg overflow-hidden border transition-colors ${isSelecting && isImg ? (isSelected ? 'border-primary ring-2 ring-primary/40' : 'border-border/50 hover:border-primary/50') : 'border-border/50 hover:border-primary/50'}`}>
+                                    <button
+                                      className="w-full text-left"
+                                      onClick={() => isSelecting && isImg ? togglePhotoSelect(trade, file.id) : setLightboxImages({ images: tradeAttachments, index: fileIdx })}
+                                    >
+                                      {isImg ? (
+                                        <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover group-hover:opacity-90 transition-opacity" />
+                                      ) : (
+                                        <div className="w-full h-16 bg-muted/40 flex flex-col items-center justify-center gap-1">
+                                          <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                                          <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
+                                        </div>
+                                      )}
+                                    </button>
+                                    {isSelecting && isImg && (
+                                      <div className={`absolute top-1 left-1 w-4 h-4 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-primary border-primary' : 'bg-white/80 border-gray-400'}`}>
+                                        {isSelected && <span className="text-white text-[9px] font-bold">✓</span>}
                                       </div>
                                     )}
-                                  </button>
-                                  {file.trade && (
-                                    <span className="absolute top-1 left-1 text-[9px] bg-black/40 text-white px-1 py-0.5 rounded font-medium">
-                                      {file.trade}
-                                    </span>
-                                  )}
-                                </div>
-                              );
-                            })}
+                                    {!isSelecting && file.attachment_type && (
+                                      <span className="absolute top-1 left-1 text-[9px] bg-black/50 text-white px-1 py-0.5 rounded font-medium">
+                                        {file.attachment_type}
+                                      </span>
+                                    )}
+                                    {!isSelecting && (
+                                      <button
+                                        onClick={() => deleteAttachment(file.id)}
+                                        className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-5 h-5 bg-destructive text-white rounded-full text-xs"
+                                        title="Remove"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
+                        )}
+
+                        {/* All other quote attachments (not tagged to this trade) */}
+                        {(() => {
+                          const otherAttachments = attachments.filter(a => a.trade !== trade);
+                          if (otherAttachments.length === 0) return tradeAttachments.length === 0 ? <p className="text-xs text-muted-foreground italic">No files attached yet.</p> : null;
+                          return (
+                            <div>
+                              <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">All Quote Attachments</p>
+                              <div className="grid grid-cols-3 gap-2">
+                                {otherAttachments.map((file, fileIdx) => {
+                                  const isImg = file.file_type?.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg|heic|heif)$/i.test(file.file_name);
+                                  const isPdf = file.file_type === 'application/pdf' || /\.pdf$/i.test(file.file_name);
+                                  const isSelected = selectedSet.has(file.id);
+                                  return (
+                                    <div key={file.id} className={`relative group rounded-lg overflow-hidden border border-dashed transition-colors ${isSelecting && isImg ? (isSelected ? 'border-primary ring-2 ring-primary/40' : 'border-border/50 hover:border-primary/50') : 'border-border/50 hover:border-primary/30'}`}>
+                                      <button
+                                        className="w-full text-left"
+                                        onClick={() => isSelecting && isImg ? togglePhotoSelect(trade, file.id) : setLightboxImages({ images: otherAttachments, index: fileIdx })}
+                                      >
+                                        {isImg ? (
+                                          <img src={file.file_url} alt={file.file_name} className="w-full h-16 object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                                        ) : (
+                                          <div className="w-full h-16 bg-muted/20 flex flex-col items-center justify-center gap-1">
+                                            <ImageIcon className="w-4 h-4 text-muted-foreground/60" />
+                                            <span className="text-[10px] text-muted-foreground truncate px-1 w-full text-center">{isPdf ? '📄' : '📎'} {file.file_name}</span>
+                                          </div>
+                                        )}
+                                      </button>
+                                      {isSelecting && isImg && (
+                                        <div className={`absolute top-1 left-1 w-4 h-4 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-primary border-primary' : 'bg-white/80 border-gray-400'}`}>
+                                          {isSelected && <span className="text-white text-[9px] font-bold">✓</span>}
+                                        </div>
+                                      )}
+                                      {!isSelecting && file.trade && (
+                                        <span className="absolute top-1 left-1 text-[9px] bg-black/40 text-white px-1 py-0.5 rounded font-medium">
+                                          {file.trade}
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    );
+                  })()}
 
                   <div className="flex justify-end gap-2 border-t pt-3">
                     <Button size="sm" className="gap-1.5 text-xs" onClick={() => saveItems(trade)} disabled={savingTrade === trade}>
