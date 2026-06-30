@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 export default function Customers() {
   const [search, setSearch] = useState('');
+  const [regionFilter, setRegionFilter] = useState('All');
+  const [assignedRepFilter, setAssignedRepFilter] = useState('All');
   const [currentUser, setCurrentUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
@@ -156,12 +158,12 @@ export default function Customers() {
     }
   };
 
-  const filtered = customers.filter(c =>
-    !search ||
-    c.name?.toLowerCase().includes(search.toLowerCase()) ||
-    c.email?.toLowerCase().includes(search.toLowerCase()) ||
-    c.phone?.includes(search)
-  );
+  const filtered = customers.filter(c => {
+    const matchSearch = !search || c.name?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()) || c.phone?.includes(search);
+    const matchRegion = regionFilter === 'All' || c.region === regionFilter;
+    const matchRep = assignedRepFilter === 'All' || (assignedRepFilter === 'unassigned' ? !c.assigned_to_email : c.assigned_to_email === assignedRepFilter);
+    return matchSearch && matchRegion && matchRep;
+  });
 
   if (!currentUser) {
     return (
@@ -186,16 +188,40 @@ export default function Customers() {
         </Button>
       </div>
 
-      {/* Search */}
+      {/* Search & Filters */}
       <Card className="p-4 mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by name, email or phone..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by name, email or phone..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <Select value={regionFilter} onValueChange={setRegionFilter}>
+            <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue placeholder="All Regions" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All">All Regions</SelectItem>
+              <SelectItem value="Ontario">Ontario</SelectItem>
+              <SelectItem value="British Columbia">British Columbia</SelectItem>
+              <SelectItem value="Calgary">Calgary</SelectItem>
+              <SelectItem value="Edmonton">Edmonton</SelectItem>
+            </SelectContent>
+          </Select>
+          {isAdmin && (
+            <Select value={assignedRepFilter} onValueChange={setAssignedRepFilter}>
+              <SelectTrigger className="w-full sm:w-48 h-9 text-sm"><SelectValue placeholder="All Reps" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Reps</SelectItem>
+                <SelectItem value="unassigned">Unassigned</SelectItem>
+                {salesReps.map(rep => (
+                  <SelectItem key={rep.email} value={rep.email}>{rep.full_name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </Card>
 
