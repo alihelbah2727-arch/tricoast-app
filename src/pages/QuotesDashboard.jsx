@@ -409,21 +409,21 @@ export default function QuotesDashboard() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1200px]">
+            <table className="w-full min-w-[1400px] table-fixed">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-6"></th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
-                  {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Notes</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
-                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Payments</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
-                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-8"></th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[120px]">Quote #</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[200px]">Customer</th>
+                  {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[150px]">Sales Rep</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[180px]">Notes</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[200px]">Comments</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[150px]">Type</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[130px]">Status</th>
+                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[100px]">Total</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[120px]">Payments</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[100px]">Date</th>
+                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[100px]">Actions</th>}
                 </tr>
               </thead>
               <tbody>
