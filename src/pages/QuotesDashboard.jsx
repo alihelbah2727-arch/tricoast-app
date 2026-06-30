@@ -120,7 +120,14 @@ export default function QuotesDashboard() {
       if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
       if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
       if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
-      if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') filterQuery.sales_rep_name = salesRepFilter;
+      if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
+        const repUser = allUsers.find(u => u.full_name === salesRepFilter);
+        if (repUser) {
+          filterQuery.sales_rep_email = repUser.email;
+        } else {
+          filterQuery.sales_rep_name = salesRepFilter;
+        }
+      }
       if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
       filterQuery.is_active = showInactive ? false : true;
@@ -224,6 +231,7 @@ export default function QuotesDashboard() {
       q.customer_phone?.includes(search) ||
       q.customer_address?.toLowerCase().includes(searchLower) ||
       q.sales_rep_name?.toLowerCase().includes(searchLower) ||
+      q.sales_rep_email?.toLowerCase().includes(searchLower) ||
       q.store_number?.toLowerCase().includes(searchLower) ||
       q.district?.toLowerCase().includes(searchLower) ||
       q.region?.toLowerCase().includes(searchLower);
@@ -370,6 +378,11 @@ export default function QuotesDashboard() {
           }) && (
             <p className="text-xs text-muted-foreground mt-2">
               Quotes matching "{search}" exist but are assigned to other sales reps.
+            </p>
+          )}
+          {search && (salesRepFilter !== 'All' || regionFilter !== 'All' || statusFilter !== 'All') && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Try clearing your filters (Sales Rep, Region, or Status) to see more results.
             </p>
           )}
         </Card>
