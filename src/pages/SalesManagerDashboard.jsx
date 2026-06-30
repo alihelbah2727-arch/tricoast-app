@@ -8,31 +8,49 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-  ResponsiveContainer, Cell, PieChart, Pie, ScatterChart, Scatter
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, Cell, PieChart, Pie
 } from 'recharts';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { TrendingUp, Users, DollarSign, Target, Calendar, Filter, ArrowRight, AlertTriangle, Clock, FileSignature, FileClock, Package, Truck, CheckCircle2 } from 'lucide-react';
+import {
+  TrendingUp, Users, DollarSign, Target, Calendar, Filter,
+  ArrowRight, Clock, FileSignature, FileClock, Package, Truck,
+  CheckCircle2, ChevronDown, X, BarChart2, Percent
+} from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
+
+function KPICard({ icon: Icon, label, value, sub, color, bgColor, trend }) {
+  return (
+    <Card className="p-5 flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{label}</span>
+        <div className={`p-1.5 rounded-lg ${bgColor}`}>
+          <Icon className={`w-3.5 h-3.5 ${color}`} />
+        </div>
+      </div>
+      <p className={`text-2xl font-bold ${color}`}>{value}</p>
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+    </Card>
+  );
+}
 
 export default function SalesManagerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = ['admin', 'sales_manager', 'finance'].includes(user?.role);
 
-  // State for filters
   const [selectedRep, setSelectedRep] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState('');
-  const [dateRange, setDateRange] = useState('all'); // all, month, quarter, year
+  const [dateRange, setDateRange] = useState('month');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [targetMonth, setTargetMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Data fetching
   const { data: leads = [] } = useQuery({
     queryKey: ['sales-mgr-leads'],
     queryFn: () => base44.entities.Lead.list('-created_date', 500),
@@ -44,7 +62,6 @@ export default function SalesManagerDashboard() {
     queryFn: () => base44.entities.Quote.list('-updated_date', 500),
     enabled: isAdmin,
   });
-
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['sales-mgr-users'],
@@ -67,12 +84,8 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
-  // Sales reps list
-  const salesReps = useMemo(() => {
-    return allUsers.filter(u => ['user', 'sales_manager'].includes(u.role));
-  }, [allUsers]);
+  const salesReps = useMemo(() => allUsers.filter(u => ['user', 'sales_manager'].includes(u.role)), [allUsers]);
 
-  // Derive unique regions and districts from leads + quotes
   const regions = useMemo(() => {
     const set = new Set();
     leads.forEach(l => l.region && set.add(l.region));
@@ -87,91 +100,73 @@ export default function SalesManagerDashboard() {
     return [...set].sort();
   }, [leads, quotes, selectedRegion]);
 
-  // Date filter logic
   const getDateRange = () => {
     const now = new Date();
-    let start = new Date(now.getFullYear(), 0, 1); // Default: Jan 1 this year
-
-    if (dateRange === 'month') {
-      start = new Date(now.getFullYear(), now.getMonth(), 1);
-    } else if (dateRange === 'quarter') {
-      const quarter = Math.floor(now.getMonth() / 3);
-      start = new Date(now.getFullYear(), quarter * 3, 1);
-    } else if (dateRange === 'year') {
-      start = new Date(now.getFullYear(), 0, 1);
-    } else if (dateRange === 'custom' && startDate) {
-      start = new Date(startDate);
-    }
-
+    let start = new Date(now.getFullYear(), 0, 1);
+    if (dateRange === 'month') start = new Date(now.getFullYear(), now.getMonth(), 1);
+    else if (dateRange === 'quarter') start = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+    else if (dateRange === 'year') start = new Date(now.getFullYear(), 0, 1);
+    else if (dateRange === 'custom' && startDate) start = new Date(startDate);
     const end = endDate ? new Date(endDate) : now;
     return { start, end };
   };
 
   const { start: filterStart, end: filterEnd } = getDateRange();
 
-  // Filter data
-  const filteredLeads = useMemo(() => {
-    return leads.filter(l => {
-      const leadDate = new Date(l.created_date || 0);
-      const inDateRange = leadDate >= filterStart && leadDate <= filterEnd;
-      const inRep = !selectedRep || l.assigned_to_email === selectedRep;
-      const inRegion = !selectedRegion || l.region === selectedRegion;
-      const inDistrict = !selectedDistrict || l.district === selectedDistrict;
-      return inDateRange && inRep && inRegion && inDistrict;
-    });
-  }, [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
+  const filteredLeads = useMemo(() => leads.filter(l => {
+    const d = new Date(l.created_date || 0);
+    return d >= filterStart && d <= filterEnd
+      && (!selectedRep || l.assigned_to_email === selectedRep)
+      && (!selectedRegion || l.region === selectedRegion)
+      && (!selectedDistrict || l.district === selectedDistrict);
+  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
 
-  const filteredQuotes = useMemo(() => {
-    return quotes.filter(q => {
-      const quoteDate = new Date(q.created_date || 0);
-      const inDateRange = quoteDate >= filterStart && quoteDate <= filterEnd;
-      const inRep = !selectedRep || q.sales_rep_email === selectedRep;
-      const inRegion = !selectedRegion || q.region === selectedRegion;
-      const inDistrict = !selectedDistrict || q.district === selectedDistrict;
-      return inDateRange && inRep && inRegion && inDistrict;
-    });
-  }, [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
+  const filteredQuotes = useMemo(() => quotes.filter(q => {
+    const d = new Date(q.created_date || 0);
+    return d >= filterStart && d <= filterEnd
+      && (!selectedRep || q.sales_rep_email === selectedRep)
+      && (!selectedRegion || q.region === selectedRegion)
+      && (!selectedDistrict || q.district === selectedDistrict);
+  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
 
-  // Calculate KPIs
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
   const soldQuotesArr = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
   const soldQuotes = soldQuotesArr.length;
-  const totalRevenue = soldQuotesArr.reduce((sum, q) => sum + (q.total || 0), 0);
+  const totalRevenue = soldQuotesArr.reduce((s, q) => s + (q.total || 0), 0);
   const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
   const conversionRate = totalLeads > 0 ? Math.round((soldQuotes / totalLeads) * 100) : 0;
-  const activeQuoteValue = filteredQuotes
-    .filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status))
-    .reduce((sum, q) => sum + (q.total || 0), 0);
+  const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.total || 0), 0);
   const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
 
-  // Rep performance data
+  const agingQuotes = useMemo(() => {
+    const now = new Date();
+    return filteredQuotes.filter(q => {
+      if (['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)) return false;
+      return (now - new Date(q.updated_date || q.created_date || 0)) > 14 * 24 * 60 * 60 * 1000;
+    }).sort((a, b) => new Date(a.updated_date || a.created_date) - new Date(b.updated_date || b.created_date));
+  }, [filteredQuotes]);
+
   const repPerformanceData = useMemo(() => {
     return salesReps.map(rep => {
       const repLeads = filteredLeads.filter(l => l.assigned_to_email === rep.email);
       const repQuotes = filteredQuotes.filter(q => q.sales_rep_email === rep.email);
-      const repSoldQuotes = repQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
-      const repRevenue = repSoldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
-      // Leads linked via quote's lead_id (auto-created from quote) + manually assigned leads
+      const repSold = repQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+      const repRevenue = repSold.reduce((s, q) => s + (q.total || 0), 0);
       const linkedLeadsFromQuotes = repQuotes.filter(q => q.lead_id).length;
-      const totalLeadsCount = repLeads.length;
-      const repConversion = totalLeadsCount > 0 ? Math.round((repSoldQuotes.length / totalLeadsCount) * 100) : 0;
-
-      // Calculate total commission paid for this rep
-      const repCommissionTotal = repQuotes.reduce((sum, q) => {
-        const report = reports.find(r => r.quote_id === q.id);
-        if (!report) return sum;
-        return sum + (report.commission_paid_1 || 0) + (report.commission_paid_2 || 0) + (report.commission_paid_3 || 0);
+      const repConversion = repLeads.length > 0 ? Math.round((repSold.length / repLeads.length) * 100) : 0;
+      const repCommissionTotal = repQuotes.reduce((s, q) => {
+        const r = reports.find(r => r.quote_id === q.id);
+        return s + (r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0);
       }, 0);
-
       return {
         name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
         fullName: rep.full_name || rep.email,
         email: rep.email,
-        leads: totalLeadsCount,
+        leads: repLeads.length,
         linkedLeadsFromQuotes,
         quotes: repQuotes.length,
-        sold: repSoldQuotes.length,
+        sold: repSold.length,
         revenue: repRevenue,
         conversion: repConversion,
         commissionTotal: repCommissionTotal,
@@ -179,344 +174,270 @@ export default function SalesManagerDashboard() {
     }).filter(r => r.leads > 0 || r.quotes > 0).sort((a, b) => b.revenue - a.revenue);
   }, [salesReps, filteredLeads, filteredQuotes, reports]);
 
-  // Lead pipeline data
   const leadPipelineData = useMemo(() => {
     const statuses = {};
-    filteredLeads.forEach(l => {
-      statuses[l.status] = (statuses[l.status] || 0) + 1;
-    });
+    filteredLeads.forEach(l => { statuses[l.status] = (statuses[l.status] || 0) + 1; });
     return Object.entries(statuses).map(([status, count]) => ({
-      name: status,
-      value: count,
-      color: status === 'Sold' ? '#10b981' : status === 'In Progress' ? '#f59e0b' : '#6b7280',
+      name: status, value: count,
+      color: status === 'Sold' ? '#10b981' : status === 'In Progress' ? '#f59e0b' : status === 'New' ? '#3b82f6' : '#6b7280',
     }));
   }, [filteredLeads]);
 
-  // Aging quotes: pending (non-terminal) quotes not updated in > 14 days
-  const agingQuotes = useMemo(() => {
-    const now = new Date();
-    const cutoff = 14 * 24 * 60 * 60 * 1000;
-    const terminalStatuses = ['Sold', 'Sold Paid in Full', 'Merged'];
-    return filteredQuotes.filter(q => {
-      if (terminalStatuses.includes(q.status)) return false;
-      const lastUpdated = new Date(q.updated_date || q.created_date || 0);
-      return (now - lastUpdated) > cutoff;
-    }).sort((a, b) => new Date(a.updated_date || a.created_date) - new Date(b.updated_date || b.created_date));
-  }, [filteredQuotes]);
+  const pipelineStats = useMemo(() => ({
+    new: filteredLeads.filter(l => l.status === 'New').length,
+    inProgress: filteredLeads.filter(l => l.status === 'In Progress').length,
+    sold: filteredLeads.filter(l => l.status === 'Sold').length,
+    lost: filteredLeads.filter(l => l.status === 'Lost').length,
+  }), [filteredLeads]);
 
-  const unsignedContractQuotes = useMemo(() => {
-    const soldStatuses = ['Sold', 'Sold Paid in Full'];
-    return quotes
-      .filter(q => soldStatuses.includes(q.status))
-      .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
-      .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
-  }, [quotes]);
+  const unsignedContractQuotes = useMemo(() => quotes
+    .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
+    .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
+    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes]);
 
-  // Pipeline funnel
-  const pipelineStats = useMemo(() => {
-    return {
-      new: filteredLeads.filter(l => l.status === 'New').length,
-      inProgress: filteredLeads.filter(l => l.status === 'In Progress').length,
-      sold: filteredLeads.filter(l => l.status === 'Sold').length,
-      lost: filteredLeads.filter(l => l.status === 'Lost').length,
-    };
-  }, [filteredLeads]);
+  const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
+
+  const dateRangeLabel = { all: 'All Time', month: 'This Month', quarter: 'This Quarter', year: 'This Year', custom: 'Custom' }[dateRange] || dateRange;
 
   if (!isAdmin) {
-    return (
-      <div className="p-6 text-center text-muted-foreground">
-        <p>Access restricted to Sales Managers and Admins only.</p>
-      </div>
-    );
+    return <div className="p-6 text-center text-muted-foreground">Access restricted to Sales Managers and Admins only.</div>;
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold">Sales Manager Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-1">Team performance, pipeline analytics, and revenue tracking</p>
-      </div>
+    <div className="space-y-5">
 
-      {/* Filters */}
-      <Card className="p-4 space-y-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Filter className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">Filters</h3>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Sales Rep Filter */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Consultant</label>
-            <select
-              value={selectedRep || ''}
-              onChange={(e) => setSelectedRep(e.target.value || null)}
-              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
-            >
-              <option value="">All Consultants</option>
-              {salesReps.map(rep => (
-                <option key={rep.email} value={rep.email}>{rep.full_name || rep.email}</option>
-              ))}
-            </select>
+      {/* Filter Bar */}
+      <div className="bg-muted/40 border rounded-xl p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mr-1">
+            <Filter className="w-3.5 h-3.5" /> Filters
           </div>
 
-          {/* Region Filter */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Region</label>
-            <select
-              value={selectedRegion}
-              onChange={(e) => { setSelectedRegion(e.target.value); setSelectedDistrict(''); }}
-              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+          {/* Date Range pills */}
+          {['month', 'quarter', 'year', 'all'].map(range => (
+            <button
+              key={range}
+              onClick={() => setDateRange(range)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                dateRange === range
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-background border hover:bg-muted'
+              }`}
             >
-              <option value="">All Regions</option>
-              {regions.map(r => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
-          </div>
+              {{ month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time' }[range]}
+            </button>
+          ))}
 
-          {/* District Filter */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">District</label>
+          <div className="h-4 w-px bg-border mx-1" />
+
+          {/* Consultant select */}
+          <select
+            value={selectedRep || ''}
+            onChange={e => setSelectedRep(e.target.value || null)}
+            className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
+          >
+            <option value="">All Consultants</option>
+            {salesReps.map(rep => <option key={rep.email} value={rep.email}>{rep.full_name || rep.email}</option>)}
+          </select>
+
+          {/* Region select */}
+          <select
+            value={selectedRegion}
+            onChange={e => { setSelectedRegion(e.target.value); setSelectedDistrict(''); }}
+            className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
+          >
+            <option value="">All Regions</option>
+            {regions.map(r => <option key={r} value={r}>{r}</option>)}
+          </select>
+
+          {/* District select */}
+          {districts.length > 0 && (
             <select
               value={selectedDistrict}
-              onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+              onChange={e => setSelectedDistrict(e.target.value)}
+              className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
             >
               <option value="">All Districts</option>
-              {districts.map(d => (
-                <option key={d} value={d}>{d}</option>
-              ))}
+              {districts.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
-          </div>
+          )}
 
-          {/* Date Range Filter */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Date Range</label>
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+          {/* Clear filters */}
+          {(selectedRep || selectedRegion || selectedDistrict) && (
+            <button
+              onClick={() => { setSelectedRep(null); setSelectedRegion(''); setSelectedDistrict(''); }}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors ml-1"
             >
-              <option value="all">All Time</option>
-              <option value="month">This Month</option>
-              <option value="quarter">This Quarter</option>
-              <option value="year">This Year</option>
-              <option value="custom">Custom Range</option>
-            </select>
-          </div>
+              <X className="w-3 h-3" /> Clear
+            </button>
+          )}
 
-          {/* Custom Date Range (if selected) */}
+          {/* Custom date range */}
           {dateRange === 'custom' && (
-            <>
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Start Date</label>
-                <Input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">End Date</label>
-                <Input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="text-sm"
-                />
-              </div>
-            </>
+            <div className="flex items-center gap-2 ml-1">
+              <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="h-7 text-xs w-32" />
+              <span className="text-xs text-muted-foreground">to</span>
+              <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="h-7 text-xs w-32" />
+            </div>
           )}
         </div>
-      </Card>
-
-      {/* Top KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Total Leads</p>
-          <p className="text-3xl font-bold">{totalLeads}</p>
-          <p className="text-xs text-muted-foreground mt-1">{pipelineStats.sold} sold</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Total Quotes</p>
-          <p className="text-3xl font-bold">{totalQuotes}</p>
-          <p className="text-xs text-emerald-600 mt-1">{soldQuotes} closed</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Total Revenue</p>
-          <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totalRevenue)}</p>
-          <p className="text-xs text-muted-foreground mt-1">from sold quotes</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Conversion Rate</p>
-          <p className="text-3xl font-bold text-blue-600">{conversionRate}%</p>
-          <p className="text-xs text-muted-foreground mt-1">lead to sold</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Avg Deal Size</p>
-          <p className="text-2xl font-bold text-purple-600">{formatCurrency(avgDealSize)}</p>
-          <p className="text-xs text-muted-foreground mt-1">per sold quote</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-muted-foreground mb-1">Pipeline Coverage</p>
-          <p className="text-3xl font-bold text-amber-600">{pipelineCoverage}x</p>
-          <p className="text-xs text-muted-foreground mt-1">open vs. closed value</p>
-        </Card>
-        <Card
-          className={`p-4 ${agingQuotes.length > 0 ? 'border-orange-300' : ''}`}
-        >
-          <div className="flex items-center gap-1.5 mb-1">
-            <Clock className="w-3 h-3 text-orange-500" />
-            <p className="text-xs text-muted-foreground">Aging Quotes</p>
-          </div>
-          <p className={`text-3xl font-bold ${agingQuotes.length > 0 ? 'text-orange-600' : 'text-foreground'}`}>
-            {agingQuotes.length}
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">pending 14+ days</p>
-        </Card>
       </div>
 
-      {/* Main Tabs */}
-      <Tabs defaultValue="reps">
-        <TabsList className="grid w-full sm:w-auto sm:inline-flex grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 flex-wrap gap-1">
-          <TabsTrigger value="reps">Consultants</TabsTrigger>
-          <TabsTrigger value="pipeline">Lead Pipeline</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="contracts" className="flex items-center gap-1.5">
-            <FileSignature className="w-3.5 h-3.5" /> Contracts
-            {quotes.filter(q => q.customer_signature).length > 0 && (
-              <span className="ml-1 bg-emerald-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">
-                {quotes.filter(q => q.customer_signature).length}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="unsigned" className="flex items-center gap-1.5">
-            <FileClock className="w-3.5 h-3.5" /> Unsigned
-            {(() => {
-              const soldStatuses = ['Sold', 'Sold Paid in Full'];
-              const count = quotes.filter(q => soldStatuses.includes(q.status) && (!q.customer_signature || !q.rep_signature || !q.signed_contract_url)).length;
-              return count > 0 ? (
-                <span className="ml-1 bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">{count}</span>
-              ) : null;
-            })()}
-          </TabsTrigger>
-          <TabsTrigger value="materials" className="flex items-center gap-1.5">
-            <Package className="w-3.5 h-3.5" /> Material Status
-            {materialOrders.filter(o => o.status !== 'Delivered').length > 0 && (
-              <span className="ml-1 bg-amber-600 text-white text-xs rounded-full px-1.5 py-0.5 leading-none">
-                {materialOrders.filter(o => o.status !== 'Delivered').length}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="commissions" className="flex items-center gap-1.5">
-            <DollarSign className="w-3.5 h-3.5" /> Commissions
-          </TabsTrigger>
-        </TabsList>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${pipelineStats.sold} sold`} color="text-blue-600" bgColor="bg-blue-50" />
+        <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" />
+        <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" />
+        <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub="lead to sold" color="text-blue-600" bgColor="bg-blue-50" />
+        <KPICard icon={TrendingUp} label="Avg Deal" value={formatCurrency(avgDealSize)} sub="per sold quote" color="text-purple-600" bgColor="bg-purple-50" />
+        <KPICard icon={BarChart2} label="Pipeline" value={`${pipelineCoverage}x`} sub="open vs closed" color="text-amber-600" bgColor="bg-amber-50" />
+        <KPICard
+          icon={Clock}
+          label="Aging Quotes"
+          value={agingQuotes.length}
+          sub="idle 14+ days"
+          color={agingQuotes.length > 0 ? 'text-orange-600' : 'text-emerald-600'}
+          bgColor={agingQuotes.length > 0 ? 'bg-orange-50' : 'bg-emerald-50'}
+        />
+      </div>
 
-        {/* Sales Reps Performance Tab */}
-        <TabsContent value="reps" className="space-y-6 mt-4">
-          {/* Monthly Target Tracker */}
+      {/* Tabs */}
+      <Tabs defaultValue="reps" className="space-y-4">
+        <div className="border-b">
+          <TabsList className="h-auto bg-transparent p-0 gap-0 flex flex-wrap">
+            {[
+              { value: 'reps', label: 'Consultants', icon: Users },
+              { value: 'pipeline', label: 'Pipeline', icon: Target },
+              { value: 'analytics', label: 'Analytics', icon: BarChart2 },
+              { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: quotes.filter(q => q.customer_signature).length, badgeColor: 'bg-emerald-500' },
+              { value: 'unsigned', label: 'Unsigned', icon: FileClock, badge: unsignedContractQuotes.length, badgeColor: 'bg-red-500' },
+              { value: 'materials', label: 'Materials', icon: Package, badge: materialOrders.filter(o => o.status !== 'Complete').length, badgeColor: 'bg-amber-500' },
+              { value: 'commissions', label: 'Commissions', icon: DollarSign },
+            ].map(tab => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                className="relative flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <tab.icon className="w-3.5 h-3.5" />
+                {tab.label}
+                {tab.badge > 0 && (
+                  <span className={`ml-1 ${tab.badgeColor} text-white text-xs rounded-full w-4 h-4 flex items-center justify-center leading-none font-bold`}>
+                    {tab.badge > 9 ? '9+' : tab.badge}
+                  </span>
+                )}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+
+        {/* Consultants Tab */}
+        <TabsContent value="reps" className="space-y-5 mt-0">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted-foreground">Target month:</span>
-            <Input
-              type="month"
-              value={targetMonth}
-              onChange={e => setTargetMonth(e.target.value)}
-              className="w-44 text-sm h-8"
-            />
+            <p className="text-sm font-medium text-muted-foreground">Monthly target tracking</p>
+            <Input type="month" value={targetMonth} onChange={e => setTargetMonth(e.target.value)} className="w-40 text-sm h-8" />
           </div>
-          <RepTargetTracker repPerformanceData={repPerformanceData} selectedMonth={targetMonth} canEdit={user?.role === 'admin' || user?.role === 'sales_manager'} />
+          <RepTargetTracker repPerformanceData={repPerformanceData} selectedMonth={targetMonth} canEdit={['admin', 'sales_manager'].includes(user?.role)} />
 
-          {/* Rep Revenue Chart */}
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-emerald-600" />
-              <h2 className="font-semibold text-sm">Revenue by Consultant</h2>
-            </div>
-            <div className="p-5">
-              {repPerformanceData.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
-              ) : (
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={repPerformanceData} barCategoryGap="20%">
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
-                    <Tooltip
-                      formatter={(value) => formatCurrency(value)}
-                      labelFormatter={(label) => `Revenue: ${label}`}
-                    />
-                    <Bar dataKey="revenue" radius={[4, 4, 0, 0]}>
-                      {repPerformanceData.map((_, i) => (
-                        <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </Card>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Revenue chart */}
+            <Card className="overflow-hidden">
+              <div className="px-5 py-3.5 border-b flex items-center gap-2">
+                <DollarSign className="w-4 h-4 text-emerald-600" />
+                <h2 className="font-semibold text-sm">Revenue by Consultant</h2>
+              </div>
+              <div className="p-4">
+                {repPerformanceData.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-10">No data for selected period</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height={240}>
+                    <BarChart data={repPerformanceData} barCategoryGap="25%">
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} axisLine={false} tickLine={false} />
+                      <Tooltip formatter={v => formatCurrency(v)} contentStyle={{ borderRadius: '8px', fontSize: 12 }} />
+                      <Bar dataKey="revenue" radius={[4, 4, 0, 0]}>
+                        {repPerformanceData.map((_, i) => <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Card>
 
-          {/* Rep Details Table */}
+            {/* Conversion chart */}
+            <Card className="overflow-hidden">
+              <div className="px-5 py-3.5 border-b flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-blue-600" />
+                <h2 className="font-semibold text-sm">Conversion Rate by Consultant</h2>
+              </div>
+              <div className="p-4">
+                {repPerformanceData.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-10">No data for selected period</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height={240}>
+                    <BarChart data={repPerformanceData} layout="vertical" barCategoryGap="20%">
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                      <XAxis type="number" domain={[0, 100]} tickFormatter={v => `${v}%`} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={65} axisLine={false} tickLine={false} />
+                      <Tooltip formatter={v => `${v}%`} contentStyle={{ borderRadius: '8px', fontSize: 12 }} />
+                      <Bar dataKey="conversion" radius={[0, 4, 4, 0]}>
+                        {repPerformanceData.map((e, i) => (
+                          <Cell key={i} fill={e.conversion >= 40 ? '#10b981' : e.conversion >= 20 ? '#f59e0b' : '#ef4444'} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Card>
+          </div>
+
+          {/* Rep details table */}
           <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
+            <div className="px-5 py-3.5 border-b flex items-center gap-2">
               <Users className="w-4 h-4 text-primary" />
-              <h2 className="font-semibold text-sm">Consultant Details</h2>
+              <h2 className="font-semibold text-sm">Consultant Performance</h2>
+              <span className="text-xs text-muted-foreground ml-1">({repPerformanceData.length} reps)</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b bg-muted/30">
+                <thead className="bg-muted/40">
                   <tr>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Consultant Name</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Leads</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Quotes w/ Lead</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Total Quotes</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Sold</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Conversion</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Revenue</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Commission Paid</th>
-                    <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
+                    <th className="text-left px-5 py-3 font-medium text-xs text-muted-foreground">Consultant</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Leads</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Quotes</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Sold</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Conversion</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Revenue</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Commission</th>
+                    <th className="px-4 py-3" />
                   </tr>
                 </thead>
                 <tbody className="divide-y">
+                  {repPerformanceData.length === 0 && (
+                    <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-muted-foreground">No data for selected period</td></tr>
+                  )}
                   {repPerformanceData.map(rep => (
-                    <tr key={rep.email} className="hover:bg-muted/20">
+                    <tr key={rep.email} className="hover:bg-muted/20 transition-colors">
                       <td className="px-5 py-3">
-                        <button
-                          onClick={() => setSelectedRep(rep.email)}
-                          className="text-sm font-medium hover:text-primary underline"
-                        >
+                        <button onClick={() => setSelectedRep(rep.email)} className="font-medium hover:text-primary transition-colors text-sm">
                           {rep.fullName}
                         </button>
                       </td>
-                      <td className="text-right px-5 py-3 text-sm">{rep.leads}</td>
-                      <td className="text-right px-5 py-3 text-sm">
-                        <span className={`font-medium ${rep.linkedLeadsFromQuotes === rep.quotes ? 'text-emerald-600' : rep.linkedLeadsFromQuotes > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
-                          {rep.linkedLeadsFromQuotes}
-                        </span>
-                        <span className="text-xs text-muted-foreground ml-1">/ {rep.quotes}</span>
-                      </td>
-                      <td className="text-right px-5 py-3 text-sm">{rep.quotes}</td>
-                      <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{rep.sold}</td>
-                      <td className="text-right px-5 py-3 text-sm">
-                        <span className={`font-medium ${
-                          rep.conversion >= 40 ? 'text-emerald-600' : rep.conversion >= 20 ? 'text-amber-600' : 'text-red-600'
-                        }`}>
+                      <td className="text-right px-4 py-3 text-sm">{rep.leads}</td>
+                      <td className="text-right px-4 py-3 text-sm">{rep.quotes}</td>
+                      <td className="text-right px-4 py-3 text-sm font-semibold text-emerald-600">{rep.sold}</td>
+                      <td className="text-right px-4 py-3">
+                        <span className={`text-sm font-semibold ${rep.conversion >= 40 ? 'text-emerald-600' : rep.conversion >= 20 ? 'text-amber-600' : 'text-red-500'}`}>
                           {rep.conversion}%
                         </span>
                       </td>
-                      <td className="text-right px-5 py-3 text-sm font-medium">{formatCurrency(rep.revenue)}</td>
-                      <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{formatCurrency(rep.commissionTotal)}</td>
-                      <td className="text-center px-5 py-3">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => navigate('/sales-rep/' + rep.email)}
-                          className="gap-1.5"
-                        >
-                          View <ArrowRight className="w-3 h-3" />
+                      <td className="text-right px-4 py-3 text-sm font-semibold">{formatCurrency(rep.revenue)}</td>
+                      <td className="text-right px-4 py-3 text-sm text-emerald-600">{formatCurrency(rep.commissionTotal)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Button variant="ghost" size="sm" onClick={() => navigate('/sales-rep/' + rep.email)} className="h-7 text-xs gap-1">
+                          Profile <ArrowRight className="w-3 h-3" />
                         </Button>
                       </td>
                     </tr>
@@ -525,438 +446,264 @@ export default function SalesManagerDashboard() {
               </table>
             </div>
           </Card>
-
-          {/* Conversion Rate by Rep */}
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-blue-600" />
-              <h2 className="font-semibold text-sm">Conversion Rate by Consultant</h2>
-            </div>
-            <div className="p-5">
-              {repPerformanceData.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
-              ) : (
-                <ResponsiveContainer width="100%" height={Math.max(250, repPerformanceData.length * 40)}>
-                  <BarChart data={repPerformanceData} layout="vertical" barCategoryGap="15%">
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" domain={[0, 100]} tickFormatter={v => `${v}%`} tick={{ fontSize: 11 }} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={60} />
-                    <Tooltip formatter={(value) => `${value}%`} />
-                    <Bar dataKey="conversion" radius={[0, 4, 4, 0]}>
-                      {repPerformanceData.map((entry, i) => (
-                        <Cell
-                          key={i}
-                          fill={entry.conversion >= 40 ? '#10b981' : entry.conversion >= 20 ? '#f59e0b' : '#ef4444'}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </Card>
         </TabsContent>
 
-        {/* Lead Pipeline Tab */}
-        <TabsContent value="pipeline" className="space-y-6 mt-4">
-          {/* Pipeline Funnel */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-4 border-l-4 border-l-blue-500">
-              <p className="text-xs text-muted-foreground mb-1">New Leads</p>
-              <p className="text-3xl font-bold text-blue-600">{pipelineStats.new}</p>
-              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.new / totalLeads) * 100) : 0}% of pipeline</p>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-amber-500">
-              <p className="text-xs text-muted-foreground mb-1">In Progress</p>
-              <p className="text-3xl font-bold text-amber-600">{pipelineStats.inProgress}</p>
-              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.inProgress / totalLeads) * 100) : 0}% of pipeline</p>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-emerald-500">
-              <p className="text-xs text-muted-foreground mb-1">Sold</p>
-              <p className="text-3xl font-bold text-emerald-600">{pipelineStats.sold}</p>
-              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.sold / totalLeads) * 100) : 0}% conversion</p>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-red-500">
-              <p className="text-xs text-muted-foreground mb-1">Lost</p>
-              <p className="text-3xl font-bold text-red-600">{pipelineStats.lost}</p>
-              <p className="text-xs text-muted-foreground mt-1">{totalLeads > 0 ? Math.round((pipelineStats.lost / totalLeads) * 100) : 0}% lost rate</p>
-            </Card>
+        {/* Pipeline Tab */}
+        <TabsContent value="pipeline" className="space-y-5 mt-0">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: 'New Leads', value: pipelineStats.new, pct: totalLeads > 0 ? Math.round(pipelineStats.new / totalLeads * 100) : 0, color: 'text-blue-600', border: 'border-l-blue-500', bg: 'bg-blue-50' },
+              { label: 'In Progress', value: pipelineStats.inProgress, pct: totalLeads > 0 ? Math.round(pipelineStats.inProgress / totalLeads * 100) : 0, color: 'text-amber-600', border: 'border-l-amber-500', bg: 'bg-amber-50' },
+              { label: 'Sold', value: pipelineStats.sold, pct: totalLeads > 0 ? Math.round(pipelineStats.sold / totalLeads * 100) : 0, color: 'text-emerald-600', border: 'border-l-emerald-500', bg: 'bg-emerald-50' },
+              { label: 'Lost', value: pipelineStats.lost, pct: totalLeads > 0 ? Math.round(pipelineStats.lost / totalLeads * 100) : 0, color: 'text-red-500', border: 'border-l-red-500', bg: 'bg-red-50' },
+            ].map(s => (
+              <Card key={s.label} className={`p-4 border-l-4 ${s.border}`}>
+                <p className="text-xs text-muted-foreground mb-1">{s.label}</p>
+                <p className={`text-3xl font-bold ${s.color}`}>{s.value}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full ${s.bg.replace('bg-', 'bg-').replace('50', '400')}`} style={{ width: `${s.pct}%` }} />
+                  </div>
+                  <span className="text-xs text-muted-foreground">{s.pct}%</span>
+                </div>
+              </Card>
+            ))}
           </div>
 
-          {/* Pipeline Pie Chart */}
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
-              <Target className="w-4 h-4 text-purple-600" />
-              <h2 className="font-semibold text-sm">Lead Status Distribution</h2>
-            </div>
-            <div className="p-5">
-              {leadPipelineData.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-10">No data available</p>
-              ) : (
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={leadPipelineData}
-                      cx="50%" cy="50%"
-                      outerRadius={100}
-                      dataKey="value"
-                      label={({ name, value, percent }) => `${name}: ${value} (${(percent * 100).toFixed(0)}%)`}
-                      labelLine={false}
-                    >
-                      {leadPipelineData.map((entry, i) => (
-                        <Cell key={i} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </Card>
-
-          {/* Recent Leads */}
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-blue-600" />
-                <h2 className="font-semibold text-sm">Recent Leads</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <Card className="overflow-hidden">
+              <div className="px-5 py-3.5 border-b flex items-center gap-2">
+                <Target className="w-4 h-4 text-purple-600" />
+                <h2 className="font-semibold text-sm">Lead Status Distribution</h2>
               </div>
-              <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/leads')}>
-                View All <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b bg-muted/30">
-                  <tr>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Assigned To</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Type</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Status</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {filteredLeads.slice(0, 8).map(lead => (
-                    <tr key={lead.id} className="hover:bg-muted/20">
-                      <td className="px-5 py-3">
-                        <button onClick={() => navigate('/leads')} className="text-sm font-medium hover:text-primary underline">
-                          {lead.customer_name}
-                        </button>
-                      </td>
-                      <td className="px-5 py-3 text-sm text-muted-foreground">{lead.assigned_to_name || '—'}</td>
-                      <td className="px-5 py-3 text-sm">{lead.renovation_type || '—'}</td>
-                      <td className="px-5 py-3 text-sm">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          lead.status === 'Sold' ? 'bg-emerald-50 text-emerald-700' :
-                          lead.status === 'In Progress' ? 'bg-amber-50 text-amber-700' :
-                          lead.status === 'New' ? 'bg-blue-50 text-blue-700' :
-                          'bg-muted text-muted-foreground'
-                        }`}>
-                          {lead.status}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-sm text-muted-foreground">{new Date(lead.created_date).toLocaleDateString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+              <div className="p-4 flex items-center justify-center">
+                {leadPipelineData.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-10">No data available</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height={240}>
+                    <PieChart>
+                      <Pie data={leadPipelineData} cx="50%" cy="50%" outerRadius={90} innerRadius={40} dataKey="value" paddingAngle={2}
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                        {leadPipelineData.map((e, i) => <Cell key={i} fill={e.color} />)}
+                      </Pie>
+                      <Tooltip contentStyle={{ borderRadius: '8px', fontSize: 12 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Card>
+
+            <Card className="overflow-hidden">
+              <div className="px-5 py-3.5 border-b flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-blue-600" />
+                  <h2 className="font-semibold text-sm">Recent Leads</h2>
+                </div>
+                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate('/leads')}>
+                  View All <ArrowRight className="w-3 h-3" />
+                </Button>
+              </div>
+              <div className="divide-y">
+                {filteredLeads.slice(0, 6).map(lead => (
+                  <div key={lead.id} className="flex items-center justify-between px-5 py-2.5 hover:bg-muted/20 transition-colors">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{lead.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{lead.assigned_to_name || 'Unassigned'} · {lead.renovation_type || '—'}</p>
+                    </div>
+                    <span className={`shrink-0 ml-3 px-2 py-0.5 rounded-full text-xs font-medium ${
+                      lead.status === 'Sold' ? 'bg-emerald-50 text-emerald-700' :
+                      lead.status === 'In Progress' ? 'bg-amber-50 text-amber-700' :
+                      lead.status === 'New' ? 'bg-blue-50 text-blue-700' :
+                      'bg-muted text-muted-foreground'
+                    }`}>{lead.status}</span>
+                  </div>
+                ))}
+                {filteredLeads.length === 0 && <p className="px-5 py-8 text-sm text-muted-foreground text-center">No leads for selected period</p>}
+              </div>
+            </Card>
+          </div>
         </TabsContent>
 
-        {/* Advanced Analytics Tab */}
-        <TabsContent value="analytics" className="space-y-6 mt-4">
-          {/* Margin % per Sales Rep */}
+        {/* Analytics Tab */}
+        <TabsContent value="analytics" className="space-y-5 mt-0">
+          {/* POS vs ERP */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {(() => {
+              const sold = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
+              const notSold = filteredQuotes.length - sold;
+              const paidFull = filteredQuotes.filter(q => q.status === 'Sold Paid in Full').length;
+              const pending = sold - paidFull;
+              return (
+                <>
+                  <Card className="p-5">
+                    <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-blue-600" /> POS Sales Status</h3>
+                    <div className="space-y-3">
+                      {[['Sold', sold, 'bg-emerald-500'], ['Not Sold', notSold, 'bg-slate-300']].map(([label, count, bar]) => (
+                        <div key={label}>
+                          <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({filteredQuotes.length > 0 ? Math.round(count / filteredQuotes.length * 100) : 0}%)</span></div>
+                          <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${filteredQuotes.length > 0 ? (count / filteredQuotes.length) * 100 : 0}%` }} /></div>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                  <Card className="p-5">
+                    <h3 className="font-semibold text-sm mb-4 flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-600" /> ERP Payment Status</h3>
+                    <div className="space-y-3">
+                      {[['Paid in Full', paidFull, 'bg-emerald-500'], ['Payment Pending', pending, 'bg-amber-400'], ['Not Sold', notSold, 'bg-slate-300']].map(([label, count, bar]) => (
+                        <div key={label}>
+                          <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{count} ({filteredQuotes.length > 0 ? Math.round(count / filteredQuotes.length * 100) : 0}%)</span></div>
+                          <div className="h-2 bg-muted rounded-full overflow-hidden"><div className={`h-full rounded-full ${bar}`} style={{ width: `${filteredQuotes.length > 0 ? (count / filteredQuotes.length) * 100 : 0}%` }} /></div>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                </>
+              );
+            })()}
+          </div>
+
+          {/* Margin table */}
           <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
+            <div className="px-5 py-3.5 border-b flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-purple-600" />
-              <h2 className="font-semibold text-sm">Margin % by Consultant & Quote</h2>
+              <h2 className="font-semibold text-sm">Margin by Consultant & Quote</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b bg-muted/30">
+                <thead className="bg-muted/40">
                   <tr>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Consultant</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Total</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Cost</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Margin $</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Margin %</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Cost</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Margin</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">%</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {filteredQuotes
-                    .filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')
-                    .map(q => {
-                      const report = reports.find(r => r.quote_id === q.id);
-                      const totalCost = (report?.labour_cost || 0) + (report?.plumbing_cost || 0) + (report?.electrical_cost || 0) + (report?.hvac_cost || 0);
-                      const margin = (q.total || 0) - totalCost;
-                      const marginPct = (q.total || 0) > 0 ? ((margin / (q.total || 0)) * 100).toFixed(1) : 0;
-                      return (
-                        <tr key={q.id} className="hover:bg-muted/20">
-                          <td className="px-5 py-3 text-sm font-medium">{q.sales_rep_name || '—'}</td>
-                          <td className="px-5 py-3 text-sm text-muted-foreground">{q.quote_number || '—'}</td>
-                          <td className="px-5 py-3 text-sm">{q.customer_name}</td>
-                          <td className="text-right px-5 py-3 text-sm font-medium">{formatCurrency(q.total || 0)}</td>
-                          <td className="text-right px-5 py-3 text-sm">{formatCurrency(totalCost)}</td>
-                          <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{formatCurrency(margin)}</td>
-                          <td className="text-right px-5 py-3 text-sm font-bold">
-                            <span className={marginPct >= 30 ? 'text-emerald-600' : marginPct >= 15 ? 'text-amber-600' : 'text-red-600'}>
-                              {marginPct}%
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                  {filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').map(q => {
+                    const report = reports.find(r => r.quote_id === q.id);
+                    const cost = (report?.labour_cost || 0) + (report?.plumbing_cost || 0) + (report?.electrical_cost || 0) + (report?.hvac_cost || 0);
+                    const margin = (q.total || 0) - cost;
+                    const pct = (q.total || 0) > 0 ? ((margin / q.total) * 100).toFixed(1) : 0;
+                    return (
+                      <tr key={q.id} className="hover:bg-muted/20 transition-colors">
+                        <td className="px-5 py-2.5 font-medium">{q.sales_rep_name || '—'}</td>
+                        <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
+                        <td className="px-5 py-2.5">{q.customer_name}</td>
+                        <td className="text-right px-4 py-2.5 font-medium">{formatCurrency(q.total || 0)}</td>
+                        <td className="text-right px-4 py-2.5 text-muted-foreground">{formatCurrency(cost)}</td>
+                        <td className="text-right px-4 py-2.5 font-medium text-emerald-600">{formatCurrency(margin)}</td>
+                        <td className="text-right px-4 py-2.5 font-bold">
+                          <span className={pct >= 30 ? 'text-emerald-600' : pct >= 15 ? 'text-amber-600' : 'text-red-500'}>{pct}%</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length === 0 && (
+                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No sold quotes for selected period</td></tr>
+                  )}
                 </tbody>
               </table>
             </div>
           </Card>
 
-          {/* POS Sold vs ERP Sold */}
+          {/* Store performance */}
           <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-blue-600" />
-              <h2 className="font-semibold text-sm">POS Sold vs ERP Sold Status</h2>
-            </div>
-            <div className="p-5">
-              {(() => {
-                const posData = {
-                  'Sold': filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length,
-                  'Not Sold': filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full'].includes(q.status)).length,
-                };
-                const erpData = {
-                  'Payment Received': filteredQuotes.filter(q => q.status === 'Sold Paid in Full').length,
-                  'Payment Pending': filteredQuotes.filter(q => q.status === 'Sold' && q.status !== 'Sold Paid in Full').length,
-                  'Not Yet Sold': filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full'].includes(q.status)).length,
-                };
-                return (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <div>
-                        <h3 className="font-medium text-sm mb-4">POS Sales Status</h3>
-                        <div className="space-y-2">
-                          {Object.entries(posData).map(([status, count]) => (
-                            <div key={status} className="flex items-center justify-between">
-                              <span className="text-sm text-muted-foreground">{status}</span>
-                              <div className="flex items-center gap-3">
-                                <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
-                                  <div
-                                    className={`h-full ${status === 'Sold' ? 'bg-emerald-500' : 'bg-red-500'}`}
-                                    style={{ width: `${((count / (posData.Sold + posData['Not Sold'])) || 0) * 100}%` }}
-                                  />
-                                </div>
-                                <span className="text-sm font-semibold w-16 text-right">{count} ({filteredQuotes.length > 0 ? Math.round((count / filteredQuotes.length) * 100) : 0}%)</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <h3 className="font-medium text-sm mb-4">ERP Payment Status</h3>
-                        <div className="space-y-2">
-                          {Object.entries(erpData).map(([status, count]) => (
-                            <div key={status} className="flex items-center justify-between">
-                              <span className="text-sm text-muted-foreground">{status}</span>
-                              <div className="flex items-center gap-3">
-                                <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
-                                  <div
-                                    className={`h-full ${status === 'Payment Received' ? 'bg-emerald-500' : status === 'Payment Pending' ? 'bg-amber-500' : 'bg-slate-400'}`}
-                                    style={{ width: `${((count / filteredQuotes.length) || 0) * 100}%` }}
-                                  />
-                                </div>
-                                <span className="text-sm font-semibold w-16 text-right">{count} ({filteredQuotes.length > 0 ? Math.round((count / filteredQuotes.length) * 100) : 0}%)</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-          </Card>
-
-          {/* Monthly Store Performance */}
-          <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center gap-2">
+            <div className="px-5 py-3.5 border-b flex items-center gap-2">
               <Users className="w-4 h-4 text-primary" />
-              <h2 className="font-semibold text-sm">Monthly Store Performance</h2>
+              <h2 className="font-semibold text-sm">Store Performance</h2>
             </div>
-            <div className="p-5">
+            <div className="overflow-x-auto">
               {(() => {
                 const storeStats = {};
                 filteredQuotes.forEach(q => {
                   const store = q.store_number || 'Unknown';
-                  if (!storeStats[store]) {
-                    storeStats[store] = { name: q.store_name || store, quotes: 0, sold: 0, revenue: 0 };
-                  }
-                  storeStats[store].quotes += 1;
-                  if (q.status === 'Sold' || q.status === 'Sold Paid in Full') {
-                    storeStats[store].sold += 1;
-                    storeStats[store].revenue += q.total || 0;
-                  }
+                  if (!storeStats[store]) storeStats[store] = { name: q.store_name || store, quotes: 0, sold: 0, revenue: 0 };
+                  storeStats[store].quotes++;
+                  if (q.status === 'Sold' || q.status === 'Sold Paid in Full') { storeStats[store].sold++; storeStats[store].revenue += q.total || 0; }
                 });
                 const storeData = Object.values(storeStats).sort((a, b) => b.revenue - a.revenue);
                 return storeData.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-10">No store data available</p>
+                  <p className="px-5 py-10 text-sm text-muted-foreground text-center">No store data available</p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="border-b bg-muted/30">
-                        <tr>
-                          <th className="text-left px-5 py-3 font-medium text-xs">Store</th>
-                          <th className="text-right px-5 py-3 font-medium text-xs">Total Quotes</th>
-                          <th className="text-right px-5 py-3 font-medium text-xs">Sold</th>
-                          <th className="text-right px-5 py-3 font-medium text-xs">Conversion %</th>
-                          <th className="text-right px-5 py-3 font-medium text-xs">Revenue</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {storeData.map(store => (
-                          <tr key={store.name} className="hover:bg-muted/20">
-                            <td className="px-5 py-3 text-sm font-medium">{store.name}</td>
-                            <td className="text-right px-5 py-3 text-sm">{store.quotes}</td>
-                            <td className="text-right px-5 py-3 text-sm font-medium text-emerald-600">{store.sold}</td>
-                            <td className="text-right px-5 py-3 text-sm">
-                              <span className={store.quotes > 0 && ((store.sold / store.quotes) * 100) >= 30 ? 'text-emerald-600 font-semibold' : store.quotes > 0 && ((store.sold / store.quotes) * 100) >= 15 ? 'text-amber-600' : 'text-red-600'}>
-                                {store.quotes > 0 ? Math.round((store.sold / store.quotes) * 100) : 0}%
-                              </span>
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/40">
+                      <tr>
+                        <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Store</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Quotes</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Sold</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Conv %</th>
+                        <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {storeData.map(s => {
+                        const pct = s.quotes > 0 ? Math.round(s.sold / s.quotes * 100) : 0;
+                        return (
+                          <tr key={s.name} className="hover:bg-muted/20 transition-colors">
+                            <td className="px-5 py-2.5 font-medium">{s.name}</td>
+                            <td className="text-right px-4 py-2.5">{s.quotes}</td>
+                            <td className="text-right px-4 py-2.5 font-medium text-emerald-600">{s.sold}</td>
+                            <td className="text-right px-4 py-2.5">
+                              <span className={pct >= 30 ? 'text-emerald-600 font-semibold' : pct >= 15 ? 'text-amber-600' : 'text-red-500'}>{pct}%</span>
                             </td>
-                            <td className="text-right px-5 py-3 text-sm font-semibold">{formatCurrency(store.revenue)}</td>
+                            <td className="text-right px-4 py-2.5 font-semibold">{formatCurrency(s.revenue)}</td>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 );
               })()}
             </div>
           </Card>
         </TabsContent>
 
-        {/* Material Status Tab */}
-        <TabsContent value="materials" className="space-y-6 mt-4">
-          {/* Material Status Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card className="p-4 border-l-4 border-l-blue-500">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-blue-100">
-                  <Package className="w-5 h-5 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total Orders</p>
-                  <p className="text-2xl font-bold">{materialOrders.length}</p>
-                </div>
-              </div>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-amber-500">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-amber-100">
-                  <Truck className="w-5 h-5 text-amber-600" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">In Transit</p>
-                  <p className="text-2xl font-bold text-amber-600">{materialOrders.filter(o => o.status === 'Ordered' || o.status === 'Shipped').length}</p>
-                </div>
-              </div>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-emerald-500">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-emerald-100">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Delivered</p>
-                  <p className="text-2xl font-bold text-emerald-600">{materialOrders.filter(o => o.status === 'Delivered').length}</p>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          {/* Material Orders Table */}
+        {/* Contracts Tab */}
+        <TabsContent value="contracts" className="mt-0">
           <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center justify-between">
+            <div className="px-5 py-3.5 border-b flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Package className="w-4 h-4 text-primary" />
-                <h2 className="font-semibold text-sm">Material Orders by Job</h2>
+                <FileSignature className="w-4 h-4 text-emerald-600" />
+                <h2 className="font-semibold text-sm">Signed Contracts</h2>
               </div>
-              <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/material-orders')}>
-                View All <ArrowRight className="w-3.5 h-3.5" />
+              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate('/signed-contracts')}>
+                Full Page <ArrowRight className="w-3 h-3" />
               </Button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b bg-muted/30">
+                <thead className="bg-muted/40">
                   <tr>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Order #</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Store</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Order Date</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Delivery Date</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Status</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Total Amount</th>
-                    <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Region</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Signed</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
+                    <th className="px-4 py-3" />
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {materialOrders.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="px-5 py-10 text-center text-muted-foreground">
-                        <Package className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-                        <p>No material orders found</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    materialOrders
-                      .filter(o => {
-                        if (!selectedRep) return true;
-                        const quote = quotes.find(q => q.id === o.quote_id);
-                        return quote?.sales_rep_email === selectedRep;
-                      })
-                      .filter(o => {
-                        if (!selectedRegion) return true;
-                        const quote = quotes.find(q => q.id === o.quote_id);
-                        return quote?.region === selectedRegion;
-                      })
-                      .sort((a, b) => new Date(b.order_date || 0) - new Date(a.order_date || 0))
-                      .map(order => {
-                       const quote = quotes.find(q => q.id === order.quote_id);
-                       const orderStatus = order.status || 'Incomplete';
-                       const statusColors = {
-                         Incomplete: 'bg-amber-100 text-amber-700',
-                         Complete: 'bg-emerald-100 text-emerald-700',
-                       };
-                       return (
-                         <tr key={order.id} className="hover:bg-muted/20">
-                           <td className="px-5 py-3 font-medium">{order.customer_name || '—'}</td>
-                           <td className="px-5 py-3 text-muted-foreground">{order.order_number || '—'}</td>
-                           <td className="px-5 py-3 text-sm">{order.target_store_name || order.target_store_number || '—'}</td>
-                           <td className="px-5 py-3 text-muted-foreground">
-                             {order.order_date ? new Date(order.order_date).toLocaleDateString() : '—'}
-                           </td>
-                           <td className="px-5 py-3 text-muted-foreground">
-                             {order.delivery_date ? new Date(order.delivery_date).toLocaleDateString() : '—'}
-                           </td>
-                           <td className="px-5 py-3">
-                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[orderStatus] || 'bg-muted text-muted-foreground'}`}>
-                               {orderStatus}
-                             </span>
-                           </td>
-                            <td className="px-5 py-3 text-right font-medium">
-                              {formatCurrency(order.total_amount || order.total_value || 0)}
-                            </td>
-                            <td className="px-5 py-3 text-center">
-                              <Button variant="ghost" size="sm" onClick={() => navigate(`/material-order/${order.id}`)} className="gap-1.5 text-xs">
-                                View <ArrowRight className="w-3 h-3" />
-                              </Button>
-                            </td>
-                          </tr>
-                        );
-                      })
+                  {quotes.filter(q => q.customer_signature).filter(q => !selectedRep || q.sales_rep_email === selectedRep).filter(q => !selectedRegion || q.region === selectedRegion).filter(q => !selectedDistrict || q.district === selectedDistrict)
+                    .sort((a, b) => new Date(b.customer_signature_date || b.updated_date) - new Date(a.customer_signature_date || a.updated_date))
+                    .map(q => (
+                      <tr key={q.id} className="hover:bg-muted/20 transition-colors">
+                        <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
+                        <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
+                        <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                        <td className="px-5 py-2.5 text-muted-foreground">{q.region || '—'}</td>
+                        <td className="px-5 py-2.5 text-muted-foreground">{q.customer_signature_date ? new Date(q.customer_signature_date).toLocaleDateString() : '—'}</td>
+                        <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">Open <ArrowRight className="w-3 h-3" /></Button>
+                        </td>
+                      </tr>
+                    ))}
+                  {quotes.filter(q => q.customer_signature).length === 0 && (
+                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No signed contracts found</td></tr>
                   )}
                 </tbody>
               </table>
@@ -964,88 +711,60 @@ export default function SalesManagerDashboard() {
           </Card>
         </TabsContent>
 
-        {/* Commissions Tab */}
-        <TabsContent value="commissions" className="space-y-6 mt-4">
-          <CommissionBreakdown 
-            quotes={filteredQuotes}
-            reports={reports}
-            salesReps={salesReps}
-            selectedRep={selectedRep}
-            selectedRegion={selectedRegion}
-            selectedDistrict={selectedDistrict}
-          />
-        </TabsContent>
-
-        {/* Unsigned Contracts Tab */}
-        <TabsContent value="unsigned" className="space-y-4 mt-4">
+        {/* Unsigned Tab */}
+        <TabsContent value="unsigned" className="mt-0">
           {(() => {
-            const soldStatuses = ['Sold', 'Sold Paid in Full'];
-            const unsignedQuotes = quotes
-              .filter(q => soldStatuses.includes(q.status))
+            const unsignedQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
               .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
               .filter(q => !selectedRegion || q.region === selectedRegion)
               .filter(q => !selectedDistrict || q.district === selectedDistrict)
               .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
               .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
 
-            const getMissingReasons = (q) => {
-              const reasons = [];
-              if (!q.rep_signature) reasons.push({ label: 'Rep signature missing', color: 'bg-red-100 text-red-700' });
-              if (!q.customer_signature) reasons.push({ label: 'Customer signature missing', color: 'bg-orange-100 text-orange-700' });
-              if (!q.signed_contract_url) reasons.push({ label: 'Signed contract PDF not uploaded', color: 'bg-amber-100 text-amber-700' });
-              return reasons;
-            };
-
             return (
               <Card className="overflow-hidden">
-                <div className="px-5 py-4 border-b flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileClock className="w-4 h-4 text-red-600" />
-                    <h2 className="font-semibold text-sm">Sold Jobs — Incomplete Signatures</h2>
-                    <span className="text-xs text-muted-foreground">({unsignedQuotes.length} requiring attention)</span>
-                  </div>
+                <div className="px-5 py-3.5 border-b flex items-center gap-2">
+                  <FileClock className="w-4 h-4 text-red-500" />
+                  <h2 className="font-semibold text-sm">Sold Jobs — Incomplete Signatures</h2>
+                  {unsignedQuotes.length > 0 && <span className="text-xs bg-red-100 text-red-700 font-medium px-2 py-0.5 rounded-full">{unsignedQuotes.length} need attention</span>}
                 </div>
                 {unsignedQuotes.length === 0 ? (
-                  <div className="p-10 text-center">
-                    <FileSignature className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                  <div className="p-12 text-center">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
                     <p className="text-sm font-medium text-emerald-700">All sold jobs are fully signed!</p>
-                    <p className="text-xs text-muted-foreground mt-1">No missing signatures or contract documents.</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead className="border-b bg-muted/30">
+                      <thead className="bg-muted/40">
                         <tr>
-                          <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
-                          <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
-                          <th className="text-left px-5 py-3 font-medium text-xs">Consultant</th>
-                          <th className="text-left px-5 py-3 font-medium text-xs">Region</th>
-                          <th className="text-right px-5 py-3 font-medium text-xs">Total</th>
-                          <th className="text-left px-5 py-3 font-medium text-xs">Missing / Reason</th>
-                          <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
+                          <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Missing</th>
+                          <th className="px-4 py-3" />
                         </tr>
                       </thead>
                       <tbody className="divide-y">
                         {unsignedQuotes.map(q => {
-                          const reasons = getMissingReasons(q);
+                          const missing = [];
+                          if (!q.rep_signature) missing.push({ label: 'Rep sig', color: 'bg-red-100 text-red-700' });
+                          if (!q.customer_signature) missing.push({ label: 'Customer sig', color: 'bg-orange-100 text-orange-700' });
+                          if (!q.signed_contract_url) missing.push({ label: 'Signed PDF', color: 'bg-amber-100 text-amber-700' });
                           return (
-                            <tr key={q.id} className="hover:bg-red-50/30">
-                              <td className="px-5 py-3 font-medium">{q.customer_name}</td>
-                              <td className="px-5 py-3 text-muted-foreground">{q.quote_number || '—'}</td>
-                              <td className="px-5 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                              <td className="px-5 py-3 text-muted-foreground">{q.region || '—'}</td>
-                              <td className="px-5 py-3 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
-                              <td className="px-5 py-3">
+                            <tr key={q.id} className="hover:bg-red-50/30 transition-colors">
+                              <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                              <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
+                              <td className="px-5 py-2.5">
                                 <div className="flex flex-wrap gap-1">
-                                  {reasons.map((r, i) => (
-                                    <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${r.color}`}>{r.label}</span>
-                                  ))}
+                                  {missing.map((m, i) => <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${m.color}`}>{m.label}</span>)}
                                 </div>
                               </td>
-                              <td className="px-5 py-3 text-center">
-                                <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="gap-1.5 text-xs">
-                                  Open <ArrowRight className="w-3 h-3" />
-                                </Button>
+                              <td className="px-4 py-2.5 text-right">
+                                <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">Open <ArrowRight className="w-3 h-3" /></Button>
                               </td>
                             </tr>
                           );
@@ -1059,67 +778,78 @@ export default function SalesManagerDashboard() {
           })()}
         </TabsContent>
 
-        {/* Signed Contracts Tab */}
-        <TabsContent value="contracts" className="space-y-4 mt-4">
+        {/* Materials Tab */}
+        <TabsContent value="materials" className="space-y-5 mt-0">
+          <div className="grid grid-cols-3 gap-3">
+            <Card className="p-4 border-l-4 border-l-blue-500 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-50"><Package className="w-5 h-5 text-blue-600" /></div>
+              <div><p className="text-xs text-muted-foreground">Total Orders</p><p className="text-xl font-bold">{materialOrders.length}</p></div>
+            </Card>
+            <Card className="p-4 border-l-4 border-l-amber-500 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-amber-50"><Truck className="w-5 h-5 text-amber-600" /></div>
+              <div><p className="text-xs text-muted-foreground">Incomplete</p><p className="text-xl font-bold text-amber-600">{materialOrders.filter(o => o.status === 'Incomplete').length}</p></div>
+            </Card>
+            <Card className="p-4 border-l-4 border-l-emerald-500 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-emerald-50"><CheckCircle2 className="w-5 h-5 text-emerald-600" /></div>
+              <div><p className="text-xs text-muted-foreground">Complete</p><p className="text-xl font-bold text-emerald-600">{materialOrders.filter(o => o.status === 'Complete').length}</p></div>
+            </Card>
+          </div>
+
           <Card className="overflow-hidden">
-            <div className="px-5 py-4 border-b flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileSignature className="w-4 h-4 text-emerald-600" />
-                <h2 className="font-semibold text-sm">Signed Contracts</h2>
-                <span className="text-xs text-muted-foreground">
-                  ({quotes.filter(q => q.customer_signature && (!selectedRep || q.sales_rep_email === selectedRep) && (!selectedRegion || q.region === selectedRegion)).length} total)
-                </span>
-              </div>
-              <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/signed-contracts')}>
-                View Full Page <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
+            <div className="px-5 py-3.5 border-b flex items-center justify-between">
+              <div className="flex items-center gap-2"><Package className="w-4 h-4 text-primary" /><h2 className="font-semibold text-sm">Material Orders</h2></div>
+              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate('/material-orders')}>View All <ArrowRight className="w-3 h-3" /></Button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b bg-muted/30">
+                <thead className="bg-muted/40">
                   <tr>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Customer</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Quote #</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Consultant</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Region</th>
-                    <th className="text-left px-5 py-3 font-medium text-xs">Signed Date</th>
-                    <th className="text-right px-5 py-3 font-medium text-xs">Total</th>
-                    <th className="text-center px-5 py-3 font-medium text-xs">Action</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Order #</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Store</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Delivery</th>
+                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Status</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Amount</th>
+                    <th className="px-4 py-3" />
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {quotes
-                    .filter(q => q.customer_signature)
-                    .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
-                    .filter(q => !selectedRegion || q.region === selectedRegion)
-                    .filter(q => !selectedDistrict || q.district === selectedDistrict)
-                    .sort((a, b) => new Date(b.customer_signature_date || b.updated_date) - new Date(a.customer_signature_date || a.updated_date))
-                    .map(q => (
-                      <tr key={q.id} className="hover:bg-muted/20">
-                        <td className="px-5 py-3 font-medium">{q.customer_name}</td>
-                        <td className="px-5 py-3 text-muted-foreground">{q.quote_number || '—'}</td>
-                        <td className="px-5 py-3 text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                        <td className="px-5 py-3 text-muted-foreground">{q.region || '—'}</td>
-                        <td className="px-5 py-3 text-muted-foreground">
-                          {q.customer_signature_date ? new Date(q.customer_signature_date).toLocaleDateString() : '—'}
-                        </td>
-                        <td className="px-5 py-3 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
-                        <td className="px-5 py-3 text-center">
-                          <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="gap-1.5 text-xs">
-                            Open <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                  {materialOrders.length === 0 ? (
+                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No material orders found</td></tr>
+                  ) : (
+                    materialOrders
+                      .filter(o => !selectedRep || quotes.find(q => q.id === o.quote_id)?.sales_rep_email === selectedRep)
+                      .filter(o => !selectedRegion || quotes.find(q => q.id === o.quote_id)?.region === selectedRegion)
+                      .sort((a, b) => new Date(b.order_date || 0) - new Date(a.order_date || 0))
+                      .map(order => (
+                        <tr key={order.id} className="hover:bg-muted/20 transition-colors">
+                          <td className="px-5 py-2.5 font-medium">{order.customer_name || '—'}</td>
+                          <td className="px-5 py-2.5 text-muted-foreground">{order.order_number || '—'}</td>
+                          <td className="px-5 py-2.5">{order.target_store_name || order.target_store_number || '—'}</td>
+                          <td className="px-5 py-2.5 text-muted-foreground">{order.delivery_date ? new Date(order.delivery_date).toLocaleDateString() : '—'}</td>
+                          <td className="px-5 py-2.5">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${order.status === 'Complete' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                              {order.status || 'Incomplete'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-medium">{formatCurrency(order.total_amount || 0)}</td>
+                          <td className="px-4 py-2.5 text-right">
+                            <Button variant="ghost" size="sm" onClick={() => navigate(`/material-order/${order.id}`)} className="h-7 text-xs gap-1">View <ArrowRight className="w-3 h-3" /></Button>
+                          </td>
+                        </tr>
+                      ))
+                  )}
                 </tbody>
               </table>
-              {quotes.filter(q => q.customer_signature).length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-10">No signed contracts found</p>
-              )}
             </div>
           </Card>
         </TabsContent>
-        </Tabs>
-        </div>
-        );
-        }
+
+        {/* Commissions Tab */}
+        <TabsContent value="commissions" className="mt-0">
+          <CommissionBreakdown quotes={filteredQuotes} reports={reports} salesReps={salesReps} selectedRep={selectedRep} selectedRegion={selectedRegion} selectedDistrict={selectedDistrict} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
