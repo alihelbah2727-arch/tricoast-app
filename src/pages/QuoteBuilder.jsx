@@ -942,6 +942,13 @@ export default function QuoteBuilder() {
             )
           )}
 
+          {/* Comments */}
+          {!isNew && (
+            <Button variant="outline" onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
+              <MessageSquare className="w-4 h-4" /> Comments
+            </Button>
+          )}
+
           {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
             <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
@@ -973,9 +980,7 @@ export default function QuoteBuilder() {
                     <Calculator className="w-4 h-4" /> Calculator
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => openComments(id, `Quote ${quote.quote_number}`)} className="gap-2">
-                  <MessageSquare className="w-4 h-4" /> Comments
-                </DropdownMenuItem>
+
                 {(isAdmin || isPOOrderer) && (
                   <DropdownMenuItem onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)} className="gap-2">
                     <Hammer className="w-4 h-4" /> Rough Materials
