@@ -3,13 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
-  UserCheck, Users, FileText, FileSignature, Star,
+  UserCheck, FileText, FileSignature, Star,
   TrendingUp, Target, BookOpen, Library, Plus
 } from 'lucide-react';
 import { format } from 'date-fns';
 
-import Leads from './Leads';
-import Customers from './Customers';
+import LeadsCRM from './LeadsCRM';
 import QuotesDashboard from './QuotesDashboard';
 import SignedContracts from './SignedContracts';
 import QuoteEngagementDashboard from './QuoteEngagementDashboard';
@@ -21,8 +20,7 @@ import DashboardDailyBriefing from '@/components/dashboard/DashboardDailyBriefin
 
 const ALL_TABS = [
   { id: 'quotes',       label: 'Quotes',            icon: FileText,       roles: 'all' },
-  { id: 'leads',        label: 'Leads',            icon: UserCheck,      roles: 'all' },
-  { id: 'customers',    label: 'Customers',         icon: Users,          roles: 'all' },
+  { id: 'leads',        label: 'Leads & Customers', icon: UserCheck,      roles: 'all' },
   { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
   { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'] },
@@ -88,8 +86,7 @@ export default function SalesDashboard() {
 
       {/* Tab Content */}
       <div>
-        {activeTab === 'leads'       && <Leads />}
-        {activeTab === 'customers'   && <Customers />}
+        {activeTab === 'leads'       && <LeadsCRM />}
         {activeTab === 'quotes'      && <QuotesDashboard />}
         {activeTab === 'contracts'   && <SignedContracts />}
         {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
