@@ -19,7 +19,7 @@ export default function GlobalSearch() {
     setQuery(searchTerm);
     
     if (!searchTerm.trim()) {
-      setResults({ customers: [], quotes: [] });
+      setResults({ customers: [], quotes: [], leads: [] });
       return;
     }
 
@@ -112,7 +112,7 @@ export default function GlobalSearch() {
           <button
             onClick={() => {
               setQuery('');
-              setResults({ customers: [], quotes: [] });
+              setResults({ customers: [], quotes: [], leads: [] });
             }}
             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600"
           >
