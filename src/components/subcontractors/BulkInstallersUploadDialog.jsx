@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Upload, FileText, X, CheckCircle, AlertTriangle, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import * as XLSX from 'xlsx';
 
 const TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
 
@@ -65,17 +66,43 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
     if (!file) return;
     setError('');
     setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const rows = parseCSV(ev.target.result);
-        if (rows.length === 0) { setError('No valid rows found. Make sure the file has a "name" column.'); return; }
-        setParsed(rows.map(r => normalizeRow(r, allSubcontractors)));
-      } catch {
-        setError('Could not parse file. Please use a CSV format.');
-      }
-    };
-    reader.readAsText(file);
+    
+    const isExcel = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
+    
+    if (isExcel) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+          if (json.length < 2) { setError('No valid rows found.'); return; }
+          const headers = json[0].map(h => String(h).trim().toLowerCase());
+          const rows = json.slice(1).map(row => {
+            const obj = {};
+            headers.forEach((h, i) => { obj[h] = row[i] || ''; });
+            return obj;
+          }).filter(r => r['first name'] || r['last name'] || r.name || r['full name']);
+          setParsed(rows.map(r => normalizeRow(r, allSubcontractors)));
+        } catch {
+          setError('Could not parse Excel file.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const rows = parseCSV(ev.target.result);
+          if (rows.length === 0) { setError('No valid rows found. Make sure the file has a "name" column.'); return; }
+          setParsed(rows.map(r => normalizeRow(r, allSubcontractors)));
+        } catch {
+          setError('Could not parse file. Please use a CSV format.');
+        }
+      };
+      reader.readAsText(file);
+    }
     e.target.value = '';
   };
 
@@ -118,8 +145,9 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                 <div className="text-center">
                   <p className="text-sm font-medium">Click to upload a CSV file</p>
                   <p className="text-xs text-muted-foreground mt-1">Columns: First Name, Last Name, Created On (MM/DD/YYYY), Badge Expiry Date, Cell, Email, Badge &amp; Print Status, Entuitive ID</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Supports CSV and Excel (.xlsx, .xls) files</p>
                 </div>
-                <input ref={fileRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFile} />
+                <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls" className="hidden" onChange={handleFile} />
               </label>
               {error && <p className="text-xs text-destructive mt-2 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />{error}</p>}
               <Button variant="ghost" size="sm" className="mt-2 gap-1.5 text-xs text-muted-foreground" onClick={downloadSample}>
