@@ -431,8 +431,6 @@ export default function Dashboard() {
 
 
 
-      <DashboardDailyBriefing />
-
       {/* Tab Bar */}
       <div className="flex gap-1 border-b mb-6 overflow-x-auto">
         {(isAdmin || isEstimator || isFinance || isSalesRep || isSalesManager) && (
