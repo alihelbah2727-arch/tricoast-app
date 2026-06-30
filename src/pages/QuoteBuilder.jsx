@@ -915,10 +915,10 @@ export default function QuoteBuilder() {
             </Button>
           )}
 
-          {/* Materials (PO Orderer / Admin) */}
-          {!isNew && (isAdmin || isPOOrderer) && (
-            <Button variant="outline" onClick={() => navigate(`/material-order/${id}`)} className="gap-2">
-              <Package className="w-4 h-4" /> Material List
+          {/* Merge Quotes — visible in main toolbar */}
+          {!isNew && (isAdmin || isSalesRep) && !isSold && (
+            <Button variant="outline" onClick={() => setShowMergeDialog(true)} className="gap-2">
+              <GitMerge className="w-4 h-4" /> Merge Quotes
             </Button>
           )}
 
@@ -965,15 +965,6 @@ export default function QuoteBuilder() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                {(isSalesRep || isAdmin) && !isSold && (
-                  <>
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">Edit</DropdownMenuLabel>
-                    <DropdownMenuItem onClick={() => setShowMergeDialog(true)} className="gap-2">
-                      <GitMerge className="w-4 h-4" /> Merge Quotes
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
                 <DropdownMenuLabel className="text-xs text-muted-foreground">Tools</DropdownMenuLabel>
                 {(isSalesRep || isAdmin) && !isSold && (
                   <DropdownMenuItem onClick={() => setCalcOpen(true)} className="gap-2">
@@ -981,6 +972,11 @@ export default function QuoteBuilder() {
                   </DropdownMenuItem>
                 )}
 
+                {(isAdmin || isPOOrderer) && (
+                  <DropdownMenuItem onClick={() => navigate(`/material-order/${id}`)} className="gap-2">
+                    <Package className="w-4 h-4" /> Material List
+                  </DropdownMenuItem>
+                )}
                 {(isAdmin || isPOOrderer) && (
                   <DropdownMenuItem onClick={() => navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`)} className="gap-2">
                     <Hammer className="w-4 h-4" /> Rough Materials
