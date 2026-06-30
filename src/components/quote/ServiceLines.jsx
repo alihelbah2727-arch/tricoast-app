@@ -26,6 +26,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const [optionalSearch, setOptionalSearch] = useState('');
   const [optionalServiceType, setOptionalServiceType] = useState('');
   const [optionalExpanded, setOptionalExpanded] = useState(true);
+  const [expandedRows, setExpandedRows] = useState(new Set());
 
   const toggleBulkMode = () => {
     setBulkMode(v => !v);
@@ -828,12 +829,22 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         </div>
       )}
 
-      <div className="space-y-2">
+      {/* Table header */}
+      <div className={`grid gap-x-2 text-xs font-medium text-muted-foreground uppercase tracking-wide px-2 pb-1 border-b ${!hidePrices && !isSalesRep && !isPOOrderer ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px_28px]' : !hidePrices ? 'grid-cols-[1fr_2.5fr_48px_80px_80px_28px]' : 'grid-cols-[1fr_2.5fr_48px_28px_28px]'}`}>
+        {bulkMode && <span />}
+        <span>Service</span>
+        <span>Line Item</span>
+        <span className="text-center">Qty</span>
+        {!hidePrices && <span className="text-right">Unit $</span>}
+        {!hidePrices && <span className="text-right">Total</span>}
+        <span />
+        <span />
+      </div>
+
+      <div className="divide-y divide-border/40">
         {regularItems.map((item) => {
           const idx = serviceItems.indexOf(item);
           const isAutoAdded = item.service_type === 'Electrical' && dependencies.some(d => String(d.depends_on_service_number) === String(item.service_number));
-          // Check if this item's own dependency (as a "child") is unmet
-          // Resolve service_number from the catalog if not directly on the item
           const itemServiceNum = item.service_number || catalog.find(c => c.line_item === item.line_item_name)?.service_number;
           const itemOwnDep = itemServiceNum ? dependencies.find(d => String(d.service_number) === String(itemServiceNum)) : null;
           const isOwnDepUnmet = itemOwnDep && !serviceItems.some(s => {
@@ -841,269 +852,217 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             return String(sNum) === String(itemOwnDep.depends_on_service_number);
           });
           const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
+          const rowKey = item._key || item.id || idx;
+          const isExpanded = expandedRows.has(rowKey);
+
           return (
-          <div key={item._key || item.id || idx} className={`rounded-lg p-2.5 border transition-colors ${bulkMode && selectedIdxs.has(idx) ? 'border-primary bg-primary/5' : isOwnDepUnmet ? 'border-red-300 bg-red-50/40' : isAutoAdded ? 'border-blue-200 bg-blue-50/40' : 'border-border/50 bg-muted/30'}`}>
-            {isOwnDepUnmet && (
-              <div className="flex items-center justify-between gap-2 mb-2 rounded-md bg-red-50 border border-red-200 px-2.5 py-1.5">
-                <div className="flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                  <span className="text-xs font-medium text-red-700">
-                    Requires <strong>"{requiredParentName}"</strong>
-                  </span>
+            <div key={rowKey} className={`transition-colors ${isOwnDepUnmet ? 'bg-red-50/40' : isAutoAdded ? 'bg-blue-50/30' : ''}`}>
+              {/* Dependency warning */}
+              {isOwnDepUnmet && (
+                <div className="flex items-center justify-between gap-2 mx-2 mt-1.5 rounded-md bg-red-50 border border-red-200 px-2.5 py-1">
+                  <div className="flex items-center gap-1.5">
+                    <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />
+                    <span className="text-xs text-red-700">Requires <strong>"{requiredParentName}"</strong></span>
+                  </div>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-white bg-red-500 hover:bg-red-600 rounded px-2 py-0.5 shrink-0"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const permitServiceNum = String(itemOwnDep.depends_on_service_number);
+                        const permitCatalogItem = catalog.find(c => String(c.service_number) === permitServiceNum);
+                        if (!permitCatalogItem) { toast.error('Could not find the required permit in catalog.'); return; }
+                        const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
+                        if (permitAlreadyExists) { toast.info('Permit is already added.'); return; }
+                        const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                        setServiceItems(prev => [...prev, {
+                          _key: Date.now(), category: permitCatalogItem.service_type, service_type: permitCatalogItem.service_type,
+                          line_item_name: permitCatalogItem.line_item, description: permitCatalogItem.description || '',
+                          labour_description: permitCatalogItem.labour_description || '', plumbing_description: permitCatalogItem.plumbing_description || '',
+                          electrical_description: permitCatalogItem.electrical_description || '', hvac_description: permitCatalogItem.hvac_description || '',
+                          quantity: 1, unit_price: permitPrice, total_price: permitPrice, is_custom: false, is_optional: false,
+                          approval_status: 'N/A', sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                          service_number: permitServiceNum, quote_id: '',
+                          scope_labour_prices: { Labour: permitCatalogItem.labour || 0, Plumbing: permitCatalogItem.plumbing || 0, Electrical: permitCatalogItem.electrical || 0, HVAC: permitCatalogItem.hvac || 0 },
+                        }]);
+                        toast.success(`"${permitCatalogItem.line_item}" added.`);
+                      }}
+                    >+ Add Permit</button>
+                  )}
                 </div>
+              )}
+              {isAutoAdded && !isOwnDepUnmet && (
+                <div className="px-2 pt-1">
+                  <span className="text-xs font-medium text-blue-600 bg-blue-100 rounded-full px-2 py-0.5">⚡ Auto-added permit</span>
+                </div>
+              )}
+
+              {/* Main row */}
+              <div className={`flex items-center gap-2 px-2 py-1.5`}>
+                {bulkMode && (
+                  <Checkbox checked={selectedIdxs.has(idx)} onCheckedChange={() => toggleSelect(idx)} />
+                )}
+
+                {/* Service */}
+                <div className="w-28 shrink-0">
+                  {(item.is_custom || readOnly) ? (
+                    <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
+                  ) : (
+                    <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
+                      <SelectTrigger className="h-7 text-xs">
+                        <SelectValue placeholder="Service" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+
+                {/* Line Item */}
+                <div className="flex-1 min-w-0">
+                  {readOnly ? (
+                    <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                  ) : item.is_custom ? (
+                    <Input
+                      className="h-7 text-xs"
+                      defaultValue={item.line_item_name}
+                      key={`name-${item._key || item.id}`}
+                      onBlur={e => updateRow(idx, 'line_item_name', e.target.value)}
+                      placeholder="Custom service name"
+                    />
+                  ) : (
+                    <LineItemSearch item={item} idx={idx} />
+                  )}
+                </div>
+
+                {/* Qty */}
+                <div className="w-12 shrink-0">
+                  <Input
+                    type="number" min="1"
+                    className="h-7 text-xs text-center px-1"
+                    value={item.quantity}
+                    onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
+                    readOnly={readOnly} disabled={readOnly}
+                  />
+                </div>
+
+                {/* Unit Price */}
+                {!hidePrices && (
+                  <div className="w-20 shrink-0 text-right">
+                    {item.is_custom && !readOnly ? (
+                      <Input
+                        type="number" min="0" step="0.01"
+                        className="h-7 text-xs text-right px-1"
+                        value={item.unit_price || 0}
+                        onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
+                      />
+                    ) : (
+                      <span className="text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</span>
+                    )}
+                  </div>
+                )}
+
+                {/* Total */}
+                {!hidePrices && (
+                  <div className="w-20 shrink-0 text-right">
+                    <span className="text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</span>
+                  </div>
+                )}
+
+                {/* Expand toggle */}
+                <button
+                  type="button"
+                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0"
+                  onClick={() => setExpandedRows(prev => {
+                    const next = new Set(prev);
+                    next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey);
+                    return next;
+                  })}
+                  title="Toggle details"
+                >
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                </button>
+
+                {/* Delete */}
                 {!readOnly && (
                   <button
                     type="button"
-                    className="text-xs font-semibold text-white bg-red-500 hover:bg-red-600 rounded px-2 py-0.5 shrink-0"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const permitServiceNum = String(itemOwnDep.depends_on_service_number);
-                      const permitCatalogItem = catalog.find(c => String(c.service_number) === permitServiceNum);
-                      if (!permitCatalogItem) {
-                        toast.error('Could not find the required permit in catalog.');
-                        return;
-                      }
-                      // Check if permit already exists by service_number ONLY (most reliable identifier)
-                      const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
-                      if (permitAlreadyExists) { toast.info('Permit is already added.'); return; }
-                      const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
-                      setServiceItems(prev => [...prev, {
-                        _key: Date.now(),
-                        category: permitCatalogItem.service_type,
-                        service_type: permitCatalogItem.service_type,
-                        line_item_name: permitCatalogItem.line_item,
-                        description: permitCatalogItem.description || '',
-                        labour_description: permitCatalogItem.labour_description || '',
-                        plumbing_description: permitCatalogItem.plumbing_description || '',
-                        electrical_description: permitCatalogItem.electrical_description || '',
-                        hvac_description: permitCatalogItem.hvac_description || '',
-                        quantity: 1,
-                        unit_price: permitPrice,
-                        total_price: permitPrice,
-                        is_custom: false,
-                        is_optional: false,
-                        approval_status: 'N/A',
-                        sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
-                        service_number: permitServiceNum,
-                        quote_id: '',
-                        scope_labour_prices: {
-                          Labour: permitCatalogItem.labour || 0,
-                          Plumbing: permitCatalogItem.plumbing || 0,
-                          Electrical: permitCatalogItem.electrical || 0,
-                          HVAC: permitCatalogItem.hvac || 0,
-                        },
-                      }]);
-                      toast.success(`"${permitCatalogItem.line_item}" added.`);
-                    }}
+                    className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                    onClick={() => removeRow(idx)}
                   >
-                    + Add Permit
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
-            )}
-            {isAutoAdded && !isOwnDepUnmet && (
-              <div className="flex items-center gap-1.5 mb-2">
-                <span className="text-xs font-medium text-blue-600 bg-blue-100 rounded-full px-2 py-0.5">⚡ Auto-added permit</span>
-              </div>
-            )}
-            {bulkMode && (
-              <div className="flex items-center gap-2 mb-2">
-                <Checkbox
-                  checked={selectedIdxs.has(idx)}
-                  onCheckedChange={() => toggleSelect(idx)}
-                />
-                <span className="text-xs text-muted-foreground">{item.line_item_name || 'Unnamed item'}</span>
-              </div>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-2 overflow-visible">
-              <div>
-                <label className="text-xs text-muted-foreground mb-0.5 block">Service</label>
-                {(item.is_custom || readOnly) ? (
-                  <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-muted-foreground">{item.service_type || 'Custom'}</div>
-                ) : (
-                  <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
-                    <SelectTrigger className="h-8 text-sm">
-                      <SelectValue placeholder="Service" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableServiceTypes.map(st => (
-                        <SelectItem key={st} value={st}>{st}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
 
-              <div className="lg:col-span-3">
-                <label className="text-xs text-muted-foreground mb-0.5 block">Line Item</label>
-                {readOnly ? (
-                  <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground truncate">{item.line_item_name || '—'}</div>
-                ) : item.is_custom ? (
-                  <textarea
-                    className="w-full min-h-[4rem] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y whitespace-pre-wrap"
-                    defaultValue={item.line_item_name}
-                    key={`name-${item._key || item.id}`}
-                    onBlur={e => updateRow(idx, 'line_item_name', e.target.value)}
-                    onChange={e => {
-                      const el = e.target;
-                      const val = el.value;
-                      const start = el.selectionStart;
-                      const end = el.selectionEnd;
-                      updateRow(idx, 'line_item_name', val);
-                      requestAnimationFrame(() => {
-                        if (el) {
-                          el.selectionStart = start;
-                          el.selectionEnd = end;
-                        }
-                      });
-                    }}
-                    placeholder="Custom service name"
-                  />
-                ) : (
-                  <LineItemSearch item={item} idx={idx} />
-                )}
-              </div>
-
-              <div>
-                <label className="text-xs text-muted-foreground mb-0.5 block">Qty</label>
-                <Input
-                  type="number"
-                  min="1"
-                  className="h-8 text-sm"
-                  value={item.quantity}
-                  onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
-                  readOnly={readOnly}
-                  disabled={readOnly}
-                />
-              </div>
-
-              {!hidePrices && (
-                <div>
-                  <label className="text-xs text-muted-foreground mb-0.5 block">Unit Price</label>
-                  {item.is_custom && !readOnly ? (
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      className="h-8 text-sm"
-                      value={item.unit_price || 0}
-                      onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)}
-                    />
-                  ) : (
-                    <div className="h-8 flex items-center text-sm font-semibold">
-                      ${(item.unit_price || 0).toFixed(2)}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="flex items-end gap-2">
-                <div className="flex-1">
-                  {!hidePrices && (
-                    <>
-                      <label className="text-xs text-muted-foreground mb-0.5 block">Total</label>
-                      <div className="h-8 flex items-center text-sm font-semibold">
-                        ${(item.total_price || 0).toFixed(2)}
-                      </div>
-                    </>
-                  )}
-                </div>
-                {!readOnly && (
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeRow(idx)}>
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-              <textarea
-                className="w-full min-h-[4rem] px-3 py-2 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y whitespace-pre-wrap"
-                defaultValue={item.description}
-                key={item._key || item.id}
-                onBlur={e => updateRow(idx, 'description', e.target.value)}
-                onChange={e => {
-                  // Update without re-render to preserve cursor position
-                  const el = e.target;
-                  const val = el.value;
-                  const start = el.selectionStart;
-                  const end = el.selectionEnd;
-                  updateRow(idx, 'description', val);
-                  // Restore cursor after React re-render
-                  requestAnimationFrame(() => {
-                    if (el) {
-                      el.selectionStart = start;
-                      el.selectionEnd = end;
-                    }
-                  });
-                }}
-                placeholder="Description"
-                readOnly={readOnly}
-                disabled={readOnly}
-              />
-              </div>
-              {item.is_custom && (
-                <div className="flex items-end gap-2 flex-wrap">
-                  <ApprovalPill status={item.approval_status} />
-                  {canBypassApproval && item.approval_status === 'Approved' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50"
-                      onClick={() => updateRow(idx, 'approval_status', 'Pending')}
-                    >
-                      Send for Approval
-                    </Button>
-                  )}
-                  {canBypassApproval && item.approval_status === 'Pending' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                      onClick={() => updateRow(idx, 'approval_status', 'Approved')}
-                    >
-                      Mark as Approved
-                    </Button>
-                  )}
-                </div>
-              )}
-
-            </div>
-
-            {!isSalesRep && !isPOOrderer && (
-              <div className="mt-2 pt-2 border-t border-border/30">
-                <label className="text-xs text-muted-foreground mb-1 block font-semibold">Scope Prices</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
-                    <div key={scope}>
-                      <label className="text-xs text-muted-foreground mb-0.5 block">{scope}</label>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        className="h-8 text-sm"
-                        value={item.scope_labour_prices?.[scope] || 0}
+              {/* Expandable details */}
+              {isExpanded && (
+                <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                      <textarea
+                        className="w-full min-h-[3.5rem] px-3 py-1.5 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+                        defaultValue={item.description}
+                        key={`desc-${item._key || item.id}`}
+                        onBlur={e => updateRow(idx, 'description', e.target.value)}
                         onChange={e => {
-                          const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
-                          const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
-                          setServiceItems(prev => {
-                            const updated = [...prev];
-                            updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) };
-                            return updated;
-                          });
+                          const el = e.target;
+                          const val = el.value;
+                          const start = el.selectionStart;
+                          const end = el.selectionEnd;
+                          updateRow(idx, 'description', val);
+                          requestAnimationFrame(() => { if (el) { el.selectionStart = start; el.selectionEnd = end; } });
                         }}
-                        placeholder="0.00"
-                        readOnly={readOnly}
-                        disabled={readOnly}
+                        placeholder="Description"
+                        readOnly={readOnly} disabled={readOnly}
                       />
                     </div>
-                  ))}
+                    {item.is_custom && (
+                      <div className="flex items-end gap-2 flex-wrap">
+                        <ApprovalPill status={item.approval_status} />
+                        {canBypassApproval && item.approval_status === 'Approved' && (
+                          <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => updateRow(idx, 'approval_status', 'Pending')}>Send for Approval</Button>
+                        )}
+                        {canBypassApproval && item.approval_status === 'Pending' && (
+                          <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>Mark as Approved</Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {!isSalesRep && !isPOOrderer && (
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block font-semibold">Scope Prices</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
+                          <div key={scope}>
+                            <label className="text-xs text-muted-foreground mb-0.5 block">{scope}</label>
+                            <Input
+                              type="number" min="0" step="0.01"
+                              className="h-7 text-xs"
+                              value={item.scope_labour_prices?.[scope] || 0}
+                              onChange={e => {
+                                const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
+                                const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
+                                setServiceItems(prev => {
+                                  const updated = [...prev];
+                                  updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) };
+                                  return updated;
+                                });
+                              }}
+                              placeholder="0.00"
+                              readOnly={readOnly} disabled={readOnly}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
           );
         })}
       </div>
