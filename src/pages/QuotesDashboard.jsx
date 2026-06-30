@@ -119,7 +119,7 @@ export default function QuotesDashboard() {
       if (isSalesRep) filterQuery.sales_rep_email = user.email;
       if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
       if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
-      if ((isAdmin || isSalesManager) && regionFilter !== 'All') filterQuery.region = regionFilter;
+      if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
       if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
         const repUser = allUsers.find(u => u.full_name?.toLowerCase() === salesRepFilter.toLowerCase());
         if (repUser) {
@@ -347,7 +347,7 @@ export default function QuotesDashboard() {
                 </SelectContent>
               </Select>
             )}
-            {(isAdmin || isSalesManager) && allRegions.length > 0 && (
+            {isAdmin && allRegions.length > 0 && (
               <Select value={regionFilter} onValueChange={setRegionFilter}>
                 <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>

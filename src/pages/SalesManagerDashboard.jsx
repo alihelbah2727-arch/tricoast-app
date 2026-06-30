@@ -41,7 +41,6 @@ export default function SalesManagerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isAdmin = ['admin', 'sales_manager', 'finance'].includes(user?.role);
-  const isSalesManager = user?.role === 'sales_manager';
 
   const [selectedRep, setSelectedRep] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('');
@@ -85,14 +84,7 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
-  const salesReps = useMemo(() => {
-    let reps = allUsers.filter(u => ['user', 'sales_manager'].includes(u.role));
-    // Sales managers can filter by region using the dropdown
-    if (selectedRegion) {
-      reps = reps.filter(u => (u.data?.region || u.region) === selectedRegion);
-    }
-    return reps;
-  }, [allUsers, selectedRegion]);
+  const salesReps = useMemo(() => allUsers.filter(u => ['user', 'sales_manager'].includes(u.role)), [allUsers]);
 
   const regions = useMemo(() => {
     const set = new Set();
