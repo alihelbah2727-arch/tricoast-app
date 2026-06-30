@@ -347,6 +347,7 @@ export default function QuotesDashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer</th>
                   {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Notes</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Comments</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Type</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Status</th>
@@ -375,6 +376,13 @@ export default function QuotesDashboard() {
                     {(isAdmin || isSalesManager || isEstimator || isFinance) && (
                       <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     )}
+                    <td className="px-4 py-3 max-w-[180px]">
+                      {q.notes ? (
+                        <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap">{q.notes}</p>
+                      ) : (
+                        <span className="text-xs text-muted-foreground/40 italic">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3"><InlineDiscussionCell quoteId={q.id} /></td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
                     <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
