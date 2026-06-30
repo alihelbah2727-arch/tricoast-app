@@ -121,7 +121,7 @@ export default function QuotesDashboard() {
       if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
       if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
       if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
-        const repUser = allUsers.find(u => u.full_name === salesRepFilter);
+        const repUser = allUsers.find(u => u.full_name?.toLowerCase() === salesRepFilter.toLowerCase());
         if (repUser) {
           filterQuery.sales_rep_email = repUser.email;
         } else {
