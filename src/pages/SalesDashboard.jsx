@@ -6,6 +6,7 @@ import {
   UserCheck, Users, FileText, FileSignature, Star,
   TrendingUp, Target, BookOpen, Library, Plus
 } from 'lucide-react';
+import { format } from 'date-fns';
 
 import Leads from './Leads';
 import Customers from './Customers';
@@ -54,8 +55,10 @@ export default function SalesDashboard() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-2xl font-bold">Sales Hub</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Leads, customers, quotes and performance in one place</p>
+          <h1 className="text-2xl font-bold">
+            {(() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })()}, {user?.full_name?.split(' ')[0] || 'there'} 👋
+          </h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
       </div>
 
