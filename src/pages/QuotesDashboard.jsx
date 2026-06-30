@@ -99,6 +99,7 @@ export default function QuotesDashboard() {
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
   const isConsultant = user?.role === 'consultant';
+  const userRegion = user?.data?.region || user?.region;
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
@@ -112,7 +113,7 @@ export default function QuotesDashboard() {
   }, [reports]);
 
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive],
+    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, userRegion, isSalesManager],
     queryFn: () => {
       if (!user) return [];
       const filterQuery = {};
@@ -120,6 +121,7 @@ export default function QuotesDashboard() {
       if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
       if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
       if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
+      else if (isSalesManager && userRegion) filterQuery.region = userRegion;
       if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
         const repUser = allUsers.find(u => u.full_name?.toLowerCase() === salesRepFilter.toLowerCase());
         if (repUser) {
