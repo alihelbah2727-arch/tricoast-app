@@ -124,7 +124,7 @@ export default function QuotesDashboard() {
       if (siteVisitFilter === 'Booked') filterQuery.site_visit_date = { $exists: true, $ne: null };
       else if (siteVisitFilter === 'Not Booked') filterQuery.site_visit_date = { $in: [null, undefined] };
       filterQuery.is_active = showInactive ? false : true;
-      return base44.entities.Quote.filter(filterQuery, '-created_date', 200);
+      return base44.entities.Quote.filter(filterQuery, '-created_date', 500);
     },
     enabled: !!user,
   });
