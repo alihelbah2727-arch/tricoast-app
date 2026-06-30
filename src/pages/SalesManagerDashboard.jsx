@@ -84,7 +84,14 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
-  const salesReps = useMemo(() => allUsers.filter(u => ['user', 'sales_manager'].includes(u.role)), [allUsers]);
+  const salesReps = useMemo(() => {
+    const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
+    return allUsers.filter(u => {
+      if (!['user', 'sales_manager'].includes(u.role)) return false;
+      if (isSalesManagerWithRegions && !user.managed_regions.includes(u.region)) return false;
+      return true;
+    });
+  }, [allUsers, user]);
 
   const regions = useMemo(() => {
     const set = new Set();
