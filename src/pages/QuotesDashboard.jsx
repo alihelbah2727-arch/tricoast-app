@@ -409,7 +409,7 @@ export default function QuotesDashboard() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1400px] table-fixed">
+            <table className="w-full min-w-[1600px] table-fixed">
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-8"></th>
