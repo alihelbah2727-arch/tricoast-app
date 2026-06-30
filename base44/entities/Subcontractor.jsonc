@@ -27,17 +27,36 @@
       ],
       "description": "Trade type this subcontractor covers"
     },
+    "contacts": {
+      "type": "array",
+      "default": [],
+      "description": "Multiple contact persons for this subcontractor",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "contact_person": {
       "type": "string",
-      "description": "Primary contact person"
+      "description": "Primary contact person (legacy)"
     },
     "email": {
       "type": "string",
-      "description": "Primary contact email"
+      "description": "Primary contact email (legacy)"
     },
     "phone": {
       "type": "string",
-      "description": "Primary contact phone"
+      "description": "Primary contact phone (legacy)"
     },
     "address": {
       "type": "string",
@@ -204,6 +223,14 @@
     "wsib_document_name": {
       "type": "string",
       "description": "Filename of uploaded WSIB document"
+    },
+    "liability_insurance_document_url": {
+      "type": "string",
+      "description": "URL to uploaded liability insurance document"
+    },
+    "liability_insurance_document_name": {
+      "type": "string",
+      "description": "Filename of uploaded liability insurance document"
     },
     "license_document_url": {
       "type": "string",

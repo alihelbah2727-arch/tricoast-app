@@ -16,6 +16,7 @@ const EMPTY = {
   compliance_status: 'Pending', parent_subcontractor_id: '',
   liability_insurance_expiry: '', wsib_expiry: '', license_number: '', hst_number: '',
   home_depot_badges: [],
+  contacts: [],
 };
 
 export default function SubcontractorFormDialog({ open, onClose, onSave, subcontractor, isSaving }) {
@@ -86,6 +87,18 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
     setForm(f => ({ ...f, home_depot_badges: f.home_depot_badges.filter((_, i) => i !== index) }));
   };
 
+  const handleAddContact = () => {
+    setForm(f => ({ ...f, contacts: [...(f.contacts || []), { name: '', email: '', phone: '' }] }));
+  };
+  const handleUpdateContact = (index, field, value) => {
+    const updated = [...(form.contacts || [])];
+    updated[index] = { ...updated[index], [field]: value };
+    setForm(f => ({ ...f, contacts: updated }));
+  };
+  const handleRemoveContact = (index) => {
+    setForm(f => ({ ...f, contacts: (f.contacts || []).filter((_, i) => i !== index) }));
+  };
+
   const handleUploadBadgeDocument = async (index, file) => {
     if (!file) return;
     setUploading(prev => ({ ...prev, badge: true }));
@@ -125,6 +138,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         liability_insurance_document_url: subcontractor.liability_insurance_document_url || '',
         liability_insurance_document_name: subcontractor.liability_insurance_document_name || '',
         home_depot_badges: subcontractor.home_depot_badges || [],
+        contacts: subcontractor.contacts || [],
       } : EMPTY);
     }
   }, [open, subcontractor]);
@@ -165,19 +179,41 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
               <Input value={form.region} onChange={e => set('region', e.target.value)} placeholder="e.g. Ontario" />
             </div>
           </div>
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Contact Person</Label>
-            <Input value={form.contact_person} onChange={e => set('contact_person', e.target.value)} placeholder="John Smith" />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Email</Label>
-              <Input type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="info@company.com" />
+          <div className="pt-1 border-t">
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-xs font-semibold text-muted-foreground">Contacts</Label>
+              <Button type="button" variant="outline" size="sm" onClick={handleAddContact} className="h-7 text-xs gap-1">
+                <Plus className="w-3 h-3" /> Add Contact
+              </Button>
             </div>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Phone</Label>
-              <Input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="(416) 555-0000" />
-            </div>
+            {(form.contacts || []).length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">No contacts added yet. Click "Add Contact" to add one.</p>
+            ) : (
+              <div className="space-y-2">
+                {(form.contacts || []).map((contact, idx) => (
+                  <div key={idx} className="p-3 border rounded-lg bg-muted/30">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-medium text-muted-foreground">Contact {idx + 1}</p>
+                      <button type="button" onClick={() => handleRemoveContact(idx)} className="text-destructive hover:text-destructive/80"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="col-span-2">
+                        <Label className="text-xs text-muted-foreground mb-1 block">Name</Label>
+                        <Input value={contact.name} onChange={e => handleUpdateContact(idx, 'name', e.target.value)} placeholder="John Smith" className="text-xs" />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground mb-1 block">Email</Label>
+                        <Input type="email" value={contact.email} onChange={e => handleUpdateContact(idx, 'email', e.target.value)} placeholder="john@company.com" className="text-xs" />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground mb-1 block">Phone</Label>
+                        <Input value={contact.phone} onChange={e => handleUpdateContact(idx, 'phone', e.target.value)} placeholder="(416) 555-0000" className="text-xs" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Address</Label>
