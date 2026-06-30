@@ -10,7 +10,7 @@ import { format } from 'date-fns';
 
 import Leads from './Leads';
 import Customers from './Customers';
-import Dashboard from './Dashboard';
+import QuotesDashboard from './QuotesDashboard';
 import SignedContracts from './SignedContracts';
 import QuoteEngagementDashboard from './QuoteEngagementDashboard';
 import LeadPerformance from './LeadPerformance';
@@ -90,7 +90,7 @@ export default function SalesDashboard() {
       <div>
         {activeTab === 'leads'       && <Leads />}
         {activeTab === 'customers'   && <Customers />}
-        {activeTab === 'quotes'      && <Dashboard />}
+        {activeTab === 'quotes'      && <QuotesDashboard />}
         {activeTab === 'contracts'   && <SignedContracts />}
         {activeTab === 'engagement'  && <QuoteEngagementDashboard />}
         {activeTab === 'commission'  && <CommissionTracker />}
