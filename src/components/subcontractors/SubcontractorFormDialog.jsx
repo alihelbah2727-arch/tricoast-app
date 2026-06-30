@@ -20,9 +20,10 @@ const EMPTY = {
 
 export default function SubcontractorFormDialog({ open, onClose, onSave, subcontractor, isSaving }) {
   const [form, setForm] = useState(EMPTY);
-  const [uploading, setUploading] = useState({ wsib: false, license: false, badge: false });
+  const [uploading, setUploading] = useState({ wsib: false, license: false, badge: false, liability: false });
   const wsibInputRef = useRef(null);
   const licenseInputRef = useRef(null);
+  const liabilityInputRef = useRef(null);
 
   const { data: allSubcontractors = [] } = useQuery({
     queryKey: ['subcontractors'],
@@ -36,6 +37,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
     if (!file) return;
     const isWSIB = type === 'wsib';
     const isLicense = type === 'license';
+    const isLiability = type === 'liability';
     setUploading(prev => ({ ...prev, [type]: true }));
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
@@ -43,8 +45,10 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         setForm(f => ({ ...f, wsib_document_url: file_url, wsib_document_name: file.name }));
       } else if (isLicense) {
         setForm(f => ({ ...f, license_document_url: file_url, license_document_name: file.name }));
+      } else if (isLiability) {
+        setForm(f => ({ ...f, liability_insurance_document_url: file_url, liability_insurance_document_name: file.name }));
       }
-      toast.success((isWSIB ? 'WSIB' : isLicense ? 'Business license' : 'Document') + ' uploaded');
+      toast.success((isWSIB ? 'WSIB' : isLicense ? 'Business license' : isLiability ? 'Liability insurance' : 'Document') + ' uploaded');
     } catch (error) {
       toast.error('Failed to upload document');
     } finally {
@@ -59,6 +63,9 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
     } else if (type === 'license') {
       setForm(f => ({ ...f, license_document_url: '', license_document_name: '' }));
       if (licenseInputRef.current) licenseInputRef.current.value = '';
+    } else if (type === 'liability') {
+      setForm(f => ({ ...f, liability_insurance_document_url: '', liability_insurance_document_name: '' }));
+      if (liabilityInputRef.current) liabilityInputRef.current.value = '';
     }
   };
 
@@ -115,6 +122,8 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
         wsib_document_name: subcontractor.wsib_document_name || '',
         license_document_url: subcontractor.license_document_url || '',
         license_document_name: subcontractor.license_document_name || '',
+        liability_insurance_document_url: subcontractor.liability_insurance_document_url || '',
+        liability_insurance_document_name: subcontractor.liability_insurance_document_name || '',
         home_depot_badges: subcontractor.home_depot_badges || [],
       } : EMPTY);
     }
@@ -192,15 +201,54 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Liability Insurance Expiry</Label>
                 <Input type="date" value={form.liability_insurance_expiry} onChange={e => set('liability_insurance_expiry', e.target.value)} />
+                <div className="mt-1.5">
+                  <Input
+                    ref={liabilityInputRef}
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={e => handleFileUpload(e.target.files[0], 'liability')}
+                    disabled={uploading.liability}
+                    className="text-xs"
+                    placeholder="Upload liability document"
+                  />
+                  {form.liability_insurance_document_name && (
+                    <div className="flex items-center gap-2 mt-1 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                      <Paperclip className="w-3 h-3 text-emerald-600" />
+                      <span className="text-emerald-700 truncate flex-1">{form.liability_insurance_document_name}</span>
+                      {form.liability_insurance_document_url && <a href={form.liability_insurance_document_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">View</a>}
+                      <button onClick={() => handleRemoveDocument('liability')} className="text-destructive hover:text-destructive/80"><X className="w-3 h-3" /></button>
+                    </div>
+                  )}
+                </div>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">WSIB/WCB Expiry</Label>
                 <Input type="date" value={form.wsib_expiry} onChange={e => set('wsib_expiry', e.target.value)} />
+                <div className="mt-1.5">
+                  <Input
+                    ref={wsibInputRef}
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={e => handleFileUpload(e.target.files[0], 'wsib')}
+                    disabled={uploading.wsib}
+                    className="text-xs"
+                  />
+                  {form.wsib_document_name && (
+                    <div className="flex items-center gap-2 mt-1 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                      <Paperclip className="w-3 h-3 text-emerald-600" />
+                      <span className="text-emerald-700 truncate flex-1">{form.wsib_document_name}</span>
+                      {form.wsib_document_url && <a href={form.wsib_document_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">View</a>}
+                      <button onClick={() => handleRemoveDocument('wsib')} className="text-destructive hover:text-destructive/80"><X className="w-3 h-3" /></button>
+                    </div>
+                  )}
+                </div>
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">License Number</Label>
                 <Input value={form.license_number} onChange={e => set('license_number', e.target.value)} placeholder="e.g. LIC-12345" />
