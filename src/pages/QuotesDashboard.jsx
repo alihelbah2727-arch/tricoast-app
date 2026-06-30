@@ -216,7 +216,17 @@ export default function QuotesDashboard() {
   }, [quotes, allUsers]);
 
   const filtered = quotes.filter(q => {
-    const matchSearch = !search || q.customer_name?.toLowerCase().includes(search.toLowerCase()) || q.quote_number?.toLowerCase().includes(search.toLowerCase());
+    const searchLower = search.toLowerCase();
+    const matchSearch = !search || 
+      q.customer_name?.toLowerCase().includes(searchLower) || 
+      q.quote_number?.toLowerCase().includes(searchLower) ||
+      q.customer_email?.toLowerCase().includes(searchLower) ||
+      q.customer_phone?.includes(search) ||
+      q.customer_address?.toLowerCase().includes(searchLower) ||
+      q.sales_rep_name?.toLowerCase().includes(searchLower) ||
+      q.store_number?.toLowerCase().includes(searchLower) ||
+      q.district?.toLowerCase().includes(searchLower) ||
+      q.region?.toLowerCase().includes(searchLower);
     const matchFlagged = statusFilter !== 'Flagged' || q.documentation_status === 'flagged';
     return matchSearch && matchFlagged;
   });
@@ -290,7 +300,7 @@ export default function QuotesDashboard() {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search by customer name or quote #..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+              <Input placeholder="Search by customer, quote #, email, phone, address, rep, store..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
             </div>
             <Select value={siteVisitFilter} onValueChange={setSiteVisitFilter}>
               <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue placeholder="Site Visit" /></SelectTrigger>
@@ -335,7 +345,21 @@ export default function QuotesDashboard() {
       ) : filtered.length === 0 ? (
         <Card className="p-12 text-center">
           <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-          <p className="text-muted-foreground">No quotes found</p>
+          <p className="text-muted-foreground">
+            {search ? `No quotes matching "${search}"` : 'No quotes found'}
+          </p>
+          {!showInactive && quotes.some(q => {
+            const searchLower = search.toLowerCase();
+            return q.customer_name?.toLowerCase().includes(searchLower) || 
+              q.quote_number?.toLowerCase().includes(searchLower) ||
+              q.customer_email?.toLowerCase().includes(searchLower) ||
+              q.customer_phone?.includes(search) ||
+              q.customer_address?.toLowerCase().includes(searchLower);
+          }) && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Some inactive quotes match your search. <button onClick={() => setShowInactive(true)} className="text-primary hover:underline">Show inactive quotes</button>
+            </p>
+          )}
         </Card>
       ) : (
         <Card className="overflow-hidden">
