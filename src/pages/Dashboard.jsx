@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -6,9 +6,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
-  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight
+  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import JobActivityFeed from '@/components/JobActivityFeed';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -53,6 +54,7 @@ function QuickLinkCard({ label, description, icon: Icon, to, color }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
@@ -131,12 +133,12 @@ export default function Dashboard() {
               to="/leads"
             />
             <StatCard
-              label="Open Quotes"
-              value={kpis.pendingQuotes.length}
-              sub="New / Pending / Sent"
-              icon={FileText}
+              label="Sold Quotes"
+              value={kpis.soldQuotes.length}
+              sub={`${kpis.recentSold.length} in last 30 days`}
+              icon={CheckCircle2}
               color="bg-amber-100 text-amber-700"
-              to="/sales"
+              onClick={() => setSoldDrilldownOpen(true)}
             />
             {isAdmin && (
               <StatCard
@@ -242,6 +244,40 @@ export default function Dashboard() {
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Recent Activity</h2>
         <JobActivityFeed limit={15} showActivityLog={true} />
       </section>
+
+      {/* Sold Quotes Drilldown */}
+      <Sheet open={soldDrilldownOpen} onOpenChange={setSoldDrilldownOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
+          <SheetHeader className="mb-4">
+            <SheetTitle>Sold Quotes ({kpis.soldQuotes.length})</SheetTitle>
+          </SheetHeader>
+          <div className="space-y-2">
+            {kpis.soldQuotes.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-8">No sold quotes found.</p>
+            )}
+            {kpis.soldQuotes.map(q => (
+              <div
+                key={q.id}
+                className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/40 cursor-pointer transition-colors"
+                onClick={() => { navigate(`/quote/${q.id}`); setSoldDrilldownOpen(false); }}
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{q.customer_name}</p>
+                  <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
+                  {q.quote_date && <p className="text-xs text-muted-foreground">{format(new Date(q.quote_date), 'MMM d, yyyy')}</p>}
+                </div>
+                <div className="flex items-center gap-3 shrink-0 ml-3">
+                  <div className="text-right">
+                    <p className="text-sm font-bold">{formatCurrency(q.total || 0)}</p>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${q.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{q.status}</span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
