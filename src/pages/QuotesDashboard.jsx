@@ -99,7 +99,6 @@ export default function QuotesDashboard() {
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
   const isConsultant = user?.role === 'consultant';
-  const userRegion = user?.data?.region || user?.region;
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
@@ -113,15 +112,14 @@ export default function QuotesDashboard() {
   }, [reports]);
 
   const { data: quotes = [], isLoading } = useQuery({
-    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive, userRegion, isSalesManager],
+    queryKey: ['quotes', user?.email, search, statusFilter, regionFilter, salesRepFilter, siteVisitFilter, showInactive],
     queryFn: () => {
       if (!user) return [];
       const filterQuery = {};
       if (isSalesRep) filterQuery.sales_rep_email = user.email;
       if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
       if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
-      if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
-      else if (isSalesManager && userRegion) filterQuery.region = userRegion;
+      if ((isAdmin || isSalesManager) && regionFilter !== 'All') filterQuery.region = regionFilter;
       if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
         const repUser = allUsers.find(u => u.full_name?.toLowerCase() === salesRepFilter.toLowerCase());
         if (repUser) {
@@ -349,7 +347,7 @@ export default function QuotesDashboard() {
                 </SelectContent>
               </Select>
             )}
-            {isAdmin && allRegions.length > 0 && (
+            {(isAdmin || isSalesManager) && allRegions.length > 0 && (
               <Select value={regionFilter} onValueChange={setRegionFilter}>
                 <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>

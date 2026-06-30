@@ -42,7 +42,6 @@ export default function SalesManagerDashboard() {
   const navigate = useNavigate();
   const isAdmin = ['admin', 'sales_manager', 'finance'].includes(user?.role);
   const isSalesManager = user?.role === 'sales_manager';
-  const userRegion = user?.data?.region || user?.region;
 
   const [selectedRep, setSelectedRep] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('');
@@ -54,22 +53,14 @@ export default function SalesManagerDashboard() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const { data: leads = [] } = useQuery({
-    queryKey: ['sales-mgr-leads', userRegion, isSalesManager],
-    queryFn: () => {
-      const filterQuery = {};
-      if (isSalesManager && userRegion) filterQuery.region = userRegion;
-      return base44.entities.Lead.filter(filterQuery, '-created_date', 500);
-    },
+    queryKey: ['sales-mgr-leads'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 500),
     enabled: isAdmin,
   });
 
   const { data: quotes = [] } = useQuery({
-    queryKey: ['sales-mgr-quotes', userRegion, isSalesManager],
-    queryFn: () => {
-      const filterQuery = {};
-      if (isSalesManager && userRegion) filterQuery.region = userRegion;
-      return base44.entities.Quote.filter(filterQuery, '-updated_date', 500);
-    },
+    queryKey: ['sales-mgr-quotes'],
+    queryFn: () => base44.entities.Quote.list('-updated_date', 500),
     enabled: isAdmin,
   });
 
@@ -96,12 +87,12 @@ export default function SalesManagerDashboard() {
 
   const salesReps = useMemo(() => {
     let reps = allUsers.filter(u => ['user', 'sales_manager'].includes(u.role));
-    // Sales managers only see consultants in their assigned region
-    if (isSalesManager && userRegion) {
-      reps = reps.filter(u => (u.data?.region || u.region) === userRegion);
+    // Sales managers can filter by region using the dropdown
+    if (selectedRegion) {
+      reps = reps.filter(u => (u.data?.region || u.region) === selectedRegion);
     }
     return reps;
-  }, [allUsers, isSalesManager, userRegion]);
+  }, [allUsers, selectedRegion]);
 
   const regions = useMemo(() => {
     const set = new Set();
