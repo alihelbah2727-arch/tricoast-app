@@ -120,8 +120,19 @@ export default function QuotesDashboard() {
       if (isPurchaser || isEstimator) filterQuery.status = 'Sold';
       if (statusFilter !== 'All' && !isPurchaser && !isEstimator) filterQuery.status = statusFilter;
       if (isAdmin && regionFilter !== 'All') filterQuery.region = regionFilter;
+      if (isSalesManager && user?.managed_regions?.length > 0) {
+        if (regionFilter !== 'All') {
+          filterQuery.region = regionFilter;
+        } else {
+          filterQuery.region = { $in: user.managed_regions };
+        }
+      }
       if ((isAdmin || isSalesManager) && salesRepFilter !== 'All') {
-        const repUser = allUsers.find(u => u.full_name?.toLowerCase() === salesRepFilter.toLowerCase());
+        const repUser = allUsers.find(u => {
+          const nameMatch = u.full_name?.toLowerCase() === salesRepFilter.toLowerCase();
+          const regionMatch = !regionFilter || regionFilter === 'All' || u.region === regionFilter;
+          return nameMatch && regionMatch;
+        });
         if (repUser) {
           filterQuery.sales_rep_email = repUser.email;
         } else {
@@ -217,10 +228,29 @@ export default function QuotesDashboard() {
 
   const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
   const allSalesReps = useMemo(() => {
-    const reps = allUsers.filter(u => u.role === 'user' || u.role === 'sales_manager').map(u => u.full_name).filter(Boolean);
-    const quoteReps = quotes.map(q => q.sales_rep_name).filter(Boolean);
+    let allowedRegions = null;
+    if (isSalesManager && user?.managed_regions?.length > 0) {
+      allowedRegions = user.managed_regions;
+    }
+    const reps = allUsers
+      .filter(u => {
+        const isRep = u.role === 'user' || u.role === 'sales_manager';
+        const regionMatch = !allowedRegions || allowedRegions.includes(u.region);
+        const filterMatch = !regionFilter || regionFilter === 'All' || u.region === regionFilter;
+        return isRep && regionMatch && filterMatch;
+      })
+      .map(u => u.full_name)
+      .filter(Boolean);
+    const quoteReps = quotes
+      .filter(q => {
+        const regionMatch = !allowedRegions || allowedRegions.includes(q.region);
+        const filterMatch = !regionFilter || regionFilter === 'All' || q.region === regionFilter;
+        return regionMatch && filterMatch;
+      })
+      .map(q => q.sales_rep_name)
+      .filter(Boolean);
     return [...new Set([...reps, ...quoteReps])].sort();
-  }, [quotes, allUsers]);
+  }, [quotes, allUsers, regionFilter, user, isSalesManager]);
 
   const filtered = quotes.filter(q => {
     const searchLower = search.toLowerCase();

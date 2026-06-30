@@ -52,6 +52,14 @@
       "type": "boolean",
       "default": false,
       "description": "If true, quotes created by this user must be approved by an admin before they can be sent to the customer"
+    },
+    "managed_regions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "For sales managers: regions this manager oversees. If empty, manages all regions. Ontario managers see Ontario reps, BC managers see BC/Alberta/Calgary/Edmonton reps."
     }
   },
   "required": [
