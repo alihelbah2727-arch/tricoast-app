@@ -78,6 +78,7 @@ import POTracking from '@/pages/POTracking';
 import PurchasingDashboard from '@/pages/PurchasingDashboard';
 import FinanceHub from '@/pages/FinanceHub';
 import TaxRateSettings from '@/pages/TaxRateSettings';
+import QuotesDashboard from '@/pages/QuotesDashboard';
 
 const AuthenticatedApp = () => {
   return (
@@ -151,6 +152,7 @@ const AuthenticatedApp = () => {
         <Route path="/po-tracking" element={<POTracking />} />
         <Route path="/purchasing" element={<PurchasingDashboard />} />
         <Route path="/tax-rates" element={<TaxRateSettings />} />
+        <Route path="/quotes" element={<QuotesDashboard />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
