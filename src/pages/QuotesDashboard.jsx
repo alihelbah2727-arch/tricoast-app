@@ -348,16 +348,28 @@ export default function QuotesDashboard() {
           <p className="text-muted-foreground">
             {search ? `No quotes matching "${search}"` : 'No quotes found'}
           </p>
-          {!showInactive && quotes.some(q => {
+          {search && quotes.some(q => {
             const searchLower = search.toLowerCase();
-            return q.customer_name?.toLowerCase().includes(searchLower) || 
+            const matchesSearch = q.customer_name?.toLowerCase().includes(searchLower) || 
               q.quote_number?.toLowerCase().includes(searchLower) ||
               q.customer_email?.toLowerCase().includes(searchLower) ||
               q.customer_phone?.includes(search) ||
               q.customer_address?.toLowerCase().includes(searchLower);
+            const isInactive = q.is_active === false;
+            return matchesSearch && isInactive;
           }) && (
             <p className="text-xs text-muted-foreground mt-2">
               Some inactive quotes match your search. <button onClick={() => setShowInactive(true)} className="text-primary hover:underline">Show inactive quotes</button>
+            </p>
+          )}
+          {search && isSalesRep && quotes.some(q => {
+            const searchLower = search.toLowerCase();
+            return (q.customer_name?.toLowerCase().includes(searchLower) || 
+              q.quote_number?.toLowerCase().includes(searchLower)) &&
+              q.sales_rep_email !== user?.email;
+          }) && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Quotes matching "{search}" exist but are assigned to other sales reps.
             </p>
           )}
         </Card>
