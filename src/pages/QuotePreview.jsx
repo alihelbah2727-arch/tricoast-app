@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
@@ -696,6 +696,9 @@ export default function QuotePreview() {
             setTimeout(() => w.print(), 400);
           }} className="gap-2">
             <Printer className="w-4 h-4" /> Print / Download
+          </Button>
+          <Button variant="default" onClick={() => navigate(`/quote/${id}`)} className="gap-2">
+            <Edit className="w-4 h-4" /> Edit Quote
           </Button>
         </div>
       </div>
