@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2 } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical } from 'lucide-react';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
@@ -270,35 +270,55 @@ export default function QuotesDashboard() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(isAdmin || isEstimator || isFinance) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="gap-2"><Download className="w-4 h-4" /> Export</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={exportQuotes}><FileText className="w-4 h-4 mr-2" /> Export Quotes (CSV)</DropdownMenuItem>
-                <DropdownMenuItem onClick={exportCustomers}><FileText className="w-4 h-4 mr-2" /> Export Customers (CSV)</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {/* Primary Actions */}
+          {!isPurchaser && (
+            <Button data-tour="create-quote-btn" onClick={() => setShowNewQuotePrompt(true)} className="gap-2 shadow-lg shadow-primary/20">
+              <Plus className="w-4 h-4" /> New Quote
+            </Button>
           )}
+          <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
+            <GitMerge className="w-4 h-4" /> Merge Quotes
+          </Button>
           <Button variant="outline" onClick={() => setShowInactive(v => !v)} className={`gap-2 ${showInactive ? 'border-amber-400 text-amber-700 bg-amber-50' : ''}`}>
             {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
           </Button>
-          <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2"><GitMerge className="w-4 h-4" /> Merge Quotes</Button>
-          {(isAdmin || isSalesManager || isFinance) && (
-            <Button variant="outline" onClick={() => navigate('/visualizer/photo')} className="gap-2"><Wand2 className="w-4 h-4" /> Room Visualizer</Button>
-          )}
-          {(isAdmin || isSalesManager) && (
-            <Button variant="outline" onClick={() => setSketchPadOpen(true)} className="gap-2"><PenLine className="w-4 h-4" /> Design Sketch</Button>
-          )}
-          <Button variant="outline" onClick={() => navigate('/quote-engagement')} className="gap-2"><Activity className="w-4 h-4" /> Quote Engagement</Button>
-          {(isAdmin || isPurchaser) && (
-            <Button variant="outline" onClick={() => navigate('/rough-materials-advisor')} className="gap-2"><Hammer className="w-4 h-4" /> Rough Materials Advisor</Button>
-          )}
-          {!isPurchaser && (
-            <Button data-tour="create-quote-btn" onClick={() => setShowNewQuotePrompt(true)} className="gap-2 shadow-lg shadow-primary/20"><Plus className="w-4 h-4" /> New Quote</Button>
-          )}
+
+          {/* More Actions Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="w-9 h-9">
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {(isAdmin || isEstimator || isFinance) && (
+                <>
+                  <DropdownMenuItem onClick={exportQuotes}><FileText className="w-4 h-4 mr-2" /> Export Quotes</DropdownMenuItem>
+                  <DropdownMenuItem onClick={exportCustomers}><FileText className="w-4 h-4 mr-2" /> Export Customers</DropdownMenuItem>
+                  <div className="h-px bg-muted my-1" />
+                </>
+              )}
+              {(isAdmin || isSalesManager || isFinance) && (
+                <DropdownMenuItem onClick={() => navigate('/visualizer/photo')}>
+                  <Wand2 className="w-4 h-4 mr-2" /> Room Visualizer
+                </DropdownMenuItem>
+              )}
+              {(isAdmin || isSalesManager) && (
+                <DropdownMenuItem onClick={() => setSketchPadOpen(true)}>
+                  <PenLine className="w-4 h-4 mr-2" /> Design Sketch
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => navigate('/quote-engagement')}>
+                <Activity className="w-4 h-4 mr-2" /> Quote Engagement
+              </DropdownMenuItem>
+              {(isAdmin || isPurchaser) && (
+                <DropdownMenuItem onClick={() => navigate('/rough-materials-advisor')}>
+                  <Hammer className="w-4 h-4 mr-2" /> Rough Materials Advisor
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
