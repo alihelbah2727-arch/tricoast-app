@@ -10,7 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
 const INSTALLER_TRADES = ['Carpentry', 'Countertops', 'Glass', 'Labour', 'Multiple', 'Painting', 'Remediation', 'Tile'];
-const EMPTY = { name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, home_depot_badge_expiry: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' };
+const EMPTY = { name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, home_depot_badge_expiry: '', home_depot_badge_print_status: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' };
 
 export default function InstallerFormDialog({ open, onClose, onSave, installer, vendorName, isSaving }) {
   const [form, setForm] = useState(EMPTY);
@@ -26,6 +26,7 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
       notes: installer.notes || '', 
       capacity: installer.capacity ?? 5,
       home_depot_badge_expiry: installer.home_depot_badge_expiry || '',
+      home_depot_badge_print_status: installer.home_depot_badge_print_status || '',
       home_depot_badge_document_url: installer.home_depot_badge_document_url || '',
       home_depot_badge_document_name: installer.home_depot_badge_document_name || '',
     });
@@ -100,8 +101,24 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
             <p className="text-xs text-muted-foreground mt-1">Max simultaneous jobs this installer can handle</p>
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Home Depot Badge Expiry</Label>
-            <Input type="date" value={form.home_depot_badge_expiry} onChange={e => set('home_depot_badge_expiry', e.target.value)} />
+            <div className="grid grid-cols-2 gap-3 mb-2">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Home Depot Badge Expiry</Label>
+                <Input type="date" value={form.home_depot_badge_expiry} onChange={e => set('home_depot_badge_expiry', e.target.value)} />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Badge Print Status</Label>
+                <Select value={form.home_depot_badge_print_status || 'none'} onValueChange={v => set('home_depot_badge_print_status', v === 'none' ? '' : v)}>
+                  <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">— Not set —</SelectItem>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Printed">Printed</SelectItem>
+                    <SelectItem value="Reprint Required">Reprint Required</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <div className="mt-2">
               <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badge Document</Label>
               <div className="flex items-center gap-2">

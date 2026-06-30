@@ -239,7 +239,20 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
                           <Label className="text-xs text-muted-foreground mb-1 block">Expiry Date</Label>
                           <Input type="date" value={badge.expiry_date} onChange={e => handleUpdateBadge(idx, 'expiry_date', e.target.value)} className="text-xs" />
                         </div>
-                        <div className="flex items-end">
+                        <div>
+                          <Label className="text-xs text-muted-foreground mb-1 block">Print Status</Label>
+                          <Select value={badge.print_status || 'none'} onValueChange={v => handleUpdateBadge(idx, 'print_status', v === 'none' ? '' : v)}>
+                            <SelectTrigger className="text-xs h-8"><SelectValue placeholder="Select status" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">— Not set —</SelectItem>
+                              <SelectItem value="Pending">Pending</SelectItem>
+                              <SelectItem value="Printed">Printed</SelectItem>
+                              <SelectItem value="Reprint Required">Reprint Required</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="col-span-2">
+                          <Label className="text-xs text-muted-foreground mb-1 block">Badge Document</Label>
                           <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => handleUploadBadgeDocument(idx, e.target.files[0])} disabled={uploading.badge} className="text-xs" />
                         </div>
                       </div>
