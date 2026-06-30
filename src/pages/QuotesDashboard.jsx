@@ -155,8 +155,21 @@ export default function QuotesDashboard() {
 
   const duplicateMutation = useMutation({
     mutationFn: async (quote) => {
-      const { id, created_date, updated_date, created_by, ...rest } = quote;
-      const newQuote = await base44.entities.Quote.create({ ...rest, quote_number: generateQuoteNumber(), status: 'Pending', quote_date: new Date().toISOString().split('T')[0] });
+      const { id, created_date, updated_date, created_by_id,
+        rep_signature, rep_signature_date,
+        customer_signature, customer_signature_date, customer_printed_name,
+        signed_contract_url, signed_contract_uploaded_by, signed_contract_uploaded_date,
+        approval_status, approval_notes, approved_by, approval_requested_at,
+        scheduling_notified, scheduling_ready, scheduling_ready_checked_at, scheduling_ready_missing,
+        trade_start_dates, materials_completion_notified,
+        ...rest } = quote;
+      const newQuote = await base44.entities.Quote.create({
+        ...rest,
+        quote_number: generateQuoteNumber(),
+        status: 'New',
+        quote_date: new Date().toISOString().split('T')[0],
+        approval_status: 'not_required',
+      });
       const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
       for (const s of services) {
         const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
