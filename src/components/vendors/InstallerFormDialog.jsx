@@ -1,21 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Paperclip, X, Upload } from 'lucide-react';
+import { Loader2, Paperclip, X, Upload, Plus } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
 const INSTALLER_TRADES = ['Carpentry', 'Countertops', 'Glass', 'Labour', 'Multiple', 'Painting', 'Remediation', 'Tile'];
-const EMPTY = { first_name: '', last_name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, home_depot_badge_expiry: '', home_depot_badge_print_status: '', home_depot_badge_document_url: '', home_depot_badge_document_name: '' };
+const EMPTY = { first_name: '', last_name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, home_depot_badges: [] };
 
 export default function InstallerFormDialog({ open, onClose, onSave, installer, vendorName, isSaving }) {
   const [form, setForm] = useState(EMPTY);
-  const [uploading, setUploading] = useState({ home_depot_badge: false });
-  const homeDepotBadgeInputRef = useRef(null);
+  const [uploading, setUploading] = useState({ badge: false });
 
   useEffect(() => {
     if (installer) {
@@ -30,10 +29,7 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
         phone: installer.phone || '', 
         notes: installer.notes || '', 
         capacity: installer.capacity ?? 5,
-        home_depot_badge_expiry: installer.home_depot_badge_expiry || '',
-        home_depot_badge_print_status: installer.home_depot_badge_print_status || '',
-        home_depot_badge_document_url: installer.home_depot_badge_document_url || '',
-        home_depot_badge_document_name: installer.home_depot_badge_document_name || '',
+        home_depot_badges: installer.home_depot_badges || [],
       });
     }
     else setForm(EMPTY);
@@ -41,37 +37,47 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
-  const handleHomeDepotBadgeUpload = async (file) => {
+  const handleAddBadge = () => {
+    setForm(f => ({
+      ...f,
+      home_depot_badges: [...f.home_depot_badges, { badge_number: '', expiry_date: '', print_status: '', document_url: '', document_name: '' }]
+    }));
+  };
+
+  const handleUpdateBadge = (index, field, value) => {
+    const updated = [...form.home_depot_badges];
+    updated[index] = { ...updated[index], [field]: value };
+    setForm(f => ({ ...f, home_depot_badges: updated }));
+  };
+
+  const handleRemoveBadge = (index) => {
+    setForm(f => ({ ...f, home_depot_badges: f.home_depot_badges.filter((_, i) => i !== index) }));
+  };
+
+  const handleRemoveBadgeDocument = (index) => {
+    handleUpdateBadge(index, 'document_url', '');
+    handleUpdateBadge(index, 'document_name', '');
+  };
+
+  const handleUploadBadgeDocument = async (index, file) => {
     if (!file) return;
-    setUploading(prev => ({ ...prev, home_depot_badge: true }));
+    setUploading(prev => ({ ...prev, badge: true }));
     
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      setForm(f => ({
-        ...f,
-        home_depot_badge_document_url: file_url,
-        home_depot_badge_document_name: file.name,
-      }));
-      toast.success('Home Depot badge document uploaded');
+      handleUpdateBadge(index, 'document_url', file_url);
+      handleUpdateBadge(index, 'document_name', file.name);
+      toast.success('Badge document uploaded');
     } catch (error) {
-      toast.error('Failed to upload Home Depot badge document');
+      toast.error('Failed to upload badge document');
     } finally {
-      setUploading(prev => ({ ...prev, home_depot_badge: false }));
+      setUploading(prev => ({ ...prev, badge: false }));
     }
-  };
-
-  const handleRemoveHomeDepotBadge = () => {
-    setForm(f => ({
-      ...f,
-      home_depot_badge_document_url: '',
-      home_depot_badge_document_name: '',
-    }));
-    if (homeDepotBadgeInputRef.current) homeDepotBadgeInputRef.current.value = '';
   };
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{installer ? 'Edit Installer' : `Add Installer`}{vendorName ? ` — ${vendorName}` : ''}</DialogTitle>
         </DialogHeader>
@@ -112,53 +118,62 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
             <Input type="number" value={form.capacity} onChange={e => set('capacity', parseInt(e.target.value) || 0)} placeholder="5" min="0" />
             <p className="text-xs text-muted-foreground mt-1">Max simultaneous jobs this installer can handle</p>
           </div>
-          <div>
-            <div className="grid grid-cols-2 gap-3 mb-2">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Home Depot Badge Expiry</Label>
-                <Input type="date" value={form.home_depot_badge_expiry} onChange={e => set('home_depot_badge_expiry', e.target.value)} />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Badge Print Status</Label>
-                <Select value={form.home_depot_badge_print_status || 'none'} onValueChange={v => set('home_depot_badge_print_status', v === 'none' ? '' : v)}>
-                  <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">— Not set —</SelectItem>
-                    <SelectItem value="Pending">Pending</SelectItem>
-                    <SelectItem value="Printed">Printed</SelectItem>
-                    <SelectItem value="Reprint Required">Reprint Required</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+
+          <div className="pt-2 border-t">
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-xs font-semibold text-muted-foreground">Home Depot Badges</Label>
+              <Button type="button" variant="outline" size="sm" onClick={handleAddBadge} className="h-7 text-xs gap-1">
+                <Plus className="w-3 h-3" /> Add Badge
+              </Button>
             </div>
-            <div className="mt-2">
-              <Label className="text-xs text-muted-foreground mb-1 block">Home Depot Badge Document</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  ref={homeDepotBadgeInputRef}
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={e => handleHomeDepotBadgeUpload(e.target.files[0])}
-                  disabled={uploading.home_depot_badge}
-                  className="text-xs"
-                />
-                {uploading.home_depot_badge && <Button variant="ghost" size="icon" className="h-8 w-8"><Upload className="w-4 h-4 animate-spin" /></Button>}
+            {form.home_depot_badges && form.home_depot_badges.length > 0 ? (
+              <div className="space-y-2">
+                {form.home_depot_badges.map((badge, idx) => (
+                  <div key={idx} className="p-3 border rounded-lg bg-muted/30 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium">Badge #{idx + 1}</p>
+                      <button onClick={() => handleRemoveBadge(idx)} className="text-destructive hover:text-destructive/80"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground mb-1 block">Entuitive ID</Label>
+                        <Input value={badge.badge_number} onChange={e => handleUpdateBadge(idx, 'badge_number', e.target.value)} placeholder="ENT-12345" className="text-xs" />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground mb-1 block">Expiry Date</Label>
+                        <Input type="date" value={badge.expiry_date} onChange={e => handleUpdateBadge(idx, 'expiry_date', e.target.value)} className="text-xs" />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground mb-1 block">Print Status</Label>
+                        <Select value={badge.print_status || 'none'} onValueChange={v => handleUpdateBadge(idx, 'print_status', v === 'none' ? '' : v)}>
+                          <SelectTrigger className="text-xs h-8"><SelectValue placeholder="Select status" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">— Not set —</SelectItem>
+                            <SelectItem value="Pending">Pending</SelectItem>
+                            <SelectItem value="Printed">Printed</SelectItem>
+                            <SelectItem value="Reprint Required">Reprint Required</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="col-span-2">
+                        <Label className="text-xs text-muted-foreground mb-1 block">Badge Document</Label>
+                        <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => handleUploadBadgeDocument(idx, e.target.files[0])} disabled={uploading.badge} className="text-xs" />
+                        {badge.document_name && (
+                          <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
+                            <Paperclip className="w-3 h-3 text-emerald-600" />
+                            <span className="text-emerald-700 truncate flex-1">{badge.document_name}</span>
+                            {badge.document_url && <a href={badge.document_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">View</a>}
+                            <button onClick={() => handleRemoveBadgeDocument(idx)} className="text-destructive hover:text-destructive/80"><X className="w-3 h-3" /></button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              {form.home_depot_badge_document_name && (
-                <div className="flex items-center gap-2 mt-1.5 text-xs bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-                  <Paperclip className="w-3 h-3 text-emerald-600" />
-                  <span className="text-emerald-700 truncate flex-1">{form.home_depot_badge_document_name}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-100"
-                    onClick={handleRemoveHomeDepotBadge}
-                  >
-                    <X className="w-3 h-3" />
-                  </Button>
-                </div>
-              )}
-            </div>
+            ) : (
+              <p className="text-xs text-muted-foreground italic">No badges added yet. Click "Add Badge" to add multiple Home Depot badges.</p>
+            )}
           </div>
         </div>
         <DialogFooter>
