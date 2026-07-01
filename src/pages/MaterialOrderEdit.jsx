@@ -211,6 +211,10 @@ export default function MaterialOrderEdit() {
             <Input value={po.buzz_code || ''} onChange={e => setPO(p => ({ ...p, buzz_code: e.target.value }))} placeholder="Building access code" />
           </div>
           <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Materials Arrived Date</Label>
+            <Input type="date" value={po.materials_arrived_date || ''} onChange={e => setPO(p => ({ ...p, materials_arrived_date: e.target.value }))} />
+          </div>
+          <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Target Store</Label>
             <Select value={po.target_store_number || ''} onValueChange={val => {
               const store = storeCatalog.find(s => s.store_number === val);
