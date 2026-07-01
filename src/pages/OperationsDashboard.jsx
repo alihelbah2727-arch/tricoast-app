@@ -2,8 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen, Calendar } from 'lucide-react';
-import ProjectCalendar from '@/components/operations/ProjectCalendar';
+import { CalendarClock, FileText, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen } from 'lucide-react';
 
 const SCHEDULING_CARDS = [
   { title: 'Subcontractor Report', description: 'View subcontractor performance and scopes', icon: FileText, path: '/contractor-report', color: 'bg-indigo-100 text-indigo-700' },
@@ -79,17 +78,6 @@ export default function OperationsDashboard() {
       )}
 
 
-      {/* Project Calendar */}
-      {(showScheduling || isPOOrderer) && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Project Calendar</h2>
-            <span className="text-xs text-muted-foreground">— Trade start dates for all active sold projects</span>
-          </div>
-          <ProjectCalendar />
-        </section>
-      )}
 
       {/* SOPs & Training */}
       <section className="space-y-4">
