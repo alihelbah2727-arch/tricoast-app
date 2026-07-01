@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, CheckCircle2, Clock, X } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, CheckCircle2, Clock, X, List, GitBranch } from 'lucide-react';
+import MaterialOrdersTimeline from '@/components/materialorders/MaterialOrdersTimeline';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -465,6 +466,7 @@ export default function MaterialOrders() {
   const [storeDistrictFilter, setStoreDistrictFilter] = useState('All');
   const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
   const [quickFilter, setQuickFilter] = useState('all'); // 'all' | 'needs_action' | 'awaiting' | 'complete'
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'timeline'
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -800,7 +802,24 @@ export default function MaterialOrders() {
         </div>
       )}
 
-      {/* Quick Filter Tabs */}
+      {/* Quick Filter Tabs + View Toggle */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="flex rounded-lg border overflow-hidden shrink-0">
+          <button
+            onClick={() => setViewMode('list')}
+            className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors ${viewMode === 'list' ? 'bg-secondary text-secondary-foreground' : 'bg-card text-muted-foreground hover:bg-muted/60'}`}
+          >
+            <List className="w-3.5 h-3.5" /> List
+          </button>
+          <button
+            onClick={() => setViewMode('timeline')}
+            className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors ${viewMode === 'timeline' ? 'bg-secondary text-secondary-foreground' : 'bg-card text-muted-foreground hover:bg-muted/60'}`}
+          >
+            <GitBranch className="w-3.5 h-3.5" /> Timeline
+          </button>
+        </div>
+        <div className="w-px h-6 bg-border mx-1 shrink-0" />
+      </div>
       <div className="flex flex-wrap gap-2 mb-4">
         {[
           { key: 'all', label: 'All Orders', count: quickFilterCounts.all, icon: Package },
@@ -910,6 +929,12 @@ export default function MaterialOrders() {
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
+      ) : viewMode === 'timeline' ? (
+        <MaterialOrdersTimeline
+          quotes={filteredQuotes}
+          groupedMaterials={groupedMaterials}
+          payment1ByQuote={payment1ByQuote}
+        />
       ) : filteredQuotes.length === 0 ? (
         <Card className="p-12 text-center">
           <Package className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
