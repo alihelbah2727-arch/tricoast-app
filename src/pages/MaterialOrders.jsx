@@ -611,7 +611,7 @@ export default function MaterialOrders() {
     });
 
     return list;
-  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
+  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy, showAllSoldJobs, payment1ByQuote, quickFilter]);
 
   const allStandalonePOs = useMemo(() => {
     return materialOrders.filter(po => {
@@ -639,7 +639,12 @@ export default function MaterialOrders() {
 
   const quickFilterCounts = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const base = quotes.filter(q => groupedMaterials[q.id]?.length > 0 && ['Sold', 'Sold Paid in Full'].includes(q.status));
+    const base = quotes.filter(q => {
+      if (!groupedMaterials[q.id]?.length) return false;
+      if (!['Sold', 'Sold Paid in Full'].includes(q.status)) return false;
+      if (!showAllSoldJobs && !payment1ByQuote[q.id]?.payment_1_verified) return false;
+      return true;
+    });
     let needsAction = 0, awaiting = 0, complete = 0;
     base.forEach(q => {
       const mats = groupedMaterials[q.id] || [];
@@ -651,7 +656,7 @@ export default function MaterialOrders() {
       if (allReceived) complete++;
     });
     return { all: base.length, needsAction, awaiting, complete };
-  }, [quotes, groupedMaterials, payment1ByQuote]);
+  }, [quotes, groupedMaterials, payment1ByQuote, showAllSoldJobs]);
 
   const grandTotal = useMemo(() => {
     return filteredQuotes.reduce((sum, q) => sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0);
