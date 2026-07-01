@@ -2,11 +2,10 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Package, Building2, ArrowRight, AlertTriangle, ShieldCheck, CheckCircle, BookOpen, Calendar } from 'lucide-react';
+import { CalendarClock, FileText, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen, Calendar } from 'lucide-react';
 import ProjectCalendar from '@/components/operations/ProjectCalendar';
 
 const SCHEDULING_CARDS = [
-  { title: 'Scopes & Scheduling', description: 'Manage project scopes, material completion and scheduling.', icon: CalendarClock, path: '/scheduling', color: 'bg-blue-100 text-blue-700' },
   { title: 'Subcontractor Report', description: 'View subcontractor performance and scopes', icon: FileText, path: '/contractor-report', color: 'bg-indigo-100 text-indigo-700' },
   { title: 'Subcontractors', description: 'Manage subcontractor contacts and information', icon: Building2, path: '/subcontractors', color: 'bg-cyan-100 text-cyan-700' },
 ];
@@ -16,9 +15,6 @@ const ESCALATIONS_WARRANTIES_CARDS = [
   { title: 'Warranties', description: 'Manage customer warranties and claims', icon: ShieldCheck, path: '/warranties', color: 'bg-emerald-100 text-emerald-700' },
 ];
 
-const PURCHASING_CARDS = [
-  { title: 'Purchasing Hub', description: 'Material orders, PO tracking, vendors, invoice reconciliation & more — all in one place', icon: Package, path: '/purchasing', color: 'bg-emerald-100 text-emerald-700' },
-];
 
 function NavCard({ title, description, icon: Icon, path, color }) {
   const navigate = useNavigate();
@@ -50,7 +46,6 @@ export default function OperationsDashboard() {
   const isDataAdmin = user?.role === 'data_admin';
 
   const showScheduling = isAdmin || isScheduling || isFinance || isDataAdmin;
-  const showPurchasing = isAdmin || isPOOrderer || isFinance || isScheduling || isDataAdmin;
 
   return (
     <div className="space-y-8">
@@ -83,17 +78,6 @@ export default function OperationsDashboard() {
         </>
       )}
 
-      {showPurchasing && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Package className="w-5 h-5 text-emerald-600" />
-            <h2 className="text-lg font-semibold">Purchasing</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {PURCHASING_CARDS.map(card => <NavCard key={card.path} {...card} />)}
-          </div>
-        </section>
-      )}
 
       {/* Project Calendar */}
       {(showScheduling || isPOOrderer) && (
