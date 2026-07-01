@@ -31,7 +31,7 @@ const NAV_GROUPS = [
     hideFromSalesRep: true,
     items: [
       { path: '/operations', label: 'Operations Dashboard', icon: PackageSearch },
-      { path: '/scheduling', label: 'OPS Hub', icon: CalendarClock },
+      { path: '/scheduling', label: 'Scheduling Hub', icon: CalendarClock },
       { path: '/purchasing', label: 'Purchasing Hub', icon: PackageSearch },
     ],
   },
@@ -127,7 +127,7 @@ export default function Layout() {
       if (u?.role === 'user' && window.location.pathname === '/') {
         navigate('/sales');
       }
-      // Redirect scheduling role to Ops Hub if landing on dashboard
+      // Redirect scheduling role to Scheduling Hub if landing on dashboard
       if (u?.role === 'scheduling' && window.location.pathname === '/') {
         navigate('/scheduling');
       }
