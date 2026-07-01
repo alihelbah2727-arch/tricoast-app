@@ -193,7 +193,7 @@ function CommentsSection({ entityId, comments = [], currentUser, onSave }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [] }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
   const [expanded, setExpanded] = useState(false);
@@ -316,9 +316,9 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
                 : null
           )}
           <ValidationBadge issues={validationIssues} />
-          {linkedPO?.comments?.length > 0 && (
+          {(quoteComments.length > 0 || linkedPO?.comments?.length > 0) && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-700">
-              <MessageSquare className="w-3 h-3" />{linkedPO.comments.length}
+              <MessageSquare className="w-3 h-3" />{quoteComments.length + (linkedPO?.comments?.length || 0)}
             </span>
           )}
         </div>
@@ -369,6 +369,24 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
               <button className="text-xs text-primary hover:underline flex items-center gap-1" onClick={() => setExpanded(e => !e)}>
                 {expanded ? <><ChevronUp className="w-3.5 h-3.5" /> Show less</> : <><ChevronDown className="w-3.5 h-3.5" /> Show {materials.length - 4} more</>}
               </button>
+            </div>
+          )}
+          {quoteComments.length > 0 && (
+            <div className="px-4 py-3 border-t bg-muted/10">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                <MessageSquare className="w-3.5 h-3.5" /> Quote Discussion ({quoteComments.length})
+              </p>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {quoteComments.map((c, i) => (
+                  <div key={i} className="bg-white border rounded-md px-3 py-2">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-medium text-foreground">{c.author_name || c.author_email}</span>
+                      <span className="text-xs text-muted-foreground">{c.created_date ? format(new Date(c.created_date), 'MMM d, h:mm a') : ''}</span>
+                    </div>
+                    <p className="text-xs text-foreground">{c.message}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
           {linkedPO && (
@@ -635,6 +653,20 @@ export default function MaterialOrders() {
     queryKey: ['quoteReports-materialOrders'],
     queryFn: () => base44.entities.QuoteReport.list(null, 500),
   });
+
+  const { data: quoteComments = [] } = useQuery({
+    queryKey: ['quoteComments-materialOrders'],
+    queryFn: () => base44.entities.QuoteComment.list('-created_date', 2000),
+  });
+
+  const quoteCommentsByQuote = useMemo(() => {
+    const map = {};
+    quoteComments.forEach(c => {
+      if (!map[c.quote_id]) map[c.quote_id] = [];
+      map[c.quote_id].push(c);
+    });
+    return map;
+  }, [quoteComments]);
 
   const payment1ByQuote = useMemo(() => {
     const map = {};
@@ -1117,6 +1149,7 @@ export default function MaterialOrders() {
                 quoteReport={payment1ByQuote[quote.id]}
                 currentUser={user}
                 onSaveComments={saveComments}
+                quoteComments={quoteCommentsByQuote[quote.id] || []}
               />
             ))}
           </div>
