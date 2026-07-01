@@ -2,10 +2,9 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, FileText, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen } from 'lucide-react';
+import { CalendarClock, Building2, ArrowRight, AlertTriangle, ShieldCheck, BookOpen } from 'lucide-react';
 
 const SCHEDULING_CARDS = [
-  { title: 'Subcontractor Report', description: 'View subcontractor performance and scopes', icon: FileText, path: '/contractor-report', color: 'bg-indigo-100 text-indigo-700' },
   { title: 'Subcontractors', description: 'Manage subcontractor contacts and information', icon: Building2, path: '/subcontractors', color: 'bg-cyan-100 text-cyan-700' },
 ];
 

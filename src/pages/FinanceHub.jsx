@@ -215,6 +215,7 @@ function SubcontractorsTab() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <QuickActionCard card={QUICK_ACTIONS[1]} />
         <QuickActionCard card={QUICK_ACTIONS[3]} />
+        <QuickActionCard card={{ label: 'Subcontractor Report', description: 'View subcontractor performance and scopes', icon: Search, path: '/contractor-report', color: 'text-indigo-600', bg: 'bg-indigo-50' }} />
       </div>
     </div>
   );
