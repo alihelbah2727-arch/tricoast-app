@@ -716,38 +716,6 @@ export default function MaterialOrders() {
 
       </div>
 
-      {/* Summary Bar */}
-      {!isLoading && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-          <Card className="p-4">
-            <div className="text-xs text-muted-foreground mb-1">
-              {showAllSoldJobs ? 'All Sold Orders' : 'P1 Verified Orders'}
-            </div>
-            <div className="text-2xl font-bold">{filteredQuotes.length}</div>
-          </Card>
-          <Card className="p-4">
-            <div className="text-xs text-muted-foreground mb-1">Total Allowance</div>
-            <div className="text-2xl font-bold text-primary">${grandTotal.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-          </Card>
-          <Card className="p-4 hidden sm:block">
-            <div className="text-xs text-muted-foreground mb-1">
-              {showAllSoldJobs ? 'All Standalone POs' : 'P1 Verified POs'}
-            </div>
-            <div className="text-2xl font-bold">{filteredStandalonePOs.length}</div>
-          </Card>
-          <Card className={`p-4 hidden sm:block ${overdueIncompleteCount > 0 ? 'border-red-300 bg-red-50' : ''}`}>
-            <div className="flex items-center gap-1.5 mb-1">
-              <AlertTriangle className={`w-3.5 h-3.5 ${overdueIncompleteCount > 0 ? 'text-red-500' : 'text-muted-foreground'}`} />
-              <div className={`text-xs font-medium ${overdueIncompleteCount > 0 ? 'text-red-600' : 'text-muted-foreground'}`}>Overdue Incomplete POs</div>
-            </div>
-            <div className={`text-2xl font-bold ${overdueIncompleteCount > 0 ? 'text-red-600' : 'text-foreground'}`}>{overdueIncompleteCount}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">past ETA, not complete</div>
-          </Card>
-        </div>
-      )}
-
-      {!isLoading && <MaterialOrderActivitySummary materials={materials} />}
-
       {/* Orders by Store */}
       {!isLoading && (
         <div className="mb-6">
