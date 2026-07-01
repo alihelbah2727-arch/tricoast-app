@@ -496,6 +496,11 @@ export default function MaterialOrders() {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
   const [filterRenoType, setFilterRenoType] = useState('All');
+  const [filterStore, setFilterStore] = useState('All');
+  const [filterDistrict, setFilterDistrict] = useState('All');
+  const [filterSalesRep, setFilterSalesRep] = useState('All');
+  const [filterDelivery, setFilterDelivery] = useState('All');
+  const [filterOnlineStatus, setFilterOnlineStatus] = useState('All');
   const [sortBy, setSortBy] = useState('date_desc');
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -511,6 +516,7 @@ export default function MaterialOrders() {
   const [storeTableCollapsed, setStoreTableCollapsed] = useState(true);
   const [storeDistrictFilter, setStoreDistrictFilter] = useState('All');
   const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -595,6 +601,24 @@ export default function MaterialOrders() {
     return Array.from(types).sort();
   }, [quotes]);
 
+  const storeOptions = useMemo(() => {
+    const stores = new Set(quotes.filter(q => q.store_name).map(q => q.store_name));
+    return Array.from(stores).sort();
+  }, [quotes]);
+
+  const districtOptions = useMemo(() => {
+    const districts = new Set(quotes.filter(q => q.district).map(q => q.district));
+    return Array.from(districts).sort();
+  }, [quotes]);
+
+  const salesRepOptions = useMemo(() => {
+    const reps = new Set(quotes.filter(q => q.sales_rep_name).map(q => q.sales_rep_name));
+    return Array.from(reps).sort();
+  }, [quotes]);
+
+  const activeFilterCount = [filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus]
+    .filter(f => f !== 'All').length;
+
   const quoteToPayment = useMemo(() => {
     const map = {};
     quotes.forEach(q => {
@@ -604,6 +628,9 @@ export default function MaterialOrders() {
   }, [quotes, payment1ByQuote]);
 
   const filteredQuotes = useMemo(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const weekFromNow = new Date(today); weekFromNow.setDate(today.getDate() + 7);
+
     let list = quotes
       .filter(q => groupedMaterials[q.id]?.length > 0)
       .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
@@ -612,10 +639,33 @@ export default function MaterialOrders() {
         const matchSearch = !search ||
           q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
           q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
-          q.store_name?.toLowerCase().includes(search.toLowerCase());
+          q.store_name?.toLowerCase().includes(search.toLowerCase()) ||
+          q.sales_rep_name?.toLowerCase().includes(search.toLowerCase());
         const matchStatus = filterStatus === 'All' || q.status === filterStatus;
         const matchReno = filterRenoType === 'All' || q.renovation_type === filterRenoType;
-        return matchPayment && matchSearch && matchStatus && matchReno;
+        const matchStore = filterStore === 'All' || q.store_name === filterStore;
+        const matchDistrict = filterDistrict === 'All' || q.district === filterDistrict;
+        const matchRep = filterSalesRep === 'All' || q.sales_rep_name === filterSalesRep;
+
+        // Online order status filter — quote must have at least one matching item
+        const mats = groupedMaterials[q.id] || [];
+        const matchOnline = filterOnlineStatus === 'All' ||
+          mats.some(m => m.online_order_status === filterOnlineStatus);
+
+        // Delivery date filter (based on quote site_visit_date as proxy, or material ETAs)
+        let matchDelivery = true;
+        if (filterDelivery !== 'All') {
+          const etaDates = mats.filter(m => m.eta).map(m => new Date(m.eta));
+          if (filterDelivery === 'this_week') {
+            matchDelivery = etaDates.some(d => d >= today && d <= weekFromNow);
+          } else if (filterDelivery === 'overdue') {
+            matchDelivery = etaDates.some(d => d < today);
+          } else if (filterDelivery === 'no_eta') {
+            matchDelivery = mats.some(m => m.source === 'Online' && !m.eta);
+          }
+        }
+
+        return matchPayment && matchSearch && matchStatus && matchReno && matchStore && matchDistrict && matchRep && matchOnline && matchDelivery;
       });
 
     list.sort((a, b) => {
@@ -637,7 +687,7 @@ export default function MaterialOrders() {
     });
 
     return list;
-  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
+  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, sortBy, showAllSoldJobs, payment1ByQuote]);
 
   const allStandalonePOs = useMemo(() => {
     return materialOrders.filter(po => {
@@ -814,15 +864,14 @@ export default function MaterialOrders() {
 
       {/* Filters */}
       <Card className="p-4 mb-6">
+        {/* Primary filters row */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search by quote, customer, or store..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
+            <Input placeholder="Search by quote, customer, store, or rep..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
           </div>
           <Select value={showAllSoldJobs ? 'all' : 'p1'} onValueChange={v => { setShowAllSoldJobs(v === 'all'); setPage(1); }}>
-            <SelectTrigger className="w-full sm:w-48">
-              <SelectValue />
-            </SelectTrigger>
+            <SelectTrigger className="w-full sm:w-48"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="p1">P1 Verified Only</SelectItem>
               <SelectItem value="all">All Sold Jobs</SelectItem>
@@ -832,9 +881,6 @@ export default function MaterialOrders() {
             <SelectTrigger className="w-full sm:w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="All">All Status</SelectItem>
-              <SelectItem value="Draft">Draft</SelectItem>
-              <SelectItem value="In-progress">In-progress</SelectItem>
-              <SelectItem value="Sent">Sent</SelectItem>
               <SelectItem value="Sold">Sold</SelectItem>
               <SelectItem value="Sold Paid in Full">Sold Paid in Full</SelectItem>
             </SelectContent>
@@ -863,6 +909,76 @@ export default function MaterialOrders() {
           <Button onClick={exportCSV} variant="outline" className="gap-2"><Download className="w-4 h-4" /> Export CSV</Button>
           {!isSalesRep && (
             <Button onClick={() => navigate('/material-order-create')} className="gap-2"><Plus className="w-4 h-4" /> Create PO</Button>
+          )}
+        </div>
+
+        {/* Advanced filters toggle */}
+        <div className="mt-3 pt-3 border-t">
+          <button
+            onClick={() => setShowAdvancedFilters(f => !f)}
+            className="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {showAdvancedFilters ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            Advanced Filters
+            {activeFilterCount > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">{activeFilterCount}</span>
+            )}
+          </button>
+          {showAdvancedFilters && (
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {/* Store */}
+              <Select value={filterStore} onValueChange={v => { setFilterStore(v); setPage(1); }}>
+                <SelectTrigger><SelectValue placeholder="All Stores" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Stores</SelectItem>
+                  {storeOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {/* District */}
+              <Select value={filterDistrict} onValueChange={v => { setFilterDistrict(v); setPage(1); }}>
+                <SelectTrigger><SelectValue placeholder="All Districts" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Districts</SelectItem>
+                  {districtOptions.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {/* Sales Rep */}
+              <Select value={filterSalesRep} onValueChange={v => { setFilterSalesRep(v); setPage(1); }}>
+                <SelectTrigger><SelectValue placeholder="All Sales Reps" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Sales Reps</SelectItem>
+                  {salesRepOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {/* Delivery / ETA window */}
+              <Select value={filterDelivery} onValueChange={v => { setFilterDelivery(v); setPage(1); }}>
+                <SelectTrigger><SelectValue placeholder="Delivery Window" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Delivery Dates</SelectItem>
+                  <SelectItem value="this_week">ETA This Week</SelectItem>
+                  <SelectItem value="overdue">ETA Overdue</SelectItem>
+                  <SelectItem value="no_eta">Missing ETA</SelectItem>
+                </SelectContent>
+              </Select>
+              {/* Online order status */}
+              <Select value={filterOnlineStatus} onValueChange={v => { setFilterOnlineStatus(v); setPage(1); }}>
+                <SelectTrigger><SelectValue placeholder="Online Order Status" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Online Status</SelectItem>
+                  <SelectItem value="Ordered">Ordered</SelectItem>
+                  <SelectItem value="Shipped">Shipped</SelectItem>
+                  <SelectItem value="Delivered">Delivered</SelectItem>
+                </SelectContent>
+              </Select>
+              {activeFilterCount > 0 && (
+                <button
+                  onClick={() => { setFilterStore('All'); setFilterDistrict('All'); setFilterSalesRep('All'); setFilterDelivery('All'); setFilterOnlineStatus('All'); setPage(1); }}
+                  className="text-xs text-destructive hover:text-destructive/80 text-left col-span-full"
+                >
+                  Clear advanced filters
+                </button>
+              )}
+            </div>
           )}
         </div>
       </Card>
