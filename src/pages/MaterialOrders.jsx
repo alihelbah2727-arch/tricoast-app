@@ -12,7 +12,6 @@ import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
@@ -748,9 +747,6 @@ export default function MaterialOrders() {
       )}
 
       {!isLoading && <MaterialOrderActivitySummary materials={materials} />}
-      {!isLoading && !isSalesRep && (
-        <MaterialCostBalanceWidget quotes={filteredQuotes} groupedMaterials={groupedMaterials} />
-      )}
 
       {/* Orders by Store */}
       {!isLoading && (

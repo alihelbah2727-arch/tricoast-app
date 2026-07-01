@@ -19,6 +19,7 @@ import CostBreakdownCard from '@/components/reporting/CostBreakdownCard';
 import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
 import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChart';
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
+import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
 
 const STATUS_COLORS = {
   'New': '#64748b',
@@ -77,6 +78,21 @@ export default function Reporting() {
     queryFn: () => base44.entities.ScopeLineItem.list('-created_date', 2000),
     enabled: user?.role === 'admin' || user?.role === 'finance',
   });
+
+  const { data: allMaterialLines = [] } = useQuery({
+    queryKey: ['allMaterialLinesReporting'],
+    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
+    enabled: user?.role === 'admin' || user?.role === 'finance',
+  });
+
+  const groupedMaterials = useMemo(() => {
+    const groups = {};
+    allMaterialLines.forEach(m => {
+      if (!groups[m.quote_id]) groups[m.quote_id] = [];
+      groups[m.quote_id].push(m);
+    });
+    return groups;
+  }, [allMaterialLines]);
 
   const reportMap = useMemo(() => {
     const map = {};
@@ -429,7 +445,12 @@ export default function Reporting() {
         </div>
       </div>
 
-      {activeTab === 'finance' && <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />}
+      {activeTab === 'finance' && (
+        <>
+          <MaterialCostBalanceWidget quotes={soldQuotes} groupedMaterials={groupedMaterials} />
+          <FinancePanel soldQuotes={soldQuotes} reportMap={reportMap} combinedRows={combinedRows} allServiceLines={allServiceLines} />
+        </>
+      )}
       {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'competitor' && <QuoteComparisonAnalytics />}
