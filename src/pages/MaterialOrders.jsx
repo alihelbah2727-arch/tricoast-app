@@ -834,6 +834,16 @@ export default function MaterialOrders() {
     }).length;
   }, [materialOrders, materials]);
 
+  const overdueDeliveryPOs = useMemo(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return materialOrders.filter(po => {
+      if (po.materials_arrived_date) return false;
+      if (!po.delivery_date) return false;
+      const d = new Date(po.delivery_date); d.setHours(0, 0, 0, 0);
+      return d < today;
+    }).sort((a, b) => new Date(a.delivery_date) - new Date(b.delivery_date));
+  }, [materialOrders]);
+
   const grandTotal = useMemo(() => {
     return filteredQuotes.reduce((sum, q) => sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0);
   }, [filteredQuotes, groupedMaterials]);
@@ -1167,6 +1177,34 @@ export default function MaterialOrders() {
             </div>
           )}
         </>
+      )}
+
+      {/* Overdue Deliveries Banner */}
+      {!isSalesRep && !isLoading && overdueDeliveryPOs.length > 0 && (
+        <div className="mt-8 mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-red-800">
+                {overdueDeliveryPOs.length} overdue deliver{overdueDeliveryPOs.length !== 1 ? 'ies' : 'y'} — delivery date passed, not yet marked arrived
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {overdueDeliveryPOs.map(po => (
+                  <Link
+                    key={po.id}
+                    to={`/material-order-edit/${po.id}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-100 border border-red-200 text-xs font-medium text-red-800 hover:bg-red-200 transition-colors"
+                  >
+                    <span className="font-semibold">{po.order_number}</span>
+                    <span className="text-red-600">·</span>
+                    <span>{po.customer_name}</span>
+                    <span className="text-red-500">· was {format(new Date(po.delivery_date), 'MMM d')}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Standalone POs */}
