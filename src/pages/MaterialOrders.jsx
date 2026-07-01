@@ -587,13 +587,16 @@ export default function MaterialOrders() {
     return list;
   }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
 
-  const filteredStandalonePOs = useMemo(() => {
+  const allStandalonePOs = useMemo(() => {
     return materialOrders.filter(po => {
-      const matchStatus = filterPOStatus === 'All' || po.status === filterPOStatus;
       const matchPayment = showAllSoldJobs || (quoteToPayment[po.order_number]?.payment_1_verified === true);
-      return matchStatus && matchPayment;
+      return matchPayment;
     });
-  }, [materialOrders, filterPOStatus, showAllSoldJobs, quoteToPayment]);
+  }, [materialOrders, showAllSoldJobs, quoteToPayment]);
+
+  const filteredStandalonePOs = useMemo(() => {
+    return allStandalonePOs.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus);
+  }, [allStandalonePOs, filterPOStatus]);
 
   const overdueIncompleteCount = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -883,7 +886,7 @@ export default function MaterialOrders() {
       )}
 
       {/* Standalone POs */}
-      {!isSalesRep && filteredStandalonePOs.length > 0 && (
+      {!isSalesRep && allStandalonePOs.length > 0 && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 mt-10 mb-4">
             <h2 className="text-lg font-semibold">Standalone Purchase Orders</h2>
@@ -894,7 +897,7 @@ export default function MaterialOrders() {
                   onClick={() => setFilterPOStatus(s)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterPOStatus === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
                 >
-                  {s} <span className="ml-1 opacity-60">{s === 'All' ? filteredStandalonePOs.length : filteredStandalonePOs.filter(p => p.status === s).length}</span>
+                  {s} <span className="ml-1 opacity-60">{s === 'All' ? allStandalonePOs.length : allStandalonePOs.filter(p => p.status === s).length}</span>
                 </button>
               ))}
             </div>
