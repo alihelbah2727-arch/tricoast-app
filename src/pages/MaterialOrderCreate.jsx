@@ -104,9 +104,10 @@ export default function MaterialOrderCreate() {
 
   const handleSave = async () => {
     const errors = [];
-    if (!po.customer_name) errors.push('Customer name is required');
-    if (!po.customer_phone) errors.push('Customer phone is required');
-    if (!po.customer_address) errors.push('Customer address is required');
+    const hasLinkedContext = !!po.lead_id || !!po.parent_material_order_id;
+    if (!hasLinkedContext && !po.customer_name) errors.push('Customer name is required');
+    if (!hasLinkedContext && !po.customer_phone) errors.push('Customer phone is required');
+    if (!hasLinkedContext && !po.customer_address) errors.push('Customer address is required');
     if (!po.order_date) errors.push('Order date is required');
     if (materials.length === 0) errors.push('At least one material is required');
     const blankMaterials = materials.filter(m => !m.material);
@@ -333,7 +334,7 @@ export default function MaterialOrderCreate() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Name *</Label>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Name {!selectedLead && !selectedRelatedPO && <span className="text-destructive">*</span>}</Label>
             <Input value={po.customer_name} onChange={e => setPO(p => ({ ...p, customer_name: e.target.value }))} placeholder="Customer name" />
           </div>
           <div>
@@ -341,11 +342,11 @@ export default function MaterialOrderCreate() {
             <Input type="email" value={po.customer_email} onChange={e => setPO(p => ({ ...p, customer_email: e.target.value }))} placeholder="customer@example.com" />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Phone <span className="text-destructive">*</span></Label>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Phone {!selectedLead && !selectedRelatedPO && <span className="text-destructive">*</span>}</Label>
             <Input value={po.customer_phone} onChange={e => setPO(p => ({ ...p, customer_phone: e.target.value }))} placeholder="(555) 123-4567" />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">Address <span className="text-destructive">*</span></Label>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Address {!selectedLead && !selectedRelatedPO && <span className="text-destructive">*</span>}</Label>
             <Input value={po.customer_address} onChange={e => setPO(p => ({ ...p, customer_address: e.target.value }))} placeholder="Street address" />
           </div>
         </div>
