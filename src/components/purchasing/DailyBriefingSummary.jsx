@@ -86,8 +86,11 @@ export default function DailyBriefingSummary() {
       },
       itemLists: {
         incompletePOs,
+        completePOs,
         arrivedToday,
         pendingDelivery,
+        allSoldQuotes: soldQuotes,
+        overdueOnline,
       },
     };
   }, [quotes, materials, materialOrders, today]);
@@ -105,7 +108,10 @@ export default function DailyBriefingSummary() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-          <div className="p-3 rounded-lg bg-white border shadow-sm">
+          <div
+            className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-blue-300 hover:shadow-md transition-all"
+            onClick={() => openSheet('Active Sold Orders', 'allSoldQuotes', 'quote')}
+          >
             <div className="flex items-center gap-2 mb-1">
               <Package className="w-4 h-4 text-blue-600" />
               <span className="text-xs font-medium text-muted-foreground">Active Orders</span>
@@ -121,7 +127,10 @@ export default function DailyBriefingSummary() {
             <p className="text-xl font-bold text-primary">${stats.totalAllowance.toLocaleString('en-CA', { maximumFractionDigits: 0 })}</p>
           </div>
 
-          <div className="p-3 rounded-lg bg-white border shadow-sm">
+          <div
+            className={`p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:shadow-md transition-all ${stats.overdueOnline > 0 ? 'hover:border-red-300' : 'hover:border-emerald-300'}`}
+            onClick={() => openSheet('Overdue Online Orders', 'overdueOnline', 'overdueLineItem')}
+          >
             <div className="flex items-center gap-2 mb-1">
               <AlertTriangle className="w-4 h-4 text-red-500" />
               <span className="text-xs font-medium text-muted-foreground">Overdue</span>
@@ -129,7 +138,10 @@ export default function DailyBriefingSummary() {
             <p className={`text-xl font-bold ${stats.overdueOnline > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.overdueOnline}</p>
           </div>
 
-          <div className="p-3 rounded-lg bg-white border shadow-sm">
+          <div
+            className="p-3 rounded-lg bg-white border shadow-sm cursor-pointer hover:border-emerald-300 hover:shadow-md transition-all"
+            onClick={() => openSheet('Complete POs', 'completePOs', 'materialOrder')}
+          >
             <div className="flex items-center gap-2 mb-1">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span className="text-xs font-medium text-muted-foreground">Complete POs</span>

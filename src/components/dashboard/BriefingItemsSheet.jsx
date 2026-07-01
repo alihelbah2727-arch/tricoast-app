@@ -27,6 +27,10 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
     } else if (type === 'materialOrder' || type === 'incompletePOs' || type === 'deliveriesToday') {
       navigate(`/material-order/${item.id}`);
       onClose();
+    } else if (type === 'overdueLineItem') {
+      // No direct page, navigate to materials status
+      navigate('/purchasing');
+      onClose();
     }
   }
 
@@ -51,18 +55,31 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground truncate">
-                  {item.customer_name || item.name || `Item #${i + 1}`}
+                  {type === 'overdueLineItem'
+                    ? (item.material || `Item #${i + 1}`)
+                    : (item.customer_name || item.name || `Item #${i + 1}`)}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-                  {item.quote_number && <span className="text-xs text-muted-foreground">#{item.quote_number}</span>}
-                  {item.lead_number && <span className="text-xs text-muted-foreground">#{item.lead_number}</span>}
-                  {item.order_number && <span className="text-xs text-muted-foreground">PO #{item.order_number}</span>}
-                  {item.status && <Badge variant="outline" className="text-xs px-1.5 py-0">{item.status}</Badge>}
-                  {item.total != null && <span className="text-xs font-medium text-primary">{fmt(item.total)}</span>}
-                  {item.site_visit_date && <span className="text-xs text-amber-600">Visit: {fmtDate(item.site_visit_date)}</span>}
-                  {item.delivery_date && <span className="text-xs text-blue-600">Delivery: {fmtDate(item.delivery_date)}</span>}
-                  {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
-                  {item.region && <span className="text-xs text-muted-foreground">{item.region}</span>}
+                  {type === 'overdueLineItem' ? (
+                    <>
+                      {item.sku && <span className="text-xs text-muted-foreground">SKU: {item.sku}</span>}
+                      {item.eta && <span className="text-xs text-red-600">ETA: {fmtDate(item.eta)}</span>}
+                      {item.quantity && <span className="text-xs text-muted-foreground">Qty: {item.quantity}</span>}
+                      <Badge variant="outline" className="text-xs px-1.5 py-0 border-red-300 text-red-600">Overdue</Badge>
+                    </>
+                  ) : (
+                    <>
+                      {item.quote_number && <span className="text-xs text-muted-foreground">#{item.quote_number}</span>}
+                      {item.lead_number && <span className="text-xs text-muted-foreground">#{item.lead_number}</span>}
+                      {item.order_number && <span className="text-xs text-muted-foreground">PO #{item.order_number}</span>}
+                      {item.status && <Badge variant="outline" className="text-xs px-1.5 py-0">{item.status}</Badge>}
+                      {item.total != null && <span className="text-xs font-medium text-primary">{fmt(item.total)}</span>}
+                      {item.site_visit_date && <span className="text-xs text-amber-600">Visit: {fmtDate(item.site_visit_date)}</span>}
+                      {item.delivery_date && <span className="text-xs text-blue-600">Delivery: {fmtDate(item.delivery_date)}</span>}
+                      {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
+                      {item.region && <span className="text-xs text-muted-foreground">{item.region}</span>}
+                    </>
+                  )}
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 ml-2 group-hover:text-foreground transition-colors" />
