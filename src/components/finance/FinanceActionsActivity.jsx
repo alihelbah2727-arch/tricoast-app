@@ -2,10 +2,11 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Clock, CheckCircle2, AlertCircle, DollarSign, FileSignature, CreditCard } from 'lucide-react';
+import { Clock, CheckCircle2, AlertCircle, DollarSign, FileSignature, CreditCard, ArrowRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import moment from 'moment';
+import { useNavigate } from 'react-router-dom';
 
 const ACTIVITY_ICONS = {
   payment_verified: { icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -16,11 +17,14 @@ const ACTIVITY_ICONS = {
   default: { icon: Clock, color: 'text-slate-600', bg: 'bg-slate-50' },
 };
 
-function ActivityItem({ activity }) {
+function ActivityItem({ activity, onClick }) {
   const IconConfig = ACTIVITY_ICONS[activity.type] || ACTIVITY_ICONS.default;
   
   return (
-    <div className="flex items-start gap-3 py-3 border-b last:border-b-0">
+    <div
+      className={`flex items-start gap-3 py-3 border-b last:border-b-0 rounded-lg px-1 -mx-1 transition-colors ${activity.quoteId ? 'cursor-pointer hover:bg-muted/40' : ''}`}
+      onClick={activity.quoteId ? onClick : undefined}
+    >
       <div className={`w-9 h-9 rounded-lg ${IconConfig.bg} flex items-center justify-center flex-shrink-0`}>
         <IconConfig.icon className={`w-4 h-4 ${IconConfig.color}`} />
       </div>
@@ -35,11 +39,13 @@ function ActivityItem({ activity }) {
           {activity.quoteNumber}
         </Badge>
       )}
+      {activity.quoteId && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0 self-center" />}
     </div>
   );
 }
 
 export default function FinanceActionsActivity() {
+  const navigate = useNavigate();
   const { data: activities = [] } = useQuery({
     queryKey: ['finance-activities'],
     queryFn: async () => {
@@ -58,6 +64,7 @@ export default function FinanceActionsActivity() {
             description: `Payment 1 verified for ${quote?.customer_name || 'Job'}`,
             timestamp: report.payment_1_date,
             quoteNumber: quote?.quote_number,
+            quoteId: quote?.id,
           });
         }
         if (report.payment_2_verified && report.payment_2_date) {
@@ -67,6 +74,7 @@ export default function FinanceActionsActivity() {
             description: `Payment 2 verified for ${quote?.customer_name || 'Job'}`,
             timestamp: report.payment_2_date,
             quoteNumber: quote?.quote_number,
+            quoteId: quote?.id,
           });
         }
       });
@@ -78,6 +86,7 @@ export default function FinanceActionsActivity() {
             description: `Contract signed by ${quote.customer_name}`,
             timestamp: quote.customer_signature_date,
             quoteNumber: quote.quote_number,
+            quoteId: quote.id,
           });
         }
         if (quote.status === 'Sold' && quote.quote_date) {
@@ -90,6 +99,7 @@ export default function FinanceActionsActivity() {
               description: `Job sold: ${quote.customer_name}`,
               timestamp: quote.quote_date,
               quoteNumber: quote.quote_number,
+              quoteId: quote.id,
             });
           }
         }
@@ -180,17 +190,21 @@ export default function FinanceActionsActivity() {
                 className={`p-4 cursor-pointer hover:shadow-md transition-shadow border-l-4 ${
                   item.type === 'urgent' ? 'border-l-rose-500 bg-rose-50/30' : 'border-l-amber-500 bg-amber-50/30'
                 }`}
+                onClick={() => navigate(item.path)}
               >
                 <div className="flex items-start justify-between">
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sm text-foreground">{item.title}</p>
                     <p className="text-xs text-muted-foreground mt-1">{item.description}</p>
                   </div>
-                  <Badge className={`${
-                    item.type === 'urgent' ? 'bg-rose-600' : 'bg-amber-600'
-                  } text-white`}>
-                    {item.count}
-                  </Badge>
+                  <div className="flex items-center gap-2 shrink-0 ml-3">
+                    <Badge className={`${
+                      item.type === 'urgent' ? 'bg-rose-600' : 'bg-amber-600'
+                    } text-white`}>
+                      {item.count}
+                    </Badge>
+                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                  </div>
                 </div>
               </Card>
             ))}
@@ -206,14 +220,14 @@ export default function FinanceActionsActivity() {
       <Card className="p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold text-foreground">Recent Activity</h3>
-          <Button variant="ghost" size="sm" className="text-xs h-7">
+          <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => navigate('/quotes')}>
             View All
           </Button>
         </div>
         {activities.length > 0 ? (
           <div>
             {activities.map((activity, idx) => (
-              <ActivityItem key={idx} activity={activity} />
+              <ActivityItem key={idx} activity={activity} onClick={() => activity.quoteId && navigate(`/quote/${activity.quoteId}`)} />
             ))}
           </div>
         ) : (
