@@ -69,6 +69,29 @@
       "type": "string",
       "description": "Additional notes for the order"
     },
+    "comments": {
+      "type": "array",
+      "default": [],
+      "description": "Internal comments log for this material order",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "author_email": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
     "total_amount": {
       "type": "number",
       "default": 0,

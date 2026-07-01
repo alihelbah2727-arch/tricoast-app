@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -138,8 +139,63 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport }) {
+function CommentsSection({ entityId, comments = [], currentUser, onSave }) {
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleAdd = async () => {
+    if (!text.trim()) return;
+    setSaving(true);
+    const newComment = {
+      text: text.trim(),
+      author: currentUser?.full_name || currentUser?.email || 'Unknown',
+      author_email: currentUser?.email || '',
+      timestamp: new Date().toISOString(),
+    };
+    const updated = [...comments, newComment];
+    await onSave(entityId, updated);
+    setText('');
+    setSaving(false);
+  };
+
+  return (
+    <div className="px-4 py-3 border-t bg-muted/10">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+        <MessageSquare className="w-3.5 h-3.5" /> Comments {comments.length > 0 && `(${comments.length})`}
+      </p>
+      {comments.length > 0 && (
+        <div className="space-y-2 mb-3 max-h-40 overflow-y-auto">
+          {comments.map((c, i) => (
+            <div key={i} className="bg-white border rounded-md px-3 py-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-foreground">{c.author}</span>
+                <span className="text-xs text-muted-foreground">{c.timestamp ? format(new Date(c.timestamp), 'MMM d, h:mm a') : ''}</span>
+              </div>
+              <p className="text-xs text-foreground">{c.text}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-2 items-end">
+        <Textarea
+          placeholder="Add a comment..."
+          value={text}
+          onChange={e => setText(e.target.value)}
+          className="text-xs min-h-[60px] resize-none flex-1"
+          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleAdd(); }}
+        />
+        <Button size="sm" onClick={handleAdd} disabled={saving || !text.trim()} className="gap-1.5 shrink-0">
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
+          Post
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
+  const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
@@ -260,6 +316,11 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
                 : null
           )}
           <ValidationBadge issues={validationIssues} />
+          {linkedPO?.comments?.length > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-700">
+              <MessageSquare className="w-3 h-3" />{linkedPO.comments.length}
+            </span>
+          )}
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
@@ -309,6 +370,14 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
                 {expanded ? <><ChevronUp className="w-3.5 h-3.5" /> Show less</> : <><ChevronDown className="w-3.5 h-3.5" /> Show {materials.length - 4} more</>}
               </button>
             </div>
+          )}
+          {linkedPO && (
+            <CommentsSection
+              entityId={linkedPO.id}
+              comments={linkedPO.comments || []}
+              currentUser={currentUser}
+              onSave={onSaveComments}
+            />
           )}
         </div>
       )}
@@ -414,11 +483,12 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport }) {
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
   const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
+  const commentCount = po.comments?.length || 0;
 
   return (
     <div className="border rounded-lg bg-card overflow-hidden">
@@ -445,6 +515,11 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                 : null
           )}
           <ValidationBadge issues={validationIssues} />
+          {commentCount > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-700">
+              <MessageSquare className="w-3 h-3" />{commentCount}
+            </span>
+          )}
           <Select value={po.status} onValueChange={val => onStatusChange(po.id, val)}>
             <SelectTrigger className="h-6 text-xs px-1 w-auto border-none shadow-none p-0 focus:ring-0">
               <StatusPill status={po.status} />
@@ -466,24 +541,32 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
           <Button variant="ghost" size="sm" onClick={() => onDelete(po.id)} disabled={deletingId === po.id} className="h-7 px-2 text-destructive hover:text-destructive">
             {deletingId === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
           </Button>
-          {poMaterials.length > 0 && (
-            <button onClick={() => setExpanded(e => !e)} className="p-1 rounded hover:bg-muted transition-colors ml-1">
-              {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-            </button>
-          )}
+          <button onClick={() => setExpanded(e => !e)} className="p-1 rounded hover:bg-muted transition-colors ml-1">
+            {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+          </button>
         </div>
       </div>
 
-      {expanded && poMaterials.length > 0 && (
+      {expanded && (
         <div>
-          <MaterialsTable materials={visibleMaterials} isPurchasing={false} vendorMap={vendorMap} />
-          {poMaterials.length > 4 && (
-            <div className="px-4 py-2 border-t bg-muted/10">
-              <button className="text-xs text-primary hover:underline flex items-center gap-1" onClick={() => setExpanded(e => !e)}>
-                <ChevronUp className="w-3.5 h-3.5" /> Show less
-              </button>
-            </div>
+          {poMaterials.length > 0 && (
+            <>
+              <MaterialsTable materials={visibleMaterials} isPurchasing={false} vendorMap={vendorMap} />
+              {poMaterials.length > 4 && (
+                <div className="px-4 py-2 border-t bg-muted/10">
+                  <button className="text-xs text-primary hover:underline flex items-center gap-1" onClick={() => setExpanded(e => !e)}>
+                    <ChevronUp className="w-3.5 h-3.5" /> Show less
+                  </button>
+                </div>
+              )}
+            </>
           )}
+          <CommentsSection
+            entityId={po.id}
+            comments={po.comments || []}
+            currentUser={currentUser}
+            onSave={onSaveComments}
+          />
         </div>
       )}
     </div>
@@ -583,6 +666,11 @@ export default function MaterialOrders() {
     await base44.entities.Quote.update(quoteId, { status });
     queryClient.invalidateQueries({ queryKey: ['allQuotes', user?.email] });
     toast.success('Quote status updated');
+  };
+
+  const saveComments = async (poId, comments) => {
+    await base44.entities.MaterialOrder.update(poId, { comments });
+    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
   };
 
   const isLoading = loadingQuotes || loadingMaterials || loadingPOs;
@@ -1027,6 +1115,8 @@ export default function MaterialOrders() {
                 allPoMaterials={materials}
                 vendorMap={vendorMap}
                 quoteReport={payment1ByQuote[quote.id]}
+                currentUser={user}
+                onSaveComments={saveComments}
               />
             ))}
           </div>
@@ -1087,6 +1177,8 @@ export default function MaterialOrders() {
                   isSelected={selectedArrivedPOs.has(po.id)}
                   onToggleSelect={() => toggleSelectArrivedPO(po.id)}
                   quoteReport={poReport}
+                  currentUser={user}
+                  onSaveComments={saveComments}
                 />
               );
             })}
