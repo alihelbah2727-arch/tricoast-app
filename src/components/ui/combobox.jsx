@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-export function Combobox({ options = [], value, onValueChange, placeholder = "Select...", searchPlaceholder = "Search...", emptyText = "No results found.", disabled = false, className }) {
+export function Combobox({ options = [], value, onValueChange, onChange, placeholder = "Select...", searchPlaceholder = "Search...", emptyText = "No results found.", disabled = false, className }) {
+  const handleChange = onValueChange || onChange;
   const [open, setOpen] = React.useState(false);
 
   const selected = options.find(o => o.value === value);
@@ -35,7 +36,7 @@ export function Combobox({ options = [], value, onValueChange, placeholder = "Se
                   key={opt.value}
                   value={opt.label}
                   onSelect={() => {
-                    onValueChange(opt.value);
+                    handleChange(opt.value);
                     setOpen(false);
                   }}
                 >
