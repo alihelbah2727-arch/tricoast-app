@@ -7,8 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, CheckCircle2, Clock, X, List, GitBranch } from 'lucide-react';
-import MaterialOrdersTimeline from '@/components/materialorders/MaterialOrdersTimeline';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench } from 'lucide-react';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -405,11 +404,6 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
-          {po.status === 'Incomplete' && (
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50" onClick={() => onStatusChange(po.id, 'Complete')}>
-              <CheckCircle2 className="w-3.5 h-3.5" /><span className="hidden sm:inline">Complete</span>
-            </Button>
-          )}
           <Link to={`/material-order-edit/${po.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
           </Link>
@@ -465,8 +459,6 @@ export default function MaterialOrders() {
   const [storeTableCollapsed, setStoreTableCollapsed] = useState(true);
   const [storeDistrictFilter, setStoreDistrictFilter] = useState('All');
   const [showAllSoldJobs, setShowAllSoldJobs] = useState(false);
-  const [quickFilter, setQuickFilter] = useState('all'); // 'all' | 'needs_action' | 'awaiting' | 'complete'
-  const [viewMode, setViewMode] = useState('list'); // 'list' | 'timeline'
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -560,36 +552,18 @@ export default function MaterialOrders() {
   }, [quotes, payment1ByQuote]);
 
   const filteredQuotes = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
     let list = quotes
       .filter(q => groupedMaterials[q.id]?.length > 0)
       .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
       .filter(q => {
         const matchPayment = showAllSoldJobs || (payment1ByQuote[q.id]?.payment_1_verified === true);
-        const s = search.toLowerCase();
-        const mats = groupedMaterials[q.id] || [];
         const matchSearch = !search ||
-          q.quote_number?.toLowerCase().includes(s) ||
-          q.customer_name?.toLowerCase().includes(s) ||
-          q.store_name?.toLowerCase().includes(s) ||
-          q.store_number?.toLowerCase().includes(s) ||
-          q.renovation_type?.toLowerCase().includes(s) ||
-          q.customer_address?.toLowerCase().includes(s) ||
-          mats.some(m => m.material?.toLowerCase().includes(s) || m.sku?.toLowerCase().includes(s));
+          q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
+          q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+          q.store_name?.toLowerCase().includes(search.toLowerCase());
         const matchStatus = filterStatus === 'All' || q.status === filterStatus;
         const matchReno = filterRenoType === 'All' || q.renovation_type === filterRenoType;
-
-        // Quick filter logic
-        const mats2 = groupedMaterials[q.id] || [];
-        const hasOnlineItems = mats2.some(m => m.source === 'Online');
-        const hasOverdueETA = mats2.some(m => m.source === 'Online' && m.eta && new Date(m.eta) < today);
-        const allReceived = mats2.length > 0 && mats2.every(m => m.received_on_site);
-        let matchQuick = true;
-        if (quickFilter === 'needs_action') matchQuick = hasOverdueETA || !payment1ByQuote[q.id]?.payment_1_verified;
-        if (quickFilter === 'awaiting') matchQuick = hasOnlineItems && !allReceived && !hasOverdueETA;
-        if (quickFilter === 'complete') matchQuick = allReceived;
-
-        return matchPayment && matchSearch && matchStatus && matchReno && matchQuick;
+        return matchPayment && matchSearch && matchStatus && matchReno;
       });
 
     list.sort((a, b) => {
@@ -611,7 +585,7 @@ export default function MaterialOrders() {
     });
 
     return list;
-  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy, showAllSoldJobs, payment1ByQuote, quickFilter]);
+  }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, sortBy]);
 
   const allStandalonePOs = useMemo(() => {
     return materialOrders.filter(po => {
@@ -636,27 +610,6 @@ export default function MaterialOrders() {
       });
     }).length;
   }, [materialOrders, materials]);
-
-  const quickFilterCounts = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const base = quotes.filter(q => {
-      if (!groupedMaterials[q.id]?.length) return false;
-      if (!['Sold', 'Sold Paid in Full'].includes(q.status)) return false;
-      if (!showAllSoldJobs && !payment1ByQuote[q.id]?.payment_1_verified) return false;
-      return true;
-    });
-    let needsAction = 0, awaiting = 0, complete = 0;
-    base.forEach(q => {
-      const mats = groupedMaterials[q.id] || [];
-      const hasOverdueETA = mats.some(m => m.source === 'Online' && m.eta && new Date(m.eta) < today);
-      const hasOnline = mats.some(m => m.source === 'Online');
-      const allReceived = mats.length > 0 && mats.every(m => m.received_on_site);
-      if (hasOverdueETA || !payment1ByQuote[q.id]?.payment_1_verified) needsAction++;
-      else if (hasOnline && !allReceived) awaiting++;
-      if (allReceived) complete++;
-    });
-    return { all: base.length, needsAction, awaiting, complete };
-  }, [quotes, groupedMaterials, payment1ByQuote, showAllSoldJobs]);
 
   const grandTotal = useMemo(() => {
     return filteredQuotes.reduce((sum, q) => sum + (groupedMaterials[q.id] || []).reduce((s, m) => s + (m.total_allowance || 0), 0), 0);
@@ -807,68 +760,12 @@ export default function MaterialOrders() {
         </div>
       )}
 
-      {/* Quick Filter Tabs + View Toggle */}
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <div className="flex rounded-lg border overflow-hidden shrink-0">
-          <button
-            onClick={() => setViewMode('list')}
-            className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors ${viewMode === 'list' ? 'bg-secondary text-secondary-foreground' : 'bg-card text-muted-foreground hover:bg-muted/60'}`}
-          >
-            <List className="w-3.5 h-3.5" /> List
-          </button>
-          <button
-            onClick={() => setViewMode('timeline')}
-            className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors ${viewMode === 'timeline' ? 'bg-secondary text-secondary-foreground' : 'bg-card text-muted-foreground hover:bg-muted/60'}`}
-          >
-            <GitBranch className="w-3.5 h-3.5" /> Timeline
-          </button>
-        </div>
-        <div className="w-px h-6 bg-border mx-1 shrink-0" />
-      </div>
-      <div className="flex flex-wrap gap-2 mb-4">
-        {[
-          { key: 'all', label: 'All Orders', count: quickFilterCounts.all, icon: Package },
-          { key: 'needs_action', label: 'Needs Action', count: quickFilterCounts.needsAction, icon: AlertTriangle, accent: 'rose' },
-          { key: 'awaiting', label: 'Awaiting Delivery', count: quickFilterCounts.awaiting, icon: Clock, accent: 'amber' },
-          { key: 'complete', label: 'Received', count: quickFilterCounts.complete, icon: CheckCircle2, accent: 'emerald' },
-        ].map(({ key, label, count, icon: Icon, accent }) => (
-          <button
-            key={key}
-            onClick={() => { setQuickFilter(key); setPage(1); }}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border transition-all ${
-              quickFilter === key
-                ? accent === 'rose' ? 'bg-rose-50 border-rose-300 text-rose-700'
-                : accent === 'amber' ? 'bg-amber-50 border-amber-300 text-amber-700'
-                : accent === 'emerald' ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                : 'bg-secondary text-secondary-foreground border-secondary'
-                : 'bg-card border-border text-muted-foreground hover:bg-muted/60'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
-            <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
-              quickFilter === key ? 'bg-white/60' : 'bg-muted'
-            }`}>{count}</span>
-          </button>
-        ))}
-        {quickFilter !== 'all' && (
-          <button onClick={() => setQuickFilter('all')} className="flex items-center gap-1 px-2 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground transition-colors">
-            <X className="w-3.5 h-3.5" /> Clear
-          </button>
-        )}
-      </div>
-
       {/* Filters */}
       <Card className="p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search customer, quote #, store, SKU, material..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
-            {search && (
-              <button onClick={() => { setSearch(''); setPage(1); }} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <Input placeholder="Search by quote, customer, or store..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pl-9" />
           </div>
           <Select value={showAllSoldJobs ? 'all' : 'p1'} onValueChange={v => { setShowAllSoldJobs(v === 'all'); setPage(1); }}>
             <SelectTrigger className="w-full sm:w-48">
@@ -934,12 +831,6 @@ export default function MaterialOrders() {
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
         </div>
-      ) : viewMode === 'timeline' ? (
-        <MaterialOrdersTimeline
-          quotes={filteredQuotes}
-          groupedMaterials={groupedMaterials}
-          payment1ByQuote={payment1ByQuote}
-        />
       ) : filteredQuotes.length === 0 ? (
         <Card className="p-12 text-center">
           <Package className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
