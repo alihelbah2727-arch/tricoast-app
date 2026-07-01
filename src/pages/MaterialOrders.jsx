@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare, CheckCircle } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
@@ -501,19 +501,12 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   );
 }
 
-function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, onMarkArrived, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments }) {
+function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport, currentUser, onSaveComments }) {
   const [expanded, setExpanded] = useState(false);
-  const [markingArrived, setMarkingArrived] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
   const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
   const commentCount = po.comments?.length || 0;
-
-  const handleMarkArrived = async () => {
-    setMarkingArrived(true);
-    await onMarkArrived(po.id);
-    setMarkingArrived(false);
-  };
 
   return (
     <div className="border rounded-lg bg-card overflow-hidden">
@@ -559,12 +552,6 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, o
           <Link to={`/material-order-edit/${po.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
           </Link>
-          {!po.materials_arrived_date && (
-            <Button variant="ghost" size="sm" onClick={handleMarkArrived} disabled={markingArrived} className="h-7 px-2 gap-1 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50">
-              {markingArrived ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">Arrived</span>
-            </Button>
-          )}
           <Button variant="ghost" size="sm" onClick={() => onSend(po)} disabled={sendingEmail === po.id} className="h-7 px-2 gap-1 text-xs">
             {sendingEmail === po.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">Send</span>
@@ -716,12 +703,6 @@ export default function MaterialOrders() {
   const saveComments = async (poId, comments) => {
     await base44.entities.MaterialOrder.update(poId, { comments });
     queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-  };
-
-  const markArrived = async (poId) => {
-    await base44.entities.MaterialOrder.update(poId, { materials_arrived_date: new Date().toISOString().split('T')[0] });
-    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-    toast.success('Marked as arrived');
   };
 
   const isLoading = loadingQuotes || loadingMaterials || loadingPOs;
@@ -1231,7 +1212,6 @@ export default function MaterialOrders() {
                   quoteReport={poReport}
                   currentUser={user}
                   onSaveComments={saveComments}
-                  onMarkArrived={markArrived}
                 />
               );
             })}
