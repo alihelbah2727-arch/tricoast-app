@@ -17,6 +17,54 @@ import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
+// Returns an array of issue strings for a standalone PO
+function getPOValidationIssues(po, poMaterials) {
+  const issues = [];
+  if (!po.delivery_date) issues.push('Missing delivery date');
+  if (!po.customer_address) issues.push('Missing delivery address');
+  const onlineMissingEta = poMaterials.filter(m => m.source === 'Online' && !m.eta);
+  if (onlineMissingEta.length > 0) issues.push(`${onlineMissingEta.length} online item${onlineMissingEta.length > 1 ? 's' : ''} missing ETA`);
+  return issues;
+}
+
+// Returns an array of issue strings for a quote-based material order
+function getQuoteValidationIssues(quote, materials) {
+  const issues = [];
+  if (!quote.customer_address) issues.push('Missing delivery address');
+  const onlineMissingEta = materials.filter(m => m.source === 'Online' && !m.eta);
+  if (onlineMissingEta.length > 0) issues.push(`${onlineMissingEta.length} online item${onlineMissingEta.length > 1 ? 's' : ''} missing ETA`);
+  return issues;
+}
+
+function ValidationBadge({ issues }) {
+  const [open, setOpen] = useState(false);
+  if (!issues || issues.length === 0) return null;
+  return (
+    <div className="relative inline-block">
+      <button
+        onClick={e => { e.stopPropagation(); setOpen(o => !o); }}
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-xs font-medium text-amber-700 hover:bg-amber-100 transition-colors"
+      >
+        <AlertTriangle className="w-3 h-3" />
+        {issues.length} issue{issues.length > 1 ? 's' : ''}
+      </button>
+      {open && (
+        <div className="absolute z-50 left-0 top-full mt-1 w-56 bg-white border border-amber-200 rounded-lg shadow-lg p-3">
+          <p className="text-xs font-semibold text-amber-800 mb-2">Needs Attention</p>
+          <ul className="space-y-1">
+            {issues.map((issue, i) => (
+              <li key={i} className="text-xs text-amber-700 flex items-start gap-1.5">
+                <span className="mt-0.5 shrink-0">•</span>{issue}
+              </li>
+            ))}
+          </ul>
+          <button onClick={e => { e.stopPropagation(); setOpen(false); }} className="mt-2 text-xs text-muted-foreground hover:text-foreground">Dismiss</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const STATUS_STYLES = {
   Draft:              { bg: 'bg-slate-100',   text: 'text-slate-700',   dot: 'bg-slate-400' },
   'In-progress':      { bg: 'bg-amber-50',    text: 'text-amber-700',   dot: 'bg-amber-400' },
@@ -91,6 +139,7 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
 }
 
 function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport }) {
+  const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
@@ -210,6 +259,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
                 ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-700">⏳ P1 Pending</span>
                 : null
           )}
+          <ValidationBadge issues={validationIssues} />
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
@@ -367,6 +417,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
 function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, sendingEmail, deletingId, vendorMap, isSelected, onToggleSelect, quoteReport }) {
   const [expanded, setExpanded] = useState(false);
   const totalAllowance = poMaterials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
+  const validationIssues = useMemo(() => getPOValidationIssues(po, poMaterials), [po, poMaterials]);
   const visibleMaterials = expanded ? poMaterials : poMaterials.slice(0, 4);
 
   return (
@@ -393,6 +444,7 @@ function StandalonePOCard({ po, poMaterials, onSend, onDelete, onStatusChange, s
                 ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-medium text-amber-700">⏳ P1 Pending</span>
                 : null
           )}
+          <ValidationBadge issues={validationIssues} />
           <Select value={po.status} onValueChange={val => onStatusChange(po.id, val)}>
             <SelectTrigger className="h-6 text-xs px-1 w-auto border-none shadow-none p-0 focus:ring-0">
               <StatusPill status={po.status} />
