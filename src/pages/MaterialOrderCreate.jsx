@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList, FileText, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
@@ -43,6 +44,8 @@ export default function MaterialOrderCreate() {
   });
 
   const [selectedLead, setSelectedLead] = useState(null);
+  const [selectedQuote, setSelectedQuote] = useState(null);
+  const [selectedRelatedPO, setSelectedRelatedPO] = useState(null);
 
   const [materials, setMaterials] = useState([]);
 
@@ -56,10 +59,20 @@ export default function MaterialOrderCreate() {
     queryFn: () => base44.entities.Lead.list('-created_date', 200),
   });
 
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['quotesForPO'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+  });
+
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['materialOrders'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 200),
+  });
+
   const handleLeadSelect = (lead) => {
     if (!lead) {
       setSelectedLead(null);
-      setPO(p => ({ ...p, lead_id: '', customer_id: '', quote_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '' }));
+      setPO(p => ({ ...p, lead_id: '', customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '' }));
       return;
     }
     setSelectedLead(lead);
@@ -72,6 +85,26 @@ export default function MaterialOrderCreate() {
       customer_phone: lead.phone || '',
       customer_address: lead.address || '',
     }));
+  };
+
+  const handleQuoteSelect = (quote) => {
+    if (!quote) {
+      setSelectedQuote(null);
+      setPO(p => ({ ...p, quote_id: '' }));
+      return;
+    }
+    setSelectedQuote(quote);
+    setPO(p => ({ ...p, quote_id: quote.id }));
+  };
+
+  const handleRelatedPOSelect = (po) => {
+    if (!po) {
+      setSelectedRelatedPO(null);
+      setPO(p => ({ ...p, parent_material_order_id: '' }));
+      return;
+    }
+    setSelectedRelatedPO(po);
+    setPO(p => ({ ...p, parent_material_order_id: po.id }));
   };
 
   const createMutation = useMutation({
@@ -290,6 +323,55 @@ export default function MaterialOrderCreate() {
             </p>
           )}
         </div>
+
+        <div className="mb-4">
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Link to Quote (Optional)</Label>
+          <Combobox
+            options={quotes.map(q => ({
+              value: q.id,
+              label: `${q.quote_number || q.id.slice(-6)} — ${q.customer_name} (${q.renovation_type || 'Quote'})`,
+              data: q,
+            }))}
+            value={selectedQuote?.id || ''}
+            onChange={(value) => {
+              const q = quotes.find(q => q.id === value);
+              handleQuoteSelect(q || null);
+            }}
+            placeholder="Search quotes..."
+            className="w-full"
+          />
+          {selectedQuote && (
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+              <FileText className="w-3 h-3" />
+              Linked to {selectedQuote.quote_number} — {selectedQuote.customer_name}
+            </p>
+          )}
+        </div>
+
+        <div className="mb-4">
+          <Label className="text-xs text-muted-foreground mb-1.5 block">Link to Existing Material Order (Optional)</Label>
+          <Combobox
+            options={materialOrders.map(mo => ({
+              value: mo.id,
+              label: `${mo.order_number} — ${mo.customer_name}`,
+              data: mo,
+            }))}
+            value={selectedRelatedPO?.id || ''}
+            onChange={(value) => {
+              const mo = materialOrders.find(m => m.id === value);
+              handleRelatedPOSelect(mo || null);
+            }}
+            placeholder="Search material orders..."
+            className="w-full"
+          />
+          {selectedRelatedPO && (
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+              <Package className="w-3 h-3" />
+              Linked to PO {selectedRelatedPO.order_number}
+            </p>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Customer Name *</Label>

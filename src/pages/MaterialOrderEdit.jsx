@@ -8,7 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink } from 'lucide-react';
+import { Combobox } from '@/components/ui/combobox';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
@@ -36,6 +38,21 @@ export default function MaterialOrderEdit() {
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list('store_number', 500),
+  });
+
+  const { data: quotes = [] } = useQuery({
+    queryKey: ['quotesForPO'],
+    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+  });
+
+  const { data: leads = [] } = useQuery({
+    queryKey: ['leads'],
+    queryFn: () => base44.entities.Lead.list('-created_date', 200),
+  });
+
+  const { data: allMaterialOrders = [] } = useQuery({
+    queryKey: ['materialOrdersList'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 200),
   });
 
   useEffect(() => {
@@ -211,6 +228,95 @@ export default function MaterialOrderEdit() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+        </div>
+
+        <h3 className="text-sm font-semibold text-foreground mb-4 pt-4 border-t">Linked Records</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          {/* Link to Lead */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Linked Lead</Label>
+            <div className="flex gap-2 items-center">
+              <div className="flex-1">
+                <Combobox
+                  options={leads.map(l => ({
+                    value: l.id,
+                    label: `${l.customer_name} — ${l.renovation_type || 'Lead'} (#${l.lead_number || l.store_number || '?'})`,
+                    data: l,
+                  }))}
+                  value={po.lead_id || ''}
+                  onChange={(value) => {
+                    const lead = leads.find(l => l.id === value);
+                    if (lead) {
+                      setPO(p => ({ ...p, lead_id: lead.id }));
+                    } else {
+                      setPO(p => ({ ...p, lead_id: '' }));
+                    }
+                  }}
+                  placeholder="Search leads..."
+                  className="w-full"
+                />
+              </div>
+              {po.lead_id && (
+                <Link to="/leads" className="text-primary hover:text-primary/80">
+                  <ExternalLink className="w-4 h-4" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Link to Quote */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Linked Quote</Label>
+            <div className="flex gap-2 items-center">
+              <div className="flex-1">
+                <Combobox
+                  options={quotes.map(q => ({
+                    value: q.id,
+                    label: `${q.quote_number || q.id.slice(-6)} — ${q.customer_name}`,
+                    data: q,
+                  }))}
+                  value={po.quote_id || ''}
+                  onChange={(value) => {
+                    setPO(p => ({ ...p, quote_id: value || '' }));
+                  }}
+                  placeholder="Search quotes..."
+                  className="w-full"
+                />
+              </div>
+              {po.quote_id && (
+                <Link to={`/quote/${po.quote_id}`} className="text-primary hover:text-primary/80">
+                  <ExternalLink className="w-4 h-4" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Link to related Material Order */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Related Material Order</Label>
+            <div className="flex gap-2 items-center">
+              <div className="flex-1">
+                <Combobox
+                  options={allMaterialOrders.filter(mo => mo.id !== id).map(mo => ({
+                    value: mo.id,
+                    label: `${mo.order_number} — ${mo.customer_name}`,
+                    data: mo,
+                  }))}
+                  value={po.parent_material_order_id || ''}
+                  onChange={(value) => {
+                    setPO(p => ({ ...p, parent_material_order_id: value || '' }));
+                  }}
+                  placeholder="Search material orders..."
+                  className="w-full"
+                />
+              </div>
+              {po.parent_material_order_id && (
+                <Link to={`/material-order-edit/${po.parent_material_order_id}`} className="text-primary hover:text-primary/80">
+                  <ExternalLink className="w-4 h-4" />
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 

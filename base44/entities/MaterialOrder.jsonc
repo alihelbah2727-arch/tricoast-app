@@ -10,6 +10,14 @@
       "type": "string",
       "description": "Reference to Lead entity"
     },
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to Quote entity"
+    },
+    "parent_material_order_id": {
+      "type": "string",
+      "description": "Reference to a related/parent MaterialOrder"
+    },
     "customer_id": {
       "type": "string",
       "description": "Reference to Customer entity"
