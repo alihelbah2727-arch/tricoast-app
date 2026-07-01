@@ -102,10 +102,10 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
                   : item.critical
                     ? 'bg-red-50 text-red-700'
                     : 'bg-muted/50 text-foreground'}
-                ${item.id === 'notified' && !item.done ? 'cursor-pointer hover:bg-amber-50 hover:text-amber-800' : ''}
+                ${item.id === 'notified' ? 'cursor-pointer hover:bg-amber-50 hover:text-amber-800' : ''}
                 ${item.linkTo && !item.done ? 'cursor-pointer hover:bg-blue-50 hover:text-blue-800' : ''}
               `}
-              onClick={item.id === 'notified' && !item.done ? onToggleActioned : undefined}
+              onClick={item.id === 'notified' ? onToggleActioned : undefined}
             >
               {item.done
                 ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
@@ -117,7 +117,7 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
               {item.linkTo && !item.done && (
                 <ExternalLink className="w-3 h-3 shrink-0 opacity-50" />
               )}
-              {item.id === 'notified' && !item.done && toggling && (
+              {item.id === 'notified' && toggling && (
                 <span className="text-xs opacity-50">Saving…</span>
               )}
             </li>

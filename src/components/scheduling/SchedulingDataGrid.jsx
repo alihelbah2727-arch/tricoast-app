@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MapPin, MessageSquare, Eye, HardHat, Package, ArrowUpDown
+  Wrench, User, MapPin, MessageSquare, Eye, HardHat, Package, ArrowUpDown, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatusPill from '@/components/StatusPill';
@@ -292,12 +292,13 @@ export default function SchedulingDataGrid({
                         <Button
                           size="sm"
                           variant={q.scheduling_notified ? 'outline' : 'default'}
-                          className={`h-7 text-xs gap-1 ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-emerald-50' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
+                          className={`h-7 text-xs gap-1 group/btn ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
                           disabled={togglingId === q.id}
                           onClick={(e) => toggleActioned(q, e)}
+                          title={q.scheduling_notified ? 'Click to unaction' : 'Mark as actioned'}
                         >
                           {q.scheduling_notified
-                            ? <><CheckCircle2 className="w-3 h-3" />Actioned</>
+                            ? <><CheckCircle2 className="w-3 h-3 group-hover/btn:hidden" /><X className="w-3 h-3 hidden group-hover/btn:block" /><span className="group-hover/btn:hidden">Actioned</span><span className="hidden group-hover/btn:block">Unaction</span></>
                             : <><Clock className="w-3 h-3" />Action</>}
                         </Button>
                         <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Comments" onClick={() => onCommentOpen(q.id, q.quote_number)}>
