@@ -40,12 +40,10 @@ export default function MaterialOrderCreate() {
     buzz_code: '',
     notes: '',
     lead_id: '',
-    quote_id: '',
-  });
+    });
 
-  const [selectedLead, setSelectedLead] = useState(null);
-  const [selectedQuote, setSelectedQuote] = useState(null);
-  const [selectedRelatedPO, setSelectedRelatedPO] = useState(null);
+    const [selectedLead, setSelectedLead] = useState(null);
+    const [selectedRelatedPO, setSelectedRelatedPO] = useState(null);
 
   const [materials, setMaterials] = useState([]);
 
@@ -57,11 +55,6 @@ export default function MaterialOrderCreate() {
   const { data: leads = [] } = useQuery({
     queryKey: ['leads'],
     queryFn: () => base44.entities.Lead.list('-created_date', 200),
-  });
-
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['quotesForPO'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
   });
 
   const { data: materialOrders = [] } = useQuery({
@@ -85,16 +78,6 @@ export default function MaterialOrderCreate() {
       customer_phone: lead.phone || '',
       customer_address: lead.address || '',
     }));
-  };
-
-  const handleQuoteSelect = (quote) => {
-    if (!quote) {
-      setSelectedQuote(null);
-      setPO(p => ({ ...p, quote_id: '' }));
-      return;
-    }
-    setSelectedQuote(quote);
-    setPO(p => ({ ...p, quote_id: quote.id }));
   };
 
   const handleRelatedPOSelect = (po) => {
@@ -320,30 +303,6 @@ export default function MaterialOrderCreate() {
             <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
               <ClipboardList className="w-3 h-3" />
               Linked to lead #{selectedLead.lead_number} — {selectedLead.renovation_type}
-            </p>
-          )}
-        </div>
-
-        <div className="mb-4">
-          <Label className="text-xs text-muted-foreground mb-1.5 block">Link to Quote (Optional)</Label>
-          <Combobox
-            options={quotes.map(q => ({
-              value: q.id,
-              label: `${q.quote_number || q.id.slice(-6)} — ${q.customer_name} (${q.renovation_type || 'Quote'})`,
-              data: q,
-            }))}
-            value={selectedQuote?.id || ''}
-            onChange={(value) => {
-              const q = quotes.find(q => q.id === value);
-              handleQuoteSelect(q || null);
-            }}
-            placeholder="Search quotes..."
-            className="w-full"
-          />
-          {selectedQuote && (
-            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
-              <FileText className="w-3 h-3" />
-              Linked to {selectedQuote.quote_number} — {selectedQuote.customer_name}
             </p>
           )}
         </div>
