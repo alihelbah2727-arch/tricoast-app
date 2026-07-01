@@ -14,6 +14,7 @@ import SourceBadge from '@/components/materialorders/SourceBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
+import MaterialETATimeline from '@/components/materialorders/MaterialETATimeline';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -980,6 +981,11 @@ export default function MaterialOrders() {
             })()}
           </Card>
         </div>
+      )}
+
+      {/* ETA Timeline */}
+      {!isLoading && (
+        <MaterialETATimeline materials={materials} quotes={quotes} />
       )}
 
       {/* Filters */}
