@@ -294,6 +294,9 @@ function UnifiedOrderCard({ item, materials, vendorMap, currentUser, onSaveComme
 
           {isStandalone ? (
             <>
+              <Link to={`/material-order/${item.id}`}>
+                <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
+              </Link>
               <Link to={`/material-order-edit/${item.id}`}>
                 <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></Button>
               </Link>
