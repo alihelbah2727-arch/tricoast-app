@@ -33,7 +33,13 @@ const TRADE_COLORS = {
 
 
 function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
-  const installers = subcontractor.installers || [];
+  const queryClient = useQueryClient();
+  const { data: freshSub } = useQuery({
+    queryKey: ['subcontractors'],
+    select: (data) => data?.find(s => s.id === subcontractor.id),
+    enabled: !!subcontractor.id,
+  });
+  const installers = (freshSub || subcontractor).installers || [];
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
@@ -560,7 +566,9 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.update(subcontractor.id, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['subcontractors'] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+    },
   });
 
   const handleDocUpload = async (e) => {
