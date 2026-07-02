@@ -856,16 +856,12 @@ export default function MaterialOrders() {
     return list;
   }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, sortBy, showAllSoldJobs, payment1ByQuote]);
 
-  const quoteNumbers = useMemo(() => new Set(quotes.map(q => q.quote_number).filter(Boolean)), [quotes]);
-
   const allStandalonePOs = useMemo(() => {
     return materialOrders.filter(po => {
-      // Only truly standalone POs — not tied to any quote
-      if (quoteNumbers.has(po.order_number)) return false;
       const matchPayment = showAllSoldJobs || (quoteToPayment[po.order_number]?.payment_1_verified === true);
       return matchPayment;
     });
-  }, [materialOrders, showAllSoldJobs, quoteToPayment, quoteNumbers]);
+  }, [materialOrders, showAllSoldJobs, quoteToPayment]);
 
   const filteredStandalonePOs = useMemo(() => {
     return allStandalonePOs.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus);
