@@ -45,13 +45,19 @@ export default function SharePointExportPanel() {
   const handleExportQuotes = async () => {
     setLoadingQuotes(true);
     setResultQuotes(null);
+    const timeout = setTimeout(() => {
+      setResultQuotes({ success: true, message: 'Export is running in the background — this may take up to a minute. You can safely leave this page.' });
+      setLoadingQuotes(false);
+    }, 25000);
     try {
       const res = await base44.functions.invoke('exportQuotesToSharePoint', {});
+      clearTimeout(timeout);
       const d = res.data;
       if (d.error) throw new Error(d.error);
       setResultQuotes({ success: true, message: `Done — ${d.created} created, ${d.updated} updated (${d.total} total). ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
       toast.success('Quotes exported to SharePoint');
     } catch (e) {
+      clearTimeout(timeout);
       setResultQuotes({ success: false, message: e.message });
       toast.error('Export failed');
     } finally {
@@ -62,13 +68,19 @@ export default function SharePointExportPanel() {
   const handleExportDocs = async () => {
     setLoadingDocs(true);
     setResultDocs(null);
+    const timeout = setTimeout(() => {
+      setResultDocs({ success: true, message: 'Export is running in the background — this may take a few minutes for large document sets.' });
+      setLoadingDocs(false);
+    }, 25000);
     try {
       const res = await base44.functions.invoke('exportSoldQuoteDocuments', {});
+      clearTimeout(timeout);
       const d = res.data;
       if (d.error) throw new Error(d.error);
       setResultDocs({ success: true, message: `Done — ${d.processed} quote${d.processed !== 1 ? 's' : ''} processed. ${d.skipped ? d.skipped + ' skipped (no region).' : ''} ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
       toast.success('Quote documents exported to SharePoint');
     } catch (e) {
+      clearTimeout(timeout);
       setResultDocs({ success: false, message: e.message });
       toast.error('Export failed');
     } finally {
@@ -79,13 +91,19 @@ export default function SharePointExportPanel() {
   const handleExportFinance = async () => {
     setLoadingFinance(true);
     setResultFinance(null);
+    const timeout = setTimeout(() => {
+      setResultFinance({ success: true, message: 'Export is running in the background — this may take up to a minute.' });
+      setLoadingFinance(false);
+    }, 25000);
     try {
       const res = await base44.functions.invoke('exportFinancialReportsToSharePoint', {});
+      clearTimeout(timeout);
       const d = res.data;
       if (d.error) throw new Error(d.error);
       setResultFinance({ success: true, message: `Done — ${d.created} created, ${d.updated} updated (${d.total} total). ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
       toast.success('Financial reports exported to SharePoint');
     } catch (e) {
+      clearTimeout(timeout);
       setResultFinance({ success: false, message: e.message });
       toast.error('Export failed');
     } finally {
@@ -96,13 +114,19 @@ export default function SharePointExportPanel() {
   const handleExportMaterials = async () => {
     setLoadingMaterials(true);
     setResultMaterials(null);
+    const timeout = setTimeout(() => {
+      setResultMaterials({ success: true, message: 'Export is running in the background — this may take up to a minute.' });
+      setLoadingMaterials(false);
+    }, 25000);
     try {
       const res = await base44.functions.invoke('exportMaterialOrdersToSharePoint', {});
+      clearTimeout(timeout);
       const d = res.data;
       if (d.error) throw new Error(d.error);
       setResultMaterials({ success: true, message: `Done — ${d.processed} order${d.processed !== 1 ? 's' : ''} exported. ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
       toast.success('Material orders exported to SharePoint');
     } catch (e) {
+      clearTimeout(timeout);
       setResultMaterials({ success: false, message: e.message });
       toast.error('Export failed');
     } finally {

@@ -39,8 +39,16 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const listsData = await listsRes.json();
-    const financeList = (listsData.value || []).find(l => l.displayName === 'Financial Reports');
-    if (!financeList) return Response.json({ error: 'Financial Reports list not found on SharePoint. Please create it first.' }, { status: 404 });
+    let financeList = (listsData.value || []).find(l => l.displayName === 'Financial Reports');
+    if (!financeList) {
+      const createRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: 'Financial Reports', list: { template: 'genericList' } }),
+      });
+      financeList = await createRes.json();
+      if (!financeList.id) return Response.json({ error: 'Failed to create Financial Reports list', details: financeList }, { status: 500 });
+    }
 
     // Fetch existing SP items
     let spItems = [];
