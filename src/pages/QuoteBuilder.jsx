@@ -265,7 +265,7 @@ export default function QuoteBuilder() {
     if (errors.length > 0) {
       setValidationErrors(errors);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+      return false;
     }
     setValidationErrors([]);
 
@@ -406,6 +406,7 @@ export default function QuoteBuilder() {
     if (isNew) {
       navigate(`/quote/${quoteId}`, { replace: true });
     }
+    return true;
   }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate]);
 
   const safeNavigate = useCallback((path) => {
@@ -1775,8 +1776,8 @@ export default function QuoteBuilder() {
             <AlertDialogAction
               onClick={async () => {
                 setShowLeaveDialog(false);
-                await saveQuote();
-                if (pendingNavigation) navigate(pendingNavigation);
+                const saved = await saveQuote();
+                if (saved && pendingNavigation) navigate(pendingNavigation);
               }}
             >
               Save and Exit
