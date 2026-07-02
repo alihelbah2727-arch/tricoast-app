@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare, HardHat } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
@@ -327,6 +327,11 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
           <Link to={`/material-order/${quote.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
+          </Link>
+          <Link to={`/rough-materials-advisor?quote=${quote.quote_number}`}>
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs text-amber-700 hover:text-amber-800 hover:bg-amber-50">
+              <HardHat className="w-3.5 h-3.5" /><span className="hidden sm:inline">Rough</span>
+            </Button>
           </Link>
           {!isSalesRep && (
             <>
