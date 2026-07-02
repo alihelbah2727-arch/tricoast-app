@@ -9,7 +9,7 @@ import ArrivedMaterialsReport from './ArrivedMaterialsReport';
 import PurchasingVendors from './PurchasingVendors';
 import POTracking from './POTracking';
 import InvoiceReconciliation from './InvoiceReconciliation';
-import QuotesDashboard from './QuotesDashboard';
+import SoldQuotesList from '@/components/purchasing/SoldQuotesList';
 import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
 import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
 
@@ -78,7 +78,7 @@ export default function PurchasingDashboard() {
       {/* Tab Content */}
       <div>
         {activeTab === 'orders'  && <MaterialOrders />}
-        {activeTab === 'sold'    && <QuotesDashboard />}
+        {activeTab === 'sold'    && <SoldQuotesList />}
         {activeTab === 'po'      && <POTracking />}
         {activeTab === 'status'  && <MaterialsStatus />}
         {activeTab === 'arrived' && <ArrivedMaterialsReport />}
