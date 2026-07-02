@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Paperclip, X, Upload, Plus } from 'lucide-react';
+import DateInput from '@/components/ui/DateInput';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
@@ -141,7 +142,7 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
                       </div>
                       <div>
                         <Label className="text-xs text-muted-foreground mb-1 block">Expiry Date</Label>
-                        <Input type="date" value={badge.expiry_date} onChange={e => handleUpdateBadge(idx, 'expiry_date', e.target.value)} className="text-xs" />
+                        <DateInput value={badge.expiry_date} onChange={v => handleUpdateBadge(idx, 'expiry_date', v)} className="text-xs" />
                       </div>
                       <div>
                         <Label className="text-xs text-muted-foreground mb-1 block">Print Status</Label>

@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Paperclip, X, Upload, Plus } from 'lucide-react';
+import DateInput from '@/components/ui/DateInput';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
@@ -240,7 +241,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
             <div className="space-y-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Liability Insurance Expiry</Label>
-                <Input type="date" value={form.liability_insurance_expiry} onChange={e => set('liability_insurance_expiry', e.target.value)} />
+                <DateInput value={form.liability_insurance_expiry} onChange={v => set('liability_insurance_expiry', v)} />
                 <div className="mt-1.5">
                   <Input
                     ref={liabilityInputRef}
@@ -263,7 +264,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">WSIB/WCB Expiry</Label>
-                <Input type="date" value={form.wsib_expiry} onChange={e => set('wsib_expiry', e.target.value)} />
+                <DateInput value={form.wsib_expiry} onChange={v => set('wsib_expiry', v)} />
                 <div className="mt-1.5">
                   <Input
                     ref={wsibInputRef}
@@ -321,7 +322,7 @@ export default function SubcontractorFormDialog({ open, onClose, onSave, subcont
                         </div>
                         <div>
                           <Label className="text-xs text-muted-foreground mb-1 block">Expiry Date</Label>
-                          <Input type="date" value={badge.expiry_date} onChange={e => handleUpdateBadge(idx, 'expiry_date', e.target.value)} className="text-xs" />
+                          <DateInput value={badge.expiry_date} onChange={v => handleUpdateBadge(idx, 'expiry_date', v)} className="text-xs" />
                         </div>
                         <div>
                           <Label className="text-xs text-muted-foreground mb-1 block">Print Status</Label>
