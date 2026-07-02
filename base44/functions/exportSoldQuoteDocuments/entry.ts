@@ -102,7 +102,7 @@ function buildSummaryHtml(quote) {
 
 async function processQuote(base44, accessToken, quote) {
   const driveId = await getSharePointDrive(accessToken, quote.region);
-  const folderPath = quote.customer_name || quote.quote_number || quote.id;
+  const folderPath = `Signed Contracts & Quote Documents/${quote.customer_name || quote.quote_number || quote.id}`;
   const quoteNum = quote.quote_number || quote.id;
 
   // Generate summary PDF
