@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Upload, FileText, Package, CheckCircle, AlertCircle, Loader2, CloudUpload } from 'lucide-react';
+import { Upload, FileText, Package, CheckCircle, AlertCircle, Loader2, CloudUpload, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 
 function ExportCard({ icon: Icon, title, description, onExport, loading, result }) {
@@ -35,10 +35,12 @@ export default function SharePointExportPanel() {
   const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
+  const [loadingFinance, setLoadingFinance] = useState(false);
 
   const [resultQuotes, setResultQuotes] = useState(null);
   const [resultDocs, setResultDocs] = useState(null);
   const [resultMaterials, setResultMaterials] = useState(null);
+  const [resultFinance, setResultFinance] = useState(null);
 
   const handleExportQuotes = async () => {
     setLoadingQuotes(true);
@@ -71,6 +73,23 @@ export default function SharePointExportPanel() {
       toast.error('Export failed');
     } finally {
       setLoadingDocs(false);
+    }
+  };
+
+  const handleExportFinance = async () => {
+    setLoadingFinance(true);
+    setResultFinance(null);
+    try {
+      const res = await base44.functions.invoke('exportFinancialReportsToSharePoint', {});
+      const d = res.data;
+      if (d.error) throw new Error(d.error);
+      setResultFinance({ success: true, message: `Done — ${d.created} created, ${d.updated} updated (${d.total} total). ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
+      toast.success('Financial reports exported to SharePoint');
+    } catch (e) {
+      setResultFinance({ success: false, message: e.message });
+      toast.error('Export failed');
+    } finally {
+      setLoadingFinance(false);
     }
   };
 
@@ -123,6 +142,14 @@ export default function SharePointExportPanel() {
           onExport={handleExportMaterials}
           loading={loadingMaterials}
           result={resultMaterials}
+        />
+        <ExportCard
+          icon={DollarSign}
+          title="Financial Reports"
+          description="Export payment records, commission data, and cost breakdowns for all Sold quotes to the Financial Reports list on SharePoint."
+          onExport={handleExportFinance}
+          loading={loadingFinance}
+          result={resultFinance}
         />
       </div>
     </Card>
