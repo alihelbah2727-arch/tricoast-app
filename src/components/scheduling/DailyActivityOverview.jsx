@@ -2,11 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { format, isToday, parseISO, isThisWeek } from 'date-fns';
 import {
   CalendarDays, CheckCircle2, Clock, AlertTriangle, Package,
-  ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText
+  ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText,
+  ArrowRight, Loader2
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 /**
  * Builds a list of notable activity items across all quotes for "today's" overview.
@@ -158,7 +160,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
 function ActivityRow({ item }) {
   const Icon = item.icon;
   return (
-    <Link to={item.linkTo} className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-muted/60 transition-colors group">
+    <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors group">
       <div className={`p-1.5 rounded-md ${item.bg} shrink-0`}>
         <Icon className={`w-3.5 h-3.5 ${item.color}`} />
       </div>
@@ -167,17 +169,39 @@ function ActivityRow({ item }) {
         {item.sub && <p className="text-xs text-muted-foreground font-mono">{item.sub}</p>}
       </div>
       {item.ts && (
-        <span className="text-xs text-muted-foreground shrink-0">
+        <span className="text-xs text-muted-foreground shrink-0 mr-1">
           {isToday(new Date(item.ts)) ? format(new Date(item.ts), 'h:mm a') : format(new Date(item.ts), 'MMM d')}
         </span>
       )}
-    </Link>
+      {item.actions?.map((action, i) =>
+        action.to ? (
+          <Link key={i} to={action.to}>
+            <button className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}>
+              {action.icon && <action.icon className="w-3 h-3" />}
+              {action.label}
+            </button>
+          </Link>
+        ) : (
+          <button
+            key={i}
+            onClick={e => { e.stopPropagation(); action.onClick?.(); }}
+            disabled={action.loading}
+            className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}
+          >
+            {action.loading ? <Loader2 className="w-3 h-3 animate-spin" /> : action.icon && <action.icon className="w-3 h-3" />}
+            {action.label}
+          </button>
+        )
+      )}
+    </div>
   );
 }
 
 export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
+  const [markingActioned, setMarkingActioned] = useState(null);
+  const queryClient = useQueryClient();
 
   const { data: leads = [] } = useQuery({
     queryKey: ['daily-activity-leads'],
@@ -191,8 +215,40 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
     return map;
   }, [leads]);
 
+  const markActioned = async (quoteId) => {
+    setMarkingActioned(quoteId);
+    try {
+      await base44.entities.Quote.update(quoteId, { scheduling_notified: true });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success('Marked as actioned');
+    } catch { toast.error('Failed to update'); }
+    setMarkingActioned(null);
+  };
+
   const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
-  const pending = buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
+  const rawPending = buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
+
+  // Inject actions into pending items
+  const pending = rawPending.map(item => {
+    if (item.id.startsWith('action-')) {
+      const quoteId = item.id.replace('action-', '');
+      return { ...item, actions: [
+        { label: 'Mark Actioned', icon: CheckCircle2, loading: markingActioned === quoteId, onClick: () => markActioned(quoteId), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+        { label: 'Open', icon: ArrowRight, to: item.linkTo, className: 'bg-muted hover:bg-muted/80 text-foreground' },
+      ]};
+    }
+    if (item.id.startsWith('schedule-')) {
+      return { ...item, actions: [
+        { label: 'Schedule Trades', icon: CalendarDays, to: item.linkTo, className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+      ]};
+    }
+    if (item.id.startsWith('eta-')) {
+      return { ...item, actions: [
+        { label: 'Add ETAs', icon: Package, to: item.linkTo, className: 'bg-red-50 text-red-700 hover:bg-red-100' },
+      ]};
+    }
+    return item;
+  });
 
   const todayLabel = format(new Date(), 'EEEE, MMMM d');
 
