@@ -20,7 +20,7 @@ export const REGION_TAX_RATES = {
   'Calgary': 5,
   'Edmonton': 5,
   'Alberta': 5,
-  'British Columbia': 12,
+  'British Columbia': 5,
   'Manitoba': 12,
   'New Brunswick': 15,
   'Newfoundland and Labrador': 15,
