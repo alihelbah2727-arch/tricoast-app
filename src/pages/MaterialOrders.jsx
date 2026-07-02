@@ -675,20 +675,20 @@ export default function MaterialOrders() {
     queryKey: ['allQuotes', user?.email],
     queryFn: () => {
       if (!user) return [];
-      if (isSalesRep) return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 500);
-      return base44.entities.Quote.list('-created_date', 500);
+      if (isSalesRep) return base44.entities.Quote.filter({ sales_rep_email: user.email, status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000);
+      return base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000);
     },
     enabled: !!user,
   });
 
   const { data: materials = [], isLoading: loadingMaterials } = useQuery({
     queryKey: ['allMaterials'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 1000),
+    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 5000),
   });
 
   const { data: materialOrders = [], isLoading: loadingPOs } = useQuery({
     queryKey: ['materialOrders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
   });
 
   const { data: vendors = [] } = useQuery({
@@ -800,7 +800,6 @@ export default function MaterialOrders() {
 
     let list = quotes
       .filter(q => groupedMaterials[q.id]?.length > 0)
-      .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
       .filter(q => {
         const matchPayment = showAllSoldJobs || (payment1ByQuote[q.id]?.payment_1_verified === true);
         const matchSearch = !search ||
@@ -808,7 +807,7 @@ export default function MaterialOrders() {
           q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
           q.store_name?.toLowerCase().includes(search.toLowerCase()) ||
           q.sales_rep_name?.toLowerCase().includes(search.toLowerCase());
-        const matchStatus = filterStatus === 'All' || q.status === filterStatus;
+        const matchStatus = filterStatus === 'All' || filterStatus === 'Sold' || q.status === filterStatus;
         const matchReno = filterRenoType === 'All' || q.renovation_type === filterRenoType;
         const matchStore = filterStore === 'All' || q.store_name === filterStore;
         const matchDistrict = filterDistrict === 'All' || q.district === filterDistrict;
@@ -857,11 +856,10 @@ export default function MaterialOrders() {
   }, [quotes, groupedMaterials, search, filterStatus, filterRenoType, filterStore, filterDistrict, filterSalesRep, filterDelivery, filterOnlineStatus, sortBy, showAllSoldJobs, payment1ByQuote]);
 
   const allStandalonePOs = useMemo(() => {
-    return materialOrders.filter(po => {
-      const matchPayment = showAllSoldJobs || (quoteToPayment[po.order_number]?.payment_1_verified === true);
-      return matchPayment;
-    });
-  }, [materialOrders, showAllSoldJobs, quoteToPayment]);
+    // Exclude POs whose order_number matches a quote that is already shown in the quote materials list above
+    const quoteNumbersInList = new Set(quotes.map(q => q.quote_number).filter(Boolean));
+    return materialOrders.filter(po => !quoteNumbersInList.has(po.order_number));
+  }, [materialOrders, quotes]);
 
   const filteredStandalonePOs = useMemo(() => {
     return allStandalonePOs.filter(po => filterPOStatus === 'All' || po.status === filterPOStatus);
