@@ -577,10 +577,21 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
       const allSubs = queryClient.getQueryData(['subcontractors']) || [];
       const fresh = allSubs.find(s => s.id === subcontractor.id);
       const existing = fresh?.installers || subcontractor.installers || [];
-      return base44.entities.Subcontractor.update(subcontractor.id, { installers: [...existing, ...newInstallers] });
+      // Clean each installer: remove empty strings for optional fields, ensure required fields
+      const cleaned = newInstallers.map(inst => {
+        const obj = { ...inst };
+        if (!obj.name) obj.name = [obj.first_name, obj.last_name].filter(Boolean).join(' ');
+        // Remove keys with empty string values to keep record clean
+        Object.keys(obj).forEach(k => { if (obj[k] === '') delete obj[k]; });
+        return obj;
+      });
+      return base44.entities.Subcontractor.update(subcontractor.id, { installers: [...existing, ...cleaned] });
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+    },
+    onError: (err) => {
+      toast.error('Failed to save installers: ' + (err?.message || 'Unknown error'));
     },
   });
 

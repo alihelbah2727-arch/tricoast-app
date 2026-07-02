@@ -64,13 +64,13 @@ function normalizeRow(row, allSubcontractors = []) {
 
   // Build home_depot_badges array so it displays in the installer detail panel
   const home_depot_badges = (entuitiveId || badgeExpiryIso || badgePrintStatus)
-    ? [{ badge_number: entuitiveId, expiry_date: badgeExpiryIso, print_status: badgePrintStatus, document_url: '', document_name: '' }]
+    ? [{ installer_name: name, badge_number: entuitiveId, expiry_date: badgeExpiryIso || undefined, print_status: badgePrintStatus, document_url: '', document_name: '' }]
     : [];
 
   const vendorName = row.vendor_name || row['subcontractor'] || row['company'] || '';
   const vendor = vendorName ? allSubcontractors.find(s => s.name.toLowerCase() === vendorName.toLowerCase()) : null;
 
-  return {
+  const result = {
     name,
     _first_name: firstName,
     _last_name: lastName,
@@ -78,13 +78,14 @@ function normalizeRow(row, allSubcontractors = []) {
     phone: row.cell || row.phone || row['phone number'] || '',
     home_depot_badge_expiry: badgeExpiryIso || undefined,
     home_depot_badges,
-    notes: [row.notes || ''].filter(Boolean).join(' | ') || '',
-    vendor_id: vendor?.id || '',
+    notes: row.notes || '',
     _vendor_name: vendorName || '',
     _created_on: rawCreatedOn,
     _badge_print_status: badgePrintStatus,
     _entuitive_id: entuitiveId,
   };
+  if (vendor?.id) result.vendor_id = vendor.id;
+  return result;
 }
 
 const SAMPLE_CSV = `Entuitive ID,First Name,Last Name,Badge Expiry Date,Cell,Email,Badge & Print Status\nENT-00123,John,Smith,12/31/2026,(416) 555-0001,john@example.com,Active\nENT-00456,Sarah,Lee,09/30/2026,(416) 555-0002,sarah@example.com,Pending`;
@@ -155,7 +156,22 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
 
   const handleSave = () => {
     if (parsed.length === 0) return;
-    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, _first_name, _last_name, ...rest }) => rest));
+    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, _first_name, _last_name, ...rest }) => {
+      // Remove empty optional fields
+      const clean = { ...rest };
+      ['email', 'phone', 'notes', 'home_depot_badge_expiry', 'vendor_id'].forEach(k => {
+        if (!clean[k]) delete clean[k];
+      });
+      // Clean empty values from badges
+      if (clean.home_depot_badges) {
+        clean.home_depot_badges = clean.home_depot_badges.map(b => {
+          const nb = { ...b };
+          Object.keys(nb).forEach(k => { if (!nb[k]) delete nb[k]; });
+          return nb;
+        });
+      }
+      return clean;
+    }));
   };
 
   const TRADE_COLORS = {
