@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import MaterialETATimeline from '@/components/materialorders/MaterialETATimeline';
 import JobAttachmentsDialog from '@/components/materialorders/JobAttachmentsDialog';
+import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -441,6 +442,12 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
               </button>
             </div>
           )}
+          <div className="px-4 py-3 border-t bg-amber-50/50">
+            <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+              <HardHat className="w-3.5 h-3.5" /> Rough Materials
+            </p>
+            <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={quote.id} />
+          </div>
           <QuoteDiscussionSection
             quoteId={quote.id}
             comments={quoteComments}
