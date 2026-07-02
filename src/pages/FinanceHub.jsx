@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { 
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat, Search,
   CheckCircle2, AlertTriangle, FileSignature, BookOpen, TrendingUp,
-  CreditCard, Calendar, Clock
+  CreditCard, Calendar, Clock, ExternalLink, Send, Zap
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -149,6 +149,152 @@ function PaymentsTab({ overdueCount }) {
   );
 }
 
+function ContractAdminActionItems() {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(true);
+
+  const { data: actionData = { unsigned: [], overduePayments: [] } } = useQuery({
+    queryKey: ['contract-admin-action-items'],
+    queryFn: async () => {
+      const quotes = await base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 300);
+      const active = quotes.filter(q => q.is_active !== false);
+      const unsigned = active.filter(q => !q.signed_contract_url && !q.customer_signature).slice(0, 10);
+      const overduePayments = active.filter(q => {
+        if (!q.quote_date) return false;
+        const days = Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24));
+        return days > 30;
+      }).slice(0, 10);
+      return { unsigned, overduePayments };
+    },
+    staleTime: 60000,
+  });
+
+  const totalItems = actionData.unsigned.length + actionData.overduePayments.length;
+
+  return (
+    <div className="border rounded-xl bg-card shadow-sm">
+      <button
+        className="w-full flex items-center justify-between px-4 py-3 text-left"
+        onClick={() => setOpen(o => !o)}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-lg bg-primary/10">
+            <Zap className="w-4 h-4 text-primary" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">Contract Admin Actions</p>
+            <p className="text-xs text-muted-foreground">Unsigned contracts & payment collection</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {totalItems > 0 ? (
+            <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold">{totalItems} need attention</span>
+          ) : (
+            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">All clear</span>
+          )}
+          {open ? <Clock className="w-4 h-4 text-muted-foreground rotate-180" /> : <Clock className="w-4 h-4 text-muted-foreground" />}
+        </div>
+      </button>
+
+      {open && (
+        <div className="border-t">
+          {/* Unsigned Contracts */}
+          {actionData.unsigned.length > 0 && (
+            <div className="px-4 py-3 border-b">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <FileSignature className="w-3.5 h-3.5 text-rose-600" />
+                  <p className="text-xs font-semibold text-foreground">Unsigned Contracts</p>
+                  <Badge className="bg-rose-600 text-white text-xs px-1.5 py-0">{actionData.unsigned.length}</Badge>
+                </div>
+                <Link to="/signed-contracts">
+                  <Button size="sm" variant="outline" className="h-6 text-xs">View All</Button>
+                </Link>
+              </div>
+              <div className="space-y-1">
+                {actionData.unsigned.map(q => (
+                  <div key={q.id} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted/40 transition-colors">
+                    <div className="p-1.5 rounded-md bg-rose-50 shrink-0">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-foreground truncate">{q.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
+                    </div>
+                    <div className="flex gap-1 shrink-0">
+                      <Link to={`/quote/${q.id}`}>
+                        <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors">
+                          <Send className="w-3 h-3" />Send Contract
+                        </button>
+                      </Link>
+                      <Link to={`/quote/${q.id}`}>
+                        <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors">
+                          <ExternalLink className="w-3 h-3" />Open
+                        </button>
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Overdue Payments */}
+          {actionData.overduePayments.length > 0 && (
+            <div className="px-4 py-3">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <DollarSign className="w-3.5 h-3.5 text-amber-600" />
+                  <p className="text-xs font-semibold text-foreground">Overdue Payments (&gt;30 days)</p>
+                  <Badge className="bg-amber-600 text-white text-xs px-1.5 py-0">{actionData.overduePayments.length}</Badge>
+                </div>
+                <Link to="/payment-summary">
+                  <Button size="sm" variant="outline" className="h-6 text-xs">Collect All</Button>
+                </Link>
+              </div>
+              <div className="space-y-1">
+                {actionData.overduePayments.map(q => {
+                  const days = Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24));
+                  return (
+                    <div key={q.id} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted/40 transition-colors">
+                      <div className="p-1.5 rounded-md bg-amber-50 shrink-0">
+                        <DollarSign className="w-3.5 h-3.5 text-amber-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-foreground truncate">{q.customer_name}</p>
+                        <p className="text-xs text-muted-foreground">{q.quote_number} · {days}d overdue</p>
+                      </div>
+                      <div className="flex gap-1 shrink-0">
+                        <Link to={`/quote/${q.id}`}>
+                          <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors">
+                            <CreditCard className="w-3 h-3" />Collect
+                          </button>
+                        </Link>
+                        <Link to={`/quote/${q.id}`}>
+                          <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors">
+                            <ExternalLink className="w-3 h-3" />Open
+                          </button>
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {totalItems === 0 && (
+            <div className="px-4 py-8 text-center">
+              <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">All contracts signed and payments on track!</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ContractsTab({ unsignedCount }) {
   const navigate = useNavigate();
   return (
@@ -162,6 +308,9 @@ function ContractsTab({ unsignedCount }) {
           Manage Contracts <FileSignature className="w-3.5 h-3.5 ml-1" />
         </Button>
       </div>
+
+      <ContractAdminActionItems />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="p-5 border-emerald-200 bg-emerald-50/50">
           <div className="flex items-center gap-3 mb-3">

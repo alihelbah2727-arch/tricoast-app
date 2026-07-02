@@ -2,11 +2,11 @@ import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Clock, CheckCircle2, AlertCircle, DollarSign, FileSignature, CreditCard, ArrowRight } from 'lucide-react';
+import { Clock, CheckCircle2, AlertCircle, DollarSign, FileSignature, CreditCard, ArrowRight, ExternalLink, Send } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import moment from 'moment';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 const ACTIVITY_ICONS = {
   payment_verified: { icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -131,6 +131,7 @@ export default function FinanceActionsActivity() {
           count: unsignedContracts.length,
           description: 'Jobs sold but contracts not signed',
           path: '/signed-contracts',
+          actionLabel: 'View Contracts',
         });
       }
       
@@ -146,6 +147,9 @@ export default function FinanceActionsActivity() {
           count: overduePayments.length,
           description: 'Payments older than 30 days',
           path: '/payment-summary',
+          actionLabel: 'Collect Payments',
+          secondaryPath: '/overdue-payments',
+          secondaryLabel: 'Overdue',
         });
       }
       
@@ -156,6 +160,7 @@ export default function FinanceActionsActivity() {
           count: installers.length,
           description: 'Installers on payment hold',
           path: '/payment-holds',
+          actionLabel: 'Resolve Holds',
         });
       }
       
@@ -166,6 +171,9 @@ export default function FinanceActionsActivity() {
           count: credentials.length,
           description: 'Vendor credentials need renewal',
           path: '/payment-holds',
+          actionLabel: 'Review Now',
+          secondaryPath: '/subcontractors',
+          secondaryLabel: 'Subcontractors',
         });
       }
       
@@ -187,23 +195,33 @@ export default function FinanceActionsActivity() {
             {actionItems.map((item, idx) => (
               <Card 
                 key={idx} 
-                className={`p-4 cursor-pointer hover:shadow-md transition-shadow border-l-4 ${
+                className={`p-4 border-l-4 ${
                   item.type === 'urgent' ? 'border-l-rose-500 bg-rose-50/30' : 'border-l-amber-500 bg-amber-50/30'
                 }`}
-                onClick={() => navigate(item.path)}
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm text-foreground">{item.title}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-sm text-foreground">{item.title}</p>
+                      <Badge className={`${item.type === 'urgent' ? 'bg-rose-600' : 'bg-amber-600'} text-white`}>
+                        {item.count}
+                      </Badge>
+                    </div>
                     <p className="text-xs text-muted-foreground mt-1">{item.description}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 ml-3">
-                    <Badge className={`${
-                      item.type === 'urgent' ? 'bg-rose-600' : 'bg-amber-600'
-                    } text-white`}>
-                      {item.count}
-                    </Badge>
-                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {item.secondaryPath && (
+                      <Link to={item.secondaryPath}>
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1">
+                          <Send className="w-3 h-3" />{item.secondaryLabel}
+                        </Button>
+                      </Link>
+                    )}
+                    <Link to={item.path}>
+                      <Button size="sm" variant={item.type === 'urgent' ? 'destructive' : 'default'} className="h-7 text-xs gap-1">
+                        <ExternalLink className="w-3 h-3" />{item.actionLabel || 'Review'}
+                      </Button>
+                    </Link>
                   </div>
                 </div>
               </Card>
