@@ -584,6 +584,8 @@ export default function QuotePreview() {
       signed_contract_uploaded_date: today,
       customer_signature: file_url,
       customer_signature_date: today,
+      rep_signature: file_url,
+      rep_signature_date: today,
       status: 'Sold',
     });
     
