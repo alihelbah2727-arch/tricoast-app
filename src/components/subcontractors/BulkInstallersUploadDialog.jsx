@@ -49,7 +49,7 @@ function normalizeRow(row, allSubcontractors = []) {
   };
 }
 
-const SAMPLE_CSV = `Entuitive ID,First Name,Last Name,Created On MM/DD/YYYY,Badge Expiry Date,Cell,Email,Badge & Print Status\nENT-00123,John,Smith,06/01/2025,12/31/2026,(416) 555-0001,john@example.com,Active\nENT-00456,Sarah,Lee,03/15/2025,09/30/2026,(416) 555-0002,sarah@example.com,Pending`;
+const SAMPLE_CSV = `Entuitive ID,First Name,Last Name,Badge Expiry Date,Cell,Email,Badge & Print Status\nENT-00123,John,Smith,12/31/2026,(416) 555-0001,john@example.com,Active\nENT-00456,Sarah,Lee,09/30/2026,(416) 555-0002,sarah@example.com,Pending`;
 
 export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSaving, subcontractorName, allSubcontractors = [] }) {
   const [parsed, setParsed] = useState([]);
@@ -144,7 +144,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                 <Upload className="w-8 h-8 text-muted-foreground/50" />
                 <div className="text-center">
                   <p className="text-sm font-medium">Click to upload a CSV file</p>
-                  <p className="text-xs text-muted-foreground mt-1">Columns: First Name, Last Name, Created On (MM/DD/YYYY), Badge Expiry Date, Cell, Email, Badge &amp; Print Status, Entuitive ID</p>
+                  <p className="text-xs text-muted-foreground mt-1">Columns: Entuitive ID, First Name, Last Name, Badge Expiry Date, Cell, Email, Badge &amp; Print Status</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Supports CSV and Excel (.xlsx, .xls) files</p>
                 </div>
                 <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls" className="hidden" onChange={handleFile} />
@@ -172,7 +172,6 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                   <thead className="bg-muted/40 text-xs text-muted-foreground">
                      <tr>
                        <th className="text-left px-3 py-2 font-medium">Name</th>
-                       <th className="text-left px-3 py-2 font-medium">Created On</th>
                        <th className="text-left px-3 py-2 font-medium">Badge Expiry</th>
                        <th className="text-left px-3 py-2 font-medium">Cell</th>
                        <th className="text-left px-3 py-2 font-medium">Email</th>
@@ -185,7 +184,6 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                      {parsed.map((r, i) => (
                        <tr key={i} className="hover:bg-muted/20">
                          <td className="px-3 py-2 font-medium">{r.name || <span className="text-destructive italic">Missing</span>}</td>
-                         <td className="px-3 py-2 text-muted-foreground">{r._created_on || '—'}</td>
                          <td className="px-3 py-2 text-muted-foreground">{r.home_depot_badge_expiry || '—'}</td>
                          <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
                          <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
