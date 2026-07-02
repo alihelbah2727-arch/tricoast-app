@@ -800,8 +800,13 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         allSubcontractors={allSubcontractors}
         onSave={async (newInstallers) => {
           const existing = subcontractor.installers || [];
-          const clean = newInstallers.map(({ vendor_id, home_depot_badge_expiry, _vendor_name, _created_on, _badge_print_status, _entuitive_id, ...rest }) => rest);
-          console.log('Bulk saving installers:', clean);
+          const clean = newInstallers.map(r => ({
+            name: r.name || '',
+            trade: r.trade || '',
+            email: r.email || '',
+            phone: r.phone || '',
+            notes: r.notes || '',
+          }));
           try {
             await base44.entities.Subcontractor.update(subcontractor.id, { installers: [...existing, ...clean] });
             queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
