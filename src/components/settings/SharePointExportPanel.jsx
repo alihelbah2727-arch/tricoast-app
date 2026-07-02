@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Upload, FileText, Package, CheckCircle, AlertCircle, Loader2, CloudUpload, DollarSign } from 'lucide-react';
+import { Upload, Package, CheckCircle, AlertCircle, Loader2, CloudUpload, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 
 function ExportCard({ icon: Icon, title, description, onExport, loading, result }) {
@@ -32,38 +32,13 @@ function ExportCard({ icon: Icon, title, description, onExport, loading, result 
 }
 
 export default function SharePointExportPanel() {
-  const [loadingQuotes, setLoadingQuotes] = useState(false);
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [loadingFinance, setLoadingFinance] = useState(false);
 
-  const [resultQuotes, setResultQuotes] = useState(null);
   const [resultDocs, setResultDocs] = useState(null);
   const [resultMaterials, setResultMaterials] = useState(null);
   const [resultFinance, setResultFinance] = useState(null);
-
-  const handleExportQuotes = async () => {
-    setLoadingQuotes(true);
-    setResultQuotes(null);
-    const timeout = setTimeout(() => {
-      setResultQuotes({ success: true, message: 'Export is running in the background — this may take up to a minute. You can safely leave this page.' });
-      setLoadingQuotes(false);
-    }, 25000);
-    try {
-      const res = await base44.functions.invoke('exportQuotesToSharePoint', {});
-      clearTimeout(timeout);
-      const d = res.data;
-      if (d.error) throw new Error(d.error);
-      setResultQuotes({ success: true, message: `Done — ${d.created} created, ${d.updated} updated (${d.total} total). ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
-      toast.success('Quotes exported to SharePoint');
-    } catch (e) {
-      clearTimeout(timeout);
-      setResultQuotes({ success: false, message: e.message });
-      toast.error('Export failed');
-    } finally {
-      setLoadingQuotes(false);
-    }
-  };
 
   const handleExportDocs = async () => {
     setLoadingDocs(true);
@@ -153,17 +128,9 @@ export default function SharePointExportPanel() {
         <CloudUpload className="w-5 h-5 text-primary" />
         <h2 className="text-sm font-semibold">SharePoint Export</h2>
       </div>
-      <p className="text-xs text-muted-foreground mb-5">Manually push data to SharePoint. Only sold quotes and their documents are exported for documents and materials.</p>
+      <p className="text-xs text-muted-foreground mb-5">Manually push data to SharePoint. Only sold quotes and their documents are exported.</p>
 
       <div className="space-y-4">
-        <ExportCard
-          icon={FileText}
-          title="Sold Quotes List"
-          description="Sync all sold quotes as list items to the Quotations list on SharePoint (creates new items and updates existing ones)."
-          onExport={handleExportQuotes}
-          loading={loadingQuotes}
-          result={resultQuotes}
-        />
         <ExportCard
           icon={Upload}
           title="Signed Contracts & Quote Documents"
