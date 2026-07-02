@@ -991,8 +991,8 @@ export default function QuoteBuilder() {
 
           {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
-            <Button variant="outline" onClick={async () => { await saveQuote(); navigate(`/quote-preview/${id}`); }} disabled={saving} className="gap-2">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />} Preview
+            <Button variant="outline" onClick={() => navigate(`/quote-preview/${id}`)} className="gap-2">
+              <Eye className="w-4 h-4" /> Preview
             </Button>
           )}
 
