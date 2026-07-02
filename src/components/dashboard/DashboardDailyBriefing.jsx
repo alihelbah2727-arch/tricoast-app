@@ -44,8 +44,8 @@ export default function DashboardDailyBriefing() {
   const { data: quotes = [] } = useQuery({
     queryKey: ['briefing-quotes', user?.email],
     queryFn: () => {
-      if (isSalesRep) return base44.entities.Quote.filter({ sales_rep_email: user.email, is_active: true }, '-created_date', 300);
-      return base44.entities.Quote.filter({ is_active: true }, '-created_date', 500);
+      if (isSalesRep) return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 2000);
+      return base44.entities.Quote.list('-created_date', 2000);
     },
     enabled: !!user,
   });
@@ -79,7 +79,7 @@ export default function DashboardDailyBriefing() {
     const weekRevenue = soldThisWeek.reduce((s, q) => s + (q.total || 0), 0);
     const pendingQuotes = quotes.filter(q => q.status === 'Pending' || q.status === 'Sent');
     const newQuotes = quotes.filter(q => q.status === 'New');
-    const soldTotal = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    const soldTotal = quotes.filter(q => q.is_active !== false && (q.status === 'Sold' || q.status === 'Sold Paid in Full'));
     const siteVisitsToday = leads.filter(l => l.site_visit_date && isToday(parseISO(l.site_visit_date)));
     const newLeadsToday = leads.filter(l => l.created_date && isToday(parseISO(l.created_date)));
     const staleLeads = leads.filter(l => {

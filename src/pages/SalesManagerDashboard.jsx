@@ -59,7 +59,7 @@ export default function SalesManagerDashboard() {
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['sales-mgr-quotes'],
-    queryFn: () => base44.entities.Quote.list('-updated_date', 500),
+    queryFn: () => base44.entities.Quote.list('-updated_date', 2000),
     enabled: isAdmin,
   });
 
