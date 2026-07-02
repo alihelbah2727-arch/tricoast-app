@@ -32,18 +32,28 @@ function normalizeRow(row, allSubcontractors = []) {
   const badgePrintStatus = row['badge & print status'] || row['badge_print_status'] || '';
   const entuitiveId = row['entuitive id'] || row['entuitive_id'] || '';
 
-  // Convert mm/dd/yyyy or m/d/yyyy to yyyy-mm-dd ISO format
+  // Convert mm/dd/yyyy, m/d/yyyy, or Excel serial number to yyyy-mm-dd ISO format
   const toIsoDate = (str) => {
-    if (!str) return '';
+    if (!str && str !== 0) return '';
+    // Excel serial number (e.g. 46022)
+    if (typeof str === 'number' || /^\d{5}$/.test(String(str))) {
+      const serial = typeof str === 'number' ? str : parseInt(str);
+      const date = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+      const y = date.getUTCFullYear();
+      const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(date.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    const s = String(str).trim();
     // Already ISO
-    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-    // mm/dd/yyyy
-    const parts = String(str).split('/');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    // mm/dd/yyyy or m/d/yyyy
+    const parts = s.split('/');
     if (parts.length === 3) {
       const [m, d, y] = parts;
       return `${y.padStart(4,'0')}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
     }
-    return str;
+    return s;
   };
 
   const badgeExpiryIso = toIsoDate(rawBadgeExpiry);
@@ -203,19 +213,25 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                      </tr>
                    </thead>
                    <tbody className="divide-y">
-                     {parsed.map((r, i) => (
-                       <tr key={i} className="hover:bg-muted/20">
-                         <td className="px-3 py-2 font-medium">{r.name || <span className="text-destructive italic">Missing</span>}</td>
-                         <td className="px-3 py-2 text-muted-foreground">{r.home_depot_badge_expiry || '—'}</td>
-                         <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
-                         <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
-                         <td className="px-3 py-2 text-muted-foreground">{r._badge_print_status || '—'}</td>
-                         <td className="px-3 py-2 text-muted-foreground">{r._entuitive_id || '—'}</td>
-                         <td className="px-2 py-2">
-                           <button onClick={() => removeRow(i)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
-                         </td>
-                       </tr>
-                     ))}
+                     {parsed.map((r, i) => {
+                       const badge = r.home_depot_badges?.[0];
+                       const expiryDisplay = badge?.expiry_date
+                         ? new Date(badge.expiry_date + 'T00:00:00').toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })
+                         : '—';
+                       return (
+                         <tr key={i} className="hover:bg-muted/20">
+                           <td className="px-3 py-2 font-medium">{r.name || <span className="text-destructive italic">Missing</span>}</td>
+                           <td className="px-3 py-2 text-muted-foreground">{expiryDisplay}</td>
+                           <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
+                           <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
+                           <td className="px-3 py-2 text-muted-foreground">{r._badge_print_status || '—'}</td>
+                           <td className="px-3 py-2 text-muted-foreground">{badge?.badge_number || '—'}</td>
+                           <td className="px-2 py-2">
+                             <button onClick={() => removeRow(i)} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
+                           </td>
+                         </tr>
+                       );
+                     })}
                    </tbody>
                 </table>
               </div>
