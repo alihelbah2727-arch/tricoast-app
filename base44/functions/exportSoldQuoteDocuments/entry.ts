@@ -100,6 +100,36 @@ function buildSummaryHtml(quote) {
   </body></html>`;
 }
 
+async function processQuote(base44, accessToken, quote) {
+  const driveId = await getSharePointDrive(accessToken, quote.region);
+  const folderPath = quote.customer_name || quote.quote_number || quote.id;
+  const quoteNum = quote.quote_number || quote.id;
+
+  // Generate summary PDF
+  const summaryPdf = await htmlToPdf(buildSummaryHtml(quote), `${quoteNum}-summary.pdf`);
+  await uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-summary.pdf`, summaryPdf, 'application/pdf');
+
+  // Upload signed contract if it exists
+  if (quote.signed_contract_url) {
+    const fileRes = await fetch(quote.signed_contract_url);
+    if (fileRes.ok) {
+      const fileBuffer = await fileRes.arrayBuffer();
+      await uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-signed-contract.pdf`, fileBuffer, 'application/pdf');
+    }
+  }
+
+  // Upload other attachments
+  const attachments = await base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: quote.id });
+  for (const att of attachments) {
+    if (!att.file_url) continue;
+    const attRes = await fetch(att.file_url);
+    if (attRes.ok) {
+      const attBuffer = await attRes.arrayBuffer();
+      await uploadFileToSharePoint(accessToken, driveId, folderPath, att.file_name || `attachment-${att.id}`, attBuffer, att.file_type || 'application/octet-stream');
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -107,52 +137,34 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
+    const body = await req.json().catch(() => ({}));
+    // offset allows paginated calls from the frontend (0-based)
+    const offset = Number(body.offset ?? 0);
+    const batchSize = Number(body.batchSize ?? 10);
+
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('share_point');
 
-    // Fetch all sold quotes
+    // Fetch sold quotes — paginated by offset
     const allQuotes = await base44.asServiceRole.entities.Quote.list('-created_date', 2000);
-    const soldQuotes = allQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    const soldQuotes = allQuotes.filter(q =>
+      (q.status === 'Sold' || q.status === 'Sold Paid in Full') &&
+      q.region && REGION_TO_SITE[q.region]
+    );
+
+    const skipped = allQuotes.filter(q =>
+      (q.status === 'Sold' || q.status === 'Sold Paid in Full') &&
+      (!q.region || !REGION_TO_SITE[q.region])
+    ).length;
+
+    const batch = soldQuotes.slice(offset, offset + batchSize);
+    const hasMore = offset + batchSize < soldQuotes.length;
 
     let processed = 0;
-    let skipped = 0;
     const errors = [];
 
-    for (const quote of soldQuotes) {
-      const region = quote.region;
-      if (!region || !REGION_TO_SITE[region]) {
-        skipped++;
-        continue;
-      }
-
+    for (const quote of batch) {
       try {
-        const driveId = await getSharePointDrive(accessToken, region);
-        const folderPath = quote.customer_name || quote.quote_number || quote.id;
-        const quoteNum = quote.quote_number || quote.id;
-
-        // Generate summary PDF
-        const summaryPdf = await htmlToPdf(buildSummaryHtml(quote), `${quoteNum}-summary.pdf`);
-        await uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-summary.pdf`, summaryPdf, 'application/pdf');
-
-        // Upload signed contract if it exists
-        if (quote.signed_contract_url) {
-          const fileRes = await fetch(quote.signed_contract_url);
-          if (fileRes.ok) {
-            const fileBuffer = await fileRes.arrayBuffer();
-            await uploadFileToSharePoint(accessToken, driveId, folderPath, `${quoteNum}-signed-contract.pdf`, fileBuffer, 'application/pdf');
-          }
-        }
-
-        // Upload other attachments
-        const attachments = await base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: quote.id });
-        for (const att of attachments) {
-          if (!att.file_url) continue;
-          const attRes = await fetch(att.file_url);
-          if (attRes.ok) {
-            const attBuffer = await attRes.arrayBuffer();
-            await uploadFileToSharePoint(accessToken, driveId, folderPath, att.file_name || `attachment-${att.id}`, attBuffer, att.file_type || 'application/octet-stream');
-          }
-        }
-
+        await processQuote(base44, accessToken, quote);
         processed++;
       } catch (err) {
         console.error(`Error processing quote ${quote.quote_number}:`, err.message);
@@ -160,7 +172,17 @@ Deno.serve(async (req) => {
       }
     }
 
-    return Response.json({ success: true, processed, skipped, total: soldQuotes.length, errors });
+    return Response.json({
+      success: true,
+      processed,
+      skipped: offset === 0 ? skipped : 0,
+      total: soldQuotes.length,
+      offset,
+      batchSize,
+      hasMore,
+      nextOffset: hasMore ? offset + batchSize : null,
+      errors,
+    });
   } catch (error) {
     console.error('exportSoldQuoteDocuments error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });

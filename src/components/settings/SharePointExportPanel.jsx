@@ -68,19 +68,32 @@ export default function SharePointExportPanel() {
   const handleExportDocs = async () => {
     setLoadingDocs(true);
     setResultDocs(null);
-    const timeout = setTimeout(() => {
-      setResultDocs({ success: true, message: 'Export is running in the background — this may take a few minutes for large document sets.' });
-      setLoadingDocs(false);
-    }, 25000);
+    let totalProcessed = 0;
+    let totalSkipped = 0;
+    const allErrors = [];
     try {
-      const res = await base44.functions.invoke('exportSoldQuoteDocuments', {});
-      clearTimeout(timeout);
-      const d = res.data;
-      if (d.error) throw new Error(d.error);
-      setResultDocs({ success: true, message: `Done — ${d.processed} quote${d.processed !== 1 ? 's' : ''} processed. ${d.skipped ? d.skipped + ' skipped (no region).' : ''} ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
+      let offset = 0;
+      const batchSize = 10;
+      let hasMore = true;
+      let grandTotal = 0;
+
+      while (hasMore) {
+        setResultDocs({ success: true, message: `Processing batch starting at ${offset + 1}${grandTotal ? ' of ' + grandTotal : ''}…` });
+        const res = await base44.functions.invoke('exportSoldQuoteDocuments', { offset, batchSize });
+        const d = res.data;
+        if (d.error) throw new Error(d.error);
+        totalProcessed += d.processed || 0;
+        if (offset === 0) { totalSkipped = d.skipped || 0; grandTotal = d.total || 0; }
+        if (d.errors?.length) allErrors.push(...d.errors);
+        hasMore = !!d.hasMore;
+        offset = d.nextOffset || offset + batchSize;
+      }
+
+      const errMsg = allErrors.length ? ` ${allErrors.length} error(s).` : '';
+      const skipMsg = totalSkipped ? ` ${totalSkipped} skipped (no region).` : '';
+      setResultDocs({ success: true, message: `Done — ${totalProcessed} quote${totalProcessed !== 1 ? 's' : ''} processed.${skipMsg}${errMsg}` });
       toast.success('Quote documents exported to SharePoint');
     } catch (e) {
-      clearTimeout(timeout);
       setResultDocs({ success: false, message: e.message });
       toast.error('Export failed');
     } finally {
