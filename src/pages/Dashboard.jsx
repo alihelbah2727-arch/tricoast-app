@@ -62,7 +62,7 @@ export default function Dashboard() {
   const isEstimator = user?.role === 'scheduling';
   const { data: quotes = [] } = useQuery({
     queryKey: ['quotes-home-kpi'],
-    queryFn: () => base44.entities.Quote.filter({ is_active: true }, '-created_date', 500),
+    queryFn: () => base44.entities.Quote.list('-created_date', 2000),
     enabled: !!user && (isAdmin || isSalesManager || isFinance),
   });
 
@@ -86,7 +86,7 @@ export default function Dashboard() {
 
   const kpis = useMemo(() => {
     const thirtyDaysAgo = subDays(new Date(), 30);
-    const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+    const soldQuotes = quotes.filter(q => q.is_active !== false && (q.status === 'Sold' || q.status === 'Sold Paid in Full'));
     const recentSold = soldQuotes.filter(q => q.quote_date && isAfter(new Date(q.quote_date), thirtyDaysAgo));
     const activeLeads = leads.filter(l => !['Lost', 'No Opportunity', 'Sold'].includes(l.status));
     const newLeads = leads.filter(l => l.status === 'New');
