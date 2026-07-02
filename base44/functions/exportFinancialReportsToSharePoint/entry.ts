@@ -1,5 +1,22 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
+const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
+
+async function batchGraphRequests(accessToken, requests) {
+  const results = [];
+  for (let i = 0; i < requests.length; i += 20) {
+    const chunk = requests.slice(i, i + 20).map((r, idx) => ({ id: String(idx + 1), ...r }));
+    const res = await fetch(`${GRAPH_BASE}/$batch`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: chunk }),
+    });
+    const data = await res.json();
+    results.push(...(data.responses || []));
+  }
+  return results;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -9,12 +26,8 @@ Deno.serve(async (req) => {
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection("share_point");
 
-    const graphBase = "https://graph.microsoft.com/v1.0";
-    const hostname = "tricoastreno.sharepoint.com";
-    const siteRelPath = "sites/QuotationsManagement";
-
     // Resolve site ID
-    const siteRes = await fetch(`${graphBase}/sites/${hostname}:/${siteRelPath}`, {
+    const siteRes = await fetch(`${GRAPH_BASE}/sites/tricoastreno.sharepoint.com:/sites/QuotationsManagement`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const site = await siteRes.json();
@@ -22,46 +35,37 @@ Deno.serve(async (req) => {
     const siteId = site.id;
 
     // Find the Financial Reports list
-    const listsRes = await fetch(`${graphBase}/sites/${siteId}/lists`, {
+    const listsRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const listsData = await listsRes.json();
-    const allLists = listsData.value || [];
-    const financeList = allLists.find(l => l.displayName === 'Financial Reports');
+    const financeList = (listsData.value || []).find(l => l.displayName === 'Financial Reports');
     if (!financeList) return Response.json({ error: 'Financial Reports list not found on SharePoint. Please create it first.' }, { status: 404 });
 
-    // Fetch existing SP items to know what to update vs create
+    // Fetch existing SP items
     let spItems = [];
-    let nextUrl = `${graphBase}/sites/${siteId}/lists/${financeList.id}/items?$expand=fields&$top=500`;
+    let nextUrl = `${GRAPH_BASE}/sites/${siteId}/lists/${financeList.id}/items?$expand=fields&$top=500`;
     while (nextUrl) {
       const res = await fetch(nextUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
       const data = await res.json();
       spItems = spItems.concat(data.value || []);
       nextUrl = data['@odata.nextLink'] || null;
     }
-
-    // Map quote_id -> SP item id
     const quoteIdToSpItemId = {};
     for (const item of spItems) {
-      if (item.fields.QuoteId) quoteIdToSpItemId[item.fields.QuoteId] = item.id;
+      if (item.fields?.QuoteId) quoteIdToSpItemId[item.fields.QuoteId] = item.id;
     }
 
     // Fetch quotes and reports in parallel
     const [quotes, reports] = await Promise.all([
-      base44.asServiceRole.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000),
-      base44.asServiceRole.entities.QuoteReport.list('-created_date', 2000),
+      base44.asServiceRole.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 500),
+      base44.asServiceRole.entities.QuoteReport.list('-created_date', 500),
     ]);
 
-    // Map quote_id -> report
     const reportByQuoteId = {};
-    for (const r of reports) {
-      reportByQuoteId[r.quote_id] = r;
-    }
+    for (const r of reports) reportByQuoteId[r.quote_id] = r;
 
-    let created = 0;
-    let updated = 0;
-    const errors = [];
-
+    const batchRequests = [];
     for (const q of quotes) {
       const r = reportByQuoteId[q.id] || {};
       const totalPaid = (r.payment_1_verified ? (r.payment_1_amount || 0) : 0)
@@ -99,38 +103,38 @@ Deno.serve(async (req) => {
         DocumentationStatus: q.documentation_status || '',
       };
 
-      try {
-        if (quoteIdToSpItemId[q.id]) {
-          await fetch(
-            `${graphBase}/sites/${siteId}/lists/${financeList.id}/items/${quoteIdToSpItemId[q.id]}/fields`,
-            {
-              method: 'PATCH',
-              headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify(fields),
-            }
-          );
-          updated++;
-        } else {
-          await fetch(
-            `${graphBase}/sites/${siteId}/lists/${financeList.id}/items`,
-            {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ fields }),
-            }
-          );
-          created++;
-        }
-      } catch (err) {
-        console.error(`Error exporting quote ${q.quote_number}:`, err.message);
-        errors.push({ quoteId: q.id, quoteNumber: q.quote_number, error: err.message });
+      if (quoteIdToSpItemId[q.id]) {
+        batchRequests.push({
+          method: 'PATCH',
+          url: `/sites/${siteId}/lists/${financeList.id}/items/${quoteIdToSpItemId[q.id]}/fields`,
+          headers: { 'Content-Type': 'application/json' },
+          body: fields,
+        });
+      } else {
+        batchRequests.push({
+          method: 'POST',
+          url: `/sites/${siteId}/lists/${financeList.id}/items`,
+          headers: { 'Content-Type': 'application/json' },
+          body: { fields },
+        });
+      }
+    }
+
+    const responses = await batchGraphRequests(accessToken, batchRequests);
+    let created = 0, updated = 0, errors = [];
+    for (let i = 0; i < responses.length; i++) {
+      const r = responses[i];
+      if (r.status >= 200 && r.status < 300) {
+        batchRequests[i].method === 'POST' ? created++ : updated++;
+      } else {
+        errors.push({ index: i, status: r.status, error: JSON.stringify(r.body) });
       }
     }
 
     console.log(`Financial reports export: ${created} created, ${updated} updated, ${errors.length} errors`);
     return Response.json({ success: true, created, updated, total: quotes.length, errors });
   } catch (error) {
-    console.error('exportFinancialReportsToSharePoint error:', error);
+    console.error('exportFinancialReportsToSharePoint error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });

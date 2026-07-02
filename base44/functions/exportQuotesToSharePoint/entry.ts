@@ -1,4 +1,22 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+const GRAPH_BASE = "https://graph.microsoft.com/v1.0";
+
+async function batchGraphRequests(accessToken, requests) {
+  // Graph batch supports up to 20 requests at a time
+  const results = [];
+  for (let i = 0; i < requests.length; i += 20) {
+    const chunk = requests.slice(i, i + 20).map((r, idx) => ({ id: String(idx + 1), ...r }));
+    const res = await fetch(`${GRAPH_BASE}/$batch`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: chunk }),
+    });
+    const data = await res.json();
+    results.push(...(data.responses || []));
+  }
+  return results;
+}
 
 Deno.serve(async (req) => {
   try {
@@ -9,29 +27,25 @@ Deno.serve(async (req) => {
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection("share_point");
 
-    const graphBase = "https://graph.microsoft.com/v1.0";
-    const hostname = "tricoastreno.sharepoint.com";
-    const siteRelPath = "sites/QuotationsManagement";
-
     // Resolve site ID
-    const siteRes = await fetch(`${graphBase}/sites/${hostname}:/${siteRelPath}`, {
+    const siteRes = await fetch(`${GRAPH_BASE}/sites/tricoastreno.sharepoint.com:/sites/QuotationsManagement`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const site = await siteRes.json();
     const siteId = site.id;
+    if (!siteId) throw new Error('Could not resolve SharePoint site: ' + JSON.stringify(site));
 
     // Find the Quotations list
-    const listsRes = await fetch(`${graphBase}/sites/${siteId}/lists`, {
+    const listsRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const listsData = await listsRes.json();
-    const allLists = listsData.value || [];
-    const quotationsList = allLists.find(l => l.displayName === 'Quotations');
+    const quotationsList = (listsData.value || []).find(l => l.displayName === 'Quotations');
     if (!quotationsList) return Response.json({ error: 'Quotations list not found on SharePoint' }, { status: 404 });
 
-    // Fetch existing SharePoint items to check for updates vs creates
+    // Fetch existing SP items to detect updates
     let spItems = [];
-    let nextUrl = `${graphBase}/sites/${siteId}/lists/${quotationsList.id}/items?$expand=fields&$top=500`;
+    let nextUrl = `${GRAPH_BASE}/sites/${siteId}/lists/${quotationsList.id}/items?$expand=fields&$top=500`;
     while (nextUrl) {
       const res = await fetch(nextUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
       const data = await res.json();
@@ -39,23 +53,20 @@ Deno.serve(async (req) => {
       nextUrl = data['@odata.nextLink'] || null;
     }
 
-    // Build a map of sharepoint_id -> SP item id for updates
     const spIdToItemId = {};
     for (const item of spItems) {
-      spIdToItemId[String(item.fields.id)] = item.id;
+      if (item.fields?.id) spIdToItemId[String(item.fields.id)] = item.id;
     }
 
-    // Fetch all local quotes
-    const quotes = await base44.asServiceRole.entities.Quote.list('-created_date', 2000);
+    // Fetch local quotes (limit to recent 500 to stay within timeout)
+    const quotes = await base44.asServiceRole.entities.Quote.list('-created_date', 500);
 
-    let created = 0;
-    let updated = 0;
-    const errors = [];
-
+    // Build batch requests
+    const batchRequests = [];
     for (const q of quotes) {
       const fields = {
         Title: q.customer_name || '',
-        Status: q.status || 'In-progress',
+        Status: q.status || '',
         Region: q.region || '',
         SalesRepName: q.sales_rep_name || '',
         SalesRepEmail: q.sales_rep_email || '',
@@ -64,54 +75,48 @@ Deno.serve(async (req) => {
         MaterialCost: q.material_total || 0,
         Totalaftertax: q.total || 0,
         Tax: q.tax_amount || 0,
-        Notes: q.notes || '',
+        Notes: (q.notes || '').substring(0, 255),
         Condo: q.condo_charge_enabled || false,
       };
 
-      try {
-        if (q.sharepoint_id && spIdToItemId[q.sharepoint_id]) {
-          // Update existing SP item
-          await fetch(
-            `${graphBase}/sites/${siteId}/lists/${quotationsList.id}/items/${spIdToItemId[q.sharepoint_id]}/fields`,
-            {
-              method: 'PATCH',
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(fields),
-            }
-          );
-          updated++;
-        } else {
-          // Create new SP item
-          const createRes = await fetch(
-            `${graphBase}/sites/${siteId}/lists/${quotationsList.id}/items`,
-            {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ fields }),
-            }
-          );
-          const created_item = await createRes.json();
-          // Save sharepoint_id back to local quote
-          if (created_item.fields?.id) {
-            await base44.asServiceRole.entities.Quote.update(q.id, {
-              sharepoint_id: String(created_item.fields.id),
-            });
-          }
+      if (q.sharepoint_id && spIdToItemId[q.sharepoint_id]) {
+        batchRequests.push({
+          method: 'PATCH',
+          url: `/sites/${siteId}/lists/${quotationsList.id}/items/${spIdToItemId[q.sharepoint_id]}/fields`,
+          headers: { 'Content-Type': 'application/json' },
+          body: fields,
+        });
+      } else {
+        batchRequests.push({
+          method: 'POST',
+          url: `/sites/${siteId}/lists/${quotationsList.id}/items`,
+          headers: { 'Content-Type': 'application/json' },
+          body: { fields },
+        });
+      }
+    }
+
+    const responses = await batchGraphRequests(accessToken, batchRequests);
+    let created = 0, updated = 0, errors = [];
+
+    for (let i = 0; i < responses.length; i++) {
+      const r = responses[i];
+      if (r.status >= 200 && r.status < 300) {
+        const q = quotes[i];
+        if (batchRequests[i].method === 'POST' && r.body?.fields?.id) {
+          await base44.asServiceRole.entities.Quote.update(q.id, { sharepoint_id: String(r.body.fields.id) });
           created++;
+        } else {
+          updated++;
         }
-      } catch (err) {
-        errors.push({ quoteId: q.id, quoteNumber: q.quote_number, error: err.message });
+      } else {
+        errors.push({ index: i, status: r.status, error: JSON.stringify(r.body) });
       }
     }
 
     return Response.json({ success: true, created, updated, total: quotes.length, errors });
   } catch (error) {
+    console.error('exportQuotesToSharePoint error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });
