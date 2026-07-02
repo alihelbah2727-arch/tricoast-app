@@ -457,6 +457,9 @@ export default function QuoteBuilder() {
       quoteLoaded.current = true;
       const q = existingQuote[0];
       // Ensure customer_name is always populated — fall back to whatever is stored
+      const correctTaxRate = q.region && REGION_TAX_RATES[q.region] !== undefined
+        ? REGION_TAX_RATES[q.region]
+        : (q.tax_rate ?? 13);
       setQuote_raw({
         quote_number: '',
         customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
@@ -468,6 +471,7 @@ export default function QuoteBuilder() {
         ...q,
         customer_name: q.customer_name || '',
         region: q.region || '',
+        tax_rate: correctTaxRate,
       });
       setHasUnsavedChanges(false);
     }
