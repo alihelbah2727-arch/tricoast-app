@@ -266,6 +266,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [sendSelectedEmail, setSendSelectedEmail] = useState('');
   const [sendingSelected, setSendingSelected] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
+  const [showComments, setShowComments] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -374,11 +375,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
                 : null
           )}
           <ValidationBadge issues={validationIssues} />
-          {(quoteComments.length > 0 || linkedPO?.comments?.length > 0) && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-medium text-blue-700">
-              <MessageSquare className="w-3 h-3" />{quoteComments.length + (linkedPO?.comments?.length || 0)}
-            </span>
-          )}
+
         </div>
         <div className="flex gap-1 shrink-0 items-center">
           <span className="text-sm font-semibold text-primary mr-1">${totalAllowance.toFixed(2)}</span>
@@ -393,6 +390,14 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowAttachments(true)}>
             <Paperclip className="w-3.5 h-3.5" /><span className="hidden sm:inline">Files</span>
           </Button>
+          <button
+            onClick={e => { e.stopPropagation(); setShowComments(c => !c); }}
+            className={`flex items-center gap-1 h-7 px-2 rounded text-xs font-medium transition-colors ${showComments ? 'bg-blue-100 text-blue-700' : 'text-muted-foreground hover:text-blue-700 hover:bg-blue-50'}`}
+            title="Internal Comments"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            {quoteComments.length > 0 && <span>{quoteComments.length}</span>}
+          </button>
           <Link to={`/quote/${quote.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs text-blue-700 hover:text-blue-800 hover:bg-blue-50">
               <Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Quote</span>
@@ -415,6 +420,15 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           </button>
         </div>
       </div>
+
+      {/* Inline comments panel (without full expand) */}
+      {showComments && !expanded && (
+        <QuoteDiscussionSection
+          quoteId={quote.id}
+          comments={quoteComments}
+          currentUser={currentUser}
+        />
+      )}
 
       {/* Expandable materials table */}
       {expanded && (
