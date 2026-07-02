@@ -71,10 +71,36 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const handleSave = () => {
     const fullName = `${newForm.first_name} ${newForm.last_name}`.trim();
     if (!fullName) return;
-    const updated = installers.map((inst, i) => i === editing ? { ...newForm, name: fullName } : inst);
-    updateMutation.mutate({ installers: updated }, {
-      onSuccess: () => { toast.success('Installer updated'); setEditing(null); setNewForm({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); }
-    });
+    const inst = installers[editing];
+    const resetForm = () => { toast.success('Installer updated'); setEditing(null); setNewForm({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] }); };
+
+    if (inst?.id && entityInstallers.find(e => e.id === inst.id)) {
+      // Entity-backed installer — save to Installer entity; sync flat badge fields from first badge entry
+      const firstBadge = newForm.home_depot_badges?.[0];
+      const entityUpdate = {
+        name: fullName,
+        trade: newForm.trade,
+        email: newForm.email,
+        phone: newForm.phone,
+        notes: newForm.notes,
+        capacity: newForm.capacity,
+        liability_insurance_expiry: newForm.liability_insurance_expiry || undefined,
+        wsib_expiry: newForm.wsib_expiry || undefined,
+        license_expiry: newForm.license_expiry || undefined,
+        home_depot_badge_expiry: firstBadge?.expiry_date || undefined,
+        home_depot_badge_document_url: firstBadge?.document_url || undefined,
+        home_depot_badge_document_name: firstBadge?.document_name || undefined,
+        home_depot_badges: newForm.home_depot_badges,
+      };
+      base44.entities.Installer.update(inst.id, entityUpdate).then(() => {
+        queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+        resetForm();
+      });
+    } else {
+      // Embedded installer — save to subcontractor array
+      const updated = installers.map((inst, i) => i === editing ? { ...newForm, name: fullName } : inst);
+      updateMutation.mutate({ installers: updated }, { onSuccess: resetForm });
+    }
   };
 
   const handleRemove = (idx) => {
@@ -89,7 +115,14 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     const nameParts = (inst.name || '').split(' ');
     const first_name = nameParts[0] || '';
     const last_name = nameParts.slice(1).join(' ') || '';
-    setNewForm({ ...inst, first_name, last_name, capacity: inst.capacity ?? 5, current_job_count: inst.current_job_count ?? 0, liability_insurance_expiry: inst.liability_insurance_expiry || '', wsib_expiry: inst.wsib_expiry || '', license_expiry: inst.license_expiry || '', home_depot_badges: inst.home_depot_badges || [] });
+
+    // If this is an entity-backed installer with flat badge fields, seed home_depot_badges from them
+    let badges = inst.home_depot_badges || [];
+    if (badges.length === 0 && (inst.home_depot_badge_expiry || inst.home_depot_badge_document_url)) {
+      badges = [{ installer_name: inst.name, badge_number: '', expiry_date: inst.home_depot_badge_expiry || '', print_status: '', document_url: inst.home_depot_badge_document_url || '', document_name: inst.home_depot_badge_document_name || '' }];
+    }
+
+    setNewForm({ ...inst, first_name, last_name, capacity: inst.capacity ?? 5, current_job_count: inst.current_job_count ?? 0, liability_insurance_expiry: inst.liability_insurance_expiry || '', wsib_expiry: inst.wsib_expiry || '', license_expiry: inst.license_expiry || '', home_depot_badges: badges });
     setAdding(false);
   };
 
