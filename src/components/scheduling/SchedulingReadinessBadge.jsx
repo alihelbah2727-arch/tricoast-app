@@ -11,6 +11,7 @@ const CHECK_CONFIG = [
 
 export default function SchedulingReadinessBadge({ quote, onRefreshed }) {
   const [loading, setLoading] = useState(false);
+  const [showChecklist, setShowChecklist] = useState(false);
 
   const isReady = quote.scheduling_ready === true;
   const wasChecked = quote.scheduling_ready !== undefined && quote.scheduling_ready !== null;
@@ -63,14 +64,17 @@ export default function SchedulingReadinessBadge({ quote, onRefreshed }) {
     );
   }
 
-  // Not ready — show popover with missing items
+  // Not ready — show popover with missing items on click
   return (
-    <div className="relative group">
-      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs text-amber-700 font-medium cursor-pointer">
+    <div className="relative">
+      <div
+        className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs text-amber-700 font-medium cursor-pointer"
+        onClick={(e) => { e.stopPropagation(); setShowChecklist(v => !v); }}
+      >
         <AlertCircle className="w-3.5 h-3.5" />
         Not Ready ({missingItems.length} missing)
         <button
-          onClick={runCheck}
+          onClick={(e) => { e.stopPropagation(); setShowChecklist(false); runCheck(e); }}
           disabled={loading}
           className="ml-0.5 hover:text-amber-900 transition-colors"
           title="Re-check"
@@ -79,27 +83,26 @@ export default function SchedulingReadinessBadge({ quote, onRefreshed }) {
         </button>
       </div>
 
-      {/* Hover tooltip with checklist */}
-      <div className="absolute top-full right-0 mt-2 hidden group-hover:block z-20 w-56 bg-white border border-border rounded-xl shadow-lg p-3">
-        <p className="text-xs font-semibold text-foreground mb-2">Scheduling Checklist</p>
-        <ul className="space-y-1.5">
-          {CHECK_CONFIG.map(({ key, label, icon: Icon }) => {
-            const isMissing = missingItems.some(m => label.toLowerCase().includes(m.toLowerCase()) || m.toLowerCase().includes(label.toLowerCase().split(' ')[0]));
-            // We can infer pass/fail from the missing list
-            const passed = missingItems.length === 0 || !missingText.toLowerCase().includes(label.toLowerCase().split(' ')[0].toLowerCase());
-            return (
-              <li key={key} className={`flex items-center gap-2 text-xs ${passed ? 'text-emerald-700' : 'text-amber-700'}`}>
-                {passed
-                  ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  : <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                }
-                <Icon className="w-3 h-3 shrink-0 opacity-60" />
-                {label}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      {showChecklist && (
+        <div className="absolute top-full right-0 mt-2 z-20 w-56 bg-white border border-border rounded-xl shadow-lg p-3">
+          <p className="text-xs font-semibold text-foreground mb-2">Scheduling Checklist</p>
+          <ul className="space-y-1.5">
+            {CHECK_CONFIG.map(({ key, label, icon: Icon }) => {
+              const passed = missingItems.length === 0 || !missingText.toLowerCase().includes(label.toLowerCase().split(' ')[0].toLowerCase());
+              return (
+                <li key={key} className={`flex items-center gap-2 text-xs ${passed ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {passed
+                    ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    : <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  }
+                  <Icon className="w-3 h-3 shrink-0 opacity-60" />
+                  {label}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
