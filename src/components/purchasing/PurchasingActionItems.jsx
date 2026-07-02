@@ -1,24 +1,23 @@
 import React, { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format, isToday, isPast, parseISO } from 'date-fns';
 import {
   AlertTriangle, CheckCircle2, Clock, Package, Truck,
-  ChevronDown, ChevronRight, Zap, ExternalLink, ClipboardList
+  ChevronDown, ChevronRight, Zap, ExternalLink, ClipboardList,
+  Edit, CheckCheck, ArrowRight, Loader2
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const isMaterialComplete = (m) =>
   m.material && m.material.trim() !== '' &&
   m.sku && m.sku.trim() !== '' &&
   ((m.unit_price || 0) > 0 || (m.material_allowance || 0) > 0);
 
-function ActionRow({ icon: Icon, iconBg, iconColor, label, sub, linkTo, onClick, badge, badgeColor }) {
-  const inner = (
-    <div
-      className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-muted/60 transition-colors group cursor-pointer"
-      onClick={onClick}
-    >
+function ActionRow({ icon: Icon, iconBg, iconColor, label, sub, linkTo, onClick, badge, badgeColor, actions = [] }) {
+  return (
+    <div className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors group">
       <div className={`p-1.5 rounded-md ${iconBg} shrink-0`}>
         <Icon className={`w-3.5 h-3.5 ${iconColor}`} />
       </div>
@@ -27,20 +26,40 @@ function ActionRow({ icon: Icon, iconBg, iconColor, label, sub, linkTo, onClick,
         {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
       </div>
       {badge && (
-        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-full ${badgeColor}`}>{badge}</span>
+        <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${badgeColor}`}>{badge}</span>
       )}
-      <ExternalLink className="w-3 h-3 text-muted-foreground shrink-0 opacity-0 group-hover:opacity-60 transition-opacity" />
+      <div className="flex gap-1 shrink-0 items-center">
+        {actions.map((action, i) =>
+          action.to ? (
+            <Link key={i} to={action.to}>
+              <button className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}>
+                {action.icon && <action.icon className="w-3 h-3" />}
+                {action.label}
+              </button>
+            </Link>
+          ) : (
+            <button
+              key={i}
+              onClick={e => { e.stopPropagation(); action.onClick?.(); }}
+              disabled={action.loading}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50 ${action.className || 'bg-muted hover:bg-muted/80 text-foreground'}`}
+            >
+              {action.loading ? <Loader2 className="w-3 h-3 animate-spin" /> : action.icon && <action.icon className="w-3 h-3" />}
+              {action.label}
+            </button>
+          )
+        )}
+      </div>
     </div>
   );
-
-  if (linkTo) return <Link to={linkTo}>{inner}</Link>;
-  return inner;
 }
 
 export default function PurchasingActionItems({ onTabChange }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('urgent');
+  const [markingArrived, setMarkingArrived] = useState(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: orders = [] } = useQuery({
     queryKey: ['purchasing-action-orders'],
@@ -129,6 +148,17 @@ export default function PurchasingActionItems({ onTabChange }) {
     [orders]
   );
 
+  const markArrived = async (orderId) => {
+    setMarkingArrived(orderId);
+    try {
+      await base44.entities.MaterialOrder.update(orderId, { materials_arrived_date: new Date().toISOString().split('T')[0] });
+      queryClient.invalidateQueries({ queryKey: ['purchasing-action-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      toast.success('Marked as arrived');
+    } catch { toast.error('Failed to update'); }
+    setMarkingArrived(null);
+  };
+
   const urgentItems = [
     ...overduePos.map(o => ({
       id: `overdue-${o.id}`,
@@ -137,9 +167,12 @@ export default function PurchasingActionItems({ onTabChange }) {
       iconColor: 'text-red-600',
       label: `Overdue PO — ${o.vendor_name || 'Unknown vendor'}`,
       sub: `Expected ${format(parseISO(o.expected_delivery_date), 'MMM d')} · ${o.customer_name || o.quote_number || ''}`,
-      linkTo: `/material-order/${o.id}`,
       badge: 'Overdue',
       badgeColor: 'bg-red-100 text-red-700',
+      actions: [
+        { label: 'Mark Arrived', icon: CheckCheck, loading: markingArrived === o.id, onClick: () => markArrived(o.id), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+        { label: 'View PO', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
+      ],
     })),
     ...incompleteMaterialQuotes.map(q => {
       const mats = materialsByQuote[q.id] || [];
@@ -151,25 +184,28 @@ export default function PurchasingActionItems({ onTabChange }) {
         iconBg: 'bg-amber-50',
         iconColor: 'text-amber-600',
         label: `Incomplete materials — ${q.customer_name}`,
-        sub: `${incomplete} item${incomplete !== 1 ? 's' : ''} missing info · Lead #${lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number}`,
-        linkTo: `/quote/${q.id}`,
+        sub: `${incomplete} item${incomplete !== 1 ? 's' : ''} missing info · ${q.quote_number}`,
         badge: `${incomplete} missing`,
         badgeColor: 'bg-amber-100 text-amber-700',
+        actions: [
+          { label: 'Fix Materials', icon: Edit, to: `/quote/${q.id}`, className: 'bg-amber-50 text-amber-700 hover:bg-amber-100' },
+        ],
       };
     }),
     ...missingEtaQuotes.map(q => {
       const online = (materialsByQuote[q.id] || []).filter(m => m.source === 'Online' && !m.eta);
-      const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
       return {
         id: `eta-${q.id}`,
         icon: Clock,
         iconBg: 'bg-blue-50',
         iconColor: 'text-blue-600',
         label: `Missing ETAs — ${q.customer_name}`,
-        sub: `${online.length} online item${online.length !== 1 ? 's' : ''} need ETAs · Lead #${lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number}`,
-        linkTo: `/quote/${q.id}`,
+        sub: `${online.length} online item${online.length !== 1 ? 's' : ''} need ETAs · ${q.quote_number}`,
         badge: `${online.length} ETAs`,
         badgeColor: 'bg-blue-100 text-blue-700',
+        actions: [
+          { label: 'Add ETAs', icon: Clock, to: `/quote/${q.id}`, className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        ],
       };
     }),
     ...draftPos.map(o => ({
@@ -179,9 +215,11 @@ export default function PurchasingActionItems({ onTabChange }) {
       iconColor: 'text-slate-500',
       label: `Draft PO not yet sent — ${o.vendor_name || 'Unknown vendor'}`,
       sub: o.customer_name || o.quote_number || '',
-      linkTo: `/material-order/${o.id}`,
       badge: 'Draft',
       badgeColor: 'bg-slate-100 text-slate-600',
+      actions: [
+        { label: 'Edit & Send', icon: Edit, to: `/material-order-edit/${o.id}`, className: 'bg-primary/10 text-primary hover:bg-primary/20' },
+      ],
     })),
   ];
 
@@ -192,7 +230,10 @@ export default function PurchasingActionItems({ onTabChange }) {
     iconColor: 'text-indigo-600',
     label: `Awaiting delivery — ${o.vendor_name || 'Unknown vendor'}`,
     sub: `${o.status === 'partial' ? 'Partial' : 'Sent'} · ${o.customer_name || o.quote_number || ''}${o.expected_delivery_date ? ` · Due ${format(parseISO(o.expected_delivery_date), 'MMM d')}` : ''}`,
-    linkTo: `/material-order/${o.id}`,
+    actions: [
+      { label: 'Mark Arrived', icon: CheckCheck, loading: markingArrived === o.id, onClick: () => markArrived(o.id), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
+      { label: 'View', icon: ArrowRight, to: `/material-order-edit/${o.id}`, className: 'bg-muted hover:bg-muted/80 text-foreground' },
+    ],
   }));
 
   const urgentCount = urgentItems.length;
