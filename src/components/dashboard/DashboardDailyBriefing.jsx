@@ -179,6 +179,9 @@ export default function DashboardDailyBriefing() {
                 <>
                   <StatCard icon={UserCheck} label="New Leads Today" value={stats.newLeadsToday} color="text-blue-600" onClick={() => openSheet('New Leads Today', 'newLeadsToday', 'lead')} />
                   <StatCard icon={Clock} label="Site Visits Today" value={stats.siteVisitsToday} color={stats.siteVisitsToday > 0 ? 'text-amber-600' : 'text-foreground'} onClick={() => openSheet('Site Visits Today', 'siteVisitsToday', 'siteVisitsToday')} />
+                  {isSalesRep && (
+                    <StatCard icon={CheckCircle2} label="Total Sold" value={stats.totalSold} color="text-emerald-600" onClick={() => openSheet('All Sold Quotes', 'soldTotal', 'quote')} />
+                  )}
                 </>
               )}
               {(isAdmin || isFinance) && (
