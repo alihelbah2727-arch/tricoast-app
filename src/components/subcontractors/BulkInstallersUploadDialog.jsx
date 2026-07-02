@@ -68,6 +68,8 @@ function normalizeRow(row, allSubcontractors = []) {
 
   return {
     name,
+    _first_name: firstName,
+    _last_name: lastName,
     email: row.email || row['email address'] || '',
     phone: row.cell || row.phone || row['phone number'] || '',
     home_depot_badge_expiry: badgeExpiryIso || undefined,
@@ -149,7 +151,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
 
   const handleSave = () => {
     if (parsed.length === 0) return;
-    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, ...rest }) => rest));
+    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, _first_name, _last_name, ...rest }) => rest));
   };
 
   const TRADE_COLORS = {
@@ -203,7 +205,8 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                 <table className="w-full text-sm min-w-[700px]">
                   <thead className="bg-muted/40 text-xs text-muted-foreground">
                      <tr>
-                       <th className="text-left px-3 py-2 font-medium">Name</th>
+                       <th className="text-left px-3 py-2 font-medium">First Name</th>
+                       <th className="text-left px-3 py-2 font-medium">Last Name</th>
                        <th className="text-left px-3 py-2 font-medium">Badge Expiry</th>
                        <th className="text-left px-3 py-2 font-medium">Cell</th>
                        <th className="text-left px-3 py-2 font-medium">Email</th>
@@ -220,7 +223,8 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                          : '—';
                        return (
                          <tr key={i} className="hover:bg-muted/20">
-                           <td className="px-3 py-2 font-medium">{r.name || <span className="text-destructive italic">Missing</span>}</td>
+                           <td className="px-3 py-2 font-medium">{r._first_name || <span className="text-muted-foreground">—</span>}</td>
+                           <td className="px-3 py-2 font-medium">{r._last_name || <span className="text-muted-foreground">—</span>}</td>
                            <td className="px-3 py-2 text-muted-foreground">{expiryDisplay}</td>
                            <td className="px-3 py-2 text-muted-foreground">{r.phone || '—'}</td>
                            <td className="px-3 py-2 text-muted-foreground">{r.email || '—'}</td>
