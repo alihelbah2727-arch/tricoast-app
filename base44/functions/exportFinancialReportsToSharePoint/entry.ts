@@ -26,8 +26,13 @@ Deno.serve(async (req) => {
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection("share_point");
 
-    // Resolve site ID
-    const siteRes = await fetch(`${GRAPH_BASE}/sites/tricoastreno.sharepoint.com:/sites/QuotationsManagement`, {
+    // Resolve tenant dynamically then find site
+    const rootRes = await fetch(`${GRAPH_BASE}/sites/root`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const rootData = await rootRes.json();
+    const tenant = rootData.siteCollection?.hostname;
+    if (!tenant) throw new Error('Could not resolve SharePoint tenant');
+
+    const siteRes = await fetch(`${GRAPH_BASE}/sites/${tenant}:/sites/QuotationsManagement`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const site = await siteRes.json();
