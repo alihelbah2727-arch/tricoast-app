@@ -137,6 +137,10 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
+                        <Label className="text-xs text-muted-foreground mb-1 block">Installer Name</Label>
+                        <Input value={badge.installer_name || ''} onChange={e => handleUpdateBadge(idx, 'installer_name', e.target.value)} placeholder="John Doe" className="text-xs" />
+                      </div>
+                      <div>
                         <Label className="text-xs text-muted-foreground mb-1 block">Entuitive ID</Label>
                         <Input value={badge.badge_number} onChange={e => handleUpdateBadge(idx, 'badge_number', e.target.value)} placeholder="ENT-12345" className="text-xs" />
                       </div>
@@ -145,7 +149,7 @@ export default function InstallerFormDialog({ open, onClose, onSave, installer, 
                         <DateInput value={badge.expiry_date} onChange={v => handleUpdateBadge(idx, 'expiry_date', v)} className="text-xs" />
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground mb-1 block">Print Status</Label>
+                        <Label className="text-xs text-muted-foreground mb-1 block">Print Status (optional)</Label>
                         <Select value={badge.print_status || 'none'} onValueChange={v => handleUpdateBadge(idx, 'print_status', v === 'none' ? '' : v)}>
                           <SelectTrigger className="text-xs h-8"><SelectValue placeholder="Select status" /></SelectTrigger>
                           <SelectContent>
