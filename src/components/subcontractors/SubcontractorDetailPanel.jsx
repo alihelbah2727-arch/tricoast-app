@@ -39,7 +39,19 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     select: (data) => data?.find(s => s.id === subcontractor.id),
     enabled: !!subcontractor.id,
   });
-  const installers = (freshSub || subcontractor).installers || [];
+
+  // Also fetch standalone Installer entity records linked to this subcontractor
+  const { data: entityInstallers = [] } = useQuery({
+    queryKey: ['installers', subcontractor.id],
+    queryFn: () => base44.entities.Installer.filter({ vendor_id: subcontractor.id }),
+    enabled: !!subcontractor.id,
+  });
+
+  const embeddedInstallers = (freshSub || subcontractor).installers || [];
+  // Merge: entity records take precedence (they have full badge data); fall back to embedded
+  const entityNames = new Set(entityInstallers.map(i => i.name?.toLowerCase()));
+  const embeddedOnly = embeddedInstallers.filter(i => !entityNames.has(i.name?.toLowerCase()));
+  const installers = [...entityInstallers, ...embeddedOnly];
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
@@ -83,10 +95,10 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
   const getInstallerDocuments = (installer) => {
     const docs = [];
-    // Handle multiple Home Depot badges
+    // Handle multiple Home Depot badges (embedded array)
     if (installer.home_depot_badges && installer.home_depot_badges.length > 0) {
       installer.home_depot_badges.forEach((badge, idx) => {
-        const d = badge.expiry_date ? new Date(badge.expiry_date) : null;
+        const d = badge.expiry_date ? new Date(badge.expiry_date + 'T00:00:00') : null;
         const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
         docs.push({
           type: `Home Depot Badge${installer.home_depot_badges.length > 1 ? ` ${idx + 1}` : ''}`,
@@ -97,6 +109,19 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
           icon: BadgeCheck,
           badgeNumber: badge.badge_number
         });
+      });
+    } else if (installer.home_depot_badge_expiry) {
+      // Installer entity record with flat expiry field
+      const d = new Date(installer.home_depot_badge_expiry + 'T00:00:00');
+      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+      docs.push({
+        type: 'Home Depot Badge',
+        url: installer.home_depot_badge_document_url || null,
+        name: installer.home_depot_badge_document_name || null,
+        expiry: installer.home_depot_badge_expiry,
+        daysLeft,
+        icon: BadgeCheck,
+        badgeNumber: null
       });
     }
     if (installer.liability_insurance_expiry) {
@@ -596,6 +621,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+      await queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
     },
     onError: (err) => {
       toast.error('Failed to save installers: ' + (err?.message || 'Unknown error'));
