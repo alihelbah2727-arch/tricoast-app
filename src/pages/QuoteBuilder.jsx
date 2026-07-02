@@ -992,9 +992,27 @@ export default function QuoteBuilder() {
 
           {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
-            <Button variant="outline" onClick={() => safeNavigate(`/quote-preview/${id}`)} className="gap-2">
-              <Eye className="w-4 h-4" /> Preview
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <Eye className="w-4 h-4" /> Preview <ChevronDown className="w-3.5 h-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => safeNavigate(`/quote-preview/${id}`)} className="gap-2">
+                  <Eye className="w-4 h-4" /> Preview
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={async () => {
+                    const saved = await saveQuote();
+                    if (saved) navigate(`/quote-preview/${id}`);
+                  }}
+                  className="gap-2"
+                >
+                  <Save className="w-4 h-4" /> Save & Preview
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
 
           {/* More actions dropdown */}
