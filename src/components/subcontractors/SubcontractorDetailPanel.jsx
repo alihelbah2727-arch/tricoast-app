@@ -578,12 +578,19 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
       const fresh = allSubs.find(s => s.id === subcontractor.id);
       const existing = fresh?.installers || subcontractor.installers || [];
       // Clean each installer: remove empty strings for optional fields, ensure required fields
+      const deepClean = (o) => {
+        if (Array.isArray(o)) return o.map(deepClean).filter(item => item !== null && item !== undefined);
+        if (o && typeof o === 'object') {
+          const out = {};
+          Object.keys(o).forEach(k => { if (o[k] !== '' && o[k] !== undefined && o[k] !== null) out[k] = deepClean(o[k]); });
+          return out;
+        }
+        return o;
+      };
       const cleaned = newInstallers.map(inst => {
         const obj = { ...inst };
         if (!obj.name) obj.name = [obj.first_name, obj.last_name].filter(Boolean).join(' ');
-        // Remove keys with empty string values to keep record clean
-        Object.keys(obj).forEach(k => { if (obj[k] === '') delete obj[k]; });
-        return obj;
+        return deepClean(obj);
       });
       return base44.entities.Subcontractor.update(subcontractor.id, { installers: [...existing, ...cleaned] });
     },

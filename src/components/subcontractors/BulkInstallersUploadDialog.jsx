@@ -76,7 +76,7 @@ function normalizeRow(row, allSubcontractors = []) {
     _last_name: lastName,
     email: row.email || row['email address'] || '',
     phone: row.cell || row.phone || row['phone number'] || '',
-    home_depot_badge_expiry: badgeExpiryIso || undefined,
+    ...(badgeExpiryIso ? { home_depot_badge_expiry: badgeExpiryIso } : {}),
     home_depot_badges,
     notes: row.notes || '',
     _vendor_name: vendorName || '',
@@ -162,13 +162,13 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
       ['email', 'phone', 'notes', 'home_depot_badge_expiry', 'vendor_id'].forEach(k => {
         if (!clean[k]) delete clean[k];
       });
-      // Clean empty values from badges
+      // Clean empty/undefined values from badges
       if (clean.home_depot_badges) {
         clean.home_depot_badges = clean.home_depot_badges.map(b => {
-          const nb = { ...b };
-          Object.keys(nb).forEach(k => { if (!nb[k]) delete nb[k]; });
+          const nb = {};
+          Object.keys(b).forEach(k => { if (b[k] !== '' && b[k] !== undefined && b[k] !== null) nb[k] = b[k]; });
           return nb;
-        });
+        }).filter(b => Object.keys(b).length > 0);
       }
       return clean;
     }));
