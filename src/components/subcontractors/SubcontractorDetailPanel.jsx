@@ -407,6 +407,80 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   );
 }
 
+function HomeDepotBadgesSection({ subcontractorId }) {
+  const { data: installers = [] } = useQuery({
+    queryKey: ['installers', subcontractorId],
+    queryFn: () => base44.entities.Installer.filter({ vendor_id: subcontractorId }),
+    enabled: !!subcontractorId,
+  });
+
+  const badgeInstallers = installers.filter(i => i.home_depot_badge_expiry || i.home_depot_badge_document_url || (i.home_depot_badges && i.home_depot_badges.length > 0));
+
+  if (badgeInstallers.length === 0) return null;
+
+  return (
+    <div className="pt-6 border-t">
+      <h4 className="text-sm font-semibold flex items-center gap-2 mb-3">
+        <BadgeCheck className="w-4 h-4 text-primary" />
+        Home Depot Badges
+      </h4>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {badgeInstallers.map(inst => {
+          // Collect all badges: flat field + embedded array
+          const badges = [];
+          if (inst.home_depot_badges && inst.home_depot_badges.length > 0) {
+            inst.home_depot_badges.forEach(b => badges.push({ expiry: b.expiry_date, badgeNumber: b.badge_number, docUrl: b.document_url, printStatus: b.print_status }));
+          } else if (inst.home_depot_badge_expiry) {
+            badges.push({ expiry: inst.home_depot_badge_expiry, badgeNumber: null, docUrl: inst.home_depot_badge_document_url, printStatus: null });
+          }
+
+          return badges.map((badge, bi) => {
+            const d = badge.expiry ? new Date(badge.expiry + 'T00:00:00') : null;
+            const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
+            const expired = daysLeft !== null && daysLeft < 0;
+            const expiringSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
+            return (
+              <div key={`${inst.id}-${bi}`} className={`rounded-lg border p-3 ${expired ? 'bg-red-50 border-red-200' : expiringSoon ? 'bg-amber-50 border-amber-200' : 'bg-card border-border'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BadgeCheck className={`w-4 h-4 shrink-0 ${expired ? 'text-red-500' : expiringSoon ? 'text-amber-500' : 'text-primary'}`} />
+                    <div>
+                      <p className="text-sm font-semibold leading-tight">{inst.name}</p>
+                      {badge.badgeNumber && <p className="text-xs text-muted-foreground">ID: {badge.badgeNumber}</p>}
+                    </div>
+                  </div>
+                  {badge.docUrl && (
+                    <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80 shrink-0">
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2 items-center">
+                  {d && (
+                    <span className={`text-xs font-medium flex items-center gap-1 ${expired ? 'text-red-600' : expiringSoon ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                      <CalendarClock className="w-3 h-3" />
+                      {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      {expired && ' · Expired'}
+                      {expiringSoon && !expired && ` · ${daysLeft}d left`}
+                    </span>
+                  )}
+                  {badge.printStatus && (
+                    <span className={`text-xs px-1.5 py-0.5 rounded-full border ${
+                      badge.printStatus === 'Printed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                      badge.printStatus === 'Pending' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                      'bg-red-50 text-red-700 border-red-200'
+                    }`}>{badge.printStatus}</span>
+                  )}
+                </div>
+              </div>
+            );
+          });
+        })}
+      </div>
+    </div>
+  );
+}
+
 function ComplianceSection({ subcontractor, credentials = [] }) {
   const queryClient = useQueryClient();
   const [credDialog, setCredDialog] = useState(null);
@@ -831,7 +905,9 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
 
         <TabsContent value="compliance_docs" className="flex-1 overflow-y-auto p-5 mt-0 space-y-6">
           <ComplianceSection subcontractor={subcontractor} credentials={credentials} />
-          
+
+          <HomeDepotBadgesSection subcontractorId={subcontractor.id} />
+
           <div className="pt-6 border-t">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-sm font-semibold flex items-center gap-2">
