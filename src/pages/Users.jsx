@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin } from 'lucide-react';
+import { Search, Users, Plus, Trash2, ExternalLink, X, LockOpen, MapPin, KeyRound } from 'lucide-react';
 import UserReportingCards from '@/components/users/UserReportingCards';
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
@@ -27,6 +27,19 @@ export default function UsersPage() {
   const [inviteRegion, setInviteRegion] = useState('');
   const [inviteRole, setInviteRole] = useState('user');
   const [inviting, setInviting] = useState(false);
+  const [sendingReset, setSendingReset] = useState(null);
+
+  const handleSendPasswordReset = async (userEmail) => {
+    setSendingReset(userEmail);
+    try {
+      await base44.auth.resetPasswordRequest(userEmail);
+      toast.success(`Password reset email sent to ${userEmail}`);
+    } catch (e) {
+      toast.error('Failed to send reset email');
+    } finally {
+      setSendingReset(null);
+    }
+  };
 
   const queryClient = useQueryClient();
 
@@ -469,6 +482,16 @@ export default function UsersPage() {
                         onClick={() => navigate(`/sales-rep/${encodeURIComponent(user.email)}`)}
                       >
                         <ExternalLink className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-amber-600"
+                        title="Send password reset email"
+                        disabled={sendingReset === user.email}
+                        onClick={() => handleSendPasswordReset(user.email)}
+                      >
+                        <KeyRound className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="ghost"
