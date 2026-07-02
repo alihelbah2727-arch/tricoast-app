@@ -194,6 +194,60 @@ function CommentsSection({ entityId, comments = [], currentUser, onSave }) {
   );
 }
 
+function QuoteDiscussionSection({ quoteId, comments = [], currentUser }) {
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
+
+  const handleAdd = async () => {
+    if (!text.trim()) return;
+    setSaving(true);
+    await base44.entities.QuoteComment.create({
+      quote_id: quoteId,
+      message: text.trim(),
+      author_name: currentUser?.full_name || currentUser?.email || 'Unknown',
+      author_email: currentUser?.email || '',
+    });
+    queryClient.invalidateQueries({ queryKey: ['quoteComments-materialOrders'] });
+    setText('');
+    setSaving(false);
+  };
+
+  return (
+    <div className="px-4 py-3 border-t bg-muted/10">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+        <MessageSquare className="w-3.5 h-3.5" /> Internal Discussion {comments.length > 0 && `(${comments.length})`}
+      </p>
+      {comments.length > 0 && (
+        <div className="space-y-2 mb-3 max-h-48 overflow-y-auto">
+          {comments.map((c, i) => (
+            <div key={i} className="bg-white border rounded-md px-3 py-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-foreground">{c.author_name || c.author_email}</span>
+                <span className="text-xs text-muted-foreground">{c.created_date ? format(new Date(c.created_date), 'MMM d, h:mm a') : ''}</span>
+              </div>
+              <p className="text-xs text-foreground">{c.message}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-2 items-end">
+        <Textarea
+          placeholder="Add to discussion..."
+          value={text}
+          onChange={e => setText(e.target.value)}
+          className="text-xs min-h-[60px] resize-none flex-1"
+          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleAdd(); }}
+        />
+        <Button size="sm" onClick={handleAdd} disabled={saving || !text.trim()} className="gap-1.5 shrink-0">
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
+          Post
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [] }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
@@ -377,24 +431,11 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
               </button>
             </div>
           )}
-          {quoteComments.length > 0 && (
-            <div className="px-4 py-3 border-t bg-muted/10">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5" /> Quote Discussion ({quoteComments.length})
-              </p>
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {quoteComments.map((c, i) => (
-                  <div key={i} className="bg-white border rounded-md px-3 py-2">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-medium text-foreground">{c.author_name || c.author_email}</span>
-                      <span className="text-xs text-muted-foreground">{c.created_date ? format(new Date(c.created_date), 'MMM d, h:mm a') : ''}</span>
-                    </div>
-                    <p className="text-xs text-foreground">{c.message}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <QuoteDiscussionSection
+            quoteId={quote.id}
+            comments={quoteComments}
+            currentUser={currentUser}
+          />
           {linkedPO && (
             <CommentsSection
               entityId={linkedPO.id}
