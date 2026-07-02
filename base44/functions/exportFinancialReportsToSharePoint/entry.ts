@@ -17,6 +17,23 @@ async function batchGraphRequests(accessToken, requests) {
   return results;
 }
 
+async function getOrCreateList(accessToken, siteId, listName) {
+  const listsRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists?$top=200`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const listsData = await listsRes.json();
+  const existing = (listsData.value || []).find(l => l.displayName?.toLowerCase() === listName.toLowerCase());
+  if (existing) return existing.id;
+  const createRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: listName, list: { template: 'genericList' } }),
+  });
+  const created = await createRes.json();
+  if (!created.id) throw new Error(`Failed to create list "${listName}": ${JSON.stringify(created)}`);
+  return created.id;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -39,22 +56,12 @@ Deno.serve(async (req) => {
     if (!site.id) return Response.json({ error: 'SharePoint site not found', details: site }, { status: 404 });
     const siteId = site.id;
 
-    // Find the Financial Reports list (case-insensitive)
-    const listsRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists?$top=200`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    const listsData = await listsRes.json();
-    const financeList = (listsData.value || []).find(l =>
-      l.displayName?.toLowerCase() === 'financial reports'
-    );
-    if (!financeList) {
-      const available = (listsData.value || []).map(l => l.displayName).join(', ');
-      return Response.json({ error: 'Financial Reports list not found on SharePoint. Please create a list named "Financial Reports" on the site manually.', available }, { status: 404 });
-    }
+    // Find or create the Financial Reports list
+    const financeListId = await getOrCreateList(accessToken, siteId, 'Financial Reports');
 
     // Fetch existing SP items
     let spItems = [];
-    let nextUrl = `${GRAPH_BASE}/sites/${siteId}/lists/${financeList.id}/items?$expand=fields&$top=500`;
+    let nextUrl = `${GRAPH_BASE}/sites/${siteId}/lists/${financeListId}/items?$expand=fields&$top=500`;
     while (nextUrl) {
       const res = await fetch(nextUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
       const data = await res.json();
@@ -116,14 +123,14 @@ Deno.serve(async (req) => {
       if (quoteIdToSpItemId[q.id]) {
         batchRequests.push({
           method: 'PATCH',
-          url: `/sites/${siteId}/lists/${financeList.id}/items/${quoteIdToSpItemId[q.id]}/fields`,
+          url: `/sites/${siteId}/lists/${financeListId}/items/${quoteIdToSpItemId[q.id]}/fields`,
           headers: { 'Content-Type': 'application/json' },
           body: fields,
         });
       } else {
         batchRequests.push({
           method: 'POST',
-          url: `/sites/${siteId}/lists/${financeList.id}/items`,
+          url: `/sites/${siteId}/lists/${financeListId}/items`,
           headers: { 'Content-Type': 'application/json' },
           body: { fields },
         });
