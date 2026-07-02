@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus } from 'lucide-react';
+import { Package, ClipboardList, PackageSearch, CheckCircle2, Building2, ReceiptText, Plus, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
@@ -9,11 +9,13 @@ import ArrivedMaterialsReport from './ArrivedMaterialsReport';
 import PurchasingVendors from './PurchasingVendors';
 import POTracking from './POTracking';
 import InvoiceReconciliation from './InvoiceReconciliation';
+import QuotesDashboard from './QuotesDashboard';
 import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
 import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
 
 const TABS = [
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
+  { id: 'sold',      label: 'Sold Quotes',            icon: FileText,         desc: 'Sold quote details' },
   { id: 'po',        label: 'PO Tracking',            icon: ClipboardList,    desc: 'Order status' },
   { id: 'status',    label: 'Materials Status',       icon: PackageSearch,    desc: 'Completeness check' },
   { id: 'arrived',   label: 'Arrived Materials',      icon: CheckCircle2,     desc: 'On-site confirmations' },
@@ -76,6 +78,7 @@ export default function PurchasingDashboard() {
       {/* Tab Content */}
       <div>
         {activeTab === 'orders'  && <MaterialOrders />}
+        {activeTab === 'sold'    && <QuotesDashboard />}
         {activeTab === 'po'      && <POTracking />}
         {activeTab === 'status'  && <MaterialsStatus />}
         {activeTab === 'arrived' && <ArrivedMaterialsReport />}
