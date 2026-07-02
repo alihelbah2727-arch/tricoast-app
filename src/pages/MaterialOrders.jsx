@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare, HardHat } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare, HardHat, Paperclip } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import MaterialETATimeline from '@/components/materialorders/MaterialETATimeline';
+import JobAttachmentsDialog from '@/components/materialorders/JobAttachmentsDialog';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -263,6 +264,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [showSelectedSendDialog, setShowSelectedSendDialog] = useState(false);
   const [sendSelectedEmail, setSendSelectedEmail] = useState('');
   const [sendingSelected, setSendingSelected] = useState(false);
+  const [showAttachments, setShowAttachments] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -387,6 +389,9 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
               <HardHat className="w-3.5 h-3.5" /><span className="hidden sm:inline">Rough</span>
             </Button>
           </Link>
+          <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowAttachments(true)}>
+            <Paperclip className="w-3.5 h-3.5" /><span className="hidden sm:inline">Files</span>
+          </Button>
           {!isSalesRep && (
             <>
               <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
@@ -475,6 +480,13 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <JobAttachmentsDialog
+        open={showAttachments}
+        onClose={() => setShowAttachments(false)}
+        quoteId={quote.id}
+        quoteName={`${quote.quote_number} — ${quote.customer_name}`}
+      />
 
       <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
         <DialogContent className="max-w-md">
