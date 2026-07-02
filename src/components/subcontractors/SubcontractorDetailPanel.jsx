@@ -173,7 +173,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
           <div className="col-span-2 pt-1 border-t">
             <div className="flex items-center justify-between mb-2">
               <Label className="text-xs font-semibold text-muted-foreground">Home Depot Badges</Label>
-              <Button type="button" variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setN('home_depot_badges', [...(newForm.home_depot_badges || []), { installer_name: '', badge_number: '', expiry_date: '', print_status: '', document_url: '', document_name: '' }])}>
+              <Button type="button" variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setN('home_depot_badges', [...(newForm.home_depot_badges || []), { installer_name: `${newForm.first_name} ${newForm.last_name}`.trim(), badge_number: '', expiry_date: '', print_status: '', document_url: '', document_name: '' }])}>
                 <Plus className="w-3 h-3" /> Add Badge
               </Button>
             </div>
