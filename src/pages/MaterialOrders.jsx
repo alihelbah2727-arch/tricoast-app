@@ -392,6 +392,11 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowAttachments(true)}>
             <Paperclip className="w-3.5 h-3.5" /><span className="hidden sm:inline">Files</span>
           </Button>
+          <Link to={`/quote/${quote.id}`}>
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs text-blue-700 hover:text-blue-800 hover:bg-blue-50">
+              <Edit className="w-3.5 h-3.5" /><span className="hidden sm:inline">Quote</span>
+            </Button>
+          </Link>
           {!isSalesRep && (
             <>
               <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
