@@ -34,20 +34,17 @@ Deno.serve(async (req) => {
     if (!site.id) return Response.json({ error: 'SharePoint site not found', details: site }, { status: 404 });
     const siteId = site.id;
 
-    // Find the Financial Reports list
-    const listsRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists`, {
+    // Find the Financial Reports list (case-insensitive)
+    const listsRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists?$top=200`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const listsData = await listsRes.json();
-    let financeList = (listsData.value || []).find(l => l.displayName === 'Financial Reports');
+    const financeList = (listsData.value || []).find(l =>
+      l.displayName?.toLowerCase() === 'financial reports'
+    );
     if (!financeList) {
-      const createRes = await fetch(`${GRAPH_BASE}/sites/${siteId}/lists`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayName: 'Financial Reports', list: { template: 'genericList' } }),
-      });
-      financeList = await createRes.json();
-      if (!financeList.id) return Response.json({ error: 'Failed to create Financial Reports list', details: financeList }, { status: 500 });
+      const available = (listsData.value || []).map(l => l.displayName).join(', ');
+      return Response.json({ error: 'Financial Reports list not found on SharePoint. Please create a list named "Financial Reports" on the site manually.', available }, { status: 404 });
     }
 
     // Fetch existing SP items

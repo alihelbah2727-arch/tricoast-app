@@ -87,7 +87,7 @@ export default function SharePointExportPanel() {
       const res = await base44.functions.invoke('exportFinancialReportsToSharePoint', {});
       clearTimeout(timeout);
       const d = res.data;
-      if (d.error) throw new Error(d.error);
+      if (d.error) throw new Error(d.error + (d.available ? ` Available lists: ${d.available}` : ''));
       setResultFinance({ success: true, message: `Done — ${d.created} created, ${d.updated} updated (${d.total} total). ${d.errors?.length ? d.errors.length + ' errors.' : ''}` });
       toast.success('Financial reports exported to SharePoint');
     } catch (e) {
