@@ -112,7 +112,7 @@ export default function SignedContracts() {
     setViewingLog(quote);
   };
 
-  const bothSigned = (q) => q.customer_signature && q.rep_signature;
+  const bothSigned = (q) => (q.customer_signature || q.signed_contract_url) && (q.rep_signature || q.signed_contract_url);
 
   const getDaysSinceSold = (q) => {
     const dateStr = q.updated_date || q.quote_date;
@@ -543,7 +543,7 @@ export default function SignedContracts() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        {q.rep_signature ? (
+                        {(q.rep_signature || q.signed_contract_url) ? (
                           <div className="flex flex-col gap-0.5">
                             <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" /> Signed
