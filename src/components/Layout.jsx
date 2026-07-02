@@ -292,7 +292,10 @@ export default function Layout() {
           </nav>
 
           {/* Right side actions */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-3">
+            <div className="hidden md:block w-64">
+              <GlobalSearch />
+            </div>
             <NotificationBell userEmail={userEmail} />
             <button
               onClick={() => base44.auth.logout()}
@@ -363,11 +366,6 @@ export default function Layout() {
 
         {/* Main content */}
         <main className="flex-1 pt-14">
-          <div className="border-b border-border bg-background px-4 sm:px-6 lg:px-8 py-2 flex justify-center">
-            <div className="w-full max-w-2xl">
-              <GlobalSearch />
-            </div>
-          </div>
           <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && (
               <button
