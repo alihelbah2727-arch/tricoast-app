@@ -800,8 +800,11 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         allSubcontractors={allSubcontractors}
         onSave={(newInstallers) => {
           const existing = subcontractor.installers || [];
-          updateMutation.mutate({ installers: [...existing, ...newInstallers] }, {
-            onSuccess: () => { toast.success(`${newInstallers.length} installer(s) added`); setBulkDialog(false); }
+          // Strip internal helper fields before saving
+          const clean = newInstallers.map(({ vendor_id, ...rest }) => rest);
+          updateMutation.mutate({ installers: [...existing, ...clean] }, {
+            onSuccess: () => { toast.success(`${clean.length} installer(s) added`); setBulkDialog(false); },
+            onError: (err) => { toast.error(`Failed to save: ${err.message}`); }
           });
         }}
       />
