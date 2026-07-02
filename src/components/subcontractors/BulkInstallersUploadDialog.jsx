@@ -49,7 +49,7 @@ function normalizeRow(row, allSubcontractors = []) {
   };
 }
 
-const SAMPLE_CSV = `First Name,Last Name,Created On MM/DD/YYYY,Badge Expiry Date,Cell,Email,Badge & Print Status,Entuitive ID\nJohn,Smith,06/01/2025,12/31/2026,(416) 555-0001,john@example.com,Active,ENT-00123\nSarah,Lee,03/15/2025,09/30/2026,(416) 555-0002,sarah@example.com,Pending,ENT-00456`;
+const SAMPLE_CSV = `Entuitive ID,First Name,Last Name,Created On MM/DD/YYYY,Badge Expiry Date,Cell,Email,Badge & Print Status\nENT-00123,John,Smith,06/01/2025,12/31/2026,(416) 555-0001,john@example.com,Active\nENT-00456,Sarah,Lee,03/15/2025,09/30/2026,(416) 555-0002,sarah@example.com,Pending`;
 
 export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSaving, subcontractorName, allSubcontractors = [] }) {
   const [parsed, setParsed] = useState([]);
