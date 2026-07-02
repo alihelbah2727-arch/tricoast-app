@@ -32,6 +32,27 @@ function normalizeRow(row, allSubcontractors = []) {
   const badgePrintStatus = row['badge & print status'] || row['badge_print_status'] || '';
   const entuitiveId = row['entuitive id'] || row['entuitive_id'] || '';
 
+  // Convert mm/dd/yyyy or m/d/yyyy to yyyy-mm-dd ISO format
+  const toIsoDate = (str) => {
+    if (!str) return '';
+    // Already ISO
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    // mm/dd/yyyy
+    const parts = String(str).split('/');
+    if (parts.length === 3) {
+      const [m, d, y] = parts;
+      return `${y.padStart(4,'0')}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+    }
+    return str;
+  };
+
+  const badgeExpiryIso = toIsoDate(rawBadgeExpiry);
+
+  // Build home_depot_badges array so it displays in the installer detail panel
+  const home_depot_badges = (entuitiveId || badgeExpiryIso || badgePrintStatus)
+    ? [{ badge_number: entuitiveId, expiry_date: badgeExpiryIso, print_status: badgePrintStatus, document_url: '', document_name: '' }]
+    : [];
+
   const vendorName = row.vendor_name || row['subcontractor'] || row['company'] || '';
   const vendor = vendorName ? allSubcontractors.find(s => s.name.toLowerCase() === vendorName.toLowerCase()) : null;
 
@@ -39,8 +60,9 @@ function normalizeRow(row, allSubcontractors = []) {
     name,
     email: row.email || row['email address'] || '',
     phone: row.cell || row.phone || row['phone number'] || '',
-    home_depot_badge_expiry: rawBadgeExpiry || undefined,
-    notes: [badgePrintStatus ? `Badge & Print: ${badgePrintStatus}` : '', row.notes || ''].filter(Boolean).join(' | ') || '',
+    home_depot_badge_expiry: badgeExpiryIso || undefined,
+    home_depot_badges,
+    notes: [row.notes || ''].filter(Boolean).join(' | ') || '',
     vendor_id: vendor?.id || '',
     _vendor_name: vendorName || '',
     _created_on: rawCreatedOn,
