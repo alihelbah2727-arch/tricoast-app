@@ -149,7 +149,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
 
   const handleSave = () => {
     if (parsed.length === 0) return;
-    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, vendor_id, home_depot_badge_expiry, ...rest }) => rest));
+    onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, ...rest }) => rest));
   };
 
   const TRADE_COLORS = {

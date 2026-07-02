@@ -798,24 +798,11 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         subcontractorName={subcontractor.name}
         isSaving={updateMutation.isPending}
         allSubcontractors={allSubcontractors}
-        onSave={async (newInstallers) => {
+        onSave={(newInstallers) => {
           const existing = subcontractor.installers || [];
-          const clean = newInstallers.map(r => ({
-            name: r.name || '',
-            trade: r.trade || '',
-            email: r.email || '',
-            phone: r.phone || '',
-            notes: r.notes || '',
-          }));
-          try {
-            await base44.entities.Subcontractor.update(subcontractor.id, { installers: [...existing, ...clean] });
-            queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
-            toast.success(`${clean.length} installer(s) added`);
-            setBulkDialog(false);
-          } catch (err) {
-            console.error('Bulk save error:', err);
-            toast.error(`Failed to save: ${err?.message || 'Unknown error'}`);
-          }
+          updateMutation.mutate({ installers: [...existing, ...newInstallers] }, {
+            onSuccess: () => { toast.success(`${newInstallers.length} installer(s) added`); setBulkDialog(false); }
+          });
         }}
       />
     </div>
