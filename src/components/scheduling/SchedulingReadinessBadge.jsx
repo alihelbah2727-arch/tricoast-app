@@ -80,7 +80,7 @@ export default function SchedulingReadinessBadge({ quote, onRefreshed }) {
       </div>
 
       {/* Hover tooltip with checklist */}
-      <div className="absolute bottom-full right-0 mb-2 hidden group-hover:block z-20 w-56 bg-white border border-border rounded-xl shadow-lg p-3">
+      <div className="absolute top-full right-0 mt-2 hidden group-hover:block z-20 w-56 bg-white border border-border rounded-xl shadow-lg p-3">
         <p className="text-xs font-semibold text-foreground mb-2">Scheduling Checklist</p>
         <ul className="space-y-1.5">
           {CHECK_CONFIG.map(({ key, label, icon: Icon }) => {
