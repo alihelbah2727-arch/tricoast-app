@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'materials array is required and must not be empty' }, { status: 400 });
     }
 
-    // Create the rough material list header
+    // 1. Create the rough material list header (for Advisor display)
     const list = await base44.asServiceRole.entities.RoughMaterialList.create({
       quote_id: quote_id || '',
       quote_number: quote_number || '',
@@ -31,8 +31,8 @@ Deno.serve(async (req) => {
 
     console.log(`Created RoughMaterialList ${list.id} for ${customer_name}`);
 
-    // Bulk create material items in batches of 25
-    const allItems = materials.map((m, idx) => ({
+    // 2. Bulk create RoughMaterialItem records (for Advisor display)
+    const roughItems = materials.map((m, idx) => ({
       list_id: list.id,
       description: m.description || '',
       sku: m.sku || '',
@@ -45,12 +45,59 @@ Deno.serve(async (req) => {
       sort_order: idx,
     }));
 
-    for (let i = 0; i < allItems.length; i += 25) {
-      const batch = allItems.slice(i, i + 25);
-      await base44.asServiceRole.entities.RoughMaterialItem.bulkCreate(batch);
+    for (let i = 0; i < roughItems.length; i += 25) {
+      await base44.asServiceRole.entities.RoughMaterialItem.bulkCreate(roughItems.slice(i, i + 25));
     }
 
     console.log(`Created ${materials.length} RoughMaterialItem records for list ${list.id}`);
+
+    // 3. If we have a quote_id, find or create the MaterialOrder for this quote,
+    //    then save rough materials as MaterialLineItem records linked to it.
+    if (quote_id && quote_number) {
+      // Find existing MaterialOrder for this quote
+      let materialOrders = await base44.asServiceRole.entities.MaterialOrder.filter({ order_number: quote_number });
+      let materialOrder = materialOrders[0] || null;
+
+      if (!materialOrder) {
+        // Create a new MaterialOrder linked to the quote
+        materialOrder = await base44.asServiceRole.entities.MaterialOrder.create({
+          order_number: quote_number,
+          quote_id,
+          customer_name,
+          order_date: new Date().toISOString().split('T')[0],
+          status: 'Incomplete',
+          total_amount: 0,
+        });
+        console.log(`Created MaterialOrder ${materialOrder.id} for quote ${quote_number}`);
+      }
+
+      // Remove previously saved rough material items for this order to avoid duplication
+      const existingItems = await base44.asServiceRole.entities.MaterialLineItem.filter({ material_order_id: materialOrder.id });
+      const roughExisting = existingItems.filter(item => item.description && item.description.startsWith('[Rough]'));
+      for (const item of roughExisting) {
+        await base44.asServiceRole.entities.MaterialLineItem.delete(item.id);
+      }
+
+      // Save rough materials as MaterialLineItem records
+      const lineItems = materials.map((m, idx) => ({
+        material_order_id: materialOrder.id,
+        quote_id,
+        material: m.description || '',
+        description: `[Rough] ${m.notes || ''}`.trim(),
+        sku: m.sku || '',
+        quantity: (typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1,
+        unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
+        material_allowance: typeof m.unit_price === 'number' ? m.unit_price : 0,
+        total_allowance: (typeof m.unit_price === 'number' ? m.unit_price : 0) * ((typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1),
+        source: 'Stock',
+      }));
+
+      for (let i = 0; i < lineItems.length; i += 25) {
+        await base44.asServiceRole.entities.MaterialLineItem.bulkCreate(lineItems.slice(i, i + 25));
+      }
+
+      console.log(`Saved ${lineItems.length} MaterialLineItems to MaterialOrder ${materialOrder.id}`);
+    }
 
     return Response.json({
       success: true,
