@@ -199,8 +199,8 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
                 </Button>
               </div>
 
-              <div className="border rounded-lg overflow-hidden">
-                <table className="w-full text-sm">
+              <div className="border rounded-lg overflow-hidden overflow-x-auto">
+                <table className="w-full text-sm min-w-[700px]">
                   <thead className="bg-muted/40 text-xs text-muted-foreground">
                      <tr>
                        <th className="text-left px-3 py-2 font-medium">Name</th>
