@@ -23,8 +23,10 @@ function parseCSV(text) {
 
 // Normalize a parsed row into our installer shape
 function normalizeRow(row, allSubcontractors = []) {
-  const firstName = row['first name'] || row.first_name || '';
-  const lastName = row['last name'] || row.last_name || '';
+  const firstName = (row['first name'] || row.first_name || '').trim();
+  // Strip trailing annotations like "- Sent", "Sent", etc. from last name
+  const rawLastName = (row['last name'] || row.last_name || '').trim();
+  const lastName = rawLastName.replace(/\s*[-–]?\s*sent\s*$/i, '').trim();
   const name = firstName && lastName ? `${firstName} ${lastName}` : (firstName || lastName || row.name || '');
 
   const rawCreatedOn = row['created on'] || row.created_on || '';
@@ -32,7 +34,7 @@ function normalizeRow(row, allSubcontractors = []) {
   const badgePrintStatus = row['badge & print status'] || row['badge_print_status'] || '';
   const entuitiveId = row['entuitive id'] || row['entuitive_id'] || '';
 
-  // Convert mm/dd/yyyy, m/d/yyyy, or Excel serial number to yyyy-mm-dd ISO format
+  // Convert mm/dd/yyyy, m/d/yyyy, ISO datetime, or Excel serial number to yyyy-mm-dd ISO format
   const toIsoDate = (str) => {
     if (!str && str !== 0) return '';
     // Excel serial number (e.g. 46022)
@@ -45,8 +47,10 @@ function normalizeRow(row, allSubcontractors = []) {
       return `${y}-${m}-${d}`;
     }
     const s = String(str).trim();
-    // Already ISO
+    // Already ISO date yyyy-mm-dd
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    // ISO datetime yyyy-mm-dd HH:mm:ss (Excel sometimes exports this)
+    if (/^\d{4}-\d{2}-\d{2}[T ]/.test(s)) return s.substring(0, 10);
     // mm/dd/yyyy or m/d/yyyy
     const parts = s.split('/');
     if (parts.length === 3) {

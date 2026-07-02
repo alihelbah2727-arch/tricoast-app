@@ -20,6 +20,8 @@ function toIsoDate(str) {
   }
   const s = String(str).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  // ISO datetime yyyy-mm-dd HH:mm:ss
+  if (/^\d{4}-\d{2}-\d{2}[T ]/.test(s)) return s.substring(0, 10);
   const parts = s.split('/');
   if (parts.length === 3) {
     const [m, d, y] = parts;
