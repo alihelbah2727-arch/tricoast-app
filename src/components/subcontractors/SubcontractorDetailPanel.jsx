@@ -571,6 +571,19 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
     },
   });
 
+  // Dedicated mutation for bulk installer upload — reads fresh data from cache to avoid stale overwrites
+  const bulkSaveMutation = useMutation({
+    mutationFn: async (newInstallers) => {
+      const allSubs = queryClient.getQueryData(['subcontractors']) || [];
+      const fresh = allSubs.find(s => s.id === subcontractor.id);
+      const existing = fresh?.installers || subcontractor.installers || [];
+      return base44.entities.Subcontractor.update(subcontractor.id, { installers: [...existing, ...newInstallers] });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
+    },
+  });
+
   const handleDocUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -825,11 +838,10 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         open={bulkDialog}
         onClose={() => setBulkDialog(false)}
         subcontractorName={subcontractor.name}
-        isSaving={updateMutation.isPending}
+        isSaving={bulkSaveMutation.isPending}
         allSubcontractors={allSubcontractors}
         onSave={(newInstallers) => {
-          const existing = subcontractor.installers || [];
-          updateMutation.mutate({ installers: [...existing, ...newInstallers] }, {
+          bulkSaveMutation.mutate(newInstallers, {
             onSuccess: () => { toast.success(`${newInstallers.length} installer(s) added`); setBulkDialog(false); }
           });
         }}
