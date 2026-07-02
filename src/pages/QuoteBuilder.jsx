@@ -809,11 +809,47 @@ export default function QuoteBuilder() {
     toast.success(`Version ${nextVersion} saved`);
   };
 
-  const handleRestore = ({ quoteSnapshot, servicesSnapshot, materialsSnapshot }) => {
+  const handleRestore = async ({ quoteSnapshot, servicesSnapshot, materialsSnapshot }) => {
+    // Load snapshot into state
     setQuote_raw(prev => ({ ...prev, ...quoteSnapshot }));
     setServiceItems_raw(servicesSnapshot.map(s => ({ ...s, _key: s.id || s._key || Date.now() + Math.random() })));
     setMaterialItems_raw(materialsSnapshot.map(m => ({ ...m, _key: m.id || m._key || Date.now() + Math.random() })));
-    setHasUnsavedChanges(true);
+    setHasUnsavedChanges(false);
+
+    // Immediately persist the restored state to the database
+    setSaving(true);
+    try {
+      const quoteData = { ...quoteSnapshot };
+      delete quoteData.id; delete quoteData.created_date; delete quoteData.updated_date; delete quoteData.created_by;
+      await base44.entities.Quote.update(id, quoteData);
+
+      // Replace service lines
+      for (const s of existingServices) { try { await base44.entities.ServiceLineItem.delete(s.id); } catch {} }
+      for (const s of servicesSnapshot.filter(s => s.line_item_name?.trim())) {
+        const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
+        await base44.entities.ServiceLineItem.create({ ...sData, quote_id: id });
+      }
+
+      // Replace material lines
+      for (const m of existingMaterials) { try { await base44.entities.MaterialLineItem.delete(m.id); } catch {} }
+      for (const m of materialsSnapshot.filter(m => m.material)) {
+        const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
+        await base44.entities.MaterialLineItem.create({ ...mData, quote_id: id });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['quote', id] });
+      queryClient.invalidateQueries({ queryKey: ['serviceLines', id] });
+      queryClient.invalidateQueries({ queryKey: ['materialLines', id] });
+      initialServicesLoaded.current = false;
+      initialMaterialsLoaded.current = false;
+      quoteLoaded.current = false;
+      toast.success('Version restored and saved');
+    } catch {
+      toast.error('Version loaded but save failed — please save manually');
+      setHasUnsavedChanges(true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleLoadTemplate = (template) => {
