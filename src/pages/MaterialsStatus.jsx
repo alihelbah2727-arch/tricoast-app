@@ -29,8 +29,8 @@ export default function MaterialsStatus() {
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['quotes-materials-status', user?.email],
     queryFn: () => {
-      if (isAdmin || isPOOrderer) return base44.entities.Quote.list('-created_date', 300);
-      return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 300);
+      if (isAdmin || isPOOrderer) return base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000);
+      return base44.entities.Quote.filter({ sales_rep_email: user.email, status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000);
     },
     enabled: !!user,
     staleTime: 0,

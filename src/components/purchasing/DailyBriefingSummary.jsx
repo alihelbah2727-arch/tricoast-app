@@ -11,7 +11,7 @@ export default function DailyBriefingSummary() {
   
   const { data: quotes = [] } = useQuery({
     queryKey: ['quotes-briefing'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000),
   });
 
   const { data: materials = [] } = useQuery({

@@ -69,7 +69,7 @@ export default function PurchasingActionItems({ onTabChange }) {
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['purchasing-action-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 300),
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-created_date', 2000),
     staleTime: 60000,
   });
 
