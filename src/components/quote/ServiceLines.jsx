@@ -118,10 +118,37 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const showElectricalMinWarning = electricalTotal > 0 && electricalTotal < ELECTRICAL_MIN_AMOUNT;
 
   const PLUMBING_MIN_AMOUNT = 750;
+  const PLUMBING_LABOUR_FEE = 350;
+  const PLUMBING_MIN_LABOUR_FEE_NAME = 'Plumbing Minimum Labour Fee';
   const plumbingTotal = serviceItems
-    .filter(s => s.category === 'Plumbing' && !s.is_optional)
+    .filter(s => s.category === 'Plumbing' && !s.is_optional && s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME)
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
   const showPlumbingMinWarning = plumbingTotal > 0 && plumbingTotal < PLUMBING_MIN_AMOUNT;
+
+  // Auto-add/remove the $350 Labour fee when plumbing minimum is triggered
+  useEffect(() => {
+    const hasLabourFee = serviceItems.some(s => s.line_item_name === PLUMBING_MIN_LABOUR_FEE_NAME);
+    if (showPlumbingMinWarning && !hasLabourFee) {
+      setServiceItems(prev => [...prev, {
+        _key: `plumbing-min-labour-fee-${Date.now()}`,
+        category: 'Labour',
+        service_type: 'Labour',
+        line_item_name: PLUMBING_MIN_LABOUR_FEE_NAME,
+        description: 'Labour fee applied when plumbing services do not meet the $750 minimum.',
+        quantity: 1,
+        unit_price: PLUMBING_LABOUR_FEE,
+        total_price: PLUMBING_LABOUR_FEE,
+        is_custom: false,
+        is_optional: false,
+        approval_status: 'N/A',
+        sort_order: CONSTRUCTION_ORDER.indexOf('Labour') + 1,
+        quote_id: '',
+        scope_labour_prices: { Labour: PLUMBING_LABOUR_FEE, Plumbing: 0, Electrical: 0, HVAC: 0 },
+      }]);
+    } else if (!showPlumbingMinWarning && hasLabourFee) {
+      setServiceItems(prev => prev.filter(s => s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME));
+    }
+  }, [showPlumbingMinWarning]);
 
   const addRow = () => {
     setServiceItems(prev => [...prev, {
