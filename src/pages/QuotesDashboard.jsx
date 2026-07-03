@@ -443,7 +443,7 @@ export default function QuotesDashboard() {
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-8"></th>
-                  {!isPurchaser && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-12">Actions</th>}
+                  {!isPurchaser && <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-12">Actions</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[120px]">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[200px]">Customer</th>
                   {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[150px]">Sales Rep</th>}
