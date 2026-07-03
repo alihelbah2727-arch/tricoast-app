@@ -51,6 +51,7 @@ import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
+const VALID_STATUSES = new Set(STATUSES);
 const CANADIAN_REGIONS = [
   'Alberta',
   'Calgary',
@@ -270,6 +271,12 @@ export default function QuoteBuilder() {
     setValidationErrors([]);
 
     setSaving(true);
+
+    // Sanitize status — reject any value not in the allowed list (defensive guard)
+    if (quote.status && !VALID_STATUSES.has(quote.status)) {
+      setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
+      toast.warning(`Invalid status "${quote.status}" corrected to "Sold"`);
+    }
 
     // Auto-promote to Sold if both signatures are present
     const bothSigned = quote.rep_signature && quote.rep_signature_date && quote.customer_signature && quote.customer_signature_date;
