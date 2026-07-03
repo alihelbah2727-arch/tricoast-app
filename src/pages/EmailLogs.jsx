@@ -30,13 +30,14 @@ export default function EmailLogs() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const { user } = useAuth();
 
+  const [previewError, setPreviewError] = useState(null);
+
   const resolveQuoteId = async (log) => {
     if (log.quote_id) return log.quote_id;
-    // Try quote_number field first
+    // Try stored quote_number, or parse from end of subject after — or –
     const qNum = log.quote_number || (() => {
-      // Parse from subject as last resort e.g. "... — Q-1234" or "... – Q-1234"
-      const match = (log.subject || '').match(/[Q#][-]?(\d{3,6})/i) || (log.subject || '').match(/—\s*([A-Z0-9-]{4,12})\s*$/);
-      return match ? match[0].replace(/^[—–\s]+/, '').trim() : null;
+      const match = (log.subject || '').match(/[—–]\s*([A-Z0-9-]{6,24})\s*$/);
+      return match ? match[1].trim() : null;
     })();
     if (qNum) {
       const results = await base44.entities.Quote.filter({ quote_number: qNum });
@@ -49,10 +50,15 @@ export default function EmailLogs() {
     e.stopPropagation();
     setPreviewLog(log);
     setPreviewUrl(null);
+    setPreviewError(null);
     setPreviewLoading(true);
     try {
       const quoteId = await resolveQuoteId(log);
-      if (!quoteId) { setPreviewLoading(false); return; }
+      if (!quoteId) {
+        setPreviewError('Quote not found — this log entry has no linked quote.');
+        setPreviewLoading(false);
+        return;
+      }
       if (log.type === 'contract') {
         const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId });
         const { pdf_base64 } = res.data || {};
@@ -62,13 +68,19 @@ export default function EmailLogs() {
           for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
           const blob = new Blob([bytes], { type: 'application/pdf' });
           setPreviewUrl(URL.createObjectURL(blob));
+        } else {
+          setPreviewError('Contract PDF could not be generated.');
         }
       } else {
         const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quoteId });
-        setPreviewUrl(res.data?.file_url || null);
+        if (res.data?.file_url) {
+          setPreviewUrl(res.data.file_url);
+        } else {
+          setPreviewError('Quote PDF could not be generated.');
+        }
       }
-    } catch {
-      setPreviewUrl(null);
+    } catch (err) {
+      setPreviewError(err?.response?.data?.error || err?.message || 'Failed to generate preview.');
     } finally {
       setPreviewLoading(false);
     }
@@ -300,7 +312,7 @@ export default function EmailLogs() {
       </Card>
 
       {/* PDF Preview Modal */}
-      <Dialog open={!!previewLog} onOpenChange={() => { setPreviewLog(null); setPreviewUrl(null); }}>
+      <Dialog open={!!previewLog} onOpenChange={() => { setPreviewLog(null); setPreviewUrl(null); setPreviewError(null); }}>
         <DialogContent className="max-w-4xl w-full h-[85vh] flex flex-col p-0">
           <DialogHeader className="px-4 py-3 border-b shrink-0 flex-row items-center justify-between">
             <DialogTitle className="text-sm font-semibold">
@@ -334,7 +346,7 @@ export default function EmailLogs() {
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3">
                 <FileText className="w-10 h-10 opacity-30" />
-                <p className="text-sm">Could not generate preview for this document.</p>
+                <p className="text-sm">{previewError || 'Could not generate preview for this document.'}</p>
                 {previewLog?.quote_id && (
                   <a href={`/quote-preview/${previewLog.quote_id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
                     Open Quote Preview instead
