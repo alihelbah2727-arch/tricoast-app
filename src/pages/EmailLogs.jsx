@@ -36,9 +36,20 @@ export default function EmailLogs() {
     setPreviewUrl(null);
     setPreviewLoading(true);
     try {
-      const fnName = log.type === 'contract' ? 'getContractPdfUrl' : 'getQuotePdfUrl';
-      const res = await base44.functions.invoke(fnName, { quote_id: log.quote_id });
-      setPreviewUrl(res.data?.url || res.data?.pdf_url || null);
+      if (log.type === 'contract') {
+        const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: log.quote_id });
+        const { pdf_base64 } = res.data || {};
+        if (pdf_base64) {
+          const binary = atob(pdf_base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          setPreviewUrl(URL.createObjectURL(blob));
+        }
+      } else {
+        const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: log.quote_id });
+        setPreviewUrl(res.data?.file_url || null);
+      }
     } catch {
       setPreviewUrl(null);
     } finally {
