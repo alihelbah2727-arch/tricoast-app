@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail, Search } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -175,14 +175,86 @@ export default function EmailLogs() {
                     <td className="px-4 py-3 text-gray-600 max-w-xs truncate">{log.recipients || '—'}</td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{log.sent_by_email || '—'}</td>
                     <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                      {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : '—'}
+                      <div className="flex items-center gap-2">
+                        {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : '—'}
+                        {expandedId === log.id ? <ChevronUp className="w-3 h-3 text-muted-foreground" /> : <ChevronDown className="w-3 h-3 text-muted-foreground" />}
+                      </div>
                     </td>
                   </tr>
-                  {expandedId === log.id && log.error_details && (
-                    <tr className="bg-red-50">
-                      <td colSpan={6} className="px-4 py-3">
-                        <p className="text-xs font-semibold text-red-700 mb-1">Error Details:</p>
-                        <pre className="text-xs text-red-600 whitespace-pre-wrap break-all bg-red-100 rounded p-2">{log.error_details}</pre>
+                  {expandedId === log.id && (
+                    <tr className={log.status === 'failed' ? 'bg-red-50' : 'bg-muted/10'}>
+                      <td colSpan={6} className="px-4 py-3 space-y-3">
+                        {/* Document preview links */}
+                        {log.quote_id && (
+                          <div className="flex flex-wrap gap-2">
+                            <span className="text-xs font-semibold text-muted-foreground">View Document:</span>
+                            {(log.type === 'quote' || !log.type) && (
+                              <a
+                                href={`/quote-preview/${log.quote_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline font-medium"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <FileText className="w-3 h-3" /> Quote Preview <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                            {log.type === 'contract' && (
+                              <a
+                                href={`/quote-preview/${log.quote_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-purple-600 hover:underline font-medium"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <FileText className="w-3 h-3" /> Contract / Quote <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                            {log.type === 'scope' && (
+                              <a
+                                href={`/quote/${log.quote_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline font-medium"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <FileText className="w-3 h-3" /> Scope of Work <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                            {(log.type === 'quote' || log.type === 'contract') && (
+                              <a
+                                href={`/public-quote/${log.quote_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-orange-600 hover:underline font-medium"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <ExternalLink className="w-3 h-3" /> Customer View
+                              </a>
+                            )}
+                          </div>
+                        )}
+                        {/* Details / notes */}
+                        {log.details && (
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground mb-1">Details:</p>
+                            <p className="text-xs text-gray-600 bg-muted/30 rounded p-2 whitespace-pre-wrap">{log.details}</p>
+                          </div>
+                        )}
+                        {/* Customer & quote info */}
+                        {(log.customer_name || log.quote_number) && (
+                          <div className="flex gap-4 text-xs text-muted-foreground">
+                            {log.customer_name && <span>Customer: <span className="text-foreground font-medium">{log.customer_name}</span></span>}
+                            {log.quote_number && <span>Quote #: <span className="text-foreground font-medium">{log.quote_number}</span></span>}
+                          </div>
+                        )}
+                        {/* Error details */}
+                        {log.error_details && (
+                          <div>
+                            <p className="text-xs font-semibold text-red-700 mb-1">Error Details:</p>
+                            <pre className="text-xs text-red-600 whitespace-pre-wrap break-all bg-red-100 rounded p-2">{log.error_details}</pre>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}
