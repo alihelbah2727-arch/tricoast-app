@@ -5,9 +5,33 @@ import { format } from 'date-fns';
 import { Loader2, Send, MessageSquare, GitCompare } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import QuoteComparisonTool from '@/components/customer/QuoteComparisonTool';
-import ReactMarkdown from 'react-markdown';
 
 const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
+
+const formatDescription = (desc) => {
+  if (!desc) return null;
+  const lines = desc.split('\n').filter(l => l.trim() !== '');
+  const hasBullets = lines.some(line => line.trim().startsWith('-') || line.trim().startsWith('•'));
+  if (hasBullets) {
+    return (
+      <div style={{ fontSize: '12px', color: '#555', lineHeight: '1.6' }}>
+        {lines.map((line, idx) => {
+          const isBullet = line.trim().startsWith('-') || line.trim().startsWith('•');
+          if (isBullet) {
+            return (
+              <div key={idx} style={{ display: 'flex', gap: '6px' }}>
+                <span style={{ color: '#F26522', fontWeight: 'bold' }}>•</span>
+                <span>{line.replace(/^[-•]\s*/, '').trim()}</span>
+              </div>
+            );
+          }
+          return <div key={idx}>{line}</div>;
+        })}
+      </div>
+    );
+  }
+  return <div style={{ fontSize: '12px', color: '#555', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{desc}</div>;
+};
 
 export default function PublicQuoteView() {
   const { id } = useParams();
@@ -189,10 +213,8 @@ export default function PublicQuoteView() {
                   </div>
                   <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 4px 4px', overflow: 'hidden' }}>
                     {grouped[scope].map((s, i) => (
-                      <div key={i} style={{ padding: '8px 12px', borderBottom: i < grouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa', fontSize: '12px', color: '#555', lineHeight: '1.5' }}>
-                        <ReactMarkdown className="prose prose-sm">
-                          {getDesc(s)}
-                        </ReactMarkdown>
+                      <div key={i} style={{ padding: '8px 12px', borderBottom: i < grouped[scope].length - 1 ? '1px solid #f0f0f0' : 'none', background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                        {formatDescription(getDesc(s))}
                       </div>
                     ))}
                   </div>
