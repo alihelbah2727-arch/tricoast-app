@@ -36,6 +36,10 @@
       "type": "string",
       "description": "The issue description submitted by the user"
     },
+    "conversation_id": {
+      "type": "string",
+      "description": "Agent conversation ID linked to this ticket (if escalated from AI chat)"
+    },
     "status": {
       "type": "string",
       "enum": [

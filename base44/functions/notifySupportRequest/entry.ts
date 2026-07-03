@@ -4,21 +4,23 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
-    const { message, user_name, user_email, type, category } = body;
+    const { message, user_name, user_email, type, category, conversation_id } = body;
 
     if (!message) {
       return Response.json({ error: 'Message is required' }, { status: 400 });
     }
 
     // Save ticket to database using service role
-    await base44.asServiceRole.entities.SupportTicket.create({
+    const ticketData = {
       reporter_name: user_name || 'Unknown',
       reporter_email: user_email || '',
       type: type || 'direct',
       category: category || (type === 'bug' ? 'bug' : 'general'),
       message,
       status: 'open',
-    });
+    };
+    if (conversation_id) ticketData.conversation_id = conversation_id;
+    await base44.asServiceRole.entities.SupportTicket.create(ticketData);
 
     const CATEGORY_LABELS = {
       bug: '🐛 Bug Report',

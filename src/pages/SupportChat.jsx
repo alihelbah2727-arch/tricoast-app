@@ -116,6 +116,7 @@ export default function SupportChat() {
           user_name: user?.full_name,
           user_email: user?.email,
           type: 'bug',
+          conversation_id: conversation?.id,
         }).catch(() => {});
       }
     } catch (error) {
@@ -173,6 +174,7 @@ export default function SupportChat() {
         type: 'direct',
         category: directCategory,
         file_urls: fileUrls,
+        conversation_id: conversation?.id,
       });
       setDirectSent(true);
       setDirectMessage('');

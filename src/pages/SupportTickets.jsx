@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send } from 'lucide-react';
+import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import ReactMarkdown from 'react-markdown';
 
 const STATUS_CONFIG = {
   open: { label: 'Open', color: 'bg-red-100 text-red-700', icon: AlertCircle },
@@ -27,6 +28,9 @@ export default function SupportTickets() {
   const [replyMessage, setReplyMessage] = useState('');
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [convoMessages, setConvoMessages] = useState([]);
+  const [convoLoading, setConvoLoading] = useState(false);
+  const [showConvo, setShowConvo] = useState(false);
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['support-tickets'],
@@ -74,6 +78,22 @@ export default function SupportTickets() {
     setSelectedTicket(ticket);
     setAdminNotes(ticket.admin_notes || '');
     setReplyMessage('');
+    setShowConvo(false);
+    setConvoMessages([]);
+  };
+
+  const loadConversation = async () => {
+    if (!selectedTicket?.conversation_id) return;
+    setConvoLoading(true);
+    try {
+      const convo = await base44.agents.getConversation(selectedTicket.conversation_id);
+      setConvoMessages((convo?.messages || []).filter(m => m.role === 'user' || m.role === 'assistant'));
+      setShowConvo(true);
+    } catch (err) {
+      console.error('Failed to load conversation', err);
+    } finally {
+      setConvoLoading(false);
+    }
   };
 
   const handleSendReply = async () => {
@@ -228,7 +248,7 @@ const CATEGORY_CONFIG = {
       {selectedTicket && (
         <>
         <Dialog open={!!selectedTicket} onOpenChange={() => setSelectedTicket(null)}>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 {selectedTicket.type === 'bug'
@@ -254,6 +274,34 @@ const CATEGORY_CONFIG = {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Issue</p>
                 <p className="text-sm bg-muted rounded-lg p-3 whitespace-pre-wrap">{selectedTicket.message}</p>
               </div>
+
+              {/* AI Conversation */}
+              {selectedTicket.conversation_id && (
+                <div>
+                  <button
+                    className="flex items-center gap-2 text-xs font-semibold text-primary hover:underline"
+                    onClick={() => showConvo ? setShowConvo(false) : loadConversation()}
+                  >
+                    {convoLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
+                    {showConvo ? 'Hide AI Conversation' : 'View AI Chat Conversation'}
+                    {!convoLoading && (showConvo ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />)}
+                  </button>
+                  {showConvo && (
+                    <div className="mt-2 border rounded-lg divide-y max-h-64 overflow-y-auto bg-muted/20">
+                      {convoMessages.length === 0 ? (
+                        <p className="text-xs text-muted-foreground p-3">No messages in conversation.</p>
+                      ) : convoMessages.map((msg, i) => (
+                        <div key={i} className={`p-3 text-xs ${msg.role === 'user' ? 'bg-blue-50' : 'bg-white'}`}>
+                          <p className="font-semibold text-muted-foreground mb-1">{msg.role === 'user' ? '👤 User' : '🤖 Support AI'}</p>
+                          {msg.role === 'assistant'
+                            ? <ReactMarkdown className="prose prose-xs max-w-none text-xs">{msg.content}</ReactMarkdown>
+                            : <p className="whitespace-pre-wrap">{msg.content}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Status</p>
