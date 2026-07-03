@@ -155,10 +155,10 @@ export default function QuotesDashboard() {
     staleTime: 300000,
   });
 
-  // Map lead.id → lead.booking_id for display under quote number
+  // Map lead.id → booking_id (or lead_number as fallback) for display under quote number
   const leadNumberMap = useMemo(() => {
     const map = {};
-    leads.forEach(l => { if (l.booking_id) map[l.id] = l.booking_id; });
+    leads.forEach(l => { map[l.id] = l.booking_id || l.lead_number || null; });
     return map;
   }, [leads]);
 
@@ -498,7 +498,7 @@ export default function QuotesDashboard() {
                     )}
                     <td className="px-4 py-3">
                       <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && leadNumberMap[q.lead_id] && <div className="text-xs text-muted-foreground font-mono">Lead ID: {leadNumberMap[q.lead_id]}</div>}
+                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead ID: {leadNumberMap[q.lead_id] || '—'}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>
