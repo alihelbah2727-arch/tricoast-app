@@ -32,19 +32,10 @@ export default function EmailLogs() {
 
   const [previewError, setPreviewError] = useState(null);
 
-  const resolveQuoteId = async (log) => {
-    if (log.quote_id) return log.quote_id;
-    // Try stored quote_number, or parse from end of subject after — or –
-    const qNum = log.quote_number || (() => {
-      const match = (log.subject || '').match(/[—–]\s*([A-Z0-9-]{6,24})\s*$/);
-      return match ? match[1].trim() : null;
-    })();
-    if (qNum) {
-      // Use asServiceRole via a backend function call so non-admin users can resolve quotes
-      const res = await base44.functions.invoke('getQuotePdfUrl', { quote_number: qNum, resolve_only: true });
-      if (res.data?.quote_id) return res.data.quote_id;
-    }
-    return null;
+  const getQuoteNumber = (log) => {
+    if (log.quote_number) return log.quote_number;
+    const match = (log.subject || '').match(/[—–]\s*([A-Z0-9-]{6,24})\s*$/);
+    return match ? match[1].trim() : null;
   };
 
   const openPreview = async (log, e) => {
@@ -54,14 +45,15 @@ export default function EmailLogs() {
     setPreviewError(null);
     setPreviewLoading(true);
     try {
-      const quoteId = await resolveQuoteId(log);
-      if (!quoteId) {
+      const quoteId = log.quote_id || null;
+      const quoteNumber = getQuoteNumber(log);
+      if (!quoteId && !quoteNumber) {
         setPreviewError('Quote not found — this log entry has no linked quote.');
         setPreviewLoading(false);
         return;
       }
       if (log.type === 'contract') {
-        const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId, quote_number: log.quote_number });
+        const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId, quote_number: quoteNumber });
         const { pdf_base64 } = res.data || {};
         if (pdf_base64) {
           const binary = atob(pdf_base64);
@@ -70,14 +62,14 @@ export default function EmailLogs() {
           const blob = new Blob([bytes], { type: 'application/pdf' });
           setPreviewUrl(URL.createObjectURL(blob));
         } else {
-          setPreviewError('Contract PDF could not be generated.');
+          setPreviewError(res.data?.error || 'Contract PDF could not be generated.');
         }
       } else {
-        const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quoteId });
+        const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quoteId, quote_number: quoteNumber });
         if (res.data?.file_url) {
           setPreviewUrl(res.data.file_url);
         } else {
-          setPreviewError('Quote PDF could not be generated.');
+          setPreviewError(res.data?.error || 'Quote PDF could not be generated.');
         }
       }
     } catch (err) {
