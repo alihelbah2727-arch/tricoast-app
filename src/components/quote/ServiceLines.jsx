@@ -734,7 +734,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
 
 
-  const regularItems = serviceItems.filter(s => !s.is_optional);
+  const regularItems = serviceItems.filter(s => !s.is_optional && s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME);
   const optionalItems = serviceItems.filter(s => s.is_optional);
 
   // Gallery catalog items filtered by service type / reno / region
