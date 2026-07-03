@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import JobActivityFeed from '@/components/JobActivityFeed';
 import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { format, subDays, isAfter } from 'date-fns';
+import { format, subDays } from 'date-fns';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const content = (
@@ -60,40 +60,69 @@ export default function Dashboard() {
   const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
-  const { data: quotes = [] } = useQuery({
-    queryKey: ['quotes-home-kpi'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 2000),
+  const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
+
+  // Targeted filtered queries — no more loading 2000 quotes for counts
+  const { data: soldQuotes = [] } = useQuery({
+    queryKey: ['kpi-sold-quotes'],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true }, '-quote_date', 500),
     enabled: !!user && (isAdmin || isSalesManager || isFinance),
+    staleTime: 120000,
   });
 
-  const { data: leads = [] } = useQuery({
-    queryKey: ['leads-home-kpi'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 500),
+  const { data: recentSold = [] } = useQuery({
+    queryKey: ['kpi-recent-sold', thirtyDaysAgo],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, quote_date: { $gte: thirtyDaysAgo } }, '-quote_date', 200),
+    enabled: !!user && (isAdmin || isSalesManager || isFinance),
+    staleTime: 120000,
+  });
+
+  const { data: pendingQuotes = [] } = useQuery({
+    queryKey: ['kpi-pending-quotes'],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['New', 'Pending', 'Sent'] }, is_active: true }, '-created_date', 200),
+    enabled: !!user && (isAdmin || isSalesManager || isFinance),
+    staleTime: 120000,
+  });
+
+  const { data: activeLeads = [] } = useQuery({
+    queryKey: ['kpi-active-leads'],
+    queryFn: () => base44.entities.Lead.filter({ status: { $nin: ['Lost', 'No Opportunity', 'Sold'] } }, '-created_date', 200),
     enabled: !!user && (isAdmin || isSalesManager),
+    staleTime: 120000,
+  });
+
+  const { data: newLeads = [] } = useQuery({
+    queryKey: ['kpi-new-leads'],
+    queryFn: () => base44.entities.Lead.filter({ status: 'New' }, '-created_date', 100),
+    enabled: !!user && (isAdmin || isSalesManager),
+    staleTime: 120000,
   });
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
     queryFn: () => base44.entities.MaterialOrder.filter({ status: 'Incomplete' }, '-created_date', 200),
     enabled: !!user && (isAdmin || isFinance),
+    staleTime: 120000,
   });
 
   const { data: approvals = [] } = useQuery({
     queryKey: ['approvals-home-kpi'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-created_date', 100),
     enabled: !!user && isAdmin,
+    staleTime: 60000,
   });
 
-  const kpis = useMemo(() => {
-    const thirtyDaysAgo = subDays(new Date(), 30);
-    const soldQuotes = quotes.filter(q => q.is_active !== false && (q.status === 'Sold' || q.status === 'Sold Paid in Full'));
-    const recentSold = soldQuotes.filter(q => q.quote_date && isAfter(new Date(q.quote_date), thirtyDaysAgo));
-    const activeLeads = leads.filter(l => !['Lost', 'No Opportunity', 'Sold'].includes(l.status));
-    const newLeads = leads.filter(l => l.status === 'New');
-    const pendingQuotes = quotes.filter(q => ['New', 'Pending', 'Sent'].includes(q.status));
-    const revenue30d = recentSold.reduce((s, q) => s + (q.total || 0), 0);
-    return { soldQuotes, recentSold, activeLeads, newLeads, pendingQuotes, revenue30d, incompleteOrders: materialOrders };
-  }, [quotes, leads, materialOrders]);
+  const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
+
+  const kpis = useMemo(() => ({
+    soldQuotes,
+    recentSold,
+    activeLeads,
+    newLeads,
+    pendingQuotes,
+    revenue30d,
+    incompleteOrders: materialOrders,
+  }), [soldQuotes, recentSold, activeLeads, newLeads, pendingQuotes, revenue30d, materialOrders]);
 
   // Sales managers go directly to their overview
   if (isSalesManager) {

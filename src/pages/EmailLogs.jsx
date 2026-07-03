@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { format } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, X } from 'lucide-react';
+import { format, subDays } from 'date-fns';
+import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, Calendar } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,9 @@ export default function EmailLogs() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [dateRange, setDateRange] = useState('30');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
   const [previewLog, setPreviewLog] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -87,14 +90,18 @@ export default function EmailLogs() {
   };
 
   const { data: logs = [], isLoading, refetch } = useQuery({
-    queryKey: ['emailLogs', user?.email, user?.role],
+    queryKey: ['emailLogs', user?.email, user?.role, dateRange],
     queryFn: () => {
-      if (user?.role === 'admin') {
-        return base44.entities.EmailLog.list('-created_date', 200);
+      const query = {};
+      if (user?.role !== 'admin') query.sent_by_email = user?.email;
+      if (dateRange !== 'all') {
+        const since = subDays(new Date(), parseInt(dateRange)).toISOString();
+        query.created_date = { $gte: since };
       }
-      return base44.entities.EmailLog.filter({ sent_by_email: user?.email }, '-created_date', 200);
+      return base44.entities.EmailLog.filter(query, '-created_date', 200);
     },
     enabled: !!user?.email,
+    staleTime: 30000,
   });
 
   const failed = logs.filter(l => l.status === 'failed').length;
@@ -112,6 +119,9 @@ export default function EmailLogs() {
     }
     return true;
   });
+
+  const paginatedLogs = filteredLogs.slice(0, page * PAGE_SIZE);
+  const hasMore = filteredLogs.length > paginatedLogs.length;
 
   return (
     <div className="space-y-6">
@@ -157,11 +167,23 @@ export default function EmailLogs() {
           <Input
             placeholder="Search subject, recipient, sender..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="pl-8"
           />
         </div>
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
+        <Select value={dateRange} onValueChange={v => { setDateRange(v); setPage(1); }}>
+          <SelectTrigger className="w-36">
+            <Calendar className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
+            <SelectValue placeholder="Date Range" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="7">Last 7 days</SelectItem>
+            <SelectItem value="30">Last 30 days</SelectItem>
+            <SelectItem value="90">Last 90 days</SelectItem>
+            <SelectItem value="all">All time</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={typeFilter} onValueChange={v => { setTypeFilter(v); setPage(1); }}>
           <SelectTrigger className="w-36">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
@@ -175,7 +197,7 @@ export default function EmailLogs() {
             <SelectItem value="onboarding">Onboarding</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
           <SelectTrigger className="w-36">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -208,7 +230,7 @@ export default function EmailLogs() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {filteredLogs.map(log => (
+              {paginatedLogs.map(log => (
                 <React.Fragment key={log.id}>
                   <tr
                     className={`hover:bg-muted/20 cursor-pointer ${log.status === 'failed' ? 'bg-red-50/50' : ''}`}
@@ -310,6 +332,16 @@ export default function EmailLogs() {
           </table>
         )}
       </Card>
+
+      {/* Load More */}
+      {hasMore && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>Showing {paginatedLogs.length} of {filteredLogs.length} emails</span>
+          <button onClick={() => setPage(p => p + 1)} className="text-primary hover:underline font-medium">
+            Load {Math.min(PAGE_SIZE, filteredLogs.length - paginatedLogs.length)} more
+          </button>
+        </div>
+      )}
 
       {/* PDF Preview Modal */}
       <Dialog open={!!previewLog} onOpenChange={() => { setPreviewLog(null); setPreviewUrl(null); setPreviewError(null); }}>

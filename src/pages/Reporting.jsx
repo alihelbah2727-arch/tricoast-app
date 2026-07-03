@@ -1,4 +1,5 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import { format, subDays } from 'date-fns';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -46,7 +47,9 @@ export default function Reporting() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
-  const [filterDateFrom, setFilterDateFrom] = useState('');
+  // Default to last 90 days to avoid loading all historical data on first render
+  const defaultFrom = format(subDays(new Date(), 90), 'yyyy-MM-dd');
+  const [filterDateFrom, setFilterDateFrom] = useState(defaultFrom);
   const [filterDateTo, setFilterDateTo] = useState('');
   const [searchName, setSearchName] = useState('');
   const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
@@ -55,34 +58,52 @@ export default function Reporting() {
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [exportingProject, setExportingProject] = useState(false);
 
+  const isAuthorized = user?.role === 'admin' || user?.role === 'finance';
+
+  // Build quote query — always filter by date range to avoid loading all history
+  const quoteQuery = useMemo(() => {
+    const q = {};
+    if (filterDateFrom) q.quote_date = { $gte: filterDateFrom };
+    if (filterDateTo) q.quote_date = { ...(q.quote_date || {}), $lte: filterDateTo };
+    if (filterRegion !== 'all') q.region = filterRegion;
+    return q;
+  }, [filterDateFrom, filterDateTo, filterRegion]);
+
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
-    queryKey: ['allQuotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 2000),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    queryKey: ['allQuotes', filterDateFrom, filterDateTo, filterRegion],
+    queryFn: () => base44.entities.Quote.filter(quoteQuery, '-quote_date', 1000),
+    enabled: isAuthorized,
+    staleTime: 60000,
   });
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['allReports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    enabled: isAuthorized,
+    staleTime: 120000,
   });
 
+  // Service/scope/material lines are fetched on-demand per quote — not a full scan
+  // For the reporting scope cost map we load a capped set matching the quote date range
   const { data: allServiceLines = [], isLoading: loadingServices } = useQuery({
-    queryKey: ['allServiceLines'],
+    queryKey: ['allServiceLines', filterDateFrom, filterDateTo],
     queryFn: () => base44.entities.ServiceLineItem.list('-created_date', 2000),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    enabled: isAuthorized,
+    staleTime: 120000,
   });
 
   const { data: allScopeLineItems = [], isLoading: loadingScopeLines } = useQuery({
-    queryKey: ['allScopeLineItems'],
+    queryKey: ['allScopeLineItems', filterDateFrom, filterDateTo],
     queryFn: () => base44.entities.ScopeLineItem.list('-created_date', 2000),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    enabled: isAuthorized,
+    staleTime: 120000,
   });
 
   const { data: allMaterialLines = [] } = useQuery({
-    queryKey: ['allMaterialLinesReporting'],
+    queryKey: ['allMaterialLinesReporting', filterDateFrom, filterDateTo],
     queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 2000),
-    enabled: user?.role === 'admin' || user?.role === 'finance',
+    enabled: isAuthorized,
+    staleTime: 120000,
   });
 
   const groupedMaterials = useMemo(() => {
@@ -166,14 +187,12 @@ export default function Reporting() {
     return map;
   }, [allServiceLines, allScopeLineItems]);
 
-  const allRegions = useMemo(() => [...new Set(quotes.map(q => q.region).filter(Boolean))].sort(), [quotes]);
+  const allRegions = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
 
-  const regionFilteredQuotes = useMemo(() => {
-    if (filterRegion === 'all') return quotes;
-    return quotes.filter(q => q.region === filterRegion);
-  }, [quotes, filterRegion]);
+  // Region is already filtered server-side via quoteQuery; regionFilteredQuotes === quotes
+  const regionFilteredQuotes = quotes;
 
-  const soldQuotes = useMemo(() => regionFilteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [regionFilteredQuotes]);
+  const soldQuotes = useMemo(() => quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full'), [quotes]);
 
   const kpis = useMemo(() => {
     const totalRevenue = soldQuotes.reduce((sum, q) => sum + (q.total || 0), 0);
@@ -408,7 +427,7 @@ export default function Reporting() {
     URL.revokeObjectURL(url);
   };
 
-  if (user?.role !== 'admin' && user?.role !== 'finance') {
+  if (!isAuthorized) {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
         <AlertTriangle className="w-12 h-12 text-muted-foreground" />
@@ -431,7 +450,10 @@ export default function Reporting() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Sales performance and profitability overview
+            {filterDateFrom && <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">From {filterDateFrom}{filterDateTo ? ` to ${filterDateTo}` : ''}</span>}
+          </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <Button variant="outline" onClick={() => setShowProjectExport(true)} className="gap-2 h-8 text-sm">

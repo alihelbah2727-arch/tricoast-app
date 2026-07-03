@@ -290,23 +290,20 @@ export default function JobActivityFeed({ limit = 10, showQuoteStages = true, sh
     enabled: !!user,
   });
 
-  // Fetch quotes to get customer names for activity logs
-  const { data: allQuotes = [] } = useQuery({
-    queryKey: ['job-feed-quotes-for-logs'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 200),
-    staleTime: 60000,
-  });
-
+  // Build customer name map from already-fetched quotes (sold + rep quotes) — no extra query needed
   const quoteCustomerMap = useMemo(() => {
     const map = {};
-    allQuotes.forEach(q => { map[q.id] = q.customer_name; });
+    [...soldQuotes, ...repOtherQuotes].forEach(q => { map[q.id] = q.customer_name; });
     return map;
-  }, [allQuotes]);
+  }, [soldQuotes, repOtherQuotes]);
 
+  // Material orders: only load for admin/po_orderer/scheduling roles
+  const canSeeMaterialOrders = role === 'admin' || role === 'po_orderer' || role === 'scheduling';
   const { data: materialOrders = [] } = useQuery({
-    queryKey: ['job-feed-material-orders'],
-    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    queryKey: ['job-feed-material-orders', role],
+    queryFn: () => base44.entities.MaterialOrder.filter({ status: 'Incomplete' }, '-created_date', 100),
     staleTime: 60000,
+    enabled: !!user && canSeeMaterialOrders,
   });
 
   // ── Quick action handler ──

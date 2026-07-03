@@ -24,13 +24,15 @@ import { format } from 'date-fns';
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
-function InlineDiscussionCell({ quoteId }) {
+function InlineDiscussionCell({ quoteId, notesPreview }) {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const { data: comments = [], isLoading } = useQuery({
+  const [hovered, setHovered] = useState(false);
+  // Only fetch when the cell is hovered to avoid N+1 queries across the full table
+  const { data: comments = [] } = useQuery({
     queryKey: ['quoteComments-dashboard', quoteId],
     queryFn: () => base44.entities.QuoteComment.filter({ quote_id: quoteId }, '-created_date', 1),
-    enabled: !!quoteId,
-    staleTime: 10000,
+    enabled: !!quoteId && hovered,
+    staleTime: 30000,
   });
 
   const latestComment = comments[0];
@@ -38,11 +40,9 @@ function InlineDiscussionCell({ quoteId }) {
   const isLong = text.length > 80;
   const [expanded, setExpanded] = useState(false);
 
-  if (isLoading) return <div className="text-xs text-muted-foreground/50 italic">Loading...</div>;
-
   if (!latestComment) {
     return (
-      <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+      <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()} onMouseEnter={() => setHovered(true)}>
         <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
         <button onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }} className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs">Add</button>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -56,7 +56,7 @@ function InlineDiscussionCell({ quoteId }) {
   }
 
   return (
-    <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()}>
+    <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()} onMouseEnter={() => setHovered(true)}>
       <div className="flex-1 min-w-0">
         <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
           <span className="font-medium text-foreground">{latestComment.author_name?.split(' ')[0] || latestComment.author_email?.split('@')[0]}:</span> {text}
@@ -101,8 +101,9 @@ export default function QuotesDashboard() {
   const isConsultant = user?.role === 'consultant';
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 300),
     enabled: !!user && (isAdmin || isEstimator || isFinance),
+    staleTime: 60000,
   });
 
   const reportMap = useMemo(() => {
@@ -147,17 +148,9 @@ export default function QuotesDashboard() {
     enabled: !!user,
   });
 
-  const { data: leads = [] } = useQuery({
-    queryKey: ['leads-for-dashboard'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 500),
-    enabled: !!user,
-  });
-
-  const leadNumberMap = useMemo(() => {
-    const map = {};
-    leads.forEach(lead => { map[lead.id] = lead.booking_id || lead.id; });
-    return map;
-  }, [leads]);
+  // Lead number map removed — not worth loading 500 leads just for booking IDs in the table.
+  // The quote's lead_id is shown as-is when needed.
+  const leadNumberMap = useMemo(() => ({}), []);
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['allUsers-dashboard'],
