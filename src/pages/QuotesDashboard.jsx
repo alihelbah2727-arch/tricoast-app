@@ -155,7 +155,7 @@ export default function QuotesDashboard() {
 
   const leadNumberMap = useMemo(() => {
     const map = {};
-    leads.forEach(lead => { map[lead.id] = lead.booking_id || lead.id; });
+    leads.forEach(lead => { map[lead.id] = lead.lead_number || lead.booking_id || null; });
     return map;
   }, [leads]);
 
@@ -503,7 +503,7 @@ export default function QuotesDashboard() {
                     )}
                     <td className="px-4 py-3">
                       <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead: {leadNumberMap[q.lead_id] || q.lead_id}</div>}
+                      {q.lead_id && leadNumberMap[q.lead_id] && <div className="text-xs text-muted-foreground font-mono">Lead: {leadNumberMap[q.lead_id]}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>
