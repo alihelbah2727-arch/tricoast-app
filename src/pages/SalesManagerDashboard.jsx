@@ -63,6 +63,18 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
+  const { data: allSoldQuotes = [] } = useQuery({
+    queryKey: ['sales-mgr-sold-quotes'],
+    queryFn: async () => {
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 2000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 2000),
+      ]);
+      return [...sold, ...soldPif];
+    },
+    enabled: isAdmin,
+  });
+
   const { data: allUsers = [] } = useQuery({
     queryKey: ['sales-mgr-users'],
     queryFn: async () => {
@@ -136,11 +148,17 @@ export default function SalesManagerDashboard() {
       && (!selectedDistrict || q.district === selectedDistrict);
   }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
 
+  // All sold quotes filtered by rep/region/district (NOT date-filtered — full history)
+  const filteredAllSold = useMemo(() => allSoldQuotes.filter(q =>
+    (!selectedRep || q.sales_rep_email === selectedRep) &&
+    (!selectedRegion || q.region === selectedRegion) &&
+    (!selectedDistrict || q.district === selectedDistrict)
+  ), [allSoldQuotes, selectedRep, selectedRegion, selectedDistrict]);
+
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
-  const soldQuotesArr = filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
-  const soldQuotes = soldQuotesArr.length;
-  const totalRevenue = soldQuotesArr.reduce((s, q) => s + (q.total || 0), 0);
+  const soldQuotes = filteredAllSold.length;
+  const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.total || 0), 0);
   const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
   const conversionRate = totalLeads > 0 ? Math.round((soldQuotes / totalLeads) * 100) : 0;
   const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.total || 0), 0);
@@ -158,11 +176,12 @@ export default function SalesManagerDashboard() {
     return salesReps.map(rep => {
       const repLeads = filteredLeads.filter(l => l.assigned_to_email === rep.email);
       const repQuotes = filteredQuotes.filter(q => q.sales_rep_email === rep.email);
-      const repSold = repQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
+      // Use all sold quotes (not date-filtered) for revenue/sold counts
+      const repSold = filteredAllSold.filter(q => q.sales_rep_email === rep.email);
       const repRevenue = repSold.reduce((s, q) => s + (q.total || 0), 0);
       const linkedLeadsFromQuotes = repQuotes.filter(q => q.lead_id).length;
       const repConversion = repLeads.length > 0 ? Math.round((repSold.length / repLeads.length) * 100) : 0;
-      const repCommissionTotal = repQuotes.reduce((s, q) => {
+      const repCommissionTotal = repSold.reduce((s, q) => {
         const r = reports.find(r => r.quote_id === q.id);
         return s + (r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0);
       }, 0);
@@ -178,8 +197,8 @@ export default function SalesManagerDashboard() {
         conversion: repConversion,
         commissionTotal: repCommissionTotal,
       };
-    }).filter(r => r.leads > 0 || r.quotes > 0).sort((a, b) => b.revenue - a.revenue);
-  }, [salesReps, filteredLeads, filteredQuotes, reports]);
+    }).filter(r => r.leads > 0 || r.quotes > 0 || r.sold > 0).sort((a, b) => b.revenue - a.revenue);
+  }, [salesReps, filteredLeads, filteredQuotes, filteredAllSold, reports]);
 
   const leadPipelineData = useMemo(() => {
     const statuses = {};
