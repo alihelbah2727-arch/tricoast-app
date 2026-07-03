@@ -40,8 +40,9 @@ export default function EmailLogs() {
       return match ? match[1].trim() : null;
     })();
     if (qNum) {
-      const results = await base44.entities.Quote.filter({ quote_number: qNum });
-      if (results[0]?.id) return results[0].id;
+      // Use asServiceRole via a backend function call so non-admin users can resolve quotes
+      const res = await base44.functions.invoke('getQuotePdfUrl', { quote_number: qNum, resolve_only: true });
+      if (res.data?.quote_id) return res.data.quote_id;
     }
     return null;
   };
@@ -60,7 +61,7 @@ export default function EmailLogs() {
         return;
       }
       if (log.type === 'contract') {
-        const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId });
+        const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId, quote_number: log.quote_number });
         const { pdf_base64 } = res.data || {};
         if (pdf_base64) {
           const binary = atob(pdf_base64);

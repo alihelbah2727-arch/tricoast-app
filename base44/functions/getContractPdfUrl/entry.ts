@@ -4,23 +4,28 @@ const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
 
 Deno.serve(async (req) => {
   try {
-    const { quote_id } = await req.json();
-
-    if (!quote_id) {
-      return Response.json({ error: 'Missing quote_id' }, { status: 400 });
-    }
+    const { quote_id, quote_number } = await req.json();
 
     const base44 = createClientFromRequest(req);
 
-    // Fetch quote and line items as service role (public page — no user auth required)
-    const quotes = await base44.asServiceRole.entities.Quote.filter({ id: quote_id });
+    // Resolve by ID or quote_number
+    let resolvedId = quote_id;
+    if (!resolvedId && quote_number) {
+      const found = await base44.asServiceRole.entities.Quote.filter({ quote_number });
+      resolvedId = found[0]?.id || null;
+    }
+    if (!resolvedId) {
+      return Response.json({ error: 'Missing quote_id or quote_number' }, { status: 400 });
+    }
+
+    const quotes = await base44.asServiceRole.entities.Quote.filter({ id: resolvedId });
     const quote = quotes[0];
     if (!quote) {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
 
-    const services = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id });
-    const materials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id });
+    const services = await base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: resolvedId });
+    const materials = await base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: resolvedId });
 
     const formatCurrency = (n) => {
       const num = parseFloat(n) || 0;
@@ -227,7 +232,7 @@ Deno.serve(async (req) => {
       binary += String.fromCharCode(...uint8.subarray(i, i + chunkSize));
     }
     const base64 = btoa(binary);
-    const fileName = `contract-${quote.quote_number || quote_id}.pdf`;
+    const fileName = `contract-${quote.quote_number || resolvedId}.pdf`;
     return Response.json({ pdf_base64: base64, file_name: fileName });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
