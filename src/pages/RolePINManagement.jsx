@@ -118,12 +118,21 @@ export default function RolePINManagement() {
   });
 
   const unlockUserMutation = useMutation({
-    mutationFn: async (lockoutId) => {
-      return base44.entities.PINLockout.update(lockoutId, {
+    mutationFn: async (lockout) => {
+      // Clear the PINLockout record
+      await base44.entities.PINLockout.update(lockout.id, {
         failed_attempts: 0,
         locked_until: null,
         is_active: false,
       });
+      // Also clear the locked_until on the RolePIN so PasscodeGate lets the user in
+      const rolePin = existingPins.find(p => p.role === lockout.user_role);
+      if (rolePin) {
+        await base44.entities.RolePIN.update(rolePin.id, {
+          failed_attempts: 0,
+          locked_until: null,
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pinLockouts'] });
@@ -426,7 +435,7 @@ export default function RolePINManagement() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => unlockUserMutation.mutate(lockout.id)}
+                  onClick={() => unlockUserMutation.mutate(lockout)}
                   className="gap-2"
                   disabled={unlockUserMutation.isPending}
                 >
