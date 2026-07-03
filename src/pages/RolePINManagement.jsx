@@ -33,10 +33,13 @@ export default function RolePINManagement() {
     queryFn: () => base44.entities.RolePIN.filter({}),
   });
 
-  const { data: lockouts = [], refetch: refetchLockouts } = useQuery({
+  const { data: allLockouts = [] } = useQuery({
     queryKey: ['pinLockouts'],
     queryFn: () => base44.entities.PINLockout.filter({ is_active: true }),
   });
+
+  // Only show lockouts that are still within their lockout window
+  const lockouts = allLockouts.filter(l => l.locked_until && new Date(l.locked_until) > new Date());
 
   useEffect(() => {
     const pinsMap = {};
@@ -405,13 +408,33 @@ export default function RolePINManagement() {
         })}
       </div>
 
-      {lockouts.length > 0 && (
+      {(lockouts.length > 0 || allLockouts.some(l => !l.locked_until || new Date(l.locked_until) <= new Date())) && (
         <Card className="p-5 mt-6 border-destructive/50 bg-destructive/5">
-          <div className="flex items-center gap-2 mb-4">
-            <AlertCircle className="w-5 h-5 text-destructive" />
-            <h3 className="font-semibold text-destructive">Locked Users</h3>
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-destructive" />
+              <h3 className="font-semibold text-destructive">Locked Users</h3>
+            </div>
+            {allLockouts.some(l => !l.locked_until || new Date(l.locked_until) <= new Date()) && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 text-muted-foreground"
+                onClick={async () => {
+                  const expired = allLockouts.filter(l => !l.locked_until || new Date(l.locked_until) <= new Date());
+                  await Promise.all(expired.map(l => base44.entities.PINLockout.update(l.id, { is_active: false })));
+                  queryClient.invalidateQueries({ queryKey: ['pinLockouts'] });
+                  toast.success(`Cleared ${expired.length} expired lockout${expired.length !== 1 ? 's' : ''}`);
+                }}
+              >
+                Clear Expired
+              </Button>
+            )}
           </div>
           <div className="space-y-3">
+            {lockouts.length === 0 && (
+              <p className="text-sm text-muted-foreground italic px-1">No users currently locked out — expired entries can be cleared above.</p>
+            )}
             {lockouts.map((lockout) => (
               <div key={lockout.id} className="flex items-center justify-between p-3 bg-white rounded-lg border">
                 <div className="flex-1">
