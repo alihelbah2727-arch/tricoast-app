@@ -39,25 +39,15 @@ const formatDescForPDF = (desc) => {
 
 Deno.serve(async (req) => {
   try {
-    const { quote_id, quote_number, resolve_only } = await req.json();
+    const { quote_id } = await req.json();
+    if (!quote_id) return Response.json({ error: 'Missing quote_id' }, { status: 400 });
 
     const base44 = createClientFromRequest(req);
 
-    // Resolve quote by ID or quote_number
-    let resolvedId = quote_id;
-    if (!resolvedId && quote_number) {
-      const found = await base44.asServiceRole.entities.Quote.filter({ quote_number });
-      resolvedId = found[0]?.id || null;
-    }
-    if (!resolvedId) return Response.json({ error: 'Missing quote_id or quote_number' }, { status: 400 });
-
-    // If caller just wants the resolved ID, return early
-    if (resolve_only) return Response.json({ quote_id: resolvedId });
-
     const [quotes, services, materials] = await Promise.all([
-      base44.asServiceRole.entities.Quote.filter({ id: resolvedId }),
-      base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: resolvedId }),
-      base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: resolvedId }),
+      base44.asServiceRole.entities.Quote.filter({ id: quote_id }),
+      base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id }),
+      base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id }),
     ]);
 
     const quote = quotes[0];
@@ -272,7 +262,7 @@ Deno.serve(async (req) => {
     const pdfBuffer = await docraptorRes.arrayBuffer();
     const pdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
     const safeName = (str) => (str || '').replace(/[^a-zA-Z0-9]/g, '_');
-    const pdfFileName = `quote-${safeName(quote.customer_name)}-${safeName(quote.renovation_type)}-${quote.quote_number || resolvedId}.pdf`;
+    const pdfFileName = `quote-${safeName(quote.customer_name)}-${safeName(quote.renovation_type)}-${quote.quote_number || quote_id}.pdf`;
     const pdfFile = new File([pdfBlob], pdfFileName, { type: 'application/pdf' });
 
     const uploadResult = await base44.asServiceRole.integrations.Core.UploadFile({ file: pdfFile });
