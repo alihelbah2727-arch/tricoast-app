@@ -30,14 +30,26 @@ export default function EmailLogs() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const { user } = useAuth();
 
+  const resolveQuoteId = async (log) => {
+    if (log.quote_id) return log.quote_id;
+    // Fall back to looking up by quote_number
+    if (log.quote_number) {
+      const results = await base44.entities.Quote.filter({ quote_number: log.quote_number });
+      return results[0]?.id || null;
+    }
+    return null;
+  };
+
   const openPreview = async (log, e) => {
     e.stopPropagation();
     setPreviewLog(log);
     setPreviewUrl(null);
     setPreviewLoading(true);
     try {
+      const quoteId = await resolveQuoteId(log);
+      if (!quoteId) { setPreviewLoading(false); return; }
       if (log.type === 'contract') {
-        const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: log.quote_id });
+        const res = await base44.functions.invoke('getContractPdfUrl', { quote_id: quoteId });
         const { pdf_base64 } = res.data || {};
         if (pdf_base64) {
           const binary = atob(pdf_base64);
@@ -47,7 +59,7 @@ export default function EmailLogs() {
           setPreviewUrl(URL.createObjectURL(blob));
         }
       } else {
-        const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: log.quote_id });
+        const res = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quoteId });
         setPreviewUrl(res.data?.file_url || null);
       }
     } catch {
@@ -215,28 +227,30 @@ export default function EmailLogs() {
                     <tr className={log.status === 'failed' ? 'bg-red-50' : 'bg-muted/10'}>
                       <td colSpan={6} className="px-4 py-3 space-y-3">
                         {/* Document preview links */}
-                        {log.quote_id && (
+                        {(log.quote_id || log.quote_number) && (
                          <div className="flex flex-wrap items-center gap-2">
-                           {(log.type === 'quote' || log.type === 'contract' || log.type === 'scope' || log.type === 'general') && (
+                           {(log.type === 'quote' || log.type === 'contract') && (
                              <Button
                                size="sm"
                                variant="outline"
                                className="h-7 text-xs gap-1.5"
                                onClick={e => openPreview(log, e)}
                              >
-                               <Eye className="w-3 h-3" /> Preview Document
+                               <Eye className="w-3 h-3" /> Preview {log.type === 'contract' ? 'Contract' : 'Quote'} PDF
                              </Button>
                            )}
-                           <a
-                             href={`/quote-preview/${log.quote_id}`}
-                             target="_blank"
-                             rel="noopener noreferrer"
-                             className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline font-medium"
-                             onClick={e => e.stopPropagation()}
-                           >
-                             <ExternalLink className="w-3 h-3" /> Open Quote <ExternalLink className="w-3 h-3" />
-                           </a>
-                           {(log.type === 'quote' || log.type === 'contract') && (
+                           {log.quote_id && (
+                             <a
+                               href={`/quote-preview/${log.quote_id}`}
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline font-medium"
+                               onClick={e => e.stopPropagation()}
+                             >
+                               <ExternalLink className="w-3 h-3" /> Open Quote
+                             </a>
+                           )}
+                           {log.quote_id && (log.type === 'quote' || log.type === 'contract') && (
                              <a
                                href={`/public-quote/${log.quote_id}`}
                                target="_blank"
