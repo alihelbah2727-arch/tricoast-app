@@ -1333,11 +1333,11 @@ export default function QuoteBuilder() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
-                    <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
+                    <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold} disabled={isSold} className={isSold ? 'bg-muted/50' : ''} />
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
-                    <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold || isSalesRep} disabled={isSold || isSalesRep} className={(isSold || isSalesRep) ? 'bg-muted/50' : ''} />
+                    <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold} disabled={isSold} className={isSold ? 'bg-muted/50' : ''} />
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
