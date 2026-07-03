@@ -34,7 +34,7 @@ export default function EmailLogs() {
 
   const resolveQuoteId = async (log) => {
     if (log.quote_id) return log.quote_id;
-    // Try stored quote_number, or parse from end of subject after — or –
+    // Parse quote number from stored field or end of subject (e.g. "— TC-20260618-0040")
     const qNum = log.quote_number || (() => {
       const match = (log.subject || '').match(/[—–]\s*([A-Z0-9-]{6,24})\s*$/);
       return match ? match[1].trim() : null;
