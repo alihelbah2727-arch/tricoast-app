@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -250,7 +251,7 @@ function QuoteDiscussionSection({ quoteId, comments = [], currentUser }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [] }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [], onCommentOpen }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
   const [expanded, setExpanded] = useState(false);
@@ -266,7 +267,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [sendSelectedEmail, setSendSelectedEmail] = useState('');
   const [sendingSelected, setSendingSelected] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
-  const [showComments, setShowComments] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const totalAllowance = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
@@ -391,9 +391,9 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             <Paperclip className="w-3.5 h-3.5" /><span className="hidden sm:inline">Files</span>
           </Button>
           <button
-            onClick={e => { e.stopPropagation(); setShowComments(c => !c); }}
-            className={`flex items-center gap-1 h-7 px-2 rounded text-xs font-medium transition-colors ${showComments ? 'bg-blue-100 text-blue-700' : 'text-muted-foreground hover:text-blue-700 hover:bg-blue-50'}`}
-            title="Internal Comments"
+            onClick={e => { e.stopPropagation(); onCommentOpen(quote.id, quote.quote_number); }}
+            className="flex items-center gap-1 h-7 px-2 rounded text-xs font-medium transition-colors text-muted-foreground hover:text-blue-700 hover:bg-blue-50"
+            title="Internal Discussion"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             {quoteComments.length > 0 && <span>{quoteComments.length}</span>}
@@ -420,15 +420,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           </button>
         </div>
       </div>
-
-      {/* Inline comments panel (without full expand) */}
-      {showComments && !expanded && (
-        <QuoteDiscussionSection
-          quoteId={quote.id}
-          comments={quoteComments}
-          currentUser={currentUser}
-        />
-      )}
 
       {/* Expandable materials table */}
       {expanded && (
@@ -706,6 +697,7 @@ export default function MaterialOrders() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { openComments } = useCommentSidebar();
   const isSalesRep = user?.role === 'user';
   const isPurchasing = user?.role === 'po_orderer' || user?.role === 'admin';
 
@@ -1248,6 +1240,7 @@ export default function MaterialOrders() {
                 currentUser={user}
                 onSaveComments={saveComments}
                 quoteComments={quoteCommentsByQuote[quote.id] || []}
+                onCommentOpen={openComments}
               />
             ))}
           </div>
