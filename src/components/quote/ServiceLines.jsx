@@ -123,7 +123,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const plumbingTotal = serviceItems
     .filter(s => s.category === 'Plumbing' && !s.is_optional && s.line_item_name !== PLUMBING_MIN_LABOUR_FEE_NAME)
     .reduce((sum, s) => sum + (s.total_price || 0), 0);
-  const hasTubShowerAreaItem = serviceItems.some(s => !s.is_optional && (s.line_item_name || '').toLowerCase().includes('tub/shower area'));
+  const hasTubShowerAreaItem = serviceItems.some(s => !s.is_optional && s.line_item_name && (
+    (s.service_type || '').toLowerCase().includes('tub') ||
+    (s.category || '').toLowerCase().includes('tub') ||
+    (s.line_item_name || '').toLowerCase().includes('tub/shower area')
+  ));
   const showPlumbingMinWarning = plumbingTotal > 0 && plumbingTotal < PLUMBING_MIN_AMOUNT && !hasTubShowerAreaItem;
 
   // Auto-add/remove the $350 Labour fee when plumbing minimum is triggered
