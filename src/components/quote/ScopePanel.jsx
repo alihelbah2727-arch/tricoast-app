@@ -173,8 +173,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     queryFn: () => quote?.id ? base44.entities.ScopeLineItem.filter({ quote_id: quote.id }) : Promise.resolve([]),
   });
 
+  const PLUMBING_MIN_LABOUR_FEE_NAME = 'Plumbing Minimum Labour Fee';
+  const hasTubShowerAreaItem = services.some(s => !s.is_optional && s.line_item_name && (
+    (s.service_type || '').toLowerCase().includes('tub') ||
+    (s.category || '').toLowerCase().includes('tub') ||
+    (s.line_item_name || '').toLowerCase().includes('tub/shower area')
+  ));
+
   const validServices = services
-    .filter(s => s.line_item_name && s.line_item_name.trim() !== '' && !s.is_optional)
+    .filter(s => s.line_item_name && s.line_item_name.trim() !== '' && !s.is_optional &&
+      !(s.line_item_name === PLUMBING_MIN_LABOUR_FEE_NAME && hasTubShowerAreaItem))
     .map(s => ({ ...s, category: s.category || s.service_type }))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
