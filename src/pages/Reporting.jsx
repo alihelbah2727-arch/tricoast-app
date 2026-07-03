@@ -214,11 +214,12 @@ export default function Reporting() {
   const repPerformance = useMemo(() => {
     const map = {};
     soldQuotes.forEach(q => {
-      const rep = q.sales_rep_name || 'Unknown';
-      if (!map[rep]) map[rep] = { rep, revenue: 0, commission: 0, count: 0 };
-      map[rep].revenue += q.total || 0;
-      map[rep].commission += q.commission_amount || 0;
-      map[rep].count += 1;
+      const key = q.sales_rep_email || q.sales_rep_name || 'Unknown';
+      const label = q.sales_rep_name || q.sales_rep_email || 'Unknown';
+      if (!map[key]) map[key] = { rep: label, email: key, revenue: 0, commission: 0, count: 0 };
+      map[key].revenue += q.total || 0;
+      map[key].commission += q.commission_amount || 0;
+      map[key].count += 1;
     });
     return Object.values(map).sort((a, b) => b.revenue - a.revenue).slice(0, 10);
   }, [soldQuotes]);
@@ -273,7 +274,18 @@ export default function Reporting() {
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
   const allCombinedRows = useMemo(() => regionFilteredQuotes.map(buildRow), [regionFilteredQuotes, buildRow]);
 
-  const allReps = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort(), [regionFilteredQuotes]);
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['reporting-users'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: user?.role === 'admin' || user?.role === 'finance',
+  });
+
+  const allReps = useMemo(() => {
+    return allUsers
+      .filter(u => u.role === 'user' || u.role === 'sales_manager')
+      .filter(u => u.full_name)
+      .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  }, [allUsers]);
   const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
   const allStatuses = ['Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
 
@@ -286,13 +298,13 @@ export default function Reporting() {
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
       if (filterStatus !== 'all' && row.status !== filterStatus) return false;
-      if (filterRep !== 'all' && row.sales_rep_name !== filterRep) return false;
+      if (filterRep !== 'all' && row.sales_rep_email !== filterRep) return false;
       if (filterReno !== 'all' && row.renovation_type !== filterReno) return false;
       if (filterDateFrom && row.quote_date && row.quote_date < filterDateFrom) return false;
       if (filterDateTo && row.quote_date && row.quote_date > filterDateTo) return false;
       if (searchName && row.customer_name && !row.customer_name.toLowerCase().includes(searchName.toLowerCase())) return false;
       if (clickedFilter) {
-        if (clickedFilter.type === 'rep' && row.sales_rep_name !== clickedFilter.value) return false;
+        if (clickedFilter.type === 'rep' && row.sales_rep_email !== clickedFilter.value) return false;
         if (clickedFilter.type === 'reno' && row.renovation_type !== clickedFilter.value) return false;
         if (clickedFilter.type === 'status' && row.status !== clickedFilter.value) return false;
       }
@@ -509,7 +521,7 @@ export default function Reporting() {
                 <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} />
                 <YAxis type="category" dataKey="rep" tick={{ fontSize: 11 }} width={90} />
                 <Tooltip formatter={v => formatCurrency(v)} />
-                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} onClick={(data) => setClickedFilter({ type: 'rep', value: data.rep })} style={{ cursor: 'pointer' }} />
+                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} onClick={(data) => setClickedFilter({ type: 'rep', value: data.email })} style={{ cursor: 'pointer' }} />
               </BarChart>
             </ResponsiveContainer>
           </Card>
@@ -552,7 +564,7 @@ export default function Reporting() {
                   <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Reps</SelectItem>
-                    {allReps.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    {allReps.map(r => <SelectItem key={r.email} value={r.email}>{r.full_name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
