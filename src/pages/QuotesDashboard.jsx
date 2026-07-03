@@ -241,15 +241,7 @@ export default function QuotesDashboard() {
       })
       .map(u => u.full_name)
       .filter(Boolean);
-    const quoteReps = quotes
-      .filter(q => {
-        const regionMatch = !allowedRegions || allowedRegions.includes(q.region);
-        const filterMatch = !regionFilter || regionFilter === 'All' || q.region === regionFilter;
-        return regionMatch && filterMatch;
-      })
-      .map(q => q.sales_rep_name)
-      .filter(Boolean);
-    return [...new Set([...reps, ...quoteReps])].sort();
+    return [...new Set(reps)].sort();
   }, [quotes, allUsers, regionFilter, user, isSalesManager]);
 
   const filtered = quotes.filter(q => {
