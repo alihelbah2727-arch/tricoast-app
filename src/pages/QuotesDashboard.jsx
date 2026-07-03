@@ -439,21 +439,21 @@ export default function QuotesDashboard() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] table-fixed">
+            <table className="w-full min-w-[1600px] table-fixed">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-6"></th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[110px]">Quote #</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[160px]">Customer</th>
-                  {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[120px]">Sales Rep</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[150px]">Notes</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[160px]">Comments</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[140px]">Type</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[140px]">Status</th>
-                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-3 py-3 w-[90px]">Total</th>}
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[100px]">Payments</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-3 py-3 w-[90px]">Date</th>
-                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-3 py-3 w-[50px]">Actions</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-8"></th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[120px]">Quote #</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[200px]">Customer</th>
+                  {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[150px]">Sales Rep</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[180px]">Notes</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[200px]">Comments</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[150px]">Type</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[130px]">Status</th>
+                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[100px]">Total</th>}
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[120px]">Payments</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[100px]">Date</th>
+                  {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[100px]">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -464,27 +464,27 @@ export default function QuotesDashboard() {
                         <span title="Merged quote" className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
                       )}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-4 py-3">
                       <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono truncate">Lead: {leadNumberMap[q.lead_id] || q.lead_id}</div>}
+                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead: {leadNumberMap[q.lead_id] || q.lead_id}</div>}
                     </td>
-                    <td className="px-3 py-3 text-sm">
-                      <div className="font-medium truncate">{q.customer_name}</div>
-                      {q.customer_address && <div className="text-xs text-muted-foreground truncate">{q.customer_address}</div>}
+                    <td className="px-4 py-3 text-sm">
+                      <div className="font-medium">{q.customer_name}</div>
+                      {q.customer_address && <div className="text-xs text-muted-foreground truncate max-w-[180px]">{q.customer_address}</div>}
                     </td>
                     {(isAdmin || isSalesManager || isEstimator || isFinance) && (
-                      <td className="px-3 py-3 text-sm text-muted-foreground truncate">{q.sales_rep_name || '—'}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>
                     )}
-                    <td className="px-3 py-3">
+                    <td className="px-4 py-3 max-w-[180px]">
                       {q.notes ? (
                         <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap">{q.notes}</p>
                       ) : (
                         <span className="text-xs text-muted-foreground/40 italic">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-3"><InlineDiscussionCell quoteId={q.id} /></td>
-                    <td className="px-3 py-3 text-xs text-muted-foreground truncate">{q.renovation_type}</td>
-                    <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
+                    <td className="px-4 py-3"><InlineDiscussionCell quoteId={q.id} /></td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type}</td>
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center gap-2">
                         {(isAdmin || isSalesManager || !['Sold', 'Sold Paid in Full'].includes(q.status)) ? (
                           <Select value={q.status} onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status })}>
@@ -499,8 +499,8 @@ export default function QuotesDashboard() {
                         )}
                       </div>
                     </td>
-                    {!isPurchaser && <td className="px-3 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
-                    <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
+                    {!isPurchaser && <td className="px-4 py-3 text-sm font-semibold text-right">{formatCurrency(q.total)}</td>}
+                    <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                       {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
                         const r = reportMap[q.id] || {};
                         const milestones = [{ pct: 40, amount: r.payment_1_amount, date: r.payment_1_date }, { pct: 40, amount: r.payment_2_amount, date: r.payment_2_date }, { pct: 20, amount: r.payment_3_amount, date: r.payment_3_date }];
@@ -519,9 +519,9 @@ export default function QuotesDashboard() {
                         );
                       })() : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
-                    <td className="px-3 py-3 text-xs text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d, yy') : '—'}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}</td>
                     {!isPurchaser && (
-                      <td className="px-3 py-3 text-right" onClick={e => e.stopPropagation()}>
+                      <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="w-4 h-4" /></Button>
