@@ -174,10 +174,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   });
 
   const PLUMBING_MIN_LABOUR_FEE_NAME = 'Plumbing Minimum Labour Fee';
-  const hasTubShowerAreaItem = services.some(s => !s.is_optional && s.line_item_name && (
+  const hasTubShowerAreaItem = services.some(s => !s.is_optional && (
     (s.service_type || '').toLowerCase().includes('tub') ||
     (s.category || '').toLowerCase().includes('tub') ||
-    (s.line_item_name || '').toLowerCase().includes('tub/shower area')
+    (s.line_item_name || '').toLowerCase().includes('tub')
   ));
 
   const validServices = services
