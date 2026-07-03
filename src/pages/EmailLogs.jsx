@@ -88,12 +88,7 @@ export default function EmailLogs() {
 
   const { data: logs = [], isLoading, refetch } = useQuery({
     queryKey: ['emailLogs', user?.email, user?.role],
-    queryFn: () => {
-      if (user?.role === 'admin') {
-        return base44.entities.EmailLog.list('-created_date', 200);
-      }
-      return base44.entities.EmailLog.filter({ sent_by_email: user?.email }, '-created_date', 200);
-    },
+    queryFn: () => base44.entities.EmailLog.list('-created_date', 200),
     enabled: !!user?.email,
   });
 
