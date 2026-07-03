@@ -191,6 +191,8 @@ export default function QuotePreview() {
         pdfBase64,
         pdfFileName,
         quoteNumber: quote.quote_number,
+        quote_id: quote.id,
+        customer_name: quote.customer_name,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Contract sent to ${recipients.join(', ')}` });
@@ -516,6 +518,9 @@ export default function QuotePreview() {
         body,
         attachment_url: scopeUrl,
         attachment_name: `scope-of-work-${quote.quote_number}.html`,
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote sent to ${recipients.join(', ')}` });
@@ -646,6 +651,9 @@ export default function QuotePreview() {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
       });
       await base44.entities.Quote.update(id, { status: 'Sent' });
       toast({ title: `Quote sent to ${recipients.join(', ')}` });

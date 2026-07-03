@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { recipients, subject, body, attachment_url, attachment_name } = await req.json();
+    const { recipients, subject, body, attachment_url, attachment_name, quote_id, quote_number, customer_name } = await req.json();
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return Response.json({ error: 'No recipients provided' }, { status: 400 });
@@ -76,6 +76,9 @@ Deno.serve(async (req) => {
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'quote',
+      quote_id: quote_id || '',
+      quote_number: quote_number || '',
+      customer_name: customer_name || '',
       recipients: recipients.filter(Boolean).join(', '),
       subject,
       sent_by_email: user.email,

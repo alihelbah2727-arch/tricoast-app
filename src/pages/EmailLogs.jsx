@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { format } from 'date-fns';
-import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, Mail, Search, FileText, ExternalLink, ChevronDown, ChevronUp, Eye, Loader2, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/AuthContext';
 
 const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding' };
@@ -25,7 +25,26 @@ export default function EmailLogs() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [previewLog, setPreviewLog] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const { user } = useAuth();
+
+  const openPreview = async (log, e) => {
+    e.stopPropagation();
+    setPreviewLog(log);
+    setPreviewUrl(null);
+    setPreviewLoading(true);
+    try {
+      const fnName = log.type === 'contract' ? 'getContractPdfUrl' : 'getQuotePdfUrl';
+      const res = await base44.functions.invoke(fnName, { quote_id: log.quote_id });
+      setPreviewUrl(res.data?.url || res.data?.pdf_url || null);
+    } catch {
+      setPreviewUrl(null);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
 
   const { data: logs = [], isLoading, refetch } = useQuery({
     queryKey: ['emailLogs', user?.email, user?.role],
@@ -186,53 +205,38 @@ export default function EmailLogs() {
                       <td colSpan={6} className="px-4 py-3 space-y-3">
                         {/* Document preview links */}
                         {log.quote_id && (
-                          <div className="flex flex-wrap gap-2">
-                            <span className="text-xs font-semibold text-muted-foreground">View Document:</span>
-                            {(log.type === 'quote' || !log.type) && (
-                              <a
-                                href={`/quote-preview/${log.quote_id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline font-medium"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <FileText className="w-3 h-3" /> Quote Preview <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
-                            {log.type === 'contract' && (
-                              <a
-                                href={`/quote-preview/${log.quote_id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-purple-600 hover:underline font-medium"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <FileText className="w-3 h-3" /> Contract / Quote <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
-                            {log.type === 'scope' && (
-                              <a
-                                href={`/quote/${log.quote_id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline font-medium"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <FileText className="w-3 h-3" /> Scope of Work <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
-                            {(log.type === 'quote' || log.type === 'contract') && (
-                              <a
-                                href={`/public-quote/${log.quote_id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-orange-600 hover:underline font-medium"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <ExternalLink className="w-3 h-3" /> Customer View
-                              </a>
-                            )}
-                          </div>
+                         <div className="flex flex-wrap items-center gap-2">
+                           {(log.type === 'quote' || log.type === 'contract' || log.type === 'scope' || log.type === 'general') && (
+                             <Button
+                               size="sm"
+                               variant="outline"
+                               className="h-7 text-xs gap-1.5"
+                               onClick={e => openPreview(log, e)}
+                             >
+                               <Eye className="w-3 h-3" /> Preview Document
+                             </Button>
+                           )}
+                           <a
+                             href={`/quote-preview/${log.quote_id}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline font-medium"
+                             onClick={e => e.stopPropagation()}
+                           >
+                             <ExternalLink className="w-3 h-3" /> Open Quote <ExternalLink className="w-3 h-3" />
+                           </a>
+                           {(log.type === 'quote' || log.type === 'contract') && (
+                             <a
+                               href={`/public-quote/${log.quote_id}`}
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               className="inline-flex items-center gap-1 text-xs text-orange-600 hover:underline font-medium"
+                               onClick={e => e.stopPropagation()}
+                             >
+                               <ExternalLink className="w-3 h-3" /> Customer View
+                             </a>
+                           )}
+                         </div>
                         )}
                         {/* Details / notes */}
                         {log.details && (
@@ -264,6 +268,53 @@ export default function EmailLogs() {
           </table>
         )}
       </Card>
+
+      {/* PDF Preview Modal */}
+      <Dialog open={!!previewLog} onOpenChange={() => { setPreviewLog(null); setPreviewUrl(null); }}>
+        <DialogContent className="max-w-4xl w-full h-[85vh] flex flex-col p-0">
+          <DialogHeader className="px-4 py-3 border-b shrink-0 flex-row items-center justify-between">
+            <DialogTitle className="text-sm font-semibold">
+              {previewLog?.type === 'contract' ? 'Contract' : 'Quote'} Preview
+              {previewLog?.quote_number && <span className="ml-2 text-muted-foreground font-mono text-xs">#{previewLog.quote_number}</span>}
+              {previewLog?.customer_name && <span className="ml-2 text-muted-foreground text-xs">— {previewLog.customer_name}</span>}
+            </DialogTitle>
+            {previewUrl && (
+              <a
+                href={previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline mr-6"
+                onClick={e => e.stopPropagation()}
+              >
+                <ExternalLink className="w-3 h-3" /> Open in new tab
+              </a>
+            )}
+          </DialogHeader>
+          <div className="flex-1 overflow-hidden">
+            {previewLoading ? (
+              <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
+                <Loader2 className="w-5 h-5 animate-spin" /> Generating preview…
+              </div>
+            ) : previewUrl ? (
+              <iframe
+                src={previewUrl}
+                className="w-full h-full border-0"
+                title="Document Preview"
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3">
+                <FileText className="w-10 h-10 opacity-30" />
+                <p className="text-sm">Could not generate preview for this document.</p>
+                {previewLog?.quote_id && (
+                  <a href={`/quote-preview/${previewLog.quote_id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
+                    Open Quote Preview instead
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
