@@ -857,7 +857,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       {showPlumbingMinWarning && (
         <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           <span className="font-semibold">⚠ Plumbing Minimum:</span>
-          Plumbing services total ${plumbingTotal.toFixed(2)} — minimum is ${PLUMBING_MIN_AMOUNT}. A <strong>${(PLUMBING_MIN_AMOUNT - plumbingTotal).toFixed(2)} minimum charge</strong> + <strong>$350.00 labour fee</strong> (total: <strong>${(PLUMBING_MIN_AMOUNT - plumbingTotal + 350).toFixed(2)}</strong>) will apply.
+          {isSalesRep ? (
+            <>Plumbing services total ${plumbingTotal.toFixed(2)} — minimum is ${PLUMBING_MIN_AMOUNT}. A <strong>${(PLUMBING_MIN_AMOUNT - plumbingTotal).toFixed(2)} minimum charge</strong> will apply.</>
+          ) : (
+            <>Plumbing services total ${plumbingTotal.toFixed(2)} — minimum is ${PLUMBING_MIN_AMOUNT}. A <strong>${(PLUMBING_MIN_AMOUNT - plumbingTotal).toFixed(2)} minimum charge</strong> + <strong>$350.00 labour fee</strong> (total: <strong>${(PLUMBING_MIN_AMOUNT - plumbingTotal + 350).toFixed(2)}</strong>) will apply.</>
+          )}
         </div>
       )}
 
