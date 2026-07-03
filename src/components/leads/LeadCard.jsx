@@ -78,8 +78,8 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
           {/* Name + reno type */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              {lead.lead_number && (
-                <span className="text-[10px] font-mono font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">#{lead.lead_number}</span>
+              {lead.booking_id && (
+                <span className="text-[10px] font-mono font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">ID: {lead.booking_id}</span>
               )}
               <p className="font-semibold text-[13px] text-slate-800 truncate">{lead.customer_name}</p>
               {/* Status badge */}
