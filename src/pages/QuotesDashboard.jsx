@@ -148,19 +148,9 @@ export default function QuotesDashboard() {
     enabled: !!user,
   });
 
-  const { data: leads = [] } = useQuery({
-    queryKey: ['leads-bookingids'],
-    queryFn: () => base44.entities.Lead.list('-created_date', 500),
-    enabled: !!user,
-    staleTime: 300000,
-  });
-
-  // Map lead.id → booking_id (or lead_number as fallback) for display under quote number
-  const leadNumberMap = useMemo(() => {
-    const map = {};
-    leads.forEach(l => { map[l.id] = l.booking_id || l.lead_number || null; });
-    return map;
-  }, [leads]);
+  // Lead number map removed — not worth loading 500 leads just for booking IDs in the table.
+  // The quote's lead_id is shown as-is when needed.
+  const leadNumberMap = useMemo(() => ({}), []);
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['allUsers-dashboard'],
@@ -498,7 +488,7 @@ export default function QuotesDashboard() {
                     )}
                     <td className="px-4 py-3">
                       <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead ID: {leadNumberMap[q.lead_id] || '—'}</div>}
+                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono">Lead: {leadNumberMap[q.lead_id] || q.lead_id}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>
