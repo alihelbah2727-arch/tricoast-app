@@ -126,7 +126,7 @@ export default function RolePINManagement() {
       });
     },
     onSuccess: () => {
-      refetchLockouts();
+      queryClient.invalidateQueries({ queryKey: ['pinLockouts'] });
       queryClient.invalidateQueries({ queryKey: ['rolePins'] });
       toast.success('User unlocked successfully');
     },
