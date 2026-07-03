@@ -57,7 +57,7 @@ export default function Reporting() {
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 500),
+    queryFn: () => base44.entities.Quote.list('-created_date', 2000),
     enabled: user?.role === 'admin' || user?.role === 'finance',
   });
 
