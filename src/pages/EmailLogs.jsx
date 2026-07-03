@@ -32,10 +32,15 @@ export default function EmailLogs() {
 
   const resolveQuoteId = async (log) => {
     if (log.quote_id) return log.quote_id;
-    // Fall back to looking up by quote_number
-    if (log.quote_number) {
-      const results = await base44.entities.Quote.filter({ quote_number: log.quote_number });
-      return results[0]?.id || null;
+    // Try quote_number field first
+    const qNum = log.quote_number || (() => {
+      // Parse from subject as last resort e.g. "... — Q-1234" or "... – Q-1234"
+      const match = (log.subject || '').match(/[Q#][-]?(\d{3,6})/i) || (log.subject || '').match(/—\s*([A-Z0-9-]{4,12})\s*$/);
+      return match ? match[0].replace(/^[—–\s]+/, '').trim() : null;
+    })();
+    if (qNum) {
+      const results = await base44.entities.Quote.filter({ quote_number: qNum });
+      if (results[0]?.id) return results[0].id;
     }
     return null;
   };
@@ -227,7 +232,7 @@ export default function EmailLogs() {
                     <tr className={log.status === 'failed' ? 'bg-red-50' : 'bg-muted/10'}>
                       <td colSpan={6} className="px-4 py-3 space-y-3">
                         {/* Document preview links */}
-                        {(log.quote_id || log.quote_number) && (
+                        {(log.type === 'quote' || log.type === 'contract' || log.quote_id || log.quote_number) && (
                          <div className="flex flex-wrap items-center gap-2">
                            {(log.type === 'quote' || log.type === 'contract') && (
                              <Button
