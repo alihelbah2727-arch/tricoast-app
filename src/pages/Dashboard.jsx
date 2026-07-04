@@ -268,19 +268,6 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Pending Custom Lines (admin/estimator) */}
-      {(isAdmin || isEstimator) && (
-        <section>
-          <PendingCustomLinesReport />
-        </section>
-      )}
-
-      {/* Activity Feed */}
-      <section>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Recent Activity</h2>
-        <JobActivityFeed limit={15} showActivityLog={true} />
-      </section>
-
       {/* Pending Approvals Drilldown */}
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
         <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
