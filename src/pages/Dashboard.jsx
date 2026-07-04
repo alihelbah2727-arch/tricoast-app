@@ -10,8 +10,7 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import JobActivityFeed from '@/components/JobActivityFeed';
-import PendingCustomLinesReport from '@/components/PendingCustomLinesReport';
+import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
 
@@ -267,6 +266,11 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+
+      {/* Sold Jobs Progress */}
+      {(isAdmin || isSalesManager || isEstimator) && soldQuotes.length > 0 && (
+        <SoldJobsProgress soldQuotes={soldQuotes} />
+      )}
 
       {/* Pending Approvals Drilldown */}
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>
