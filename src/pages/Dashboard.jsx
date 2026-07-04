@@ -245,7 +245,7 @@ export default function Dashboard() {
             <QuickLinkCard label="Leads" description="Manage incoming leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
           )}
           {(isAdmin || isEstimator) && (
-            <QuickLinkCard label="OPS Hub" description="Scheduling & job management" icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
+            <QuickLinkCard label="Scheduling Hub" description="Scheduling & job management" icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
           )}
           {(isAdmin || isFinance) && (
             <QuickLinkCard label="Finance Hub" description="Payments, commissions, reporting" icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
