@@ -558,7 +558,7 @@ export default function QuoteBuilder() {
             renovation_type: lead.renovation_type || '',
             sales_rep_name: lead.assigned_to_name || '',
             sales_rep_email: lead.assigned_to_email || '',
-            lead_id: lead.booking_id || lead.id,
+            lead_id: lead.booking_id || lead.lead_number || lead.id,
           }));
           setReport(prev => ({ ...prev, site_visit_date: lead.site_visit_date || '' }));
           toast.success(`Loaded lead: ${lead.customer_name}`);
