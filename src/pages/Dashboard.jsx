@@ -111,6 +111,13 @@ export default function Dashboard() {
     staleTime: 60000,
   });
 
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['kpi-quote-reports'],
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator),
+    staleTime: 120000,
+  });
+
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
 
   const kpis = useMemo(() => ({
@@ -269,7 +276,7 @@ export default function Dashboard() {
 
       {/* Sold Jobs Progress */}
       {(isAdmin || isSalesManager || isEstimator) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={soldQuotes} />
+        <SoldJobsProgress soldQuotes={soldQuotes} quoteReports={quoteReports} />
       )}
 
       {/* Pending Approvals Drilldown */}

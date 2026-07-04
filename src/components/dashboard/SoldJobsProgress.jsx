@@ -1,40 +1,62 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-// Derive a simple stage + progress % from quote fields
-function getJobStage(quote) {
+// Derive a simple stage + progress % from quote fields + its report
+function getJobStage(quote, report) {
   const hasTradeDates = quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
   const materialsReady = quote.materials_completion_notified;
   const schedulingReady = quote.scheduling_ready;
   const docComplete = quote.documentation_status === 'complete';
   const isPaidInFull = quote.status === 'Sold Paid in Full';
 
+  const p1Verified = report?.payment_1_verified;
+  const p2Verified = report?.payment_2_verified;
+  const p3Verified = report?.payment_3_verified;
+
   if (isPaidInFull && docComplete) {
     return { label: 'Completed', color: 'bg-emerald-500', textColor: 'text-emerald-700', bg: 'bg-emerald-50', pct: 100 };
   }
-  if (isPaidInFull) {
+  if (isPaidInFull || p3Verified) {
     return { label: 'Paid in Full', color: 'bg-emerald-400', textColor: 'text-emerald-700', bg: 'bg-emerald-50', pct: 90 };
   }
-  if (hasTradeDates && materialsReady) {
-    return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 70 };
+  if (p2Verified) {
+    if (hasTradeDates && materialsReady) {
+      return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 75 };
+    }
+    if (hasTradeDates) {
+      return { label: 'Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 65 };
+    }
+    if (materialsReady) {
+      return { label: 'Materials Ready', color: 'bg-teal-500', textColor: 'text-teal-700', bg: 'bg-teal-50', pct: 55 };
+    }
+    if (schedulingReady) {
+      return { label: 'Ready to Schedule', color: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50', pct: 50 };
+    }
+    return { label: 'Payment 2 Verified', color: 'bg-violet-400', textColor: 'text-violet-700', bg: 'bg-violet-50', pct: 45 };
   }
-  if (hasTradeDates) {
-    return { label: 'Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 55 };
+  if (p1Verified) {
+    if (hasTradeDates && materialsReady) {
+      return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 55 };
+    }
+    if (hasTradeDates) {
+      return { label: 'Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 45 };
+    }
+    if (materialsReady) {
+      return { label: 'Materials Ready', color: 'bg-teal-500', textColor: 'text-teal-700', bg: 'bg-teal-50', pct: 40 };
+    }
+    if (schedulingReady) {
+      return { label: 'Ready to Schedule', color: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50', pct: 35 };
+    }
+    return { label: 'Payment 1 Verified', color: 'bg-violet-500', textColor: 'text-violet-700', bg: 'bg-violet-50', pct: 25 };
   }
-  if (materialsReady) {
-    return { label: 'Materials Ready', color: 'bg-teal-500', textColor: 'text-teal-700', bg: 'bg-teal-50', pct: 45 };
-  }
-  if (schedulingReady) {
-    return { label: 'Ready to Schedule', color: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50', pct: 35 };
-  }
-  return { label: 'Pending Setup', color: 'bg-slate-400', textColor: 'text-slate-600', bg: 'bg-slate-50', pct: 15 };
+  return { label: 'Pending 1st Payment', color: 'bg-slate-400', textColor: 'text-slate-600', bg: 'bg-slate-50', pct: 10 };
 }
 
-function JobProgressRow({ quote, onClick }) {
-  const stage = getJobStage(quote);
+function JobProgressRow({ quote, report, onClick }) {
+  const stage = getJobStage(quote, report);
   const hasTradeDates = quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
   const nextDate = hasTradeDates
     ? Object.values(quote.trade_start_dates).sort()[0]
@@ -86,19 +108,28 @@ function JobProgressRow({ quote, onClick }) {
   );
 }
 
-export default function SoldJobsProgress({ soldQuotes = [] }) {
+export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] }) {
   const navigate = useNavigate();
+
+  // Build a map of quote_id -> report for O(1) lookup
+  const reportsByQuoteId = useMemo(() => {
+    const map = {};
+    quoteReports.forEach(r => { if (r.quote_id) map[r.quote_id] = r; });
+    return map;
+  }, [quoteReports]);
+
+  const getReport = (quote) => reportsByQuoteId[quote.id] || null;
 
   // Only show active (non-paid-in-full) jobs, sorted by stage progress ascending (most behind first)
   const activeJobs = soldQuotes
     .filter(q => q.status === 'Sold')
-    .sort((a, b) => getJobStage(a).pct - getJobStage(b).pct);
+    .sort((a, b) => getJobStage(a, getReport(a)).pct - getJobStage(b, getReport(b)).pct);
 
   const completedJobs = soldQuotes.filter(q => q.status === 'Sold Paid in Full');
 
   // Stage summary counts
   const stageCounts = soldQuotes.reduce((acc, q) => {
-    const stage = getJobStage(q).label;
+    const stage = getJobStage(q, getReport(q)).label;
     acc[stage] = (acc[stage] || 0) + 1;
     return acc;
   }, {});
@@ -135,7 +166,7 @@ export default function SoldJobsProgress({ soldQuotes = [] }) {
               </div>
               <div className="p-2 space-y-1">
                 {activeJobs.map(q => (
-                  <JobProgressRow key={q.id} quote={q} onClick={() => navigate(`/quote/${q.id}`)} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} />
                 ))}
               </div>
             </div>
@@ -147,7 +178,7 @@ export default function SoldJobsProgress({ soldQuotes = [] }) {
               </div>
               <div className="p-2 space-y-1">
                 {completedJobs.slice(0, 5).map(q => (
-                  <JobProgressRow key={q.id} quote={q} onClick={() => navigate(`/quote/${q.id}`)} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} />
                 ))}
                 {completedJobs.length > 5 && (
                   <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>
