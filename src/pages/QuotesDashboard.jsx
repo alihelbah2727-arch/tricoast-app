@@ -488,7 +488,7 @@ export default function QuotesDashboard() {
                     )}
                     <td className="px-4 py-3">
                       <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && <div className="text-xs text-muted-foreground font-mono truncate max-w-[140px]" title={q.lead_id}>Lead: {leadNumberMap[q.lead_id] || (q.lead_id.length > 12 ? q.lead_id.slice(0, 8) + '…' : q.lead_id)}</div>}
+                      {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>
