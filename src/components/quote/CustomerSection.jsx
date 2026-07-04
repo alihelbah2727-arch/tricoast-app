@@ -42,17 +42,20 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   const [extraCustomers, setExtraCustomers] = useState([]);
 
   const { data: customers = [], refetch } = useQuery({
-    queryKey: ['customers', currentUser?.email],
+    queryKey: ['customers', currentUser?.email, quote.customer_id],
     queryFn: async () => {
       if (!currentUser) return [];
       const allCustomers = await base44.entities.Customer.list('name', 500);
+      let filtered = allCustomers;
       if (currentUser.role === 'user') {
-        return allCustomers.filter(c =>
+        filtered = allCustomers.filter(c =>
           c.assigned_to_email === currentUser.email ||
-          c.created_by === currentUser.email
+          c.created_by === currentUser.email ||
+          // Always include the quote's current customer so it shows in the dropdown
+          (quote.customer_id && c.id === quote.customer_id)
         );
       }
-      return allCustomers;
+      return filtered;
     },
     enabled: !!currentUser,
   });
