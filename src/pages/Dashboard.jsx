@@ -235,36 +235,6 @@ export default function Dashboard() {
       <section>
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {(isAdmin || isSalesManager) && (
-            <QuickLinkCard label="Sales Dashboard" description="Quotes, pipeline, targets" icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
-          )}
-          {(isAdmin || isSalesManager) && (
-            <QuickLinkCard label="Leads" description="Manage incoming leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
-          )}
-          {(isAdmin || isEstimator) && (
-            <QuickLinkCard label="OPS Hub" description="Scheduling & job management" icon={CalendarClock} to="/scheduling" color="bg-amber-100 text-amber-700" />
-          )}
-          {(isAdmin || isFinance) && (
-            <QuickLinkCard label="Finance Hub" description="Payments, commissions, reporting" icon={DollarSign} to="/finance" color="bg-purple-100 text-purple-700" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label="Approvals" description="Quotes pending approval" icon={ShieldCheck} to="/approvals" color="bg-red-100 text-red-700" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label="Purchasing Hub" description="Material orders & POs" icon={PackageSearch} to="/purchasing" color="bg-teal-100 text-teal-600" />
-          )}
-          {(isAdmin || isFinance) && (
-            <QuickLinkCard label="Reporting" description="Performance analytics" icon={BarChart2} to="/reporting" color="bg-slate-100 text-slate-600" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label="HR Portal" description="Staff & subcontractors" icon={Users} to="/hr" color="bg-indigo-100 text-indigo-700" />
-          )}
-          {isAdmin && (
-            <QuickLinkCard label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
-          )}
-          {(isAdmin || isSalesManager || isFinance || isEstimator) && (
-            <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
-          )}
         </div>
       </section>
 
