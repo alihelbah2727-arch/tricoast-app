@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck } from 'lucide-react';
@@ -119,20 +119,26 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
   }, [quoteReports]);
 
   const getReport = (quote) => reportsByQuoteId[quote.id] || null;
-
-  // Only show active (non-paid-in-full) jobs, sorted by stage progress ascending (most behind first)
-  const activeJobs = soldQuotes
-    .filter(q => q.status === 'Sold')
-    .sort((a, b) => getJobStage(a, getReport(a)).pct - getJobStage(b, getReport(b)).pct);
-
-  const completedJobs = soldQuotes.filter(q => q.status === 'Sold Paid in Full');
+  const [selectedStage, setSelectedStage] = useState(null);
 
   // Stage summary counts
-  const stageCounts = soldQuotes.reduce((acc, q) => {
+  const stageCounts = useMemo(() => soldQuotes.reduce((acc, q) => {
     const stage = getJobStage(q, getReport(q)).label;
     acc[stage] = (acc[stage] || 0) + 1;
     return acc;
-  }, {});
+  }, {}), [soldQuotes, reportsByQuoteId]);
+
+  const filterByStage = (quotes) => selectedStage
+    ? quotes.filter(q => getJobStage(q, getReport(q)).label === selectedStage)
+    : quotes;
+
+  // Only show active (non-paid-in-full) jobs, sorted by stage progress ascending (most behind first)
+  const activeJobs = filterByStage(
+    soldQuotes.filter(q => q.status === 'Sold')
+      .sort((a, b) => getJobStage(a, getReport(a)).pct - getJobStage(b, getReport(b)).pct)
+  );
+
+  const completedJobs = filterByStage(soldQuotes.filter(q => q.status === 'Sold Paid in Full'));
 
   return (
     <section>
@@ -146,12 +152,22 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
         </button>
       </div>
 
-      {/* Stage summary pills */}
+      {/* Stage filter pills */}
       <div className="flex flex-wrap gap-2 mb-4">
+        <button
+          onClick={() => setSelectedStage(null)}
+          className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${!selectedStage ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
+        >
+          All ({soldQuotes.length})
+        </button>
         {Object.entries(stageCounts).map(([label, count]) => (
-          <span key={label} className="text-xs px-2.5 py-1 rounded-full bg-muted text-muted-foreground font-medium">
+          <button
+            key={label}
+            onClick={() => setSelectedStage(selectedStage === label ? null : label)}
+            className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${selectedStage === label ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
+          >
             {label}: {count}
-          </span>
+          </button>
         ))}
       </div>
 
