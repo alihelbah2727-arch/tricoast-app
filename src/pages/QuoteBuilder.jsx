@@ -392,10 +392,8 @@ export default function QuoteBuilder() {
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
 
-    // Allow the next refetch to reload local state with fresh DB IDs
-    initialServicesLoaded.current = false;
-    initialMaterialsLoaded.current = false;
-    quoteLoaded.current = false;
+    // Keep load guards active — state is already correct after save; don't reload from DB
+    // which can cause a race condition between the refetch and the auto-append blank row effect
 
     // Send documentation flagged notification if status just became flagged (Sold quotes only)
     if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
@@ -848,9 +846,6 @@ export default function QuoteBuilder() {
       queryClient.invalidateQueries({ queryKey: ['quote', id] });
       queryClient.invalidateQueries({ queryKey: ['serviceLines', id] });
       queryClient.invalidateQueries({ queryKey: ['materialLines', id] });
-      initialServicesLoaded.current = false;
-      initialMaterialsLoaded.current = false;
-      quoteLoaded.current = false;
       toast.success('Version restored and saved');
     } catch {
       toast.error('Version loaded but save failed — please save manually');
