@@ -113,8 +113,8 @@ export default function Dashboard() {
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 500),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator),
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance),
     staleTime: 120000,
   });
 
@@ -275,7 +275,7 @@ export default function Dashboard() {
       </section>
 
       {/* Sold Jobs Progress */}
-      {(isAdmin || isSalesManager || isEstimator) && soldQuotes.length > 0 && (
+      {(isAdmin || isSalesManager || isEstimator || isFinance) && soldQuotes.length > 0 && (
         <SoldJobsProgress soldQuotes={soldQuotes} quoteReports={quoteReports} />
       )}
 
