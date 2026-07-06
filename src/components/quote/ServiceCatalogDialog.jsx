@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
+import { regionMatches } from '@/lib/regionUtils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,9 +51,8 @@ export default function ServiceCatalogDialog({ open, onOpenChange, onAddService,
         else if (service.labour > 0) serviceType = 'Labour';
         
         const matchesCategory = categoryFilter === 'all' || serviceType === categoryFilter;
-        // Don't filter by renovationType or region - show all catalog services
-        const matchesRenoType = true;
-        const matchesRegion = true;
+        const matchesRenoType = !service.renovation_type || service.renovation_type === 'All' || !renovationType || service.renovation_type === renovationType;
+        const matchesRegion = regionMatches(service.region, region);
         
         return matchesSearch && matchesCategory && matchesRenoType && matchesRegion;
       })
