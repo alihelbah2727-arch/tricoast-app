@@ -343,13 +343,15 @@ export default function QuoteBuilder() {
     }
 
     // Create new service lines — preserve approval_status for already-approved/rejected custom items
+    const savedServices = [];
     for (const s of validServices) {
       const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
       // If this custom item was already approved or rejected, keep that status so it doesn't re-trigger approval
       const preservedApprovalStatus = s.is_custom && (s.approval_status === 'Approved' || s.approval_status === 'Rejected')
         ? s.approval_status
         : sData.approval_status;
-      await base44.entities.ServiceLineItem.create({ ...sData, approval_status: preservedApprovalStatus, quote_id: quoteId, is_optional: s.is_optional ?? false });
+      const created = await base44.entities.ServiceLineItem.create({ ...sData, approval_status: preservedApprovalStatus, quote_id: quoteId, is_optional: s.is_optional ?? false });
+      savedServices.push(created);
     }
 
     // Save material lines - filter blank rows
@@ -363,9 +365,11 @@ export default function QuoteBuilder() {
     }
 
     // Create new material lines
+    const savedMaterials = [];
     for (const m of validMaterials) {
       const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
-      await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
+      const created = await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
+      savedMaterials.push(created);
     }
 
     // Save QuoteReport
@@ -389,6 +393,12 @@ export default function QuoteBuilder() {
     queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+
+    // Update service/material line caches with freshly saved records so that the
+    // existingServices/existingMaterials closures in the next save call are always
+    // in sync — preventing double-deletes from stale data on rapid saves.
+    queryClient.setQueryData(['serviceLines', quoteId], savedServices);
+    queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
 
     // Keep load guards active — state is already correct after save; don't reload from DB
     // which can cause a race condition between the refetch and the auto-append blank row effect
@@ -985,8 +995,8 @@ export default function QuoteBuilder() {
 
           {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
-            <Button variant="outline" onClick={async () => { const saved = await saveQuote(); if (saved) navigate(`/quote-preview/${id}`); }} className="gap-2">
-              <Eye className="w-4 h-4" /> Save & Preview
+            <Button variant="outline" disabled={saving} onClick={async () => { const saved = await saveQuote(); if (saved) navigate(`/quote-preview/${id}`); }} className="gap-2">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />} Save & Preview
             </Button>
           )}
 
