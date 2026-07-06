@@ -1010,7 +1010,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 {/* Expand toggle */}
                 <button
                   type="button"
-                  className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'hover:bg-muted text-muted-foreground'}`}
+                  className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 border ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'bg-muted/60 border-border text-muted-foreground hover:bg-muted hover:border-primary/40 hover:text-foreground'}`}
                   onClick={() => setExpandedRows(prev => {
                     const next = new Set(prev);
                     next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey);
