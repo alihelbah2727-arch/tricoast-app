@@ -1,8 +1,8 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
 
-async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo, pdfBase64, pdfFileName }) {
+async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo }) {
   const validRecipients = (Array.isArray(recipients) ? recipients : [recipients]).filter(Boolean);
 
   const emailHtml = `<!DOCTYPE html>
@@ -43,13 +43,13 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { to, subject, verbiage, pdfBase64, pdfFileName, quoteNumber, quote_id, customer_name } = await req.json();
+    const { to, subject, verbiage, quoteNumber, quote_id, customer_name } = await req.json();
 
     const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
     if (!recipients.length) return Response.json({ error: 'No recipients provided' }, { status: 400 });
 
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
-    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: user.full_name, replyTo: user.email, pdfBase64, pdfFileName });
+    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: user.full_name, replyTo: user.email });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',
