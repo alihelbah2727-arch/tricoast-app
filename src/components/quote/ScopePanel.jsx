@@ -1027,6 +1027,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
               contractorAssignedAt: contractorAssignedAt[sendScopeTrade] || null,
             });
           }}
+          getExtraScopeHtml={(extraTrade, modeCfg) => {
+            const items = getTradeItems(extraTrade);
+            return buildTradeScopeHtml(quote, items, extraTrade, {
+              showPrices: modeCfg.priceMode === 'full',
+              showMgmtFeeOnly: modeCfg.priceMode === 'mgmt_only',
+              showLineAmounts: modeCfg.showLineAmounts,
+              showTotals: modeCfg.showTotals,
+              hideMgmtFeeFromItems,
+              mgmtFeeEnabled: quote.management_fee_enabled,
+              contractor: selectedContractors[extraTrade] || null,
+              contractorAssignedAt: contractorAssignedAt[extraTrade] || null,
+            });
+          }}
         />
       )}
 

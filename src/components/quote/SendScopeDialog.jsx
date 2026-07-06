@@ -10,7 +10,15 @@ import { Loader2, Send, FileText, Eye, ArrowLeft, Printer } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, showTotals }) {
+const OTHER_TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+
+const EXTRA_TRADE_MODES = [
+  { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: true, showTotals: true },
+  { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true },
+  { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
+];
+
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, showTotals }) {
   const [sending, setSending] = useState(false);
   const [step, setStep] = useState('form'); // 'form' | 'preview'
   const [previewHtml, setPreviewHtml] = useState('');
@@ -18,6 +26,8 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
+  // Extra trade scopes to append: { [trade]: priceMode config label }
+  const [extraTrades, setExtraTrades] = useState({});
 
   const { data: attachments = [] } = useQuery({
     queryKey: ['attachments', quoteId],
@@ -52,7 +62,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         .filter(a => selectedAttachmentIds.has(a.id))
         .map(a => ({ url: a.file_url, name: a.file_name, type: a.file_type || 'image/jpeg' }));
 
-      const htmlContent = getScopeHtml();
+      const htmlContent = buildCombinedHtml();
 
       const response = await base44.functions.invoke('sendScopePDF', {
         quoteId,
@@ -78,7 +88,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   };
 
   const handlePreview = () => {
-    const html = getScopeHtml();
+    const html = buildCombinedHtml();
     setPreviewHtml(html);
     setStep('preview');
   };
@@ -91,8 +101,21 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setSelectedAttachmentIds(new Set());
       setStep('form');
       setPreviewHtml('');
+      setExtraTrades({});
     }
     onOpenChange(newOpen);
+  };
+
+  const buildCombinedHtml = () => {
+    const mainHtml = getScopeHtml();
+    const extraHtmlParts = Object.entries(extraTrades).map(([extraTrade, modeCfg]) => {
+      if (!getExtraScopeHtml) return '';
+      return getExtraScopeHtml(extraTrade, modeCfg);
+    });
+    // Combine: wrap each in a page-break div, join together
+    if (extraHtmlParts.length === 0) return mainHtml;
+    const extras = extraHtmlParts.join('<div style="page-break-before:always"></div>');
+    return mainHtml + '<div style="page-break-before:always"></div>' + extras;
   };
 
   return (
@@ -204,6 +227,58 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             )}
             <p className="text-xs text-muted-foreground/60 italic mt-1">Change these in the Output Options bar above.</p>
           </div>
+
+          {/* Extra trade scopes to include */}
+          {getExtraScopeHtml && (
+            <div className="bg-muted/30 rounded-lg p-3 space-y-2 border border-border/50">
+              <p className="text-xs font-semibold text-foreground">Include Other Trade Scopes</p>
+              <p className="text-xs text-muted-foreground">Appended after the {trade} scope in the email.</p>
+              <div className="space-y-2">
+                {OTHER_TRADES.filter(t => t !== trade).map(t => {
+                  const checked = !!extraTrades[t];
+                  const modeCfg = extraTrades[t] || EXTRA_TRADE_MODES[0];
+                  return (
+                    <div key={t} className="space-y-1">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={val => {
+                            setExtraTrades(prev => {
+                              const next = { ...prev };
+                              if (val) next[t] = EXTRA_TRADE_MODES[0];
+                              else delete next[t];
+                              return next;
+                            });
+                          }}
+                        />
+                        <span className="text-xs font-medium">{t}</span>
+                      </label>
+                      {checked && (
+                        <div className="ml-6">
+                          <Select
+                            value={modeCfg.label}
+                            onValueChange={val => {
+                              const cfg = EXTRA_TRADE_MODES.find(m => m.label === val) || EXTRA_TRADE_MODES[0];
+                              setExtraTrades(prev => ({ ...prev, [t]: cfg }));
+                            }}
+                          >
+                            <SelectTrigger className="h-7 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {EXTRA_TRADE_MODES.map(m => (
+                                <SelectItem key={m.label} value={m.label}>{m.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Photo / File Attachments */}
           {photoAttachments.length > 0 && (
