@@ -387,8 +387,6 @@ export default function QuoteBuilder() {
 
     queryClient.invalidateQueries({ queryKey: ['quotes'] });
     queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['serviceLines', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['materialLines', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
     queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
 
