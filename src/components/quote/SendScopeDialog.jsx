@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Send, FileText, Eye, ArrowLeft } from 'lucide-react';
+import { Loader2, Send, FileText, Eye, ArrowLeft, Printer } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
@@ -116,6 +116,15 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setStep('form')}><ArrowLeft className="w-4 h-4 mr-1.5" />Back</Button>
+              <Button variant="outline" className="gap-2" onClick={() => {
+                const win = window.open('', '_blank');
+                win.document.write(previewHtml);
+                win.document.close();
+                win.focus();
+                win.print();
+              }}>
+                <Printer className="w-4 h-4" /> Print
+              </Button>
               <Button onClick={handleSend} disabled={sending} className="gap-2">
                 {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 {sending ? 'Sending...' : 'Send Scope'}
