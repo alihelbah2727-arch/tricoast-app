@@ -158,7 +158,6 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
 
         {step === 'form' && (<>
         <div className="space-y-4 overflow-y-auto flex-1 pr-1">
-...
           {/* Recipient Selection */}
           <div>
             <Label className="text-xs text-muted-foreground mb-2 block">Send to</Label>
