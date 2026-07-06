@@ -165,7 +165,7 @@ export default function SignContract() {
     const p3 = tot * 0.20;
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
-    const validSvcs = svcs.filter(s => s.line_item_name).sort((a, b) => {
+    const validSvcs = svcs.filter(s => s.line_item_name && !s.is_optional).sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
       return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
