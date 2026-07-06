@@ -448,6 +448,23 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.AppSettings.filter({ key: 'renovation_types' }),
   });
 
+  const { data: taxRateSettings = null } = useQuery({
+    queryKey: ['appSettings', 'tax_rates'],
+    queryFn: async () => {
+      const results = await base44.entities.AppSettings.filter({ key: 'tax_rates' });
+      if (results.length > 0) {
+        try { return JSON.parse(results[0].value); } catch {}
+      }
+      return null;
+    },
+  });
+
+  // Merge hardcoded defaults with admin-saved overrides
+  const effectiveTaxRates = useMemo(() => ({
+    ...REGION_TAX_RATES,
+    ...(taxRateSettings || {}),
+  }), [taxRateSettings]);
+
   const { data: storeCatalog = [] } = useQuery({
     queryKey: ['storeCatalog'],
     queryFn: () => base44.entities.StoreCatalog.list(null, 200),
@@ -471,8 +488,8 @@ export default function QuoteBuilder() {
       quoteLoaded.current = true;
       const q = existingQuote[0];
       // Ensure customer_name is always populated — fall back to whatever is stored
-      const correctTaxRate = q.region && REGION_TAX_RATES[q.region] !== undefined
-        ? REGION_TAX_RATES[q.region]
+      const correctTaxRate = q.region && effectiveTaxRates[q.region] !== undefined
+        ? effectiveTaxRates[q.region]
         : (q.tax_rate ?? 13);
       setQuote_raw({
         quote_number: '',
@@ -607,7 +624,7 @@ export default function QuoteBuilder() {
         };
         if (me.role === 'user' && me.region) {
           updates.region = me.region;
-          updates.tax_rate = REGION_TAX_RATES[me.region] ?? 13;
+          updates.tax_rate = effectiveTaxRates[me.region] ?? 13;
         }
         setQuote_raw(prev => ({ ...prev, ...updates }));
       } else if (me.role === 'user') {
@@ -1323,7 +1340,7 @@ export default function QuoteBuilder() {
                   {isSalesRep || isSold ? (
                     <Input value={quote.region || '—'} readOnly className="bg-muted/50" />
                   ) : (
-                    <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: REGION_TAX_RATES[v] ?? p.tax_rate }))}>
+                    <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: effectiveTaxRates[v] ?? p.tax_rate }))}>
                       <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
                       <SelectContent>
                         {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
