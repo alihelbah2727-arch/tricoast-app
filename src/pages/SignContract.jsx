@@ -165,9 +165,23 @@ export default function SignContract() {
     const p3 = tot * 0.20;
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
-    const validSvcs = svcs.filter(s => s.line_item_name);
+    const validSvcs = svcs.filter(s => s.line_item_name).sort((a, b) => {
+      const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+      const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+      return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+    });
     const validMats = mats.filter(m => m.material);
-    const serviceHtml = validSvcs.map(s => { const d = getDesc(s); return `<li>${d || s.line_item_name}</li>`; }).join('');
+    // Group by trade in construction order
+    const svcGrouped = {};
+    validSvcs.forEach(s => {
+      const key = s.service_type || s.category || 'Services';
+      if (!svcGrouped[key]) svcGrouped[key] = [];
+      svcGrouped[key].push(s);
+    });
+    const serviceHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(svcGrouped)])]
+      .filter(key => svcGrouped[key])
+      .map(scope => `<div style="font-weight:700; font-size:11px; text-transform:uppercase; margin:10px 0 3px 0; color:#1B2A4A;">${scope}</div><ul style="margin:0 0 6px 16px; padding:0;">${svcGrouped[scope].map(s => { const d = getDesc(s); return `<li style="margin-bottom:3px;">${d || s.line_item_name}</li>`; }).join('')}</ul>`)
+      .join('');
     const matRows = validMats.map(m => `<tr><td>${m.quantity || 1}</td><td>${m.sku || ''}</td><td>${m.material}</td><td>${fmtCurrency((m.material_allowance || 0) * (m.quantity || 1))}</td></tr>`).join('');
 
     return `<!DOCTYPE html><html><head><meta charset="utf-8">
