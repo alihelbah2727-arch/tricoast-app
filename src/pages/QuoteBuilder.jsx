@@ -951,13 +951,6 @@ export default function QuoteBuilder() {
             <Switch checked={hideprices} onCheckedChange={setHideprices} />
           </div>
 
-          {/* Add from Catalog — primary content action, always visible when applicable */}
-          {!isNew && (isAdmin || isSalesRep) && !isSold && (
-            <Button variant="outline" onClick={() => setShowServiceCatalog(true)} className="gap-2">
-              <ClipboardList className="w-4 h-4" /> Add from Catalog
-            </Button>
-          )}
-
           {/* Merge Quotes — visible in main toolbar */}
           {!isNew && (isAdmin || isSalesRep) && !isSold && (
             <Button variant="outline" onClick={() => setShowMergeDialog(true)} className="gap-2">
@@ -1380,22 +1373,7 @@ export default function QuoteBuilder() {
                 <p className="text-xs text-muted-foreground">{serviceItems.length} line items</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setShowServiceCatalog(true);
-                }}
-                className="gap-2"
-              >
-                <ClipboardList className="w-4 h-4" />
-                Add from Catalog
-              </Button>
-              {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            </div>
+            {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
