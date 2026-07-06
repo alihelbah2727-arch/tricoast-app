@@ -119,6 +119,7 @@ export default function Dashboard() {
   });
 
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
+  const totalRevenue = useMemo(() => soldQuotes.reduce((s, q) => s + (q.total || 0), 0), [soldQuotes]);
 
   const kpis = useMemo(() => ({
     soldQuotes,
@@ -157,13 +158,21 @@ export default function Dashboard() {
       {(isAdmin || isSalesManager) && (
         <section>
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <StatCard
+              label="Total Revenue"
+              value={formatCurrency(totalRevenue)}
+              sub={`${kpis.soldQuotes.length} sold jobs`}
+              icon={DollarSign}
+              color="bg-emerald-100 text-emerald-700"
+              to="/sales"
+            />
             <StatCard
               label="Revenue (30d)"
               value={formatCurrency(kpis.revenue30d)}
               sub={`${kpis.recentSold.length} sold quotes`}
-              icon={DollarSign}
-              color="bg-emerald-100 text-emerald-700"
+              icon={TrendingUp}
+              color="bg-teal-100 text-teal-700"
               to="/sales"
             />
             <StatCard
