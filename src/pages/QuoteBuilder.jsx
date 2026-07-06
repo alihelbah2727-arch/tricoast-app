@@ -144,6 +144,7 @@ export default function QuoteBuilder() {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
+  const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
 
   const GENERAL_PERMIT_ITEM_TOP = {
     _key: 'general-permit-bc',
@@ -1012,8 +1013,8 @@ export default function QuoteBuilder() {
 
           {/* Preview */}
           {!isNew && quote.status !== 'Cancelled' && (
-            <Button variant="outline" disabled={saving} onClick={async () => { const saved = await saveQuote(); if (saved) navigate(`/quote-preview/${id}`); }} className="gap-2">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />} Save & Preview
+            <Button variant="outline" disabled={saving} onClick={() => setShowPreviewSaveDialog(true)} className="gap-2">
+              <Eye className="w-4 h-4" /> Preview
             </Button>
           )}
 
@@ -1835,6 +1836,36 @@ export default function QuoteBuilder() {
           }}
         />
       )}
+
+      {/* Preview Save Prompt */}
+      <AlertDialog open={showPreviewSaveDialog} onOpenChange={setShowPreviewSaveDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Save before previewing?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Would you like to save your changes before opening the preview?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel onClick={() => setShowPreviewSaveDialog(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
+              onClick={() => { setShowPreviewSaveDialog(false); navigate(`/quote-preview/${id}`); }}
+            >
+              Preview without saving
+            </AlertDialogAction>
+            <AlertDialogAction
+              onClick={async () => {
+                setShowPreviewSaveDialog(false);
+                const saved = await saveQuote();
+                if (saved) navigate(`/quote-preview/${id}`);
+              }}
+            >
+              Save & Preview
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Merge Quotes Dialog */}
       <MergeQuotesDialog
