@@ -177,20 +177,12 @@ export default function QuotePreview() {
       const safeMessage = (customMessage || '').replace(/\n/g, '<br/>');
       const formattedCustomMessage = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#333;margin-bottom:24px;">${safeMessage}</div>`;
 
-      // Generate a real PDF via DocRaptor
-      const pdfRes = await base44.functions.invoke('getContractPdfUrl', { quote_id: quote.id });
-      const pdfBase64 = pdfRes.data?.pdf_base64;
-      const pdfFileName = pdfRes.data?.file_name || `contract-${quote.quote_number}.pdf`;
-      if (!pdfBase64) throw new Error('Could not generate contract PDF');
-
       const emailBody = `${formattedCustomMessage}${signingButtonHtml}`;
 
       await base44.functions.invoke('sendContractPDF', {
         to: recipients,
         subject: `Please Sign Your Contract – ${quote.renovation_type} – ${quote.quote_number}`,
         verbiage: emailBody,
-        pdfBase64,
-        pdfFileName,
         quoteNumber: quote.quote_number,
         quote_id: quote.id,
         customer_name: quote.customer_name,
