@@ -1010,13 +1010,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 {/* Expand toggle */}
                 <button
                   type="button"
-                  className="w-7 h-7 flex items-center justify-center rounded hover:bg-muted text-muted-foreground transition-colors shrink-0"
+                  className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'hover:bg-muted text-muted-foreground'}`}
                   onClick={() => setExpandedRows(prev => {
                     const next = new Set(prev);
                     next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey);
                     return next;
                   })}
-                  title="Toggle details"
+                  title={isExpanded ? 'Hide details' : 'Show details'}
                 >
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </button>
