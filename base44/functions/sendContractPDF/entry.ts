@@ -24,13 +24,6 @@ async function sendViaResend({ recipients, subject, verbiage, fromName, replyTo,
     html: emailHtml,
   };
 
-  if (pdfBase64) {
-    payload.attachments = [{
-      filename: pdfFileName || 'contract.pdf',
-      content: pdfBase64,
-      type: 'application/pdf',
-    }];
-  }
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
