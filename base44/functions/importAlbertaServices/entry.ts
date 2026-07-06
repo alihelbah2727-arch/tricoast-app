@@ -78,18 +78,6 @@ Deno.serve(async (req) => {
       records.push(record);
     }
 
-    // Delete all existing Alberta records first to avoid duplicates on re-import
-    let deleted = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const existing = await base44.asServiceRole.entities.Services.filter({ region: 'Alberta' }, null, 500);
-      if (existing.length === 0) break;
-      const ids = existing.map((r) => r.id);
-      await Promise.all(ids.map((id) => base44.asServiceRole.entities.Services.delete(id)));
-      deleted += ids.length;
-      hasMore = existing.length === 500;
-    }
-
     // Bulk insert in batches of 200
     let inserted = 0;
     const batchSize = 200;
@@ -99,7 +87,7 @@ Deno.serve(async (req) => {
       inserted += batch.length;
     }
 
-    return Response.json({ success: true, inserted, deleted, total: records.length });
+    return Response.json({ success: true, inserted, total: records.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
