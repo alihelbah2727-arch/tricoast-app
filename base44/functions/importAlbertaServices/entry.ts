@@ -78,16 +78,27 @@ Deno.serve(async (req) => {
       records.push(record);
     }
 
+    // Fetch existing Alberta records to prevent duplicates
+    const existing = await base44.asServiceRole.entities.Services.filter({ region: 'Alberta' }, 'service_number', 2000);
+    const existingKeys = new Set(
+      existing.map(e => [e.service_number || '', (e.description || '').trim(), e.renovation_type || ''].join('|||'))
+    );
+
+    const newRecords = records.filter(r => {
+      const k = [r.service_number || '', (r.description || '').trim(), r.renovation_type || ''].join('|||');
+      return !existingKeys.has(k);
+    });
+
     // Bulk insert in batches of 200
     let inserted = 0;
     const batchSize = 200;
-    for (let b = 0; b < records.length; b += batchSize) {
-      const batch = records.slice(b, b + batchSize);
+    for (let b = 0; b < newRecords.length; b += batchSize) {
+      const batch = newRecords.slice(b, b + batchSize);
       await base44.asServiceRole.entities.Services.bulkCreate(batch);
       inserted += batch.length;
     }
 
-    return Response.json({ success: true, inserted, total: records.length });
+    return Response.json({ success: true, inserted, skipped: records.length - newRecords.length, total: records.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
