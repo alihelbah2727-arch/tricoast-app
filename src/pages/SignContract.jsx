@@ -167,7 +167,7 @@ export default function SignContract() {
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
     const validSvcs = svcs.filter(s => s.line_item_name);
     const validMats = mats.filter(m => m.material);
-    const serviceHtml = validSvcs.map(s => { const d = getDesc(s); return `<li>${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}</li>`; }).join('');
+    const serviceHtml = validSvcs.map(s => { const d = getDesc(s); return `<li>${d || s.line_item_name}</li>`; }).join('');
     const matRows = validMats.map(m => `<tr><td>${m.quantity || 1}</td><td>${m.sku || ''}</td><td>${m.material}</td><td>${fmtCurrency((m.material_allowance || 0) * (m.quantity || 1))}</td></tr>`).join('');
 
     return `<!DOCTYPE html><html><head><meta charset="utf-8">
