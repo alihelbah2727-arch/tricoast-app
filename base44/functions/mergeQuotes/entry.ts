@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
               else if (TRADES.includes(cat)) itemTrade = cat;
             }
             if (parsed[itemTrade]) {
-              sData.scope_description = { [itemTrade]: parsed[itemTrade] };
+              sData.scope_description = JSON.stringify({ [itemTrade]: parsed[itemTrade] });
             }
           } catch (e) {
             // leave as-is
