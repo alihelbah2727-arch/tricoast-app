@@ -95,11 +95,10 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
       return `
         <div style="font-weight:700; font-size:12px; margin:10px 0 4px 0; text-transform:uppercase;">${scope}</div>
         <ul style="margin:0 0 10px 0; padding-left:18px; list-style-type: disc;">
-          ${items.map(s => `
-            <li style="margin-bottom:3px; font-size:11px; color:#333;">
-              ${formatDescForHTML(getDesc(s))}
-            </li>
-          `).join('')}
+          ${items.map(s => {
+            const d = getDesc(s);
+            return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formatDescForHTML(d) || s.line_item_name}</li>`;
+          }).join('')}
         </ul>
       `;
     }).join('');
