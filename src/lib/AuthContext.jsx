@@ -60,17 +60,6 @@ export const AuthProvider = ({ children }) => {
         token: appParams.token, // Include token if available
         interceptResponses: true
       });
-
-      // Guard against empty response bodies causing "Unexpected end of input"
-      if (appClient.interceptors) {
-        appClient.interceptors.response.use(
-          (res) => {
-            if (res.data === '' || res.data === null || res.data === undefined) res.data = {};
-            return res;
-          },
-          (err) => Promise.reject(err)
-        );
-      }
       
       try {
         const publicSettings = await appClient.get(`/prod/public-settings/by-id/${appParams.appId}`);

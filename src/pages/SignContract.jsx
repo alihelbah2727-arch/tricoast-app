@@ -165,32 +165,9 @@ export default function SignContract() {
     const p3 = tot * 0.20;
     const logoUrl = 'https://media.base44.com/images/public/69ebcaa8425be0da00726f40/3e0fbc937_image.png';
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || s.line_item_name || '';
-    const validSvcs = svcs.filter(s => s.line_item_name && !s.is_optional);
+    const validSvcs = svcs.filter(s => s.line_item_name);
     const validMats = mats.filter(m => m.material);
-
-    // Group services by trade/category in construction order and show descriptions (matching Contract PDF)
-    const TRADE_ORDER = ['Labour', 'Demolition', 'Plumbing', 'Electrical', 'HVAC', 'Tile', 'Carpentry', 'Painting', 'Glass', 'Countertops', 'Permits', 'Custom'];
-    const svcGrouped = {};
-    validSvcs.forEach(s => {
-      const key = s.service_type || s.category || 'Custom';
-      if (!svcGrouped[key]) svcGrouped[key] = [];
-      svcGrouped[key].push(s);
-    });
-    const orderedKeys = [...new Set([...TRADE_ORDER, ...Object.keys(svcGrouped)])].filter(k => svcGrouped[k]);
-    const serviceHtml = orderedKeys.map(scope => {
-      const items = svcGrouped[scope];
-      const listItems = items.map(s => {
-        const d = getDesc(s);
-        const lines = d.split('\n');
-        const hasBullets = lines.some(l => l.trim().startsWith('-') || l.trim().startsWith('•'));
-        if (hasBullets) {
-          const bullets = lines.filter(l => l.trim().startsWith('-') || l.trim().startsWith('•')).map(l => `<li>${l.replace(/^[-•]\s*/, '').trim()}</li>`).join('');
-          return `<li><ul style="margin:2px 0 2px 12px;padding:0;list-style-type:disc;">${bullets}</ul></li>`;
-        }
-        return `<li>${d}</li>`;
-      }).join('');
-      return `<div style="font-weight:700;font-size:11px;text-transform:uppercase;margin:10px 0 3px 0;color:#1B2A4A;border-left:3px solid #F26522;padding-left:8px;">${scope}</div><ul style="margin:0 0 6px 16px;padding:0;">${listItems}</ul>`;
-    }).join('');
+    const serviceHtml = validSvcs.map(s => { const d = getDesc(s); return `<li>${s.line_item_name}${d !== s.line_item_name ? ' – ' + d : ''}</li>`; }).join('');
     const matRows = validMats.map(m => `<tr><td>${m.quantity || 1}</td><td>${m.sku || ''}</td><td>${m.material}</td><td>${fmtCurrency((m.material_allowance || 0) * (m.quantity || 1))}</td></tr>`).join('');
 
     return `<!DOCTYPE html><html><head><meta charset="utf-8">
