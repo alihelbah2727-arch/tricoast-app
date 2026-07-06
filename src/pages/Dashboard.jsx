@@ -16,7 +16,7 @@ import { format, subDays } from 'date-fns';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const content = (
-    <Card className={`p-5 flex items-start gap-4 hover:shadow-md transition-shadow ${to || onClick ? 'cursor-pointer' : ''}`}>
+    <Card className={`p-5 flex items-center gap-4 hover:shadow-md transition-shadow ${to || onClick ? 'cursor-pointer' : ''}`}>
       <div className={`p-2.5 rounded-lg ${color}`}>
         <Icon className="w-5 h-5" />
       </div>
