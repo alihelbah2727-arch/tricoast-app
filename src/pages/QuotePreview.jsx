@@ -115,6 +115,7 @@ export default function QuotePreview() {
   const [sendingContractLink, setSendingContractLink] = useState(false);
   const [inviting, setInviting] = useState(false);
 
+  const [showRepSignFirstDialog, setShowRepSignFirstDialog] = useState(false);
   const [showUploadContractDialog, setShowUploadContractDialog] = useState(false);
   const [uploadingContract, setUploadingContract] = useState(false);
   const [contractUploadFile, setContractUploadFile] = useState(null);
@@ -689,7 +690,7 @@ export default function QuotePreview() {
             <FileSignature className="w-4 h-4" />
             {quote?.rep_signature ? 'Re-sign as Rep' : 'Sign as Rep'}
           </Button>
-          <Button variant="outline" onClick={() => setShowContractLinkDialog(true)} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
+          <Button variant="outline" onClick={() => { if (!quote?.rep_signature) { setShowRepSignFirstDialog(true); } else { setShowContractLinkDialog(true); } }} disabled={sendingContractLink || hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             {sendingContractLink ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sendingContractLink ? 'Sending...' : 'Send Contract Link'}
           </Button>
@@ -1334,6 +1335,28 @@ export default function QuotePreview() {
         type="contract"
         quoteData={quote}
       />
+
+      {/* Rep Must Sign First Dialog */}
+      <Dialog open={showRepSignFirstDialog} onOpenChange={setShowRepSignFirstDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileSignature className="w-5 h-5 text-primary" /> Sign Before Sending
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground py-2">
+            You haven't signed this contract yet. Please add your signature before sending it to the customer.
+          </p>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => { setShowRepSignFirstDialog(false); setShowContractLinkDialog(true); }}>
+              Send Anyway
+            </Button>
+            <Button onClick={() => { setShowRepSignFirstDialog(false); setShowRepSigDialog(true); }}>
+              <FileSignature className="w-4 h-4 mr-2" /> Sign Now
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Upload Signed Contract Dialog */}
       <Dialog open={showUploadContractDialog} onOpenChange={setShowUploadContractDialog}>
