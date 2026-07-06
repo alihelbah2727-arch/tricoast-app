@@ -20,11 +20,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'quote_id is required' }, { status: 400 });
     }
 
-    // Fetch quote, service line items, and attachments in parallel
-    const [quote, serviceItems, attachments] = await Promise.all([
+    // Fetch quote, service line items, attachments, and material line items in parallel
+    const [quote, serviceItems, attachments, materialItems] = await Promise.all([
       base44.asServiceRole.entities.Quote.filter({ id: quoteId }).then(r => r[0]),
       base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id: quoteId }),
       base44.asServiceRole.entities.QuoteAttachment.filter({ quote_id: quoteId }),
+      base44.asServiceRole.entities.MaterialLineItem.filter({ quote_id: quoteId }),
     ]);
 
     if (!quote) {
@@ -32,16 +33,21 @@ Deno.serve(async (req) => {
     }
 
     // ── Readiness checks ──────────────────────────────────────────────────────
+    const onlineItems = materialItems.filter(m => m.source === 'Online');
+    const allOnlineHaveETA = onlineItems.length === 0 || onlineItems.every(m => !!m.eta);
+
     const checks = {
       has_signed_contract: !!(quote.signed_contract_url || quote.customer_signature || quote.customer_printed_name),
       has_scope_items: serviceItems.length > 0,
       has_attachments: attachments.length > 0,
+      online_materials_have_eta: allOnlineHaveETA,
     };
 
     const missing = [];
     if (!checks.has_signed_contract) missing.push('signed contract');
     if (!checks.has_scope_items) missing.push('scope line items');
     if (!checks.has_attachments) missing.push('site photos or drawings');
+    if (!checks.online_materials_have_eta) missing.push(`ETA missing for ${onlineItems.filter(m => !m.eta).length} online material(s)`);
 
     const isReady = missing.length === 0;
 
