@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import * as cheerio from 'npm:cheerio@1.0.0-rc.12';
 
 Deno.serve(async (req) => {

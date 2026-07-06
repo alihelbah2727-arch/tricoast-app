@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 // Converts "10-10-0086" → "10.10.86" (hyphens to dots, strip leading zeros from each segment)
 function normalizeServiceNumber(sn) {

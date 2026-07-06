@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 // Inline contract HTML builder (mirrors lib/contractUtils.js, but usable server-side)
 function formatCurrency(val) {
