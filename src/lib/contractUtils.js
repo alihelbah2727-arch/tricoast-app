@@ -53,26 +53,41 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   
   let serviceDescHtml = '';
   if (isMerged) {
-    // For merged quotes, group by renovation type first
+    // For merged quotes, group by renovation type first, then sort each group by construction order
     const renoGroups = {};
     validServices.forEach(s => {
       const key = s.source_renovation_type || quote.renovation_type || 'Services';
       if (!renoGroups[key]) renoGroups[key] = [];
       renoGroups[key].push(s);
     });
-    serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) =>
-      `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>` +
-      `<ul style="margin:0 0 15px 0; padding-left:20px; list-style-type: disc;">` +
-      items.map(s => { 
-        const d = getDesc(s);
-        const formattedDesc = formatDescForHTML(d);
-        return `<li style="margin-bottom:6px; font-size:12px; color:#333;">
-                  <strong>${s.line_item_name}</strong>
-                  ${d !== s.line_item_name && formattedDesc ? `<br/>${formattedDesc}` : ''}
-                </li>`; 
-      }).join('') +
-      `</ul>`
-    ).join('');
+    serviceDescHtml = Object.entries(renoGroups).map(([renoType, items]) => {
+      // Sort items within each reno type group by construction order, then by service_type sub-group
+      const sortedItems = [...items].sort((a, b) => {
+        const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
+        const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
+        return (aIdx === -1 ? 999 : aIdx) - (bIdx === -1 ? 999 : bIdx);
+      });
+      // Sub-group by service_type within reno type
+      const subGrouped = {};
+      sortedItems.forEach(s => {
+        const key = s.service_type || s.category || 'Services';
+        if (!subGrouped[key]) subGrouped[key] = [];
+        subGrouped[key].push(s);
+      });
+      const innerHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(subGrouped)])]
+        .filter(key => subGrouped[key])
+        .map(scope => `
+          <div style="font-weight:700; font-size:12px; margin:8px 0 3px 0; text-transform:uppercase;">${scope}</div>
+          <ul style="margin:0 0 8px 0; padding-left:18px; list-style-type: disc;">
+            ${subGrouped[scope].map(s => {
+              const d = getDesc(s);
+              const formattedDesc = formatDescForHTML(d);
+              return `<li style="margin-bottom:3px; font-size:11px; color:#333;">${formattedDesc}</li>`;
+            }).join('')}
+          </ul>
+        `).join('');
+      return `<div style="font-weight:800; font-size:13px; margin:14px 0 6px 0; padding:6px 10px; background:#f0f0f0; border-left:4px solid #F26522;">${renoType.toUpperCase()}</div>${innerHtml}`;
+    }).join('');
   } else {
     // Group by service type/category with bullet points (matches QuotePreview)
     serviceDescHtml = Object.keys(grouped).map(scope => {
