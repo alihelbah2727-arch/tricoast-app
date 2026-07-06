@@ -1348,9 +1348,7 @@ export default function QuotePreview() {
             You haven't signed this contract yet. Please add your signature before sending it to the customer.
           </p>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => { setShowRepSignFirstDialog(false); setShowContractLinkDialog(true); }}>
-              Send Anyway
-            </Button>
+            <Button variant="outline" onClick={() => setShowRepSignFirstDialog(false)}>Cancel</Button>
             <Button onClick={() => { setShowRepSignFirstDialog(false); setShowRepSigDialog(true); }}>
               <FileSignature className="w-4 h-4 mr-2" /> Sign Now
             </Button>
