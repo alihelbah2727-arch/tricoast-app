@@ -23,15 +23,17 @@ export function getPricingRegion(region) {
  */
 export function regionMatches(catalogRegion, quoteRegion) {
   if (!catalogRegion || !quoteRegion) return true;
+  const catalogNorm = catalogRegion.trim().toLowerCase();
   const quoteNorm = quoteRegion.trim().toLowerCase();
   const quotePricing = getPricingRegion(quoteRegion);
 
-  // Support comma-separated catalog regions (e.g. "Alberta, Ontario")
-  const catalogParts = catalogRegion.split(',').map(r => r.trim().toLowerCase());
-
-  return catalogParts.some(part =>
-    part === 'all' ||
-    part === quoteNorm ||
-    part === quotePricing
+  return (
+    catalogNorm === 'all' ||
+    catalogNorm === quoteNorm ||
+    catalogNorm === quotePricing ||
+    catalogNorm.includes(quoteNorm) ||
+    quoteNorm.includes(catalogNorm) ||
+    catalogNorm.includes(quotePricing) ||
+    quotePricing.includes(catalogNorm)
   );
 }
