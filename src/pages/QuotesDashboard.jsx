@@ -164,6 +164,17 @@ export default function QuotesDashboard() {
     enabled: !!user && (isAdmin || isEstimator || isFinance),
   });
 
+  // Unfiltered quote list for the merge dialog — must include all active non-merged quotes regardless of current UI filters
+  const { data: allMergeableQuotes = [] } = useQuery({
+    queryKey: ['quotes-for-merge', user?.email],
+    queryFn: () => {
+      const q = { is_active: true };
+      if (isSalesRep) q.sales_rep_email = user.email;
+      return base44.entities.Quote.filter(q, '-created_date', 1000);
+    },
+    enabled: !!user && mergeDialogOpen,
+  });
+
   const duplicateMutation = useMutation({
     mutationFn: async (quote) => {
       const { id, created_date, updated_date, created_by_id,
@@ -580,7 +591,7 @@ export default function QuotesDashboard() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={quotes} />
+      <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={allMergeableQuotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
       <NewQuoteDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt} />
       <LoadTemplateDialog
