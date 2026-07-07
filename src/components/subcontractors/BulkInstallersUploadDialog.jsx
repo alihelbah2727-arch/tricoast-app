@@ -156,7 +156,7 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
   };
 
   const handleSave = () => {
-    if (parsed.length === 0) return;
+    if (parsed.length === 0 || isSaving) return;
     onSave(parsed.map(({ _vendor_name, _created_on, _badge_print_status, _entuitive_id, _first_name, _last_name, ...rest }) => {
       // Remove empty optional fields
       const clean = { ...rest };

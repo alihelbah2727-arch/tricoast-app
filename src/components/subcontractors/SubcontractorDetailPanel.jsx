@@ -759,28 +759,15 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
     },
   });
 
-  // Dedicated mutation for bulk installer upload — reads fresh data from cache to avoid stale overwrites
+  // Dedicated mutation for bulk installer upload — creates Installer entity records directly
   const bulkSaveMutation = useMutation({
     mutationFn: async (newInstallers) => {
-      const allSubs = queryClient.getQueryData(['subcontractors']) || [];
-      const fresh = allSubs.find(s => s.id === subcontractor.id);
-      const existing = fresh?.installers || subcontractor.installers || [];
-      // Clean each installer: remove empty strings for optional fields, ensure required fields
-      const deepClean = (o) => {
-        if (Array.isArray(o)) return o.map(deepClean).filter(item => item !== null && item !== undefined);
-        if (o && typeof o === 'object') {
-          const out = {};
-          Object.keys(o).forEach(k => { if (o[k] !== '' && o[k] !== undefined && o[k] !== null) out[k] = deepClean(o[k]); });
-          return out;
-        }
-        return o;
-      };
-      const cleaned = newInstallers.map(inst => {
-        const obj = { ...inst };
-        if (!obj.name) obj.name = [obj.first_name, obj.last_name].filter(Boolean).join(' ');
-        return deepClean(obj);
-      });
-      return base44.entities.Subcontractor.update(subcontractor.id, { installers: [...existing, ...cleaned] });
+      const records = newInstallers.map(inst => ({
+        ...inst,
+        vendor_id: subcontractor.id,
+        name: inst.name || [inst.first_name, inst.last_name].filter(Boolean).join(' '),
+      }));
+      return base44.entities.Installer.bulkCreate(records);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['subcontractors'] });
@@ -1051,7 +1038,8 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
         allSubcontractors={allSubcontractors}
         onSave={(newInstallers) => {
           bulkSaveMutation.mutate(newInstallers, {
-            onSuccess: () => { toast.success(`${newInstallers.length} installer(s) added`); setBulkDialog(false); }
+            onSuccess: () => { toast.success(`${newInstallers.length} installer(s) added`); setBulkDialog(false); },
+            onError: (err) => { toast.error('Import failed: ' + (err?.message || 'Unknown error')); }
           });
         }}
       />
