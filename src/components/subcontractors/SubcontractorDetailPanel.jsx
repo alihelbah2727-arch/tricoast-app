@@ -450,7 +450,46 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   );
 }
 
+function BadgePreviewModal({ badge, installerName, onClose }) {
+  if (!badge) return null;
+  const isImage = badge.docUrl && /\.(jpg|jpeg|png|gif|webp)$/i.test(badge.docUrl);
+  const isPdf = badge.docUrl && /\.pdf$/i.test(badge.docUrl);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div className="bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 py-3 border-b">
+          <div>
+            <p className="text-sm font-semibold">{installerName} — Badge Document</p>
+            {badge.badgeNumber && <p className="text-xs text-muted-foreground">ID: {badge.badgeNumber}</p>}
+          </div>
+          <div className="flex items-center gap-2">
+            <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+              <ExternalLink className="w-3.5 h-3.5" /> Open
+            </a>
+            <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1"><X className="w-4 h-4" /></button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-auto p-4 max-h-[75vh] flex items-center justify-center bg-muted/20">
+          {isImage ? (
+            <img src={badge.docUrl} alt="Badge document" className="max-w-full max-h-[65vh] object-contain rounded" />
+          ) : isPdf ? (
+            <iframe src={badge.docUrl} title="Badge PDF" className="w-full h-[65vh] border-0 rounded" />
+          ) : (
+            <div className="text-center py-12 text-muted-foreground">
+              <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
+              <p className="text-sm">Preview not available for this file type.</p>
+              <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="text-primary text-xs hover:underline mt-2 inline-block">Download file</a>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HomeDepotBadgesSection({ subcontractorId }) {
+  const [previewBadge, setPreviewBadge] = useState(null);
+
   const { data: installers = [] } = useQuery({
     queryKey: ['installers', subcontractorId],
     queryFn: () => base44.entities.Installer.filter({ vendor_id: subcontractorId }),
@@ -469,12 +508,11 @@ function HomeDepotBadgesSection({ subcontractorId }) {
       </h4>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {badgeInstallers.map(inst => {
-          // Collect all badges: flat field + embedded array
           const badges = [];
           if (inst.home_depot_badges && inst.home_depot_badges.length > 0) {
-            inst.home_depot_badges.forEach(b => badges.push({ expiry: b.expiry_date, badgeNumber: b.badge_number, docUrl: b.document_url, printStatus: b.print_status }));
+            inst.home_depot_badges.forEach(b => badges.push({ expiry: b.expiry_date, badgeNumber: b.badge_number, docUrl: b.document_url, printStatus: b.print_status, installerName: inst.name }));
           } else if (inst.home_depot_badge_expiry) {
-            badges.push({ expiry: inst.home_depot_badge_expiry, badgeNumber: null, docUrl: inst.home_depot_badge_document_url, printStatus: null });
+            badges.push({ expiry: inst.home_depot_badge_expiry, badgeNumber: null, docUrl: inst.home_depot_badge_document_url, printStatus: null, installerName: inst.name });
           }
 
           return badges.map((badge, bi) => {
@@ -493,9 +531,9 @@ function HomeDepotBadgesSection({ subcontractorId }) {
                     </div>
                   </div>
                   {badge.docUrl && (
-                    <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80 shrink-0">
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    <button onClick={() => setPreviewBadge(badge)} className="text-primary hover:text-primary/80 shrink-0 flex items-center gap-1 text-xs font-medium bg-primary/10 px-2 py-1 rounded-md">
+                      <Eye className="w-3.5 h-3.5" /> Preview
+                    </button>
                   )}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2 items-center">
@@ -520,6 +558,14 @@ function HomeDepotBadgesSection({ subcontractorId }) {
           });
         })}
       </div>
+
+      {previewBadge && (
+        <BadgePreviewModal
+          badge={previewBadge}
+          installerName={previewBadge.installerName}
+          onClose={() => setPreviewBadge(null)}
+        />
+      )}
     </div>
   );
 }
