@@ -36,9 +36,19 @@ export default function SignedContracts() {
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
-    queryFn: () => {
-      if (isAdmin) return base44.entities.Quote.list('-updated_date', 500);
-      return base44.entities.Quote.filter({ sales_rep_email: user?.email }, '-updated_date', 500);
+    queryFn: async () => {
+      if (isAdmin) {
+        const [sold, soldPif] = await Promise.all([
+          base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 1000),
+          base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 500),
+        ]);
+        return [...sold, ...soldPif];
+      }
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold', sales_rep_email: user?.email }, '-updated_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full', sales_rep_email: user?.email }, '-updated_date', 500),
+      ]);
+      return [...sold, ...soldPif];
     },
     enabled: !!user,
   });
