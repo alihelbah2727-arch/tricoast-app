@@ -154,15 +154,15 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
           badgeNumber: badge.badge_number
         });
       });
-    } else if (installer.home_depot_badge_expiry) {
-      // Installer entity record with flat expiry field
-      const d = new Date(installer.home_depot_badge_expiry + 'T00:00:00');
-      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+    } else if (installer.home_depot_badge_expiry || installer.home_depot_badge_document_url) {
+      // Installer entity record with flat badge fields
+      const d = installer.home_depot_badge_expiry ? new Date(installer.home_depot_badge_expiry + 'T00:00:00') : null;
+      const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
       docs.push({
         type: 'Home Depot Badge',
         url: installer.home_depot_badge_document_url || null,
         name: installer.home_depot_badge_document_name || null,
-        expiry: installer.home_depot_badge_expiry,
+        expiry: installer.home_depot_badge_expiry || null,
         daysLeft,
         icon: BadgeCheck,
         badgeNumber: null
@@ -430,15 +430,27 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  {docCount > 0 && (
-                    <button 
-                      onClick={() => setViewingDocs(idx)} 
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-md transition-colors"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      {docCount} Doc{docCount > 1 ? 's' : ''}
-                    </button>
-                  )}
+                  {(() => {
+                    // Find first doc with a URL for direct preview
+                    const docsWithUrl = getInstallerDocuments(inst).filter(d => d.url);
+                    const firstDoc = docsWithUrl[0];
+                    return firstDoc ? (
+                      <button
+                        onClick={() => setPreviewDoc({ url: firstDoc.url, name: firstDoc.name, title: `${inst.name} — ${firstDoc.type}` })}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-md transition-colors"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Preview
+                      </button>
+                    ) : docCount > 0 ? (
+                      <button
+                        onClick={() => setViewingDocs(idx)}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-muted text-muted-foreground hover:bg-muted/80 rounded-md transition-colors"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        {docCount} Doc{docCount > 1 ? 's' : ''}
+                      </button>
+                    ) : null;
+                  })()}
                   <button onClick={() => startEdit(idx)} className="text-muted-foreground hover:text-foreground p-1.5"><Pencil className="w-3.5 h-3.5" /></button>
                   <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive p-1.5"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
