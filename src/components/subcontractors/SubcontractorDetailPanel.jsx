@@ -34,7 +34,6 @@ const TRADE_COLORS = {
 
 function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const queryClient = useQueryClient();
-  const [previewDoc, setPreviewDoc] = useState(null); // { url, name, title }
   const { data: freshSub } = useQuery({
     queryKey: ['subcontractors'],
     select: (data) => data?.find(s => s.id === subcontractor.id),
@@ -382,9 +381,9 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                       </div>
                     </div>
                     {doc.url && (
-                      <button onClick={() => setPreviewDoc({ url: doc.url, name: doc.name, title: doc.type })} className="text-primary hover:text-primary/80 flex items-center gap-1 text-xs font-medium bg-primary/10 px-2 py-1 rounded-md">
-                        <Eye className="w-3.5 h-3.5" /> Preview
-                      </button>
+                      <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80">
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
                     )}
                   </div>
                   {doc.name && (
@@ -445,39 +444,6 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Inline document preview modal */}
-      {previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => setPreviewDoc(null)}>
-          <div className="bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 py-3 border-b">
-              <div>
-                <p className="text-sm font-semibold">{previewDoc.title}</p>
-                {previewDoc.name && <p className="text-xs text-muted-foreground">{previewDoc.name}</p>}
-              </div>
-              <div className="flex items-center gap-2">
-                <a href={previewDoc.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                  <ExternalLink className="w-3.5 h-3.5" /> Open
-                </a>
-                <button onClick={() => setPreviewDoc(null)} className="text-muted-foreground hover:text-foreground p-1"><X className="w-4 h-4" /></button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-auto p-4 max-h-[75vh] flex items-center justify-center bg-muted/20">
-              {/\.(jpg|jpeg|png|gif|webp)$/i.test(previewDoc.url) ? (
-                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[65vh] object-contain rounded" />
-              ) : /\.pdf$/i.test(previewDoc.url) ? (
-                <iframe src={previewDoc.url} title={previewDoc.title} className="w-full h-[65vh] border-0 rounded" />
-              ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                  <p className="text-sm">Preview not available.</p>
-                  <a href={previewDoc.url} target="_blank" rel="noopener noreferrer" className="text-primary text-xs hover:underline mt-2 inline-block">Download file</a>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
       )}
     </div>
