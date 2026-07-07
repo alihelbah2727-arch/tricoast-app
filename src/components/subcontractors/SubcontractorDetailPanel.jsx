@@ -759,15 +759,21 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
     },
   });
 
-  // Dedicated mutation for bulk installer upload — creates Installer entity records directly
+  // Dedicated mutation for bulk installer upload — creates Installer entity records one by one
+  // (bulkCreate skips per-record validation; sequential create is more reliable)
   const bulkSaveMutation = useMutation({
     mutationFn: async (newInstallers) => {
-      const records = newInstallers.map(inst => ({
-        ...inst,
-        vendor_id: subcontractor.id,
-        name: inst.name || [inst.first_name, inst.last_name].filter(Boolean).join(' '),
-      }));
-      return base44.entities.Installer.bulkCreate(records);
+      const results = [];
+      for (const inst of newInstallers) {
+        const record = {
+          ...inst,
+          vendor_id: subcontractor.id,
+          name: inst.name || [inst.first_name, inst.last_name].filter(Boolean).join(' '),
+        };
+        if (!record.name) continue; // skip rows with no name
+        results.push(await base44.entities.Installer.create(record));
+      }
+      return results;
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['subcontractors'] });

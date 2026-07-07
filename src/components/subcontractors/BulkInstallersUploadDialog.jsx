@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -100,6 +100,9 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
   const reset = () => { setParsed([]); setFileName(''); setError(''); };
 
   const handleClose = () => { reset(); onClose(); };
+
+  // Reset internal state whenever dialog closes
+  useEffect(() => { if (!open) reset(); }, [open]);
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
