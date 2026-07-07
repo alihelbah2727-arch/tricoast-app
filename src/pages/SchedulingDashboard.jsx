@@ -324,7 +324,7 @@ export default function SchedulingDashboard() {
   const [districtFilter, setDistrictFilter] = useState('All');
   const [activeDistricts, setActiveDistricts] = useState(null);
   const [showDistrictFilter, setShowDistrictFilter] = useState(false);
-  const [statusTab, setStatusTab] = useState(['Sold']);
+  const [statusTab, setStatusTab] = useState(['Sold', 'Sold Paid in Full']);
   const [viewMode, setViewMode] = useState('p1_verified');
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [viewTab, setViewTab] = useState('list');
@@ -344,7 +344,7 @@ export default function SchedulingDashboard() {
     if (user && isScheduling && assignedDistricts.length > 0 && activeDistricts === null) {
       setActiveDistricts(new Set(assignedDistricts));
     }
-    if (user && isScheduling) setStatusTab(['Sold']);
+    if (user && isScheduling) setStatusTab(['Sold', 'Sold Paid in Full']);
   }, [user]);
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
@@ -617,7 +617,7 @@ export default function SchedulingDashboard() {
                       </button>
                       <button onClick={() => setViewMode('all_sold')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewMode === 'all_sold' ? 'bg-blue-50 border-blue-300 text-blue-800' : 'bg-card border-border text-muted-foreground hover:border-blue-300'}`}>
                         <Eye className="w-4 h-4" />All Sold Jobs
-                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'all_sold' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>{statusQuotes.filter(q => q.status === 'Sold').length}</span>
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'all_sold' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>{statusQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length}</span>
                       </button>
                     </div>
                     
