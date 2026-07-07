@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, ChevronDown, ChevronUp } from 'lucide-react';
+import { Headphones, Bug, AlertCircle, CheckCircle2, Clock, Loader2, User, Send, MessageSquare, ChevronDown, ChevronUp, Paperclip, X, Image } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 
@@ -26,6 +26,8 @@ export default function SupportTickets() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
   const [replyMessage, setReplyMessage] = useState('');
+  const [replyAttachments, setReplyAttachments] = useState([]); // [{name, url, type}]
+  const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [convoMessages, setConvoMessages] = useState([]);
@@ -78,8 +80,45 @@ export default function SupportTickets() {
     setSelectedTicket(ticket);
     setAdminNotes(ticket.admin_notes || '');
     setReplyMessage('');
+    setReplyAttachments([]);
     setShowConvo(false);
     setConvoMessages([]);
+  };
+
+  const handleAttachmentUpload = async (files) => {
+    if (!files || files.length === 0) return;
+    setIsUploadingAttachment(true);
+    try {
+      for (const file of Array.from(files)) {
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        setReplyAttachments(prev => [...prev, { name: file.name, url: file_url, type: file.type }]);
+      }
+    } catch {
+      // silent
+    } finally {
+      setIsUploadingAttachment(false);
+    }
+  };
+
+  const handleReplyPaste = async (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imageItems = Array.from(items).filter(item => item.type.startsWith('image/'));
+    if (imageItems.length === 0) return;
+    e.preventDefault();
+    setIsUploadingAttachment(true);
+    try {
+      for (const item of imageItems) {
+        const file = item.getAsFile();
+        if (!file) continue;
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        setReplyAttachments(prev => [...prev, { name: `pasted-image-${Date.now()}.png`, url: file_url, type: file.type }]);
+      }
+    } catch {
+      // silent
+    } finally {
+      setIsUploadingAttachment(false);
+    }
   };
 
   const loadConversation = async () => {
@@ -97,7 +136,7 @@ export default function SupportTickets() {
   };
 
   const handleSendReply = async () => {
-    if (!replyMessage.trim()) return;
+    if (!replyMessage.trim() && replyAttachments.length === 0) return;
     setIsSendingReply(true);
     try {
       await base44.functions.invoke('replySupportTicket', {
@@ -105,8 +144,10 @@ export default function SupportTickets() {
         reply_message: replyMessage,
         reporter_email: selectedTicket.reporter_email,
         reporter_name: selectedTicket.reporter_name,
+        attachments: replyAttachments,
       });
       setReplyMessage('');
+      setReplyAttachments([]);
       queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
     } finally {
       setIsSendingReply(false);
@@ -347,13 +388,44 @@ const CATEGORY_CONFIG = {
                 <Textarea
                   value={replyMessage}
                   onChange={e => setReplyMessage(e.target.value)}
-                  placeholder={`Type your reply to ${selectedTicket.reporter_email}...`}
+                  onPaste={handleReplyPaste}
+                  placeholder={`Type your reply… or paste an image directly here`}
                   rows={3}
                   className="resize-none"
                 />
+
+                {/* Attachments preview */}
+                {replyAttachments.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {replyAttachments.map((att, idx) => (
+                      <div key={idx} className="flex items-center gap-1.5 bg-muted/60 border rounded-md px-2 py-1 text-xs max-w-[200px]">
+                        {att.type?.startsWith('image/') ? (
+                          <img src={att.url} alt={att.name} className="w-6 h-6 object-cover rounded" />
+                        ) : (
+                          <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        )}
+                        <span className="truncate flex-1">{att.name}</span>
+                        <button onClick={() => setReplyAttachments(p => p.filter((_, i) => i !== idx))} className="text-muted-foreground hover:text-destructive shrink-0">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Upload row */}
+                <div className="mt-2 flex items-center gap-2">
+                  <label className={`flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer hover:text-foreground border rounded-md px-2 py-1.5 transition-colors ${isUploadingAttachment ? 'opacity-50 pointer-events-none' : ''}`}>
+                    {isUploadingAttachment ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Paperclip className="w-3.5 h-3.5" />}
+                    Attach file
+                    <input type="file" multiple className="hidden" onChange={e => handleAttachmentUpload(e.target.files)} />
+                  </label>
+                  <span className="text-xs text-muted-foreground">or paste an image into the text box</span>
+                </div>
+
                 <Button
                   onClick={handleSendReply}
-                  disabled={!replyMessage.trim() || isSendingReply}
+                  disabled={(!replyMessage.trim() && replyAttachments.length === 0) || isSendingReply}
                   className="mt-2 gap-2 w-full"
                 >
                   {isSendingReply ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
