@@ -115,13 +115,13 @@ export function calculateQuoteTotals(serviceItems, materialItems, managementFeeE
     // 5. Base subtotal
     const base = serviceTotal + materialTotal + afsDifference;
 
-    // 6. Condo charge (10% on scope labour costs only — scope_labour_prices from ScopeLineItems only, no fallback)
+    // 6. Condo charge (10% on scope labour costs only — scope_labour_prices from ScopeLineItems only)
     const condoLabourBase = scopeLineItems.reduce((sum, s) => {
       const scopePrices = s.scope_labour_prices || {};
       const tradeSum = TRADE_SCOPES.reduce((t, scope) => t + (scopePrices[scope] || 0), 0);
       return sum + tradeSum;
     }, 0);
-    const condoCharge = condoChargeEnabled ? (condoLabourBase + serviceTotal) * 0.10 : 0;
+    const condoCharge = condoChargeEnabled ? condoLabourBase * 0.10 : 0;
 
     const contingency = contingencyEnabled ? (contingencyAmount || 0) : 0;
     const permit = permitEnabled ? (permitAmount || 0) : 0;
