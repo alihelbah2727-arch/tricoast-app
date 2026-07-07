@@ -63,8 +63,9 @@ function normalizeRow(row, allSubcontractors = []) {
   const badgeExpiryIso = toIsoDate(rawBadgeExpiry);
 
   // Build home_depot_badges array so it displays in the installer detail panel
+  // Always create a badge entry if ANY badge-related field is present (including just an Entuitive ID)
   const home_depot_badges = (entuitiveId || badgeExpiryIso || badgePrintStatus)
-    ? [{ installer_name: name, badge_number: entuitiveId, expiry_date: badgeExpiryIso || undefined, print_status: badgePrintStatus, document_url: '', document_name: '' }]
+    ? [{ installer_name: name, badge_number: entuitiveId || '', expiry_date: badgeExpiryIso || '', print_status: badgePrintStatus || '', document_url: '', document_name: '' }]
     : [];
 
   const vendorName = row.vendor_name || row['subcontractor'] || row['company'] || '';
