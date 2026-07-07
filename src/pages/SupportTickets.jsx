@@ -26,6 +26,7 @@ export default function SupportTickets() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
   const [replyMessage, setReplyMessage] = useState('');
+  const [replyCc, setReplyCc] = useState('');
   const [replyAttachments, setReplyAttachments] = useState([]); // [{name, url, type}]
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
@@ -80,6 +81,7 @@ export default function SupportTickets() {
     setSelectedTicket(ticket);
     setAdminNotes(ticket.admin_notes || '');
     setReplyMessage('');
+    setReplyCc('');
     setReplyAttachments([]);
     setShowConvo(false);
     setConvoMessages([]);
@@ -145,8 +147,10 @@ export default function SupportTickets() {
         reporter_email: selectedTicket.reporter_email,
         reporter_name: selectedTicket.reporter_name,
         attachments: replyAttachments,
+        cc_emails: replyCc.split(',').map(e => e.trim()).filter(Boolean),
       });
       setReplyMessage('');
+      setReplyCc('');
       setReplyAttachments([]);
       queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
     } finally {
@@ -385,6 +389,16 @@ const CATEGORY_CONFIG = {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
                   Reply to {selectedTicket.reporter_name || selectedTicket.reporter_email}
                 </p>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs text-muted-foreground shrink-0 w-6">CC:</span>
+                  <input
+                    type="text"
+                    value={replyCc}
+                    onChange={e => setReplyCc(e.target.value)}
+                    placeholder="email@example.com, another@example.com"
+                    className="flex-1 text-xs border rounded-md px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+                  />
+                </div>
                 <Textarea
                   value={replyMessage}
                   onChange={e => setReplyMessage(e.target.value)}
