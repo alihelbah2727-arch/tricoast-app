@@ -156,8 +156,11 @@ function ContractAdminActionItems() {
   const { data: actionData = { unsigned: [], overduePayments: [] } } = useQuery({
     queryKey: ['contract-admin-action-items'],
     queryFn: async () => {
-      const quotes = await base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 300);
-      const active = quotes.filter(q => q.is_active !== false);
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-updated_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 500),
+      ]);
+      const active = [...sold, ...soldPif].filter(q => q.is_active !== false);
       const unsigned = active.filter(q => !q.signed_contract_url && !q.customer_signature).slice(0, 10);
       const overduePayments = active.filter(q => {
         if (!q.quote_date) return false;
@@ -448,8 +451,11 @@ export default function FinanceHub() {
   const { data: unsignedSoldCount = 0 } = useQuery({
     queryKey: ['unsigned-sold-contracts'],
     queryFn: async () => {
-      const soldQuotes = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500);
-      return soldQuotes.filter(q => q.is_active !== false && !q.signed_contract_url && !q.customer_signature).length;
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
+      ]);
+      return [...sold, ...soldPif].filter(q => q.is_active !== false && !q.signed_contract_url && !q.customer_signature).length;
     },
   });
 
@@ -467,8 +473,11 @@ export default function FinanceHub() {
   const { data: overdueCount = 0 } = useQuery({
     queryKey: ['finance-overdue-payments'],
     queryFn: async () => {
-      const quotes = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500);
-      return quotes.filter(q => {
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
+      ]);
+      return [...sold, ...soldPif].filter(q => {
         if (!q.quote_date) return false;
         const daysSince = Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24));
         return daysSince > 30;
