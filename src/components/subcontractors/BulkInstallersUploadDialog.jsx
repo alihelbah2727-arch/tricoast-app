@@ -23,16 +23,19 @@ function parseCSV(text) {
 
 // Normalize a parsed row into our installer shape
 function normalizeRow(row, allSubcontractors = []) {
-  const firstName = (row['first name'] || row.first_name || '').trim();
-  // Strip trailing annotations like "- Sent", "Sent", etc. from last name
-  const rawLastName = (row['last name'] || row.last_name || '').trim();
-  const lastName = rawLastName.replace(/\s*[-–]?\s*sent\s*$/i, '').trim();
+  // Strip newlines and extra whitespace, then strip trailing "Sent" annotations
+  const cleanStr = (s) => String(s || '').replace(/[\r\n]+/g, ' ').trim();
+  const stripSent = (s) => s.replace(/\s*[-–]?\s*sent\s*$/i, '').trim();
+
+  const firstName = stripSent(cleanStr(row['first name'] || row.first_name || ''));
+  const rawLastName = cleanStr(row['last name'] || row.last_name || '');
+  const lastName = stripSent(rawLastName);
   const name = firstName && lastName ? `${firstName} ${lastName}` : (firstName || lastName || row.name || '');
 
   const rawCreatedOn = row['created on'] || row.created_on || '';
   const rawBadgeExpiry = row['badge expiry date'] || row.badge_expiry_date || row['badge expiry'] || '';
   const badgePrintStatus = row['badge & print status'] || row['badge_print_status'] || '';
-  const entuitiveId = row['entuitive id'] || row['entuitive_id'] || '';
+  const entuitiveId = String(row['entuitive id'] || row['entuitive_id'] || '').trim();
 
   // Convert mm/dd/yyyy, m/d/yyyy, ISO datetime, or Excel serial number to yyyy-mm-dd ISO format
   const toIsoDate = (str) => {
@@ -124,9 +127,13 @@ export default function BulkInstallersUploadDialog({ open, onClose, onSave, isSa
           const headers = json[0].map(h => String(h).trim().toLowerCase());
           const rows = json.slice(1).map(row => {
             const obj = {};
-            headers.forEach((h, i) => { obj[h] = row[i] || ''; });
+            headers.forEach((h, i) => { obj[h] = row[i] !== undefined && row[i] !== null ? String(row[i]) : ''; });
             return obj;
-          }).filter(r => r['first name'] || r['last name'] || r.name || r['full name']);
+          }).filter(r => {
+            const fn = String(r['first name'] || r.name || r['full name'] || '').replace(/[\r\n\s]+/g, '').trim();
+            const ln = String(r['last name'] || '').replace(/[\r\n\s]+/g, '').trim();
+            return fn || ln;
+          });
           setParsed(rows.map(r => normalizeRow(r, allSubcontractors)));
         } catch {
           setError('Could not parse Excel file.');
