@@ -113,11 +113,13 @@ export default function FinanceActionsActivity() {
   const { data: actionItems = [] } = useQuery({
     queryKey: ['finance-action-items'],
     queryFn: async () => {
-      const [quotes, installers, credentials] = await Promise.all([
-        base44.entities.Quote.filter({ status: 'Sold' }, '-quote_date', 200),
+      const [sold, soldPif, installers, credentials] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-quote_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-quote_date', 500),
         base44.entities.Installer.filter({ is_restricted: true }),
         base44.entities.VendorCredential.filter({ status: 'Expired' }),
       ]);
+      const quotes = [...sold, ...soldPif];
       
       const items = [];
       

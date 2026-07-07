@@ -75,8 +75,24 @@ const QUICK_ACTIONS = [
   },
 ];
 
-function QuickActionCard({ card, badge }) {
+function QuickActionCard({ card, badge, compact = false }) {
   const navigate = useNavigate();
+  if (compact) {
+    return (
+      <Card
+        onClick={() => navigate(card.path)}
+        className="p-3 cursor-pointer hover:shadow-md transition-all group border hover:border-primary/20 flex flex-col items-center text-center gap-2"
+      >
+        <div className={`w-9 h-9 rounded-lg ${card.bg} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+          <card.icon className={`w-4 h-4 ${card.color}`} />
+        </div>
+        <div>
+          <h3 className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors leading-tight">{card.label}</h3>
+          {badge && <Badge className="bg-primary text-primary-foreground text-xs mt-1 px-1.5 py-0">{badge}</Badge>}
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card
       onClick={() => navigate(card.path)}
@@ -101,26 +117,82 @@ function QuickActionCard({ card, badge }) {
 }
 
 function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
+  const totalAlerts = (unsignedCount > 0 ? 1 : 0) + (nonCompliantCount > 0 ? 1 : 0) + (overdueCount > 0 ? 1 : 0);
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-6">
-      <FinanceSmartSummary />
+      {/* Priority Attention Banner */}
+      {totalAlerts > 0 && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <p className="text-sm font-semibold text-rose-800">Priority Attention Required</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {unsignedCount > 0 && (
+              <button
+                onClick={() => navigate('/signed-contracts')}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200 hover:border-rose-400 hover:shadow-sm transition-all text-left"
+              >
+                <FileSignature className="w-4 h-4 text-rose-600 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-rose-700">{unsignedCount} unsigned contracts</p>
+                  <p className="text-xs text-rose-500">Sold jobs missing signature</p>
+                </div>
+              </button>
+            )}
+            {overdueCount > 0 && (
+              <button
+                onClick={() => navigate('/payment-summary')}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-amber-200 hover:border-amber-400 hover:shadow-sm transition-all text-left"
+              >
+                <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-amber-700">{overdueCount} overdue payments</p>
+                  <p className="text-xs text-amber-500">Outstanding &gt;30 days</p>
+                </div>
+              </button>
+            )}
+            {nonCompliantCount > 0 && (
+              <button
+                onClick={() => navigate('/payment-holds')}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-orange-200 hover:border-orange-400 hover:shadow-sm transition-all text-left"
+              >
+                <ShieldAlert className="w-4 h-4 text-orange-600 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-orange-700">{nonCompliantCount} compliance issues</p>
+                  <p className="text-xs text-orange-500">Restricted or expired credentials</p>
+                </div>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Key Metrics */}
       <FinancePulseMetrics />
-      
+
+      {/* Quick Access */}
       <div>
-        <h2 className="text-lg font-semibold mb-4">Quick Access</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {QUICK_ACTIONS.map((card, idx) => {
             let badge;
             if (card.label === 'Signed Contracts' && unsignedCount > 0) badge = `${unsignedCount} unsigned`;
             else if (card.label === 'Payment Holds' && nonCompliantCount > 0) badge = `${nonCompliantCount} flagged`;
             else if (card.label === 'Payment Summary' && overdueCount > 0) badge = `${overdueCount} overdue`;
-            return <QuickActionCard key={idx} card={card} badge={badge} />;
+            return <QuickActionCard key={idx} card={card} badge={badge} compact />;
           })}
         </div>
       </div>
 
+      {/* Activity & Actions side by side */}
       <FinanceActionsActivity />
-      
+
+      {/* AI Briefing — secondary, collapsed by default context */}
+      <FinanceSmartSummary />
+
       <RegionalRevenueChart />
     </div>
   );

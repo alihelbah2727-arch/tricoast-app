@@ -10,12 +10,18 @@ export default function FinancePulseMetrics() {
 
   const { data: soldQuotes = [] } = useQuery({
     queryKey: ['finance-pulse-quotes'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 500),
+    queryFn: async () => {
+      const [sold, pif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
+      ]);
+      return [...sold, ...pif];
+    },
   });
 
   const { data: paidQuotes = [] } = useQuery({
     queryKey: ['finance-pulse-paid'],
-    queryFn: () => base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 200),
+    queryFn: () => base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
   });
 
   const { data: restrictedInstallers = [] } = useQuery({
