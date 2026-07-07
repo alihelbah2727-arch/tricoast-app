@@ -349,7 +349,7 @@ export default function SchedulingDashboard() {
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
-    queryFn: () => base44.entities.Quote.list('-updated_date', 500),
+    queryFn: () => base44.entities.Quote.list('-updated_date', 1000),
   });
 
   const servicesByQuote = {};
@@ -368,7 +368,7 @@ export default function SchedulingDashboard() {
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['scheduling-quote-reports'],
-    queryFn: () => base44.entities.QuoteReport.list(null, 500),
+    queryFn: () => base44.entities.QuoteReport.list(null, 1000),
   });
 
   const payment1VerifiedByQuote = useMemo(() => {
@@ -388,7 +388,7 @@ export default function SchedulingDashboard() {
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
     const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
     const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || viewMode === 'p1_verified' || !activeDistricts || activeDistricts.has(q.district);
-    const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold';
+    const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
     return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1;
   });
