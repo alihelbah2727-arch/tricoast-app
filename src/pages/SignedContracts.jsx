@@ -420,7 +420,7 @@ export default function SignedContracts() {
               <Clock className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{signedQuotes.filter(q => q.customer_signature && !q.rep_signature).length}</p>
+              <p className="text-2xl font-bold">{signedQuotes.filter(q => q.customer_signature && !q.rep_signature && !q.signed_contract_url).length}</p>
               <p className="text-xs text-muted-foreground">Awaiting rep signature</p>
             </div>
           </Card>
