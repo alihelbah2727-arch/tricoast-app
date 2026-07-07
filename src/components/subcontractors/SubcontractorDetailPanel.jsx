@@ -103,10 +103,20 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
     }
   };
 
-  const handleRemove = (idx) => {
-    updateMutation.mutate({ installers: installers.filter((_, i) => i !== idx) }, {
-      onSuccess: () => toast.success('Installer removed'),
-    });
+  const handleRemove = async (idx) => {
+    if (!window.confirm('Remove this installer? This cannot be undone.')) return;
+    const inst = installers[idx];
+    // If this is an entity-backed installer, delete the Installer entity record
+    if (inst?.id && entityInstallers.find(e => e.id === inst.id)) {
+      await base44.entities.Installer.delete(inst.id);
+      queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+      toast.success('Installer removed');
+    } else {
+      // Embedded installer — remove from subcontractor array
+      updateMutation.mutate({ installers: installers.filter((_, i) => i !== idx) }, {
+        onSuccess: () => toast.success('Installer removed'),
+      });
+    }
   };
 
   const startEdit = (idx) => {
