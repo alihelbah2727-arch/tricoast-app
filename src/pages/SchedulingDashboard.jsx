@@ -693,35 +693,6 @@ export default function SchedulingDashboard() {
                 </div>
               )}
 
-              <Card className="p-4 mb-6">
-               <div className="flex flex-col gap-3">
-                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input placeholder="Search by customer, quote number, or renovation type..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {allRegions.length > 1 && (
-                      <Select value={regionFilter} onValueChange={setRegionFilter}>
-                        <SelectTrigger className="w-full"><SelectValue placeholder="Region" /></SelectTrigger>
-                        <SelectContent>{allRegions.map(r => <SelectItem key={r} value={r}>{r === 'All' ? 'All Regions' : r}</SelectItem>)}</SelectContent>
-                      </Select>
-                    )}
-                    {allDistricts.length > 1 && (
-                      <Select value={districtFilter} onValueChange={setDistrictFilter}>
-                        <SelectTrigger className="w-full"><SelectValue placeholder="District" /></SelectTrigger>
-                        <SelectContent>{allDistricts.map(d => <SelectItem key={d} value={d}>{d === 'All' ? 'All Districts' : d}</SelectItem>)}</SelectContent>
-                      </Select>
-                    )}
-                    {allStores.length > 1 && (
-                      <Select value={storeFilter} onValueChange={setStoreFilter}>
-                        <SelectTrigger className="w-full"><SelectValue placeholder="Store" /></SelectTrigger>
-                        <SelectContent>{allStores.map(s => <SelectItem key={s} value={s}>{s === 'All' ? 'All Stores' : s}</SelectItem>)}</SelectContent>
-                      </Select>
-                    )}
-                  </div>
-                </div>
-              </Card>
-
               {isLoading ? (
                 <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
               ) : (
