@@ -25,7 +25,7 @@ export default function EmailLogs() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [dateRange, setDateRange] = useState('30');
+  const [dateRange, setDateRange] = useState('all');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 50;
   const [previewLog, setPreviewLog] = useState(null);
