@@ -35,6 +35,20 @@ const TRADE_COLORS = {
 function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const queryClient = useQueryClient();
   const [previewDoc, setPreviewDoc] = useState(null); // { url, name, title }
+  const [loadingPreview, setLoadingPreview] = useState(false);
+
+  const openPreview = async (url, name, title) => {
+    setLoadingPreview(true);
+    try {
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: url, expires_in: 300 });
+      setPreviewDoc({ url: signed_url, name, title });
+    } catch {
+      // If signing fails (e.g. public URL), use directly
+      setPreviewDoc({ url, name, title });
+    } finally {
+      setLoadingPreview(false);
+    }
+  };
   const { data: freshSub } = useQuery({
     queryKey: ['subcontractors'],
     select: (data) => data?.find(s => s.id === subcontractor.id),
@@ -382,7 +396,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                       </div>
                     </div>
                     {doc.url && (
-                      <button onClick={() => setPreviewDoc({ url: doc.url, name: doc.name, title: doc.type })} className="text-primary hover:text-primary/80 flex items-center gap-1 text-xs font-medium bg-primary/10 px-2 py-1 rounded-md">
+                      <button onClick={() => openPreview(doc.url, doc.name, doc.type)} className="text-primary hover:text-primary/80 flex items-center gap-1 text-xs font-medium bg-primary/10 px-2 py-1 rounded-md">
                         <Eye className="w-3.5 h-3.5" /> Preview
                       </button>
                     )}
@@ -436,10 +450,11 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                     const firstDoc = docsWithUrl[0];
                     return firstDoc ? (
                       <button
-                        onClick={() => setPreviewDoc({ url: firstDoc.url, name: firstDoc.name, title: `${inst.name} — ${firstDoc.type}` })}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-md transition-colors"
+                        onClick={() => openPreview(firstDoc.url, firstDoc.name, `${inst.name} — ${firstDoc.type}`)}
+                        disabled={loadingPreview}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-md transition-colors disabled:opacity-50"
                       >
-                        <Eye className="w-3.5 h-3.5" /> Preview
+                        {loadingPreview ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />} Preview
                       </button>
                     ) : docCount > 0 ? (
                       <button
