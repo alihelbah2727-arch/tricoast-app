@@ -305,9 +305,25 @@ export default function SchedulingDataGrid({
                           <MessageSquare className="w-3.5 h-3.5" />
                         </Button>
                         <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
+                        {canEditScopes && (
+                          <Button
+                            size="sm"
+                            variant={expandedScope === q.id ? 'secondary' : 'outline'}
+                            className="h-7 px-2 gap-1 text-xs font-medium"
+                            title="Scope Documents"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedId(q.id);
+                              setExpandedScope(expandedScope === q.id ? null : q.id);
+                            }}
+                          >
+                            <HardHat className="w-3.5 h-3.5" />
+                            Scope
+                          </Button>
+                        )}
                         <Button size="sm" variant="outline" className="h-7 px-2 gap-1 text-xs font-medium" title="View Details" onClick={() => onDetailOpen(q)}>
                           <Eye className="w-3.5 h-3.5" />
-                          Details
+                          Det
                         </Button>
                       </div>
                     </td>
