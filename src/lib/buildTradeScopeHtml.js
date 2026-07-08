@@ -30,6 +30,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     showLineAmounts = true,
     showTotals = true,
     showMgmtFeeOnly = false,
+    hideMgmtFeeFromItems = false,
     mgmtFeeEnabled = false,
     contractor = null,
     contractorAssignedAt = null,
@@ -51,7 +52,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     return sum + getTradePrice(s, trade) * (s.quantity || 1);
   }, 0);
 
-  const mgmtFeeTotal = !mgmtFeeEnabled ? 0 : filteredItems.reduce((sum, s) => {
+  const mgmtFeeTotal = (!mgmtFeeEnabled || hideMgmtFeeFromItems) ? 0 : filteredItems.reduce((sum, s) => {
     const base = getTradePrice(s, trade) * (s.quantity || 1);
     return sum + base * 0.25;
   }, 0);
@@ -97,7 +98,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     </div>` : '';
 
   // For "Totals Only" mode: show total + tax but NOT management fee
-  const showMgmtFee = !showMgmtFeeOnly && mgmtFeeTotal > 0;
+  const showMgmtFee = !showMgmtFeeOnly && !hideMgmtFeeFromItems && mgmtFeeTotal > 0;
 
   const totalsHtml = showTotalsEffective && !showMgmtFeeOnly ? `
     <div class="totals-box">
