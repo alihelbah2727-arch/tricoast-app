@@ -67,8 +67,7 @@
         "Home",
         "Town House"
       ],
-      "default": "Home",
-      "description": "Whether the property is a home or town house"
+      "default": "Home"
     },
     "sales_rep_name": {
       "type": "string"
@@ -108,16 +107,13 @@
         "approved",
         "rejected"
       ],
-      "default": "not_required",
-      "description": "Quote approval status for users who require admin approval before sending"
+      "default": "not_required"
     },
     "approval_notes": {
-      "type": "string",
-      "description": "Admin notes on approval or rejection"
+      "type": "string"
     },
     "approved_by": {
-      "type": "string",
-      "description": "Email of admin who approved or rejected"
+      "type": "string"
     },
     "approval_requested_at": {
       "type": "string",
@@ -282,6 +278,16 @@
     "materials_completion_notified": {
       "type": "boolean",
       "default": false
+    },
+    "called_tentative_start": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether scheduling has called the customer to communicate a tentative start date"
+    },
+    "called_confirmed_start": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether scheduling has called the customer to communicate a confirmed start date"
     }
   },
   "required": [

@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Mail, Loader2, ChevronDown, CheckCircle2, Check } from 'lucide-react';
+import { Mail, Loader2, ChevronDown, CheckCircle2, Circle } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -47,21 +47,18 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
   const repEmail = quote.sales_rep_email;
   const renovationType = quote.renovation_type || 'your renovation';
 
-  // Log a call action by adding a comment to the quote
-  const logCallAction = async (key, label) => {
+  const tentativeDone = !!quote.called_tentative_start;
+  const confirmedDone = !!quote.called_confirmed_start;
+
+  const toggleCallAction = async (key, field, currentValue, label) => {
     setSending(key);
     try {
-      const timestamp = format(new Date(), 'MMM d, yyyy h:mm a');
-      await base44.entities.QuoteComment.create({
-        quote_id: quote.id,
-        content: `📞 ${label} — called ${customerName}${startDate ? ` re: start date ${startDateStr}` : ''}. Logged by ${user?.full_name || user?.email} on ${timestamp}.`,
-        author_name: user?.full_name || user?.email,
-        author_email: user?.email,
-      });
-      queryClient.invalidateQueries({ queryKey: ['drawer-comments', quote.id] });
-      toast.success(`${label} logged`);
+      await base44.entities.Quote.update(quote.id, { [field]: !currentValue });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success(currentValue ? `${label} unmarked` : `${label} marked as done`);
     } catch (err) {
-      toast.error('Failed to log action: ' + (err?.message || 'Unknown error'));
+      toast.error('Failed to update: ' + (err?.message || 'Unknown error'));
     } finally {
       setSending(null);
     }
@@ -87,16 +84,16 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
     {
       key: 'tentative',
       label: 'Contacted Customer — Tentative Start Date',
-      icon: Check,
       isCall: true,
-      send: () => logCallAction('tentative', 'Contacted customer re: tentative start date'),
+      done: tentativeDone,
+      send: () => toggleCallAction('tentative', 'called_tentative_start', tentativeDone, 'Tentative call'),
     },
     {
       key: 'confirmed',
       label: 'Contacted Customer — Confirmed Start Date',
-      icon: Check,
       isCall: true,
-      send: () => logCallAction('confirmed', 'Contacted customer re: confirmed start date'),
+      done: confirmedDone,
+      send: () => toggleCallAction('confirmed', 'called_confirmed_start', confirmedDone, 'Confirmed call'),
     },
     {
       key: 'confirmation',
@@ -151,6 +148,7 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
     },
   ];
 
+  const anyCallDone = tentativeDone || confirmedDone;
   const isAnySending = !!sending;
 
   return (
@@ -159,12 +157,12 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
         <Button
           size="sm"
           variant="outline"
-          className="h-7 px-2 gap-1 text-xs font-medium"
+          className={`h-7 px-2 gap-1 text-xs font-medium ${anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
           disabled={isAnySending}
         >
           {isAnySending
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            : <CheckCircle2 className="w-3.5 h-3.5" />}
+            : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-teal-600' : ''}`} />}
           {!compact && 'Actions'}
           <ChevronDown className="w-3 h-3 opacity-60" />
         </Button>
@@ -173,20 +171,28 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
         <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Actions</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {actions.map(action => {
-          const Icon = action.icon;
+          const Icon = action.isCall
+            ? (action.done ? CheckCircle2 : Circle)
+            : action.icon;
           return (
             <DropdownMenuItem
               key={action.key}
               disabled={action.disabled || sending === action.key}
               onClick={action.send}
-              className="text-xs flex items-center gap-2 cursor-pointer"
+              className={`text-xs flex items-center gap-2 cursor-pointer ${action.isCall && action.done ? 'bg-teal-50/60' : ''}`}
               title={action.tooltip}
             >
               {sending === action.key
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? 'text-teal-600' : 'text-muted-foreground'}`} />}
-              <span className={action.isCall ? 'font-medium' : ''}>{action.label}</span>
-              {action.isCall && <span className="ml-auto text-xs text-teal-600 bg-teal-50 px-1.5 py-0.5 rounded">Mark done</span>}
+                : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : 'text-muted-foreground'}`} />}
+              <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : ''}>
+                {action.label}
+              </span>
+              {action.isCall && (
+                <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
+                  {action.done ? 'Done ✓' : 'Mark done'}
+                </span>
+              )}
               {action.disabled && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
             </DropdownMenuItem>
           );
