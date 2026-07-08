@@ -153,6 +153,7 @@ export default function PaymentSummary() {
         customerName: q.customer_name,
         salesRepName: q.sales_rep_name || '—',
         renovationType: q.renovation_type || '—',
+        quoteDateSold: q.quote_date || null,
         status: q.status,
         total: q.total || 0,
         consultantPaid: q.consultant_paid || false,
@@ -208,6 +209,11 @@ export default function PaymentSummary() {
         if (!r.customerName?.toLowerCase().includes(s) && !r.quoteNumber?.toLowerCase().includes(s) && !r.salesRepName?.toLowerCase().includes(s)) return false;
       }
       return true;
+    }).sort((a, b) => {
+      if (!a.quoteDateSold && !b.quoteDateSold) return 0;
+      if (!a.quoteDateSold) return 1;
+      if (!b.quoteDateSold) return -1;
+      return new Date(b.quoteDateSold) - new Date(a.quoteDateSold);
     });
   }, [rows, filterStatus, filterRep, filterAging, filterConsultantPaid, search]);
 
@@ -449,6 +455,9 @@ export default function PaymentSummary() {
                 <span className="font-semibold text-sm">{row.customerName}</span>
                 <span className="text-xs text-muted-foreground">{row.salesRepName}</span>
                 <span className="text-xs text-muted-foreground">{row.renovationType}</span>
+                {row.quoteDateSold && (
+                  <span className="text-xs text-muted-foreground">Sold: {new Date(row.quoteDateSold + 'T00:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                )}
                 <div className="ml-auto flex items-center gap-3 flex-wrap">
                   <div className="text-right">
                     <div className="text-xs text-muted-foreground">Total</div>
