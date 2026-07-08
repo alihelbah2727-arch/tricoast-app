@@ -162,14 +162,19 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const handleRemove = async (idx) => {
     if (!window.confirm('Remove this installer? This cannot be undone.')) return;
     const inst = installers[idx];
-    // If this is an entity-backed installer, delete the Installer entity record
-    if (inst?.id && entityInstallers.find(e => e.id === inst.id)) {
-      await base44.entities.Installer.delete(inst.id);
-      queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
-      toast.success('Installer removed');
+    const isEntityBacked = !!inst?.id && entityInstallers.some(e => e.id === inst.id);
+    if (isEntityBacked) {
+      try {
+        await base44.entities.Installer.delete(inst.id);
+        queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+        toast.success('Installer removed');
+      } catch {
+        toast.error('Failed to remove installer');
+      }
     } else {
       // Embedded installer — remove from subcontractor array
-      updateMutation.mutate({ installers: installers.filter((_, i) => i !== idx) }, {
+      const embeddedUpdated = (freshSub || subcontractor).installers?.filter(ei => ei.name !== inst.name) || [];
+      updateMutation.mutate({ installers: embeddedUpdated }, {
         onSuccess: () => toast.success('Installer removed'),
       });
     }
