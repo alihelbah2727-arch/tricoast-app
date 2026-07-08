@@ -78,6 +78,9 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                       {item.delivery_date && <span className="text-xs text-blue-600">Delivery: {fmtDate(item.delivery_date)}</span>}
                       {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
                       {item.region && <span className="text-xs text-muted-foreground">{item.region}</span>}
+                      {(item.status === 'Sold' || item.status === 'Sold Paid in Full') && (item.quote_date || item.created_date) && (
+                        <span className="text-xs text-emerald-600">Sold: {fmtDate(item.quote_date || item.created_date)}</span>
+                      )}
                     </>
                   )}
                 </div>
