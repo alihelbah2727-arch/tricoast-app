@@ -39,17 +39,10 @@ function DocPreviewModal({ doc, onClose }) {
   useEffect(() => {
     if (!doc?.url) return;
     setLoadingUrl(true);
-    // Try signed URL first (works for private:// URIs); fall back to direct URL
-    const uri = doc.url;
-    if (uri.startsWith('private://') || uri.includes('/files/private/')) {
-      base44.integrations.Core.CreateFileSignedUrl({ file_uri: uri, expires_in: 600 })
-        .then(res => setSignedUrl(res.signed_url))
-        .catch(() => setSignedUrl(uri))
-        .finally(() => setLoadingUrl(false));
-    } else {
-      setSignedUrl(uri);
-      setLoadingUrl(false);
-    }
+    base44.integrations.Core.CreateFileSignedUrl({ file_uri: doc.url, expires_in: 600 })
+      .then(res => setSignedUrl(res.signed_url))
+      .catch(() => setSignedUrl(doc.url))
+      .finally(() => setLoadingUrl(false));
   }, [doc?.url]);
 
   if (!doc) return null;
@@ -325,8 +318,8 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                     if (!file) return;
                     setUploadingBadge(true);
                     try {
-                      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-                      updateBadge('document_url', file_uri);
+                      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+                      updateBadge('document_url', file_url);
                       updateBadge('document_name', file.name);
                       toast.success('Badge document uploaded');
                     } catch { toast.error('Upload failed'); }
@@ -517,16 +510,10 @@ function BadgePreviewModal({ badge, installerName, onClose }) {
   useEffect(() => {
     if (!badge?.docUrl) return;
     setLoadingUrl(true);
-    const uri = badge.docUrl;
-    if (uri.startsWith('private://') || uri.includes('/files/private/')) {
-      base44.integrations.Core.CreateFileSignedUrl({ file_uri: uri, expires_in: 600 })
-        .then(res => setSignedUrl(res.signed_url))
-        .catch(() => setSignedUrl(uri))
-        .finally(() => setLoadingUrl(false));
-    } else {
-      setSignedUrl(uri);
-      setLoadingUrl(false);
-    }
+    base44.integrations.Core.CreateFileSignedUrl({ file_uri: badge.docUrl, expires_in: 600 })
+      .then(res => setSignedUrl(res.signed_url))
+      .catch(() => setSignedUrl(badge.docUrl))
+      .finally(() => setLoadingUrl(false));
   }, [badge?.docUrl]);
 
   if (!badge) return null;
