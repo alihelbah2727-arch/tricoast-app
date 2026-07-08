@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Mail, Loader2, ChevronDown, Phone, CheckCircle2 } from 'lucide-react';
+import { Mail, Loader2, ChevronDown, CheckCircle2, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -86,15 +86,15 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
   const actions = [
     {
       key: 'tentative',
-      label: 'Contact Customer — Tentative Start Date',
-      icon: Phone,
+      label: 'Contacted Customer — Tentative Start Date',
+      icon: Check,
       isCall: true,
       send: () => logCallAction('tentative', 'Contacted customer re: tentative start date'),
     },
     {
       key: 'confirmed',
-      label: 'Contact Customer — Confirmed Start Date',
-      icon: Phone,
+      label: 'Contacted Customer — Confirmed Start Date',
+      icon: Check,
       isCall: true,
       send: () => logCallAction('confirmed', 'Contacted customer re: confirmed start date'),
     },
@@ -186,7 +186,7 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                 : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? 'text-teal-600' : 'text-muted-foreground'}`} />}
               <span className={action.isCall ? 'font-medium' : ''}>{action.label}</span>
-              {action.isCall && <span className="ml-auto text-xs text-teal-600 bg-teal-50 px-1.5 py-0.5 rounded">Call</span>}
+              {action.isCall && <span className="ml-auto text-xs text-teal-600 bg-teal-50 px-1.5 py-0.5 rounded">Mark done</span>}
               {action.disabled && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
             </DropdownMenuItem>
           );
