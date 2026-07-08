@@ -13,6 +13,7 @@ import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadines
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
+import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 
 const URGENCY_ROW_CLASS = {
   CRITICAL: 'bg-red-50/40 border-l-4 border-l-red-400',
@@ -291,6 +292,7 @@ export default function SchedulingDataGrid({
                             Scope
                           </Button>
                         )}
+                        <SchedulingEmailActions quote={q} compact />
                         <Button size="sm" variant="outline" className="h-7 px-2 gap-1 text-xs font-medium" title="View Details" onClick={() => onDetailOpen(q)}>
                           <Eye className="w-3.5 h-3.5" />
                           Det
