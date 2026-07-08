@@ -98,20 +98,22 @@ export default function SalesManagerDashboard() {
     enabled: isAdmin,
   });
 
+  const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
+
   const salesReps = useMemo(() => {
     return allUsers.filter(u => {
       if (!['user', 'sales_manager'].includes(u.role)) return false;
       if (isSalesManagerWithRegions && !user.managed_regions.includes(u.region)) return false;
       return true;
     });
-  }, [allUsers, user]);
+  }, [allUsers, user, isSalesManagerWithRegions]);
 
   const regions = useMemo(() => {
     const set = new Set();
-    leads.forEach(l => l.region && set.add(l.region));
-    quotes.forEach(q => q.region && set.add(q.region));
+    leads.forEach(l => l.region && (!isSalesManagerWithRegions || user.managed_regions.includes(l.region)) && set.add(l.region));
+    quotes.forEach(q => q.region && (!isSalesManagerWithRegions || user.managed_regions.includes(q.region)) && set.add(q.region));
     return [...set].sort();
-  }, [leads, quotes]);
+  }, [leads, quotes, isSalesManagerWithRegions, user]);
 
   const districts = useMemo(() => {
     const set = new Set();
@@ -122,13 +124,13 @@ export default function SalesManagerDashboard() {
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
 
-  const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
+  const inManagerRegion = (region) => !isSalesManagerWithRegions || user.managed_regions.includes(region);
 
   const filteredLeads = useMemo(() => leads.filter(l => {
     const d = new Date(l.created_date || 0);
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || l.assigned_to_email === selectedRep)
-      && (!selectedRegion ? (!isSalesManagerWithRegions || user.managed_regions.includes(l.region)) : l.region === selectedRegion)
+      && (selectedRegion ? l.region === selectedRegion : inManagerRegion(l.region))
       && (!selectedDistrict || l.district === selectedDistrict);
   }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
 
@@ -136,14 +138,14 @@ export default function SalesManagerDashboard() {
     const d = new Date(q.created_date || 0);
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || q.sales_rep_email === selectedRep)
-      && (!selectedRegion ? (!isSalesManagerWithRegions || user.managed_regions.includes(q.region)) : q.region === selectedRegion)
+      && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
       && (!selectedDistrict || q.district === selectedDistrict);
   }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
 
   // All sold quotes filtered by rep/region/district (NOT date-filtered — full history)
   const filteredAllSold = useMemo(() => allSoldQuotes.filter(q =>
     (!selectedRep || q.sales_rep_email === selectedRep) &&
-    (!selectedRegion ? (!isSalesManagerWithRegions || user.managed_regions.includes(q.region)) : q.region === selectedRegion) &&
+    (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region)) &&
     (!selectedDistrict || q.district === selectedDistrict)
   ), [allSoldQuotes, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
 
@@ -210,8 +212,9 @@ export default function SalesManagerDashboard() {
 
   const unsignedContractQuotes = useMemo(() => quotes
     .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
+    .filter(q => inManagerRegion(q.region))
     .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
-    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes]);
+    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
 
   const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
@@ -316,7 +319,7 @@ export default function SalesManagerDashboard() {
               { value: 'quotes', label: 'Quotes', icon: FileSignature },
               { value: 'pipeline', label: 'Pipeline', icon: Target },
               { value: 'analytics', label: 'Analytics', icon: BarChart2 },
-              { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: quotes.filter(q => q.customer_signature).length, badgeColor: 'bg-emerald-500' },
+              { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).length, badgeColor: 'bg-emerald-500' },
               { value: 'unsigned', label: 'Unsigned', icon: FileClock, badge: unsignedContractQuotes.length, badgeColor: 'bg-red-500' },
               { value: 'materials', label: 'Materials', icon: Package, badge: materialOrders.filter(o => o.status !== 'Complete').length, badgeColor: 'bg-amber-500' },
               { value: 'commissions', label: 'Commissions', icon: DollarSign },
@@ -699,7 +702,7 @@ export default function SalesManagerDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {quotes.filter(q => q.customer_signature).filter(q => !selectedRep || q.sales_rep_email === selectedRep).filter(q => !selectedRegion || q.region === selectedRegion).filter(q => !selectedDistrict || q.district === selectedDistrict)
+                  {quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).filter(q => !selectedRep || q.sales_rep_email === selectedRep).filter(q => selectedRegion ? q.region === selectedRegion : true).filter(q => !selectedDistrict || q.district === selectedDistrict)
                     .sort((a, b) => new Date(b.customer_signature_date || b.updated_date) - new Date(a.customer_signature_date || a.updated_date))
                     .map(q => (
                       <tr key={q.id} className="hover:bg-muted/20 transition-colors">
@@ -727,8 +730,9 @@ export default function SalesManagerDashboard() {
         <TabsContent value="unsigned" className="mt-0">
           {(() => {
             const unsignedQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
+              .filter(q => inManagerRegion(q.region))
               .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
-              .filter(q => !selectedRegion || q.region === selectedRegion)
+              .filter(q => selectedRegion ? q.region === selectedRegion : true)
               .filter(q => !selectedDistrict || q.district === selectedDistrict)
               .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
               .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
