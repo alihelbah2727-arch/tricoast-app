@@ -154,7 +154,10 @@ export default function QuotesDashboard() {
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['allUsers-dashboard'],
-    queryFn: () => base44.entities.User.list('-created_date', 200),
+    queryFn: async () => {
+      const res = await base44.functions.invoke('listAllUsers', {});
+      return res.data?.users || [];
+    },
     enabled: !!user && (isAdmin || isSalesManager),
   });
 
