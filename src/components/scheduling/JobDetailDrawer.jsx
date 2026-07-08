@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -304,6 +304,45 @@ export default function JobDetailDrawer({ quote, onClose }) {
                 })}
               </div>
             )}
+          </Section>
+
+          {/* Contract Details */}
+          <Section title="Contract" icon={PenLine} defaultOpen={false}>
+            <InfoRow
+              label="Rep Signature"
+              value={quote.rep_signature
+                ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3 h-3" /> Signed{quote.rep_signature_date ? ` · ${format(new Date(quote.rep_signature_date), 'MMM d, yyyy')}` : ''}</span>
+                : <span className="flex items-center gap-1 text-amber-600"><Clock className="w-3 h-3" /> Awaiting</span>
+              }
+            />
+            <InfoRow
+              label="Customer Signature"
+              value={(quote.customer_signature || quote.customer_signature_date)
+                ? <span className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-3 h-3" /> Signed{quote.customer_signature_date ? ` · ${format(new Date(quote.customer_signature_date), 'MMM d, yyyy')}` : ''}</span>
+                : <span className="flex items-center gap-1 text-amber-600"><Clock className="w-3 h-3" /> Awaiting</span>
+              }
+            />
+            {quote.customer_printed_name && <InfoRow label="Signed By (Printed)" value={quote.customer_printed_name} />}
+            <InfoRow
+              label="Signed Contract"
+              value={quote.signed_contract_url
+                ? <a href={quote.signed_contract_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary underline underline-offset-2"><ExternalLink className="w-3 h-3" /> View Contract</a>
+                : <span className="text-muted-foreground">Not uploaded</span>
+              }
+            />
+            {quote.signed_contract_uploaded_by && <InfoRow label="Uploaded By" value={quote.signed_contract_uploaded_by} />}
+            {quote.signed_contract_uploaded_date && <InfoRow label="Upload Date" value={format(new Date(quote.signed_contract_uploaded_date), 'MMM d, yyyy')} />}
+            <InfoRow
+              label="Documentation Status"
+              value={
+                <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${
+                  quote.documentation_status === 'complete' ? 'bg-emerald-100 text-emerald-700' :
+                  quote.documentation_status === 'flagged' ? 'bg-red-100 text-red-700' :
+                  'bg-amber-100 text-amber-700'
+                }`}>{quote.documentation_status || 'pending'}</span>
+              }
+            />
+            {quote.documentation_notes && <InfoRow label="Doc Notes" value={quote.documentation_notes} />}
           </Section>
 
           {/* Scheduling */}
