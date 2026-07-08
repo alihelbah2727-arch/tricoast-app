@@ -12,6 +12,7 @@ import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMater
 import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
+import SendScopeInline from '@/components/scheduling/SendScopeInline';
 
 const URGENCY_ROW_CLASS = {
   CRITICAL: 'bg-red-50/40 border-l-4 border-l-red-400',
@@ -255,20 +256,25 @@ export default function SchedulingDataGrid({
                             />
                           </div>
 
-                          {/* Inline scope summary */}
-                          <div className="mb-3 flex items-center justify-between gap-4">
-                            <UnifiedScopeMaterialsView quote={q} />
-                            {canEditScopes && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1.5 h-8 text-xs shrink-0"
-                                onClick={() => onScopeOpen(q)}
-                              >
-                                <HardHat className="w-3.5 h-3.5" />
-                                Scope Documents
-                              </Button>
-                            )}
+                          {/* Inline scope summary + send */}
+                          <div className="mb-3 flex items-start gap-4">
+                            <div className="flex-1">
+                              <UnifiedScopeMaterialsView quote={q} />
+                            </div>
+                            <div className="shrink-0 w-64 space-y-2">
+                              <SendScopeInline quote={q} />
+                              {canEditScopes && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="gap-1.5 h-8 text-xs w-full"
+                                  onClick={() => onScopeOpen(q)}
+                                >
+                                  <HardHat className="w-3.5 h-3.5" />
+                                  Full Scope Documents
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
