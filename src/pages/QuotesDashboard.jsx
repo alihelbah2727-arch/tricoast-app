@@ -263,7 +263,7 @@ export default function QuotesDashboard() {
       q.region?.toLowerCase().includes(searchLower);
     const matchFlagged = statusFilter !== 'Flagged' || q.documentation_status === 'flagged';
     return matchSearch && matchFlagged;
-  });
+  }).sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
 
   const exportCSV = (rows, headers, filename) => {
     const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
