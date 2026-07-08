@@ -4,72 +4,84 @@ import { Card } from '@/components/ui/card';
 import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-// Derive a simple stage + progress % from quote fields + its report
+/**
+ * Job progress stages aligned with ActionItemsPanel steps:
+ * 1. Awaiting Customer Signature (10%)
+ * 2. Contract Signed / Awaiting P1 (18%)
+ * 3. Payment 1 Verified (25%)
+ * 4. Material ETAs Confirmed (35%)
+ * 5. Trade Dates Scheduled (45%)
+ *    → Tentative Start Called (50%)
+ *    → Confirmed Start Called (55%)
+ * 6. Materials On-Site (60%)
+ * 7. Actioned / In Progress (65%)
+ * 8. Awaiting Payment 2 (70%)
+ * 9. Payment 2 Verified (75%)
+ * 10. Awaiting Payment 3 (80%)
+ * 11. Payment 3 / Paid in Full (90%)
+ * 12. Completed (100%)
+ */
 function getJobStage(quote, report) {
-  const hasTradeDates = quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
-  const materialsReady = quote.materials_completion_notified;
-  const schedulingReady = quote.scheduling_ready;
+  const hasTradeDates = quote.trade_start_dates && Object.keys(quote.trade_start_dates).some(k => quote.trade_start_dates[k]);
+  const materialsOnSite = quote.materials_completion_notified;
+  const schedulingActioned = quote.scheduling_notified;
   const docComplete = quote.documentation_status === 'complete';
   const isPaidInFull = quote.status === 'Sold Paid in Full';
   const calledConfirmed = quote.called_confirmed_start;
   const calledTentative = quote.called_tentative_start;
+  const contractSigned = !!quote.customer_signature_date || !!quote.customer_signature;
+  const repSigned = !!quote.rep_signature;
 
   const p1Verified = report?.payment_1_verified;
   const p2Verified = report?.payment_2_verified;
   const p3Verified = report?.payment_3_verified;
 
+  // ── Terminal stages ──────────────────────────────────────────────────
   if (isPaidInFull && docComplete) {
     return { label: 'Completed', color: 'bg-emerald-500', textColor: 'text-emerald-700', bg: 'bg-emerald-50', pct: 100 };
   }
   if (isPaidInFull || p3Verified) {
     return { label: 'Paid in Full', color: 'bg-emerald-400', textColor: 'text-emerald-700', bg: 'bg-emerald-50', pct: 90 };
   }
+
+  // ── P2 verified — construction underway ─────────────────────────────
   if (p2Verified) {
-    if (hasTradeDates && materialsReady) {
-      if (calledConfirmed) return { label: 'In Progress – Start Confirmed', color: 'bg-blue-600', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 82 };
-      if (calledTentative) return { label: 'In Progress – Tentative Start', color: 'bg-blue-400', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 78 };
-      return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 75 };
-    }
-    if (hasTradeDates) {
-      if (calledConfirmed) return { label: 'Scheduled – Start Confirmed', color: 'bg-indigo-600', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 70 };
-      if (calledTentative) return { label: 'Scheduled – Tentative Call Done', color: 'bg-indigo-400', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 67 };
-      return { label: 'Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 65 };
-    }
-    if (materialsReady) {
-      return { label: 'Materials Ready', color: 'bg-teal-500', textColor: 'text-teal-700', bg: 'bg-teal-50', pct: 55 };
-    }
-    if (schedulingReady) {
-      return { label: 'Ready to Schedule', color: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50', pct: 50 };
-    }
-    return { label: 'Payment 2 Verified', color: 'bg-violet-400', textColor: 'text-violet-700', bg: 'bg-violet-50', pct: 45 };
+    return { label: 'Awaiting Final Payment', color: 'bg-purple-500', textColor: 'text-purple-700', bg: 'bg-purple-50', pct: 80 };
   }
+
+  // ── In Progress (actioned + scheduled + materials) ───────────────────
+  if (schedulingActioned && hasTradeDates) {
+    if (materialsOnSite) {
+      return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 70 };
+    }
+    return { label: 'Awaiting 2nd Payment', color: 'bg-violet-400', textColor: 'text-violet-700', bg: 'bg-violet-50', pct: 65 };
+  }
+
+  // ── Scheduled ───────────────────────────────────────────────────────
+  if (hasTradeDates) {
+    if (calledConfirmed) {
+      return { label: 'Start Date Confirmed', color: 'bg-indigo-600', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 55 };
+    }
+    if (calledTentative) {
+      return { label: 'Tentative Start Called', color: 'bg-indigo-400', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 50 };
+    }
+    return { label: 'Trade Dates Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 45 };
+  }
+
+  // ── P1 verified — pre-scheduling steps ──────────────────────────────
   if (p1Verified) {
-    if (hasTradeDates && materialsReady) {
-      if (calledConfirmed) return { label: 'In Progress – Start Confirmed', color: 'bg-blue-600', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 62 };
-      if (calledTentative) return { label: 'In Progress – Tentative Start', color: 'bg-blue-400', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 58 };
-      return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 55 };
-    }
-    if (hasTradeDates) {
-      if (calledConfirmed) return { label: 'Scheduled – Start Confirmed', color: 'bg-indigo-600', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 50 };
-      if (calledTentative) return { label: 'Scheduled – Tentative Call Done', color: 'bg-indigo-400', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 47 };
-      return { label: 'Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 45 };
-    }
-    if (materialsReady) {
-      return { label: 'Materials Ready', color: 'bg-teal-500', textColor: 'text-teal-700', bg: 'bg-teal-50', pct: 40 };
-    }
-    if (schedulingReady) {
-      return { label: 'Ready to Schedule', color: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50', pct: 35 };
-    }
-    return { label: 'Payment 1 Verified', color: 'bg-violet-500', textColor: 'text-violet-700', bg: 'bg-violet-50', pct: 25 };
+    return { label: 'Payment 1 Verified', color: 'bg-teal-500', textColor: 'text-teal-700', bg: 'bg-teal-50', pct: 35 };
   }
-  // No payment verified yet
-  if (quote.rep_signature && quote.customer_signature) {
+
+  // ── Contract signed — awaiting payment ──────────────────────────────
+  if (contractSigned) {
     return { label: 'Contract Signed', color: 'bg-cyan-500', textColor: 'text-cyan-700', bg: 'bg-cyan-50', pct: 18 };
   }
-  if (quote.rep_signature && !quote.customer_signature) {
-    return { label: 'Awaiting Customer Signature', color: 'bg-orange-400', textColor: 'text-orange-700', bg: 'bg-orange-50', pct: 14 };
+  if (repSigned) {
+    return { label: 'Awaiting Customer Signature', color: 'bg-orange-400', textColor: 'text-orange-700', bg: 'bg-orange-50', pct: 12 };
   }
-  return { label: 'Pending 1st Payment', color: 'bg-slate-400', textColor: 'text-slate-600', bg: 'bg-slate-50', pct: 10 };
+
+  return { label: 'Awaiting Contract', color: 'bg-slate-400', textColor: 'text-slate-600', bg: 'bg-slate-50', pct: 8 };
 }
 
 function JobProgressRow({ quote, report, onClick }) {
