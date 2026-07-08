@@ -550,14 +550,18 @@ function HomeDepotBadgesSection({ subcontractorId }) {
         {badgeInstallers.map(inst => {
           const badges = [];
           if (inst.home_depot_badges && inst.home_depot_badges.length > 0) {
-            inst.home_depot_badges.forEach(b => badges.push({
-              expiry: b.expiry_date || inst.home_depot_badge_expiry || null,
-              badgeNumber: b.badge_number || null,
-              docUrl: b.document_url || inst.home_depot_badge_document_url || null,
-              docName: b.document_name || inst.home_depot_badge_document_name || null,
-              printStatus: b.print_status || null,
-              installerName: b.installer_name || inst.name
-            }));
+            inst.home_depot_badges.forEach((b, bi) => {
+              // For single-badge installers, fall back to the flat document fields on the installer
+              const isSingleBadge = inst.home_depot_badges.length === 1;
+              badges.push({
+                expiry: b.expiry_date || (isSingleBadge ? inst.home_depot_badge_expiry : null) || null,
+                badgeNumber: b.badge_number || null,
+                docUrl: b.document_url || (isSingleBadge ? inst.home_depot_badge_document_url : null) || null,
+                docName: b.document_name || (isSingleBadge ? inst.home_depot_badge_document_name : null) || null,
+                printStatus: b.print_status || null,
+                installerName: b.installer_name || inst.name
+              });
+            });
           }
           if (badges.length === 0 && (inst.home_depot_badge_expiry || inst.home_depot_badge_document_url)) {
             badges.push({ expiry: inst.home_depot_badge_expiry || null, badgeNumber: null, docUrl: inst.home_depot_badge_document_url || null, docName: inst.home_depot_badge_document_name || null, printStatus: null, installerName: inst.name });
