@@ -32,8 +32,43 @@ const TRADE_COLORS = {
 };
 
 
+function DocPreviewModal({ doc, onClose }) {
+  if (!doc) return null;
+  const isImage = doc.url && /\.(jpg|jpeg|png|gif|webp)$/i.test(doc.url);
+  const isPdf = doc.url && /\.pdf$/i.test(doc.url);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div className="bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 py-3 border-b">
+          <p className="text-sm font-semibold">{doc.type} — {doc.name || 'Document'}</p>
+          <div className="flex items-center gap-2">
+            <a href={doc.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+              <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
+            </a>
+            <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1"><X className="w-4 h-4" /></button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-auto p-4 max-h-[75vh] flex items-center justify-center bg-muted/20">
+          {isImage ? (
+            <img src={doc.url} alt={doc.type} className="max-w-full max-h-[65vh] object-contain rounded" />
+          ) : isPdf ? (
+            <iframe src={doc.url} title={doc.type} className="w-full h-[65vh] border-0 rounded" />
+          ) : (
+            <div className="text-center py-12 text-muted-foreground">
+              <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
+              <p className="text-sm">Preview not available for this file type.</p>
+              <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-primary text-xs hover:underline mt-2 inline-block">Download file</a>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const queryClient = useQueryClient();
+  const [previewDoc, setPreviewDoc] = useState(null);
   const { data: freshSub } = useQuery({
     queryKey: ['subcontractors'],
     select: (data) => data?.find(s => s.id === subcontractor.id),
@@ -143,25 +178,27 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
       installer.home_depot_badges.forEach((badge, idx) => {
         const d = badge.expiry_date ? new Date(badge.expiry_date + 'T00:00:00') : null;
         const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
+        const docUrl = badge.document_url || installer.home_depot_badge_document_url || null;
+        const docName = badge.document_name || installer.home_depot_badge_document_name || null;
         docs.push({
           type: `Home Depot Badge${installer.home_depot_badges.length > 1 ? ` ${idx + 1}` : ''}`,
-          url: badge.document_url,
-          name: badge.document_name,
-          expiry: badge.expiry_date,
+          url: docUrl,
+          name: docName,
+          expiry: badge.expiry_date || null,
           daysLeft,
           icon: BadgeCheck,
-          badgeNumber: badge.badge_number
+          badgeNumber: badge.badge_number || null
         });
       });
-    } else if (installer.home_depot_badge_expiry) {
-      // Installer entity record with flat expiry field
-      const d = new Date(installer.home_depot_badge_expiry + 'T00:00:00');
-      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+    } else if (installer.home_depot_badge_expiry || installer.home_depot_badge_document_url) {
+      // Installer entity record with flat badge fields
+      const d = installer.home_depot_badge_expiry ? new Date(installer.home_depot_badge_expiry + 'T00:00:00') : null;
+      const daysLeft = d ? Math.ceil((d - new Date()) / 86400000) : null;
       docs.push({
         type: 'Home Depot Badge',
         url: installer.home_depot_badge_document_url || null,
         name: installer.home_depot_badge_document_name || null,
-        expiry: installer.home_depot_badge_expiry,
+        expiry: installer.home_depot_badge_expiry || null,
         daysLeft,
         icon: BadgeCheck,
         badgeNumber: null
@@ -381,9 +418,9 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                       </div>
                     </div>
                     {doc.url && (
-                      <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary/80">
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                      <button onClick={() => setPreviewDoc(doc)} className="text-primary hover:text-primary/80 bg-primary/10 px-2 py-1 rounded-md flex items-center gap-1 text-xs font-medium">
+                        <Eye className="w-3.5 h-3.5" /> View
+                      </button>
                     )}
                   </div>
                   {doc.name && (
@@ -400,6 +437,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
               <p className="text-sm text-muted-foreground">No documents uploaded yet</p>
             </div>
           )}
+          {previewDoc && <DocPreviewModal doc={previewDoc} onClose={() => setPreviewDoc(null)} />}
         </div>
       ) : (
         // Installer List View
@@ -429,15 +467,13 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  {docCount > 0 && (
-                    <button 
-                      onClick={() => setViewingDocs(idx)} 
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-md transition-colors"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      {docCount} Doc{docCount > 1 ? 's' : ''}
-                    </button>
-                  )}
+                  <button 
+                    onClick={() => setViewingDocs(idx)} 
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-primary/10 text-primary hover:bg-primary/20 rounded-md transition-colors"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    {docCount > 0 ? `${docCount} Doc${docCount > 1 ? 's' : ''}` : 'Docs'}
+                  </button>
                   <button onClick={() => startEdit(idx)} className="text-muted-foreground hover:text-foreground p-1.5"><Pencil className="w-3.5 h-3.5" /></button>
                   <button onClick={() => handleRemove(idx)} className="text-muted-foreground hover:text-destructive p-1.5"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
@@ -499,7 +535,7 @@ function HomeDepotBadgesSection({ subcontractorId }) {
   const badgeInstallers = installers.filter(i =>
     i.home_depot_badge_expiry ||
     i.home_depot_badge_document_url ||
-    (i.home_depot_badges && i.home_depot_badges.some(b => b.expiry_date || b.document_url || b.badge_number))
+    (i.home_depot_badges && i.home_depot_badges.length > 0)
   );
 
   if (badgeInstallers.length === 0) return null;
@@ -515,15 +551,16 @@ function HomeDepotBadgesSection({ subcontractorId }) {
           const badges = [];
           if (inst.home_depot_badges && inst.home_depot_badges.length > 0) {
             inst.home_depot_badges.forEach(b => badges.push({
-              expiry: b.expiry_date || inst.home_depot_badge_expiry,
-              badgeNumber: b.badge_number,
-              docUrl: b.document_url || inst.home_depot_badge_document_url,
-              docName: b.document_name || inst.home_depot_badge_document_name,
-              printStatus: b.print_status,
-              installerName: inst.name
+              expiry: b.expiry_date || inst.home_depot_badge_expiry || null,
+              badgeNumber: b.badge_number || null,
+              docUrl: b.document_url || inst.home_depot_badge_document_url || null,
+              docName: b.document_name || inst.home_depot_badge_document_name || null,
+              printStatus: b.print_status || null,
+              installerName: b.installer_name || inst.name
             }));
-          } else if (inst.home_depot_badge_expiry || inst.home_depot_badge_document_url) {
-            badges.push({ expiry: inst.home_depot_badge_expiry, badgeNumber: null, docUrl: inst.home_depot_badge_document_url, docName: inst.home_depot_badge_document_name, printStatus: null, installerName: inst.name });
+          }
+          if (badges.length === 0 && (inst.home_depot_badge_expiry || inst.home_depot_badge_document_url)) {
+            badges.push({ expiry: inst.home_depot_badge_expiry || null, badgeNumber: null, docUrl: inst.home_depot_badge_document_url || null, docName: inst.home_depot_badge_document_name || null, printStatus: null, installerName: inst.name });
           }
 
           return badges.map((badge, bi) => {
