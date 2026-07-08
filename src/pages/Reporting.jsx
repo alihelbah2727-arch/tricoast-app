@@ -225,7 +225,8 @@ export default function Reporting() {
       ? ((totalProfit / totalRevenue) * 100).toFixed(1)
       : '0.0';
 
-    return { totalRevenue, totalCommission, commissionAfter3rdPayment, totalProfit, avgProfitPct, soldCount: soldQuotes.length, totalQuotes: regionFilteredQuotes.length };
+    const sentCount = regionFilteredQuotes.filter(q => q.status === 'Sent' || q.status === 'Sold' || q.status === 'Sold Paid in Full').length;
+    return { totalRevenue, totalCommission, commissionAfter3rdPayment, totalProfit, avgProfitPct, soldCount: soldQuotes.length, sentCount };
   }, [soldQuotes, scopeCostMap, regionFilteredQuotes]);
 
   const statusBreakdown = useMemo(() => {
@@ -508,7 +509,7 @@ export default function Reporting() {
           <ReportingKPICard title="Total Profit" value={formatCurrency(kpis.totalProfit)} icon={TrendingUp} color="text-blue-600" sub={`${kpis.avgProfitPct}% avg margin`} />
           <ReportingKPICard title="Commission Paid" value={formatCurrency(kpis.totalCommission)} icon={Users} color="text-purple-600" />
           <ReportingKPICard title="Commission (3rd Pmt Verified)" value={formatCurrency(kpis.commissionAfter3rdPayment)} icon={CheckCircle2} color="text-emerald-600" sub="When payment 3 verified" />
-          <ReportingKPICard title="Quotes" value={`${kpis.soldCount} sold / ${kpis.totalQuotes} total`} icon={FileText} color="text-primary" />
+          <ReportingKPICard title="Quotes" value={`${kpis.soldCount} sold / ${kpis.sentCount} sent`} icon={FileText} color="text-primary" sub={kpis.sentCount > 0 ? `${((kpis.soldCount / kpis.sentCount) * 100).toFixed(0)}% close rate` : undefined} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
