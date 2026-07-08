@@ -193,6 +193,12 @@ export default function SchedulingDataGrid({
                             ? <span className="inline-flex items-center gap-1 text-xs text-emerald-700"><CheckCircle2 className="w-3 h-3" />P1 ✓</span>
                             : <span className="inline-flex items-center gap-1 text-xs text-slate-400"><Clock className="w-3 h-3" />Awaiting P1</span>
                         )}
+                        {(() => {
+                          const r = quoteReports.find(r => r.quote_id === q.id);
+                          if (r?.payment_2_verified) return <span className="inline-flex items-center gap-1 text-xs text-blue-700"><CheckCircle2 className="w-3 h-3" />P2 ✓</span>;
+                          if (r?.payment_3_verified) return <span className="inline-flex items-center gap-1 text-xs text-purple-700"><CheckCircle2 className="w-3 h-3" />P3 ✓</span>;
+                          return null;
+                        })()}
                         {hasScheduled && (
                           <span className="inline-flex items-center gap-1 text-xs text-teal-700"><CheckCircle2 className="w-3 h-3" />Scheduled</span>
                         )}
