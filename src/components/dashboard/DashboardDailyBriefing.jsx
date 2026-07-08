@@ -72,10 +72,11 @@ export default function DashboardDailyBriefing() {
   });
 
   const { stats, itemLists } = useMemo(() => {
-    const soldThisWeek = quotes.filter(q =>
-      (q.status === 'Sold' || q.status === 'Sold Paid in Full') &&
-      q.updated_date && isThisWeek(parseISO(q.updated_date), { weekStartsOn: 1 })
-    );
+    const soldThisWeek = quotes.filter(q => {
+      if (q.status !== 'Sold' && q.status !== 'Sold Paid in Full') return false;
+      const dateStr = q.quote_date || q.created_date;
+      return dateStr && isThisWeek(parseISO(dateStr), { weekStartsOn: 1 });
+    });
     const weekRevenue = soldThisWeek.reduce((s, q) => s + (q.total || 0), 0);
     const pendingQuotes = quotes.filter(q => q.status === 'Pending' || q.status === 'Sent');
     const newQuotes = quotes.filter(q => q.status === 'New');
