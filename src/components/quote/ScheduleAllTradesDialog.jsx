@@ -268,7 +268,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 <Bell className="w-3.5 h-3.5" /> Notifications that will be sent:
               </div>
               <ul className="space-y-1 text-amber-700 pl-5 list-disc">
-                 <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
+                 {selectedTrades.includes('Labour') && (
+                   <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
+                 )}
                  {selectedTrades.includes('Labour') && (
                    <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
                  )}

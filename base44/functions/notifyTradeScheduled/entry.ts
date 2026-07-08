@@ -35,17 +35,19 @@ Deno.serve(async (req) => {
 
     const notifications = [];
 
-    // Notify PO orderers — order materials 2 days before
-    for (const u of poUsers) {
-      notifications.push(
-        base44.asServiceRole.entities.Notification.create({
-          user_email: u.email,
-          quote_id: quoteId,
-          quote_number: quote.quote_number,
-          type: 'po_message',
-          message: `📦 Materials needed for ${trade} work on ${quote.customer_name} (${quote.quote_number}). Start date: ${startDateFormatted}. Please ensure materials are ordered by ${materialOrderDate} (2 days prior).`,
-        })
-      );
+    // Notify PO orderers — order materials 2 days before (only for Labour)
+    if (trade === 'Labour') {
+      for (const u of poUsers) {
+        notifications.push(
+          base44.asServiceRole.entities.Notification.create({
+            user_email: u.email,
+            quote_id: quoteId,
+            quote_number: quote.quote_number,
+            type: 'po_message',
+            message: `📦 Materials needed for ${quote.customer_name} (${quote.quote_number}). Labour start date: ${startDateFormatted}. Please ensure materials are ordered by ${materialOrderDate} (2 days prior).`,
+          })
+        );
+      }
     }
 
     // Notify finance — verify 2nd payment (only when Labour is scheduled)
