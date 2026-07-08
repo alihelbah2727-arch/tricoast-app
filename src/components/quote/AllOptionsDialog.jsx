@@ -27,9 +27,9 @@ export default function AllOptionsDialog({ open, onOpenChange, trade, quoteId, c
   }, [open, quoteId]);
 
   const OPTIONS = [
-    { key: 'totals_mgmt', label: 'Totals & Mgmt Fee', config: { priceMode: 'full', showLineAmounts: true, showTotals: true } },
-    { key: 'totals_only', label: 'Totals Only', config: { priceMode: 'full', showLineAmounts: false, showTotals: true } },
-    { key: 'mgmt_only', label: 'Mgmt Fee Only', config: { priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true } },
+    { key: 'totals_mgmt', label: 'Totals & Mgmt Fee', config: { priceMode: 'full', showLineAmounts: true, showTotals: true, hideMgmtFee: false } },
+    { key: 'totals_only', label: 'Totals Only', config: { priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true } },
+    { key: 'mgmt_only', label: 'Mgmt Fee Only', config: { priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false } },
   ];
 
   const generatePreview = (config) => {
@@ -38,7 +38,7 @@ export default function AllOptionsDialog({ open, onOpenChange, trade, quoteId, c
       showMgmtFeeOnly: config.priceMode === 'mgmt_only',
       showLineAmounts: config.showLineAmounts,
       showTotals: config.showTotals,
-      hideMgmtFeeFromItems: false,
+      hideMgmtFeeFromItems: config.hideMgmtFee ?? false,
       mgmtFeeEnabled: quote?.management_fee_enabled,
       contractor: null,
       contractorAssignedAt: null,
