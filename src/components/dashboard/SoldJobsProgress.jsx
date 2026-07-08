@@ -291,10 +291,19 @@ function JobProgressRow({ quote, report, onClick }) {
   );
 }
 
+// Grouped filters: label → array of stage labels they match
+const FILTER_GROUPS = [
+  { key: 'all',          label: 'All',               stageLabels: null },
+  { key: 'pre_contract', label: 'Awaiting Contract',  stageLabels: ['Awaiting Contract', 'Awaiting Customer Signature'] },
+  { key: 'p1_pending',   label: 'Awaiting P1',        stageLabels: ['Contract Signed'] },
+  { key: 'scheduling',   label: 'Scheduling',         stageLabels: ['Payment 1 Verified', 'Trade Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
+  { key: 'in_progress',  label: 'In Progress',        stageLabels: ['Awaiting 2nd Payment', 'In Progress', 'Awaiting Final Payment'] },
+  { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
+];
+
 export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] }) {
   const navigate = useNavigate();
 
-  // Build a map of quote_id -> report for O(1) lookup
   const reportsByQuoteId = useMemo(() => {
     const map = {};
     quoteReports.forEach(r => { if (r.quote_id) map[r.quote_id] = r; });
@@ -302,26 +311,29 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
   }, [quoteReports]);
 
   const getReport = (quote) => reportsByQuoteId[quote.id] || null;
-  const [selectedStage, setSelectedStage] = useState(null);
+  const [activeFilter, setActiveFilter] = useState('all');
 
-  // Stage summary counts
-  const stageCounts = useMemo(() => soldQuotes.reduce((acc, q) => {
-    const stage = getJobStage(q, getReport(q)).label;
-    acc[stage] = (acc[stage] || 0) + 1;
-    return acc;
-  }, {}), [soldQuotes, reportsByQuoteId]);
+  // Count per filter group
+  const filterCounts = useMemo(() => {
+    const counts = { all: soldQuotes.length };
+    FILTER_GROUPS.slice(1).forEach(g => {
+      counts[g.key] = soldQuotes.filter(q => g.stageLabels.includes(getJobStage(q, getReport(q)).label)).length;
+    });
+    return counts;
+  }, [soldQuotes, reportsByQuoteId]);
 
-  const filterByStage = (quotes) => selectedStage
-    ? quotes.filter(q => getJobStage(q, getReport(q)).label === selectedStage)
-    : quotes;
+  const applyFilter = (quotes) => {
+    const group = FILTER_GROUPS.find(g => g.key === activeFilter);
+    if (!group || !group.stageLabels) return quotes;
+    return quotes.filter(q => group.stageLabels.includes(getJobStage(q, getReport(q)).label));
+  };
 
-  // Only show active (non-paid-in-full) jobs, sorted by stage progress ascending (most behind first)
-  const activeJobs = filterByStage(
+  const activeJobs = applyFilter(
     soldQuotes.filter(q => q.status === 'Sold')
       .sort((a, b) => getJobStage(a, getReport(a)).pct - getJobStage(b, getReport(b)).pct)
   );
 
-  const completedJobs = filterByStage(soldQuotes.filter(q => q.status === 'Sold Paid in Full'));
+  const completedJobs = applyFilter(soldQuotes.filter(q => q.status === 'Sold Paid in Full'));
 
   return (
     <section>
@@ -335,23 +347,22 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
         </button>
       </div>
 
-      {/* Stage filter pills */}
+      {/* Grouped filter pills */}
       <div className="flex flex-wrap gap-2 mb-4">
-        <button
-          onClick={() => setSelectedStage(null)}
-          className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${!selectedStage ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
-        >
-          All ({soldQuotes.length})
-        </button>
-        {Object.entries(stageCounts).map(([label, count]) => (
-          <button
-            key={label}
-            onClick={() => setSelectedStage(selectedStage === label ? null : label)}
-            className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${selectedStage === label ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
-          >
-            {label}: {count}
-          </button>
-        ))}
+        {FILTER_GROUPS.map(g => {
+          const count = filterCounts[g.key] ?? 0;
+          const isActive = activeFilter === g.key;
+          return (
+            <button
+              key={g.key}
+              onClick={() => setActiveFilter(isActive ? 'all' : g.key)}
+              className={`text-xs px-3 py-1 rounded-full font-medium transition-colors flex items-center gap-1.5 ${isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'}`}
+            >
+              {g.label}
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-white/20' : 'bg-background'}`}>{count}</span>
+            </button>
+          );
+        })}
       </div>
 
       {soldQuotes.length === 0 ? (
