@@ -99,7 +99,6 @@ export default function SalesManagerDashboard() {
   });
 
   const salesReps = useMemo(() => {
-    const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
     return allUsers.filter(u => {
       if (!['user', 'sales_manager'].includes(u.role)) return false;
       if (isSalesManagerWithRegions && !user.managed_regions.includes(u.region)) return false;
@@ -123,28 +122,30 @@ export default function SalesManagerDashboard() {
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
 
+  const isSalesManagerWithRegions = user?.role === 'sales_manager' && user?.managed_regions?.length > 0;
+
   const filteredLeads = useMemo(() => leads.filter(l => {
     const d = new Date(l.created_date || 0);
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || l.assigned_to_email === selectedRep)
-      && (!selectedRegion || l.region === selectedRegion)
+      && (!selectedRegion ? (!isSalesManagerWithRegions || user.managed_regions.includes(l.region)) : l.region === selectedRegion)
       && (!selectedDistrict || l.district === selectedDistrict);
-  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
+  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
 
   const filteredQuotes = useMemo(() => quotes.filter(q => {
     const d = new Date(q.created_date || 0);
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || q.sales_rep_email === selectedRep)
-      && (!selectedRegion || q.region === selectedRegion)
+      && (!selectedRegion ? (!isSalesManagerWithRegions || user.managed_regions.includes(q.region)) : q.region === selectedRegion)
       && (!selectedDistrict || q.district === selectedDistrict);
-  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
+  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
 
   // All sold quotes filtered by rep/region/district (NOT date-filtered — full history)
   const filteredAllSold = useMemo(() => allSoldQuotes.filter(q =>
     (!selectedRep || q.sales_rep_email === selectedRep) &&
-    (!selectedRegion || q.region === selectedRegion) &&
+    (!selectedRegion ? (!isSalesManagerWithRegions || user.managed_regions.includes(q.region)) : q.region === selectedRegion) &&
     (!selectedDistrict || q.district === selectedDistrict)
-  ), [allSoldQuotes, selectedRep, selectedRegion, selectedDistrict]);
+  ), [allSoldQuotes, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
 
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
