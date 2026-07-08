@@ -419,8 +419,10 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                       </button>
                     )}
                   </div>
-                  {doc.name && (
-                    <p className="text-xs text-muted-foreground mt-2 truncate">{doc.name}</p>
+                  {doc.url ? (
+                    doc.name && <p className="text-xs text-muted-foreground mt-2 truncate">{doc.name}</p>
+                  ) : (
+                    <p className="text-xs text-amber-600 mt-2 italic">No document uploaded — edit installer to upload</p>
                   )}
                 </div>
               );
