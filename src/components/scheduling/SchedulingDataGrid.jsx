@@ -11,37 +11,8 @@ import { Button } from '@/components/ui/button';
 import StatusPill from '@/components/StatusPill';
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
-import ScopePanel from '@/components/quote/ScopePanel';
-import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
-
-function ExpandedScopePanel({ q, materialLineItems, onSendGeneralLabour, onQuoteUpdate }) {
-  const queryClient = useQueryClient();
-  const { data: services = [] } = useQuery({
-    queryKey: ['scope-services', q.id],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: q.id }),
-    staleTime: 30000,
-  });
-
-  return (
-    <ScopePanel
-      quote={q}
-      services={services}
-      buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(q, services, [])}
-      onSendGeneralLabour={() => onSendGeneralLabour(q)}
-      onQuoteUpdate={async (data) => {
-        await base44.entities.Quote.update(q.id, data);
-        queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      }}
-      suggestedScheduleDate={(() => {
-        const onlineItems = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
-        if (onlineItems.length === 0) return undefined;
-        return onlineItems.map(m => m.eta).sort().pop();
-      })()}
-    />
-  );
-}
 
 const URGENCY_ROW_CLASS = {
   CRITICAL: 'bg-red-50/40 border-l-4 border-l-red-400',
@@ -61,6 +32,7 @@ export default function SchedulingDataGrid({
   onCommentOpen,
   onDetailOpen,
   onSendGeneralLabour,
+  onScopeOpen,
   contractors,
   quoteReports = [],
   materialOrders = [],
@@ -81,7 +53,6 @@ export default function SchedulingDataGrid({
     return map;
   }, [leads]);
   const [expandedId, setExpandedId] = useState(null);
-  const [expandedScope, setExpandedScope] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
   const [sortCol, setSortCol] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
@@ -308,13 +279,12 @@ export default function SchedulingDataGrid({
                         {canEditScopes && (
                           <Button
                             size="sm"
-                            variant={expandedScope === q.id ? 'secondary' : 'outline'}
+                            variant="outline"
                             className="h-7 px-2 gap-1 text-xs font-medium"
                             title="Scope Documents"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setExpandedId(q.id);
-                              setExpandedScope(expandedScope === q.id ? null : q.id);
+                              onScopeOpen(q);
                             }}
                           >
                             <HardHat className="w-3.5 h-3.5" />
@@ -346,36 +316,21 @@ export default function SchedulingDataGrid({
                             />
                           </div>
 
-                          {/* Inline scope summary + optional full ScopePanel */}
+                          {/* Inline scope summary */}
                           <div className="mb-3 flex items-center justify-between gap-4">
                             <UnifiedScopeMaterialsView quote={q} />
                             {canEditScopes && (
                               <Button
                                 size="sm"
-                                variant={expandedScope === q.id ? 'secondary' : 'outline'}
+                                variant="outline"
                                 className="gap-1.5 h-8 text-xs shrink-0"
-                                onClick={() => setExpandedScope(expandedScope === q.id ? null : q.id)}
+                                onClick={() => onScopeOpen(q)}
                               >
                                 <HardHat className="w-3.5 h-3.5" />
-                                {expandedScope === q.id ? 'Close Scope Docs' : 'Scope Documents'}
-                                {expandedScope === q.id ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                Scope Documents
                               </Button>
                             )}
                           </div>
-
-                          {canEditScopes && expandedScope === q.id && (
-                            <div className="border rounded-xl bg-card px-5 py-4 mt-2">
-                              <ExpandedScopePanel
-                                q={q}
-                                materialLineItems={materialLineItems}
-                                onSendGeneralLabour={onSendGeneralLabour}
-                                onQuoteUpdate={async (data) => {
-                                  await base44.entities.Quote.update(q.id, data);
-                                  queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-                                }}
-                              />
-                            </div>
-                          )}
                         </div>
                       </td>
                     </tr>

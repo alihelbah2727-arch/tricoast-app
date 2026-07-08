@@ -29,6 +29,7 @@ import GanttChart from '@/components/scheduling/GanttChart';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import SchedulingDataGrid from '@/components/scheduling/SchedulingDataGrid';
+import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
 
@@ -331,6 +332,7 @@ export default function SchedulingDashboard() {
   const [capacityExpanded, setCapacityExpanded] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
+  const [scopePanelQuote, setScopePanelQuote] = useState(null);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -707,6 +709,7 @@ export default function SchedulingDashboard() {
                   servicesByQuote={servicesByQuote}
                   onCommentOpen={(id, num) => openComments(id, num)}
                   onDetailOpen={(q) => setDetailQuote(q)}
+                  onScopeOpen={(q) => setScopePanelQuote(q)}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
                   contractors={contractors}
                   quoteReports={quoteReports}
@@ -732,6 +735,15 @@ export default function SchedulingDashboard() {
       {hubTab === 'purchasing' && <PurchasingTab />}
 
       {detailQuote && <JobDetailDrawer quote={detailQuote} onClose={() => setDetailQuote(null)} />}
+
+      {scopePanelQuote && (
+        <ScopeSlidePanel
+          quote={scopePanelQuote}
+          materialLineItems={materialLineItems}
+          onSendGeneralLabour={(q) => { setScopePanelQuote(null); setGeneralLabourSendQuote(q); }}
+          onClose={() => setScopePanelQuote(null)}
+        />
+      )}
 
       {generalLabourSendQuote && (
         <SendScopeDialog
