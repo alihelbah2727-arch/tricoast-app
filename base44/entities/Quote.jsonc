@@ -288,6 +288,26 @@
       "type": "boolean",
       "default": false,
       "description": "Whether scheduling has called the customer to communicate a confirmed start date"
+    },
+    "scheduling_notes": {
+      "type": "array",
+      "default": [],
+      "description": "Internal scheduling notes log",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
     }
   },
   "required": [

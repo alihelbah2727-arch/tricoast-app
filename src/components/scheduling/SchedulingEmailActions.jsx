@@ -3,7 +3,8 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Mail, Loader2, ChevronDown, CheckCircle2, Circle } from 'lucide-react';
+import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -14,6 +15,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -37,6 +44,41 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [sending, setSending] = useState(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+
+  const existingNotes = quote.scheduling_notes || [];
+
+  const saveNote = async () => {
+    if (!noteText.trim()) return;
+    setSavingNote(true);
+    const newEntry = {
+      text: noteText.trim(),
+      author: user?.full_name || user?.email || 'Unknown',
+      timestamp: new Date().toISOString(),
+    };
+    const updated = [newEntry, ...existingNotes];
+    try {
+      await base44.entities.Quote.update(quote.id, { scheduling_notes: updated });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      setNoteText('');
+      toast.success('Note saved');
+    } catch (err) {
+      toast.error('Failed to save note');
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const deleteNote = async (idx) => {
+    const updated = existingNotes.filter((_, i) => i !== idx);
+    await base44.entities.Quote.update(quote.id, { scheduling_notes: updated });
+    queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    toast.success('Note removed');
+  };
 
   const startDate = getStartDate(quote);
   const startDateStr = formatDate(startDate);
@@ -238,6 +280,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
       }),
     },
     {
+      key: 'notes',
+      label: `Notes${existingNotes.length > 0 ? ` (${existingNotes.length})` : ''}`,
+      icon: StickyNote,
+      isNotes: true,
+      send: () => setNotesOpen(true),
+    },
+    {
       key: 'ism',
       label: 'Send Email to ISM',
       icon: Mail,
@@ -270,52 +319,98 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
   const isAnySending = !!sending;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          size="sm"
-          variant="outline"
-          className={`h-7 px-2 gap-1 text-xs font-medium ${anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
-          disabled={isAnySending}
-        >
-          {isAnySending
-            ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-teal-600' : ''}`} />}
-          {!compact && 'Actions'}
-          <ChevronDown className="w-3 h-3 opacity-60" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Actions</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {actions.map(action => {
-          const Icon = action.isCall
-            ? (action.done ? CheckCircle2 : Circle)
-            : action.icon;
-          return (
-            <DropdownMenuItem
-              key={action.key}
-              disabled={action.disabled || sending === action.key}
-              onClick={action.send}
-              className={`text-xs flex items-center gap-2 cursor-pointer ${action.isCall && action.done ? 'bg-teal-50/60' : ''}`}
-              title={action.tooltip}
-            >
-              {sending === action.key
-                ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : 'text-muted-foreground'}`} />}
-              <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : ''}>
-                {action.label}
-              </span>
-              {action.isCall && (
-                <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
-                  {action.done ? 'Done ✓' : 'Mark done'}
+    <>
+      <Dialog open={notesOpen} onOpenChange={setNotesOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <StickyNote className="w-4 h-4" />
+              Scheduling Notes — {quote.customer_name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex flex-col gap-2">
+              <Textarea
+                value={noteText}
+                onChange={e => setNoteText(e.target.value)}
+                placeholder="Add a scheduling note..."
+                className="text-sm resize-none"
+                rows={3}
+              />
+              <Button size="sm" className="self-end gap-1.5" onClick={saveNote} disabled={!noteText.trim() || savingNote}>
+                {savingNote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                Add Note
+              </Button>
+            </div>
+            {existingNotes.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic text-center py-4">No notes yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {existingNotes.map((note, idx) => (
+                  <div key={idx} className="flex gap-2 p-3 rounded-lg border bg-muted/20 group">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm whitespace-pre-wrap">{note.text}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {note.author} · {note.timestamp ? format(new Date(note.timestamp), 'MMM d, yyyy · h:mm a') : ''}
+                      </p>
+                    </div>
+                    <button onClick={() => deleteNote(idx)} className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive shrink-0">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="sm"
+            variant="outline"
+            className={`h-7 px-2 gap-1 text-xs font-medium ${anyCallDone ? 'border-teal-300 text-teal-700 bg-teal-50' : ''}`}
+            disabled={isAnySending}
+          >
+            {isAnySending
+              ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              : <CheckCircle2 className={`w-3.5 h-3.5 ${anyCallDone ? 'text-teal-600' : ''}`} />}
+            {!compact && 'Actions'}
+            <ChevronDown className="w-3 h-3 opacity-60" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Actions</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {actions.map(action => {
+            const Icon = action.isCall
+              ? (action.done ? CheckCircle2 : Circle)
+              : action.icon;
+            return (
+              <DropdownMenuItem
+                key={action.key}
+                disabled={action.disabled || sending === action.key}
+                onClick={action.send}
+                className={`text-xs flex items-center gap-2 cursor-pointer ${action.isCall && action.done ? 'bg-teal-50/60' : ''}`}
+                title={action.tooltip}
+              >
+                {sending === action.key
+                  ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : 'text-muted-foreground'}`} />}
+                <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : ''}>
+                  {action.label}
                 </span>
-              )}
-              {action.disabled && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+                {action.isCall && (
+                  <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
+                    {action.done ? 'Done ✓' : 'Mark done'}
+                  </span>
+                )}
+                {action.disabled && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }
