@@ -15,15 +15,17 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
+  const strVal = String(value);
+  const valueSizeClass = strVal.length > 10 ? 'text-base' : strVal.length > 7 ? 'text-lg' : 'text-2xl';
   const content = (
-    <Card className={`p-5 flex items-center gap-4 hover:shadow-md transition-shadow ${to || onClick ? 'cursor-pointer' : ''}`}>
-      <div className={`p-2.5 rounded-lg ${color}`}>
-        <Icon className="w-5 h-5" />
+    <Card className={`p-4 flex items-center gap-3 hover:shadow-md transition-shadow ${to || onClick ? 'cursor-pointer' : ''}`}>
+      <div className={`p-2 rounded-lg ${color} shrink-0`}>
+        <Icon className="w-4 h-4" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
-        <p className="text-2xl font-bold mt-0.5">{value}</p>
-        {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
+        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide truncate">{label}</p>
+        <p className={`${valueSizeClass} font-bold mt-0.5 leading-tight truncate`}>{value}</p>
+        {sub && <p className="text-xs text-muted-foreground mt-0.5 truncate">{sub}</p>}
       </div>
       {(to || onClick) && <ArrowRight className="w-4 h-4 text-muted-foreground self-center shrink-0" />}
     </Card>
