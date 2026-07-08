@@ -329,10 +329,10 @@ export default function SchedulingDataGrid({
                     </td>
                   </tr>
 
-                  {/* ── Expanded Row (action items + scope summary only, no scope panel) ── */}
+                  {/* ── Expanded Row ── */}
                   {isExpanded && (
                     <tr>
-                      <td colSpan={11} className="bg-muted/20 border-t border-muted px-0 py-0">
+                      <td colSpan={11} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
                         <div className="px-6 py-4">
                           {/* Action Items */}
                           <div className="mb-4">
@@ -345,8 +345,9 @@ export default function SchedulingDataGrid({
                               toggling={togglingId === q.id}
                             />
                           </div>
-                          {/* Scope summary + toggle button */}
-                          <div className="flex items-center justify-between gap-4">
+
+                          {/* Inline scope summary + optional full ScopePanel */}
+                          <div className="mb-3 flex items-center justify-between gap-4">
                             <UnifiedScopeMaterialsView quote={q} />
                             {canEditScopes && (
                               <Button
@@ -361,6 +362,20 @@ export default function SchedulingDataGrid({
                               </Button>
                             )}
                           </div>
+
+                          {canEditScopes && expandedScope === q.id && (
+                            <div className="border rounded-xl bg-card px-5 py-4 mt-2">
+                              <ExpandedScopePanel
+                                q={q}
+                                materialLineItems={materialLineItems}
+                                onSendGeneralLabour={onSendGeneralLabour}
+                                onQuoteUpdate={async (data) => {
+                                  await base44.entities.Quote.update(q.id, data);
+                                  queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                                }}
+                              />
+                            </div>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -378,33 +393,6 @@ export default function SchedulingDataGrid({
           </div>
         )}
       </div>
-
-      {/* Scope panel renders OUTSIDE the scrollable table so it pushes content down without overlapping */}
-      {canEditScopes && expandedScope && (() => {
-        const q = sorted.find(r => r.id === expandedScope);
-        if (!q) return null;
-        return (
-          <div className="border-t bg-muted/10 px-6 py-5">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold text-foreground">Scope Documents — {q.customer_name} ({q.quote_number})</p>
-              <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs" onClick={() => setExpandedScope(null)}>
-                <X className="w-3.5 h-3.5" /> Close
-              </Button>
-            </div>
-            <div className="border rounded-xl bg-card px-5 py-4">
-              <ExpandedScopePanel
-                q={q}
-                materialLineItems={materialLineItems}
-                onSendGeneralLabour={onSendGeneralLabour}
-                onQuoteUpdate={async (data) => {
-                  await base44.entities.Quote.update(q.id, data);
-                  queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-                }}
-              />
-            </div>
-          </div>
-        );
-      })()}
 
       {rows.length > 0 && (
         <div className="px-4 py-2.5 border-t bg-muted/30 text-xs text-muted-foreground">
