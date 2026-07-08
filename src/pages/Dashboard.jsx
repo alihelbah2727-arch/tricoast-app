@@ -73,7 +73,7 @@ export default function Dashboard() {
 
   const { data: recentSold = [] } = useQuery({
     queryKey: ['kpi-recent-sold', thirtyDaysAgo],
-    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, quote_date: { $gte: thirtyDaysAgo } }, '-quote_date', 200),
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, updated_date: { $gte: thirtyDaysAgo } }, '-updated_date', 200),
     enabled: !!user && (isAdmin || isSalesManager || isFinance),
     staleTime: 120000,
   });
