@@ -843,6 +843,20 @@ function NotesLog({ subcontractor, updateMutation }) {
   );
 }
 
+function InstallerCountTab({ subcontractorId, embeddedCount }) {
+  const { data: entityInstallers = [] } = useQuery({
+    queryKey: ['installers', subcontractorId],
+    queryFn: () => base44.entities.Installer.filter({ vendor_id: subcontractorId }),
+    enabled: !!subcontractorId,
+  });
+  const total = entityInstallers.length || embeddedCount;
+  return (
+    <TabsTrigger value="all_installers" className="gap-1.5">
+      <Users className="w-3.5 h-3.5" />Installers ({total})
+    </TabsTrigger>
+  );
+}
+
 export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClose, allSubcontractors = [], onSetActive, onSetInactive, onArchive }) {
   const queryClient = useQueryClient();
   const [uploadingDoc, setUploadingDoc] = useState(false);
@@ -1072,7 +1086,7 @@ export default function SubcontractorDetailPanel({ subcontractor, onEdit, onClos
               <ClipboardList className="w-3.5 h-3.5" />Onboarding
             </TabsTrigger>
           )}
-          <TabsTrigger value="all_installers" className="gap-1.5"><Users className="w-3.5 h-3.5" />Installers ({(subcontractor.installers || []).length})</TabsTrigger>
+          <InstallerCountTab subcontractorId={subcontractor.id} embeddedCount={(subcontractor.installers || []).length} />
           <TabsTrigger value="calendar" className="gap-1.5"><CalendarClock className="w-3.5 h-3.5" />Calendar</TabsTrigger>
           <TabsTrigger value="compliance_docs" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Compliance & Documents ({credentials.length + (subcontractor.documents || []).length})</TabsTrigger>
           <TabsTrigger value="notes" className="gap-1.5"><MessageSquare className="w-3.5 h-3.5" />Notes {(subcontractor.notes_log || []).length > 0 && `(${(subcontractor.notes_log || []).length})`}</TabsTrigger>
