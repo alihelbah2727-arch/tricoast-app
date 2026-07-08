@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { format, subDays } from 'date-fns';
+import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -47,10 +48,13 @@ export default function Reporting() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRep, setFilterRep] = useState('all');
   const [filterReno, setFilterReno] = useState('all');
-  // Default to last 90 days to avoid loading all historical data on first render
-  const defaultFrom = format(subDays(new Date(), 90), 'yyyy-MM-dd');
-  const [filterDateFrom, setFilterDateFrom] = useState(defaultFrom);
-  const [filterDateTo, setFilterDateTo] = useState('');
+  const [dateRange, setDateRange] = useState('ytd');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  const { start: rangeStart, end: rangeEnd } = getDateBounds(dateRange, startDate, endDate);
+  const filterDateFrom = format(rangeStart, 'yyyy-MM-dd');
+  const filterDateTo = format(rangeEnd, 'yyyy-MM-dd');
   const [searchName, setSearchName] = useState('');
   const [clickedFilter, setClickedFilter] = useState(null); // { type: 'rep' | 'reno' | 'status', value: string }
   const [showAllRows, setShowAllRows] = useState(false);
@@ -312,7 +316,7 @@ export default function Reporting() {
     setShowAllRows(false);
     setClickedFilter(null);
     setSearchName('');
-  }, [filterStatus, filterRep, filterReno, filterDateFrom, filterDateTo, activeTab]);
+  }, [filterStatus, filterRep, filterReno, dateRange, startDate, endDate, activeTab]);
 
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
@@ -447,35 +451,44 @@ export default function Reporting() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Sales performance and profitability overview
-            {filterDateFrom && <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">From {filterDateFrom}{filterDateTo ? ` to ${filterDateTo}` : ''}</span>}
-          </p>
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">Reporting Dashboard</h1>
+            <p className="text-sm text-muted-foreground mt-1">Sales performance and profitability overview</p>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <Button variant="outline" onClick={() => setShowProjectExport(true)} className="gap-2 h-8 text-sm">
+              <FolderDown className="w-4 h-4" /> Project Summary Export
+            </Button>
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-muted-foreground whitespace-nowrap">Region</label>
+              <Select value={filterRegion} onValueChange={setFilterRegion}>
+                <SelectTrigger className="h-8 text-sm w-44"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Regions</SelectItem>
+                  {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
+              <button onClick={() => setActiveTab('sales')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Sales</button>
+              <button onClick={() => setActiveTab('finance')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Finance</button>
+              <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
+              <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
+              <button onClick={() => setActiveTab('competitor')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'competitor' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Competitor Quotes</button>
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-3 flex-wrap">
-          <Button variant="outline" onClick={() => setShowProjectExport(true)} className="gap-2 h-8 text-sm">
-            <FolderDown className="w-4 h-4" /> Project Summary Export
-          </Button>
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground whitespace-nowrap">Region</label>
-            <Select value={filterRegion} onValueChange={setFilterRegion}>
-              <SelectTrigger className="h-8 text-sm w-44"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Regions</SelectItem>
-                {allRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
-            <button onClick={() => setActiveTab('sales')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'sales' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Sales</button>
-            <button onClick={() => setActiveTab('finance')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'finance' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Finance</button>
-            <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
-            <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
-            <button onClick={() => setActiveTab('competitor')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'competitor' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Competitor Quotes</button>
-          </div>
+        <div className="bg-muted/40 border rounded-xl px-3 py-2">
+          <DateRangeFilter
+            dateRange={dateRange}
+            setDateRange={setDateRange}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+          />
         </div>
       </div>
 
@@ -600,14 +613,7 @@ export default function Reporting() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Date From</label>
-                <Input type="date" className="h-9 text-sm" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} />
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Date To</label>
-                <Input type="date" className="h-9 text-sm" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} />
-              </div>
+
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <Input
