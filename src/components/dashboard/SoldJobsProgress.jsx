@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, ExternalLink } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 /**
@@ -220,7 +220,7 @@ function StepsTooltip({ quote, report, anchorRect }) {
   );
 }
 
-function JobProgressRow({ quote, report, onClick }) {
+function JobProgressRow({ quote, report, onClick, onOpen }) {
   const stage = getJobStage(quote, report);
   const [anchorRect, setAnchorRect] = useState(null);
   const progressRef = useRef(null);
@@ -286,7 +286,13 @@ function JobProgressRow({ quote, report, onClick }) {
         <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${stage.bg} ${stage.textColor} sm:hidden`}>{stage.label}</span>
       </div>
 
-      <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+      <button
+        onClick={e => { e.stopPropagation(); onOpen(); }}
+        className="shrink-0 p-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+        title="Open quote"
+      >
+        <ExternalLink className="w-4 h-4" />
+      </button>
     </div>
   );
 }
@@ -376,7 +382,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
               </div>
               <div className="p-2 space-y-1">
                 {activeJobs.map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onOpen={() => navigate(`/quote/${q.id}`)} />
                 ))}
               </div>
             </div>
@@ -388,7 +394,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
               </div>
               <div className="p-2 space-y-1">
                 {completedJobs.slice(0, 5).map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onOpen={() => navigate(`/quote/${q.id}`)} />
                 ))}
                 {completedJobs.length > 5 && (
                   <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>
