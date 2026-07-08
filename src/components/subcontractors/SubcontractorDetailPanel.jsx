@@ -496,7 +496,11 @@ function HomeDepotBadgesSection({ subcontractorId }) {
     enabled: !!subcontractorId,
   });
 
-  const badgeInstallers = installers.filter(i => i.home_depot_badge_expiry || i.home_depot_badge_document_url || (i.home_depot_badges && i.home_depot_badges.length > 0));
+  const badgeInstallers = installers.filter(i =>
+    i.home_depot_badge_expiry ||
+    i.home_depot_badge_document_url ||
+    (i.home_depot_badges && i.home_depot_badges.some(b => b.expiry_date || b.document_url || b.badge_number))
+  );
 
   if (badgeInstallers.length === 0) return null;
 
@@ -510,9 +514,16 @@ function HomeDepotBadgesSection({ subcontractorId }) {
         {badgeInstallers.map(inst => {
           const badges = [];
           if (inst.home_depot_badges && inst.home_depot_badges.length > 0) {
-            inst.home_depot_badges.forEach(b => badges.push({ expiry: b.expiry_date, badgeNumber: b.badge_number, docUrl: b.document_url, printStatus: b.print_status, installerName: inst.name }));
-          } else if (inst.home_depot_badge_expiry) {
-            badges.push({ expiry: inst.home_depot_badge_expiry, badgeNumber: null, docUrl: inst.home_depot_badge_document_url, printStatus: null, installerName: inst.name });
+            inst.home_depot_badges.forEach(b => badges.push({
+              expiry: b.expiry_date || inst.home_depot_badge_expiry,
+              badgeNumber: b.badge_number,
+              docUrl: b.document_url || inst.home_depot_badge_document_url,
+              docName: b.document_name || inst.home_depot_badge_document_name,
+              printStatus: b.print_status,
+              installerName: inst.name
+            }));
+          } else if (inst.home_depot_badge_expiry || inst.home_depot_badge_document_url) {
+            badges.push({ expiry: inst.home_depot_badge_expiry, badgeNumber: null, docUrl: inst.home_depot_badge_document_url, docName: inst.home_depot_badge_document_name, printStatus: null, installerName: inst.name });
           }
 
           return badges.map((badge, bi) => {
@@ -555,7 +566,7 @@ function HomeDepotBadgesSection({ subcontractorId }) {
                 </div>
                 {badge.docUrl && (
                   <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5">
-                    <FileText className="w-3 h-3" /> View Document
+                    <FileText className="w-3 h-3" /> {badge.docName || 'View Document'}
                   </a>
                 )}
               </div>
