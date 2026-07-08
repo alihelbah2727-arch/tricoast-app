@@ -606,9 +606,9 @@ function HomeDepotBadgesSection({ subcontractorId }) {
                   )}
                 </div>
                 {badge.docUrl && (
-                  <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5">
+                  <button onClick={() => setPreviewBadge(badge)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5">
                     <FileText className="w-3 h-3" /> {badge.docName || 'View Document'}
-                  </a>
+                  </button>
                 )}
               </div>
             );
