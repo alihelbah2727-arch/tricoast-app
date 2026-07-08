@@ -11,6 +11,8 @@ function getJobStage(quote, report) {
   const schedulingReady = quote.scheduling_ready;
   const docComplete = quote.documentation_status === 'complete';
   const isPaidInFull = quote.status === 'Sold Paid in Full';
+  const calledConfirmed = quote.called_confirmed_start;
+  const calledTentative = quote.called_tentative_start;
 
   const p1Verified = report?.payment_1_verified;
   const p2Verified = report?.payment_2_verified;
@@ -24,9 +26,13 @@ function getJobStage(quote, report) {
   }
   if (p2Verified) {
     if (hasTradeDates && materialsReady) {
+      if (calledConfirmed) return { label: 'In Progress – Start Confirmed', color: 'bg-blue-600', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 82 };
+      if (calledTentative) return { label: 'In Progress – Tentative Start', color: 'bg-blue-400', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 78 };
       return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 75 };
     }
     if (hasTradeDates) {
+      if (calledConfirmed) return { label: 'Scheduled – Start Confirmed', color: 'bg-indigo-600', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 70 };
+      if (calledTentative) return { label: 'Scheduled – Tentative Call Done', color: 'bg-indigo-400', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 67 };
       return { label: 'Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 65 };
     }
     if (materialsReady) {
@@ -39,9 +45,13 @@ function getJobStage(quote, report) {
   }
   if (p1Verified) {
     if (hasTradeDates && materialsReady) {
+      if (calledConfirmed) return { label: 'In Progress – Start Confirmed', color: 'bg-blue-600', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 62 };
+      if (calledTentative) return { label: 'In Progress – Tentative Start', color: 'bg-blue-400', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 58 };
       return { label: 'In Progress', color: 'bg-blue-500', textColor: 'text-blue-700', bg: 'bg-blue-50', pct: 55 };
     }
     if (hasTradeDates) {
+      if (calledConfirmed) return { label: 'Scheduled – Start Confirmed', color: 'bg-indigo-600', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 50 };
+      if (calledTentative) return { label: 'Scheduled – Tentative Call Done', color: 'bg-indigo-400', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 47 };
       return { label: 'Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 45 };
     }
     if (materialsReady) {
@@ -51,6 +61,13 @@ function getJobStage(quote, report) {
       return { label: 'Ready to Schedule', color: 'bg-amber-500', textColor: 'text-amber-700', bg: 'bg-amber-50', pct: 35 };
     }
     return { label: 'Payment 1 Verified', color: 'bg-violet-500', textColor: 'text-violet-700', bg: 'bg-violet-50', pct: 25 };
+  }
+  // No payment verified yet
+  if (quote.rep_signature && quote.customer_signature) {
+    return { label: 'Contract Signed', color: 'bg-cyan-500', textColor: 'text-cyan-700', bg: 'bg-cyan-50', pct: 18 };
+  }
+  if (quote.rep_signature && !quote.customer_signature) {
+    return { label: 'Awaiting Customer Signature', color: 'bg-orange-400', textColor: 'text-orange-700', bg: 'bg-orange-50', pct: 14 };
   }
   return { label: 'Pending 1st Payment', color: 'bg-slate-400', textColor: 'text-slate-600', bg: 'bg-slate-50', pct: 10 };
 }
