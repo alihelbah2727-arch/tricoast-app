@@ -3,8 +3,7 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck,
-  Package, Truck
+  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatusPill from '@/components/StatusPill';
@@ -204,17 +203,6 @@ export default function SchedulingDataGrid({
                         {hasScheduled && (
                           <span className="inline-flex items-center gap-1 text-xs text-teal-700"><CheckCircle2 className="w-3 h-3" />Scheduled</span>
                         )}
-                        {/* Material readiness badge */}
-                        {(() => {
-                          const m = materialEtaByQuote[q.id];
-                          if (!m || m.total === 0) return null;
-                          if (m.withEta < m.total) return (
-                            <span className="inline-flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="w-3 h-3" />Materials: {m.withEta}/{m.total} ETAs</span>
-                          );
-                          return (
-                            <span className="inline-flex items-center gap-1 text-xs text-blue-700"><Package className="w-3 h-3" />Materials Ready</span>
-                          );
-                        })()}
                       </div>
                     </td>
 
