@@ -11,12 +11,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Check, X, ExternalLink, Search, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import ApprovalPill from '@/components/ApprovalPill';
+import { useAuth } from '@/lib/AuthContext';
 
 const STATUS_FILTERS = ['Pending', 'All', 'Approved', 'Rejected'];
 
 export default function QuoteApprovalsTab() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('Pending');
   const [rejectDialog, setRejectDialog] = useState(null);
@@ -27,9 +29,20 @@ export default function QuoteApprovalsTab() {
     queryFn: () => base44.entities.Quote.filter({ approval_status: filter === 'All' ? undefined : undefined }, '-approval_requested_at', 500),
   });
 
+  // For sales managers: restrict to their managed_regions; admins see all
+  const isSalesManager = user?.role === 'sales_manager';
+  const managedRegions = user?.managed_regions || [];
+
   // Filter client-side for flexibility
   const filteredQuotes = allQuotes
     .filter(q => q.approval_status && q.approval_status !== 'not_required')
+    .filter(q => {
+      // Sales managers with managed_regions only see quotes in their regions
+      if (isSalesManager && managedRegions.length > 0) {
+        return managedRegions.includes(q.region);
+      }
+      return true;
+    })
     .filter(q => filter === 'All' || q.approval_status === (filter === 'Pending' ? 'pending_approval' : filter.toLowerCase()))
     .filter(q => {
       if (!search) return true;

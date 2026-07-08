@@ -705,6 +705,7 @@ export default function QuoteBuilder() {
         customer_name: quote.customer_name,
         sales_rep_name: quote.sales_rep_name,
         sales_rep_email: quote.sales_rep_email,
+        region: quote.region,
       }).catch(() => {});
       toast.success('Approval request sent to admins');
     } catch (e) {

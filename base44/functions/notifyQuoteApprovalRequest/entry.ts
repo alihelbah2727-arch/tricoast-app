@@ -3,14 +3,24 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { quote_id, quote_number, customer_name, sales_rep_name, sales_rep_email } = await req.json();
+    const { quote_id, quote_number, customer_name, sales_rep_name, sales_rep_email, region } = await req.json();
 
     // Get all admins and sales managers
     const [admins, salesManagers] = await Promise.all([
       base44.asServiceRole.entities.User.filter({ role: 'admin' }),
       base44.asServiceRole.entities.User.filter({ role: 'sales_manager' }),
     ]);
-    const recipients = [...admins, ...salesManagers];
+
+    // Admins always get notified; sales managers only if the quote region is in their managed_regions
+    // (if managed_regions is empty, they manage all regions)
+    const relevantManagers = salesManagers.filter(m => {
+      const managed = m.managed_regions || [];
+      if (managed.length === 0) return true; // manages all regions
+      if (!region) return true; // no region on quote — notify all managers
+      return managed.includes(region);
+    });
+
+    const recipients = [...admins, ...relevantManagers];
 
     const quoteUrl = `${req.headers.get('origin') || 'https://app.base44.com'}/quote-preview/${quote_id}`;
 
@@ -22,6 +32,7 @@ Deno.serve(async (req) => {
           <tr><td style="padding:6px 12px;background:#f6f7f8;font-weight:600;width:40%;">Quote Number</td><td style="padding:6px 12px;">${quote_number}</td></tr>
           <tr><td style="padding:6px 12px;background:#f6f7f8;font-weight:600;">Customer</td><td style="padding:6px 12px;">${customer_name}</td></tr>
           <tr><td style="padding:6px 12px;background:#f6f7f8;font-weight:600;">Sales Rep</td><td style="padding:6px 12px;">${sales_rep_name}</td></tr>
+          ${region ? `<tr><td style="padding:6px 12px;background:#f6f7f8;font-weight:600;">Region</td><td style="padding:6px 12px;">${region}</td></tr>` : ''}
         </table>
         <div style="text-align:center;margin:24px 0;">
           <a href="${quoteUrl}" style="display:inline-block;padding:12px 28px;background:#F26522;color:white;text-decoration:none;border-radius:8px;font-weight:700;font-size:15px;">
