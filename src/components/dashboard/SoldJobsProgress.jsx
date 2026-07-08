@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 
 /**
@@ -84,11 +84,54 @@ function getJobStage(quote, report) {
   return { label: 'Awaiting Contract', color: 'bg-slate-400', textColor: 'text-slate-600', bg: 'bg-slate-50', pct: 8 };
 }
 
+const TIMELINE_STEPS = [
+  { key: 'rep_signed',       label: 'Rep Signature',           check: (q, r) => !!q.rep_signature },
+  { key: 'contract_signed',  label: 'Contract Signed',         check: (q, r) => !!(q.customer_signature_date || q.customer_signature) },
+  { key: 'p1_verified',      label: 'Payment 1 Verified',      check: (q, r) => !!r?.payment_1_verified },
+  { key: 'trade_scheduled',  label: 'Trade Dates Scheduled',   check: (q, r) => !!(q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)) },
+  { key: 'tentative_called', label: 'Tentative Start Called',  check: (q, r) => !!q.called_tentative_start },
+  { key: 'confirmed_called', label: 'Start Date Confirmed',    check: (q, r) => !!q.called_confirmed_start },
+  { key: 'materials_onsite', label: 'Materials On-Site',       check: (q, r) => !!q.materials_completion_notified },
+  { key: 'actioned',         label: 'Actioned / In Progress',  check: (q, r) => !!q.scheduling_notified },
+  { key: 'p2_verified',      label: 'Payment 2 Verified',      check: (q, r) => !!r?.payment_2_verified },
+  { key: 'p3_verified',      label: 'Payment 3 Verified',      check: (q, r) => !!r?.payment_3_verified },
+  { key: 'paid_in_full',     label: 'Paid in Full',            check: (q, r) => q.status === 'Sold Paid in Full' },
+  { key: 'completed',        label: 'Completed',               check: (q, r) => q.status === 'Sold Paid in Full' && q.documentation_status === 'complete' },
+];
+
+function StepsTooltip({ quote, report }) {
+  return (
+    <div className="absolute z-50 bottom-full mb-2 left-1/2 -translate-x-1/2 w-56 bg-popover border rounded-xl shadow-xl p-3 pointer-events-none">
+      <p className="text-xs font-semibold text-foreground mb-2 uppercase tracking-wide">Job Timeline</p>
+      <ul className="space-y-1.5">
+        {TIMELINE_STEPS.map((step, idx) => {
+          const done = step.check(quote, report);
+          const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(quote, report));
+          return (
+            <li key={step.key} className="flex items-center gap-2 text-xs">
+              {done
+                ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                : isCurrentStage
+                  ? <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  : <Circle className="w-3.5 h-3.5 text-muted-foreground/40 shrink-0" />
+              }
+              <span className={done ? 'text-muted-foreground line-through' : isCurrentStage ? 'text-amber-700 font-semibold' : 'text-muted-foreground/60'}>
+                {step.label}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function JobProgressRow({ quote, report, onClick }) {
   const stage = getJobStage(quote, report);
-  const hasTradeDates = quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
+  const [showSteps, setShowSteps] = useState(false);
+  const hasTradeDates = quote.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v);
   const nextDate = hasTradeDates
-    ? Object.values(quote.trade_start_dates).sort()[0]
+    ? Object.values(quote.trade_start_dates).filter(Boolean).sort()[0]
     : null;
 
   return (
@@ -115,13 +158,19 @@ function JobProgressRow({ quote, report, onClick }) {
         )}
       </div>
 
-      {/* Progress bar + stage */}
-      <div className="w-36 shrink-0 hidden sm:block">
+      {/* Progress bar + stage — hoverable */}
+      <div
+        className="w-36 shrink-0 hidden sm:block relative"
+        onMouseEnter={() => setShowSteps(true)}
+        onMouseLeave={() => setShowSteps(false)}
+        onClick={e => e.stopPropagation()}
+      >
+        {showSteps && <StepsTooltip quote={quote} report={report} />}
         <div className="flex items-center justify-between mb-1">
           <span className={`text-xs font-medium ${stage.textColor}`}>{stage.label}</span>
           <span className="text-xs text-muted-foreground">{stage.pct}%</span>
         </div>
-        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden cursor-help">
           <div className={`h-full rounded-full transition-all ${stage.color}`} style={{ width: `${stage.pct}%` }} />
         </div>
       </div>
