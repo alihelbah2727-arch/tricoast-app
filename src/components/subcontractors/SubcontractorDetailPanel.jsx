@@ -553,6 +553,11 @@ function HomeDepotBadgesSection({ subcontractorId }) {
                     }`}>{badge.printStatus}</span>
                   )}
                 </div>
+                {badge.docUrl && (
+                  <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1.5">
+                    <FileText className="w-3 h-3" /> View Document
+                  </a>
+                )}
               </div>
             );
           });
