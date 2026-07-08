@@ -552,7 +552,6 @@ export default function SchedulingDashboard() {
   const HUB_TABS = [
     { id: 'scheduling', label: 'Scheduling', icon: CalendarClock },
     { id: 'materials', label: 'Materials Pulse', icon: Package },
-    { id: 'purchasing', label: 'Purchasing', icon: ShoppingCart },
   ];
 
   return (
@@ -790,9 +789,6 @@ export default function SchedulingDashboard() {
           materialOrders={materialOrders}
         />
       )}
-
-      {/* ── Purchasing Tab ── */}
-      {hubTab === 'purchasing' && <PurchasingTab />}
 
       {detailQuote && <JobDetailDrawer quote={detailQuote} onClose={() => setDetailQuote(null)} />}
 
