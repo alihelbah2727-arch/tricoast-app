@@ -33,6 +33,7 @@ import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
 import MaterialsStatusPanel from '@/components/scheduling/MaterialsStatusPanel';
+import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -288,6 +289,7 @@ function MaterialsHubTab({ quotes, quoteReports, materialLineItems, materialOrde
       <div className="flex gap-1 mb-6 border-b">
         {[
           { id: 'status', label: 'Material Status' },
+          { id: 'arrived', label: 'Arrived Materials' },
           { id: 'pulse', label: 'Materials Pulse' },
         ].map(t => (
           <button
@@ -312,6 +314,7 @@ function MaterialsHubTab({ quotes, quoteReports, materialLineItems, materialOrde
         />
       )}
       {matSubTab === 'status' && <MaterialsStatusPanel />}
+      {matSubTab === 'arrived' && <ArrivedMaterialsReport />}
     </div>
   );
 }
