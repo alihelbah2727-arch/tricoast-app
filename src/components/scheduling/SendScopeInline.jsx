@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Send, Loader2, ChevronDown } from 'lucide-react';
+import { Send, Loader2, ChevronDown, UserCheck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { toast } from 'sonner';
@@ -40,6 +40,9 @@ export default function SendScopeInline({ quote }) {
   const [selectedTrade, setSelectedTrade] = useState('Labour');
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
+  const [savingContractor, setSavingContractor] = useState(false);
+  const [selectedContractorName, setSelectedContractorName] = useState('');
+  const queryClient = useQueryClient();
 
   const { data: services = [] } = useQuery({
     queryKey: ['service-line-items', quote.id],
@@ -59,16 +62,45 @@ export default function SendScopeInline({ quote }) {
     staleTime: 60000,
   });
 
-  // Detect contractor assigned to the selected trade
   const tradeItems = getTradeItems(services, scopeLineItems, selectedTrade);
-  const assignedContractor = (() => {
+
+  // Sync selected contractor from items when trade changes
+  useEffect(() => {
     const withContractor = tradeItems.find(s => s.assigned_contractor_name);
-    if (!withContractor) return null;
-    return contractors.find(c => c.name === withContractor.assigned_contractor_name) || { name: withContractor.assigned_contractor_name };
-  })();
+    setSelectedContractorName(withContractor?.assigned_contractor_name || '');
+  }, [selectedTrade, services, scopeLineItems]);
+
+  const tradeContractors = contractors.filter(c => c.trade === selectedTrade || c.trade === 'Multiple');
+  const assignedContractor = contractors.find(c => c.name === selectedContractorName) || 
+    (selectedContractorName ? { name: selectedContractorName } : null);
+
+  const handleAssignContractor = async (contractorName) => {
+    setSelectedContractorName(contractorName);
+    setSavingContractor(true);
+    try {
+      const updates = tradeItems.filter(s => s.id).map(s => {
+        if (s._scopeOnly) {
+          return base44.entities.ScopeLineItem.update(s.id, { assigned_contractor_name: contractorName || null });
+        }
+        return base44.entities.ServiceLineItem.update(s.id, {
+          assigned_contractor_name: contractorName || null,
+          assigned_contractor_trade: contractorName ? selectedTrade : null,
+        });
+      });
+      await Promise.all(updates);
+      queryClient.invalidateQueries({ queryKey: ['service-line-items', quote.id] });
+      queryClient.invalidateQueries({ queryKey: ['scope-line-items', quote.id] });
+      toast.success(contractorName ? `${contractorName} assigned to ${selectedTrade}` : `${selectedTrade} contractor removed`);
+    } catch {
+      toast.error('Failed to assign contractor');
+    } finally {
+      setSavingContractor(false);
+    }
+  };
 
   const handleSend = async (option) => {
-    const toEmail = email.trim() || assignedContractor?.email;
+    const contractor = contractors.find(c => c.name === selectedContractorName) || null;
+    const toEmail = email.trim() || contractor?.email;
     if (!toEmail || !toEmail.includes('@')) {
       toast.error('Enter a valid email address or assign a contractor with an email');
       return;
@@ -82,7 +114,7 @@ export default function SendScopeInline({ quote }) {
       showTotals: option.showTotals,
       hideMgmtFeeFromItems: option.hideMgmtFee,
       mgmtFeeEnabled: quote.management_fee_enabled,
-      contractor: assignedContractor,
+      contractor,
       contractorAssignedAt: null,
     });
 
@@ -133,13 +165,24 @@ export default function SendScopeInline({ quote }) {
         ))}
       </div>
 
-      {/* Contractor hint */}
-      {assignedContractor && (
-        <p className="text-xs text-muted-foreground">
-          Contractor: <span className="font-medium text-foreground">{assignedContractor.name}</span>
-          {assignedContractor.email && <span className="ml-1">({assignedContractor.email})</span>}
-        </p>
-      )}
+      {/* Contractor assignment */}
+      <div className="space-y-1">
+        <label className="text-xs text-muted-foreground flex items-center gap-1">
+          <UserCheck className="w-3 h-3" /> Contractor
+          {savingContractor && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
+        </label>
+        <select
+          className="w-full text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+          value={selectedContractorName}
+          onChange={e => handleAssignContractor(e.target.value)}
+          disabled={savingContractor}
+        >
+          <option value="">— Select contractor —</option>
+          {tradeContractors.map(c => (
+            <option key={c.id} value={c.name}>{c.name}{c.email ? ` (${c.email})` : ''}</option>
+          ))}
+        </select>
+      </div>
 
       {/* Email override */}
       <Input
