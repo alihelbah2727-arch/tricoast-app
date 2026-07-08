@@ -11,6 +11,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, PieChart, Pie
 } from 'recharts';
+import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 import { formatCurrency } from '@/lib/quoteUtils';
 import {
   TrendingUp, Users, DollarSign, Target, Calendar, Filter,
@@ -119,18 +120,7 @@ export default function SalesManagerDashboard() {
     return [...set].sort();
   }, [leads, quotes, selectedRegion]);
 
-  const getDateRange = () => {
-    const now = new Date();
-    let start = new Date(now.getFullYear(), 0, 1);
-    if (dateRange === 'month') start = new Date(now.getFullYear(), now.getMonth(), 1);
-    else if (dateRange === 'quarter') start = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
-    else if (dateRange === 'year') start = new Date(now.getFullYear(), 0, 1);
-    else if (dateRange === 'custom' && startDate) start = new Date(startDate);
-    const end = endDate ? new Date(endDate) : now;
-    return { start, end };
-  };
-
-  const { start: filterStart, end: filterEnd } = getDateRange();
+  const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
 
   const filteredLeads = useMemo(() => leads.filter(l => {
     const d = new Date(l.created_date || 0);
@@ -223,7 +213,7 @@ export default function SalesManagerDashboard() {
 
   const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
-  const dateRangeLabel = { all: 'All Time', month: 'This Month', quarter: 'This Quarter', year: 'This Year', custom: 'Custom' }[dateRange] || dateRange;
+  const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
 
   if (!isAdmin) {
     return <div className="p-6 text-center text-muted-foreground">Access restricted to Sales Managers and Admins only.</div>;
@@ -239,20 +229,15 @@ export default function SalesManagerDashboard() {
             <Filter className="w-3.5 h-3.5" /> Filters
           </div>
 
-          {/* Date Range pills */}
-          {['month', 'quarter', 'year', 'all'].map(range => (
-            <button
-              key={range}
-              onClick={() => setDateRange(range)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                dateRange === range
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-background border hover:bg-muted'
-              }`}
-            >
-              {{ month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time' }[range]}
-            </button>
-          ))}
+          {/* Date Range */}
+          <DateRangeFilter
+            dateRange={dateRange}
+            setDateRange={setDateRange}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+          />
 
           <div className="h-4 w-px bg-border mx-1" />
 
@@ -298,14 +283,7 @@ export default function SalesManagerDashboard() {
             </button>
           )}
 
-          {/* Custom date range */}
-          {dateRange === 'custom' && (
-            <div className="flex items-center gap-2 ml-1">
-              <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="h-7 text-xs w-32" />
-              <span className="text-xs text-muted-foreground">to</span>
-              <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="h-7 text-xs w-32" />
-            </div>
-          )}
+
         </div>
       </div>
 

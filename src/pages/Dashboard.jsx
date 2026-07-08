@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
+import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const strVal = String(value);
@@ -57,11 +58,16 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
+  const [dateRange, setDateRange] = useState('mtd');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
+
+  const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
 
   // Targeted filtered queries — no more loading 2000 quotes for counts
   const { data: soldQuotes = [] } = useQuery({
@@ -120,18 +126,33 @@ export default function Dashboard() {
     staleTime: 120000,
   });
 
+  // Apply time filter to sold quotes for KPIs
+  const filteredSold = useMemo(() =>
+    soldQuotes.filter(q => {
+      const d = new Date(q.quote_date || q.created_date || 0);
+      return d >= filterStart && d <= filterEnd;
+    }),
+  [soldQuotes, filterStart, filterEnd]);
+
+  const filteredLeadsDate = useMemo(() =>
+    activeLeads.filter(l => {
+      const d = new Date(l.date_lead_captured || l.created_date || 0);
+      return d >= filterStart && d <= filterEnd;
+    }),
+  [activeLeads, filterStart, filterEnd]);
+
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
-  const totalRevenue = useMemo(() => soldQuotes.reduce((s, q) => s + (q.total || 0), 0), [soldQuotes]);
+  const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
 
   const kpis = useMemo(() => ({
-    soldQuotes,
+    soldQuotes: filteredSold,
     recentSold,
-    activeLeads,
+    activeLeads: filteredLeadsDate,
     newLeads,
     pendingQuotes,
-    revenue30d,
+    revenue30d: totalRevenue,
     incompleteOrders: materialOrders,
-  }), [soldQuotes, recentSold, activeLeads, newLeads, pendingQuotes, revenue30d, materialOrders]);
+  }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders]);
 
   // Sales managers go directly to their overview
   if (isSalesManager) {
@@ -149,11 +170,23 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{greeting()}, {user?.full_name?.split(' ')[0] || 'there'} 👋</h1>
           <p className="text-sm text-muted-foreground mt-1">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
+        {(isAdmin || isSalesManager || isFinance) && (
+          <div className="bg-muted/40 border rounded-xl px-3 py-2">
+            <DateRangeFilter
+              dateRange={dateRange}
+              setDateRange={setDateRange}
+              startDate={startDate}
+              setStartDate={setStartDate}
+              endDate={endDate}
+              setEndDate={setEndDate}
+            />
+          </div>
+        )}
       </div>
 
       {/* KPI Cards — Admin / Sales Manager */}
@@ -162,7 +195,7 @@ export default function Dashboard() {
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <StatCard
-              label="Total Revenue"
+              label="Revenue"
               value={formatCurrency(totalRevenue)}
               sub={`${kpis.soldQuotes.length} sold jobs`}
               icon={DollarSign}
@@ -170,15 +203,7 @@ export default function Dashboard() {
               to="/sales"
             />
             <StatCard
-              label="Revenue (30d)"
-              value={formatCurrency(kpis.revenue30d)}
-              sub={`${kpis.recentSold.length} sold quotes`}
-              icon={TrendingUp}
-              color="bg-teal-100 text-teal-700"
-              to="/sales"
-            />
-            <StatCard
-              label="Active Leads"
+              label="Leads"
               value={kpis.activeLeads.length}
               sub={`${kpis.newLeads.length} new`}
               icon={TrendingUp}
@@ -188,7 +213,7 @@ export default function Dashboard() {
             <StatCard
               label="Sold Quotes"
               value={kpis.soldQuotes.length}
-              sub={`${kpis.recentSold.length} in last 30 days`}
+              sub={`${formatCurrency(totalRevenue)} total`}
               icon={CheckCircle2}
               color="bg-amber-100 text-amber-700"
               onClick={() => setSoldDrilldownOpen(true)}
