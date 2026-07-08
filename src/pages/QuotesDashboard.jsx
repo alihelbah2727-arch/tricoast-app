@@ -158,12 +158,6 @@ export default function QuotesDashboard() {
     enabled: !!user && (isAdmin || isSalesManager),
   });
 
-  const { data: allEmployees = [] } = useQuery({
-    queryKey: ['employees-for-rep-filter'],
-    queryFn: () => base44.entities.Employee.filter({ status: 'Active' }, '-created_date', 300),
-    enabled: !!user && (isAdmin || isSalesManager),
-  });
-
   const { data: customers = [] } = useQuery({
     queryKey: ['customers-export'],
     queryFn: () => base44.entities.Customer.list('-created_date', 500),
@@ -242,23 +236,17 @@ export default function QuotesDashboard() {
     if (isSalesManager && user?.managed_regions?.length > 0) {
       allowedRegions = user.managed_regions;
     }
-
-    // Build an email->region map from employees so we can match by region
-    const emailToRegion = {};
-    allEmployees.forEach(e => { if (e.email) emailToRegion[e.email.toLowerCase()] = e.region; });
-
     const reps = allUsers
       .filter(u => {
-        const isRep = u.role === 'user' || u.role === 'sales_manager' || u.role === 'consultant';
-        const repRegion = emailToRegion[u.email?.toLowerCase()] || u.region;
-        const regionMatch = !allowedRegions || allowedRegions.includes(repRegion);
-        const filterMatch = !regionFilter || regionFilter === 'All' || repRegion === regionFilter;
+        const isRep = u.role === 'user' || u.role === 'sales_manager';
+        const regionMatch = !allowedRegions || allowedRegions.includes(u.region);
+        const filterMatch = !regionFilter || regionFilter === 'All' || u.region === regionFilter;
         return isRep && regionMatch && filterMatch;
       })
       .map(u => u.full_name)
       .filter(Boolean);
     return [...new Set(reps)].sort();
-  }, [allUsers, allEmployees, regionFilter, user, isSalesManager]);
+  }, [quotes, allUsers, regionFilter, user, isSalesManager]);
 
   const filtered = quotes.filter(q => {
     const searchLower = search.toLowerCase();
