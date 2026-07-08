@@ -197,7 +197,7 @@ function ActivityRow({ item }) {
   );
 }
 
-export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote }) {
+export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, onScopeOpen, onScheduleOpen }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
@@ -232,19 +232,24 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
   const pending = rawPending.map(item => {
     if (item.id.startsWith('action-')) {
       const quoteId = item.id.replace('action-', '');
+      const q = quotes.find(q => q.id === quoteId);
       return { ...item, actions: [
         { label: 'Mark Actioned', icon: CheckCircle2, loading: markingActioned === quoteId, onClick: () => markActioned(quoteId), className: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' },
-        { label: 'Open', icon: ArrowRight, to: item.linkTo, className: 'bg-muted hover:bg-muted/80 text-foreground' },
+        { label: 'Open', icon: ArrowRight, onClick: () => onScopeOpen?.(q), className: 'bg-muted hover:bg-muted/80 text-foreground' },
       ]};
     }
     if (item.id.startsWith('schedule-')) {
+      const quoteId = item.id.replace('schedule-', '');
+      const q = quotes.find(q => q.id === quoteId);
       return { ...item, actions: [
-        { label: 'Schedule Trades', icon: CalendarDays, to: item.linkTo, className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        { label: 'Schedule Trades', icon: CalendarDays, onClick: () => onScheduleOpen?.(q), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
       ]};
     }
     if (item.id.startsWith('eta-')) {
+      const quoteId = item.id.replace('eta-', '');
+      const q = quotes.find(q => q.id === quoteId);
       return { ...item, actions: [
-        { label: 'Add ETAs', icon: Package, to: item.linkTo, className: 'bg-red-50 text-red-700 hover:bg-red-100' },
+        { label: 'Add ETAs', icon: Package, onClick: () => onScopeOpen?.(q), className: 'bg-red-50 text-red-700 hover:bg-red-100' },
       ]};
     }
     return item;

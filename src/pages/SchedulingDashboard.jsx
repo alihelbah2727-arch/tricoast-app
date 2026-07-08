@@ -615,6 +615,8 @@ export default function SchedulingDashboard() {
               materialLineItems={materialLineItems}
               payment1VerifiedByQuote={payment1VerifiedByQuote}
               materialEtaByQuote={materialEtaByQuote}
+              onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
+              onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
             />
           )}
 
