@@ -34,13 +34,13 @@ const TRADE_COLORS = {
 
 function DocPreviewModal({ doc, onClose }) {
   if (!doc) return null;
-  const isImage = doc.url && /\.(jpg|jpeg|png|gif|webp)$/i.test(doc.url);
-  const isPdf = doc.url && /\.pdf$/i.test(doc.url);
+  const nameToCheck = doc.name || doc.url || '';
+  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(nameToCheck) || /\.(jpg|jpeg|png|gif|webp)$/i.test(doc.url || '');
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
-      <div className="bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+      <div className="bg-card rounded-xl shadow-2xl w-full max-w-3xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b">
-          <p className="text-sm font-semibold">{doc.type} — {doc.name || 'Document'}</p>
+          <p className="text-sm font-semibold">{doc.type}{doc.name ? ` — ${doc.name}` : ''}</p>
           <div className="flex items-center gap-2">
             <a href={doc.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
               <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
@@ -48,17 +48,13 @@ function DocPreviewModal({ doc, onClose }) {
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1"><X className="w-4 h-4" /></button>
           </div>
         </div>
-        <div className="flex-1 overflow-auto p-4 max-h-[75vh] flex items-center justify-center bg-muted/20">
+        <div className="flex-1 overflow-auto max-h-[80vh] bg-muted/20">
           {isImage ? (
-            <img src={doc.url} alt={doc.type} className="max-w-full max-h-[65vh] object-contain rounded" />
-          ) : isPdf ? (
-            <iframe src={doc.url} title={doc.type} className="w-full h-[65vh] border-0 rounded" />
-          ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <p className="text-sm">Preview not available for this file type.</p>
-              <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-primary text-xs hover:underline mt-2 inline-block">Download file</a>
+            <div className="p-4 flex items-center justify-center">
+              <img src={doc.url} alt={doc.type} className="max-w-full max-h-[75vh] object-contain rounded" />
             </div>
+          ) : (
+            <iframe src={doc.url} title={doc.type} className="w-full h-[75vh] border-0" />
           )}
         </div>
       </div>
@@ -488,34 +484,34 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
 function BadgePreviewModal({ badge, installerName, onClose }) {
   if (!badge) return null;
-  const isImage = badge.docUrl && /\.(jpg|jpeg|png|gif|webp)$/i.test(badge.docUrl);
-  const isPdf = badge.docUrl && /\.pdf$/i.test(badge.docUrl);
+  // Check both the URL and the filename for extension hints
+  const nameToCheck = badge.docName || badge.docUrl || '';
+  const urlToCheck = badge.docUrl || '';
+  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(nameToCheck) || /\.(jpg|jpeg|png|gif|webp)$/i.test(urlToCheck);
+  // Default to iframe for everything else (browsers handle PDFs and many image types)
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
-      <div className="bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+      <div className="bg-card rounded-xl shadow-2xl w-full max-w-3xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div>
             <p className="text-sm font-semibold">{installerName} — Badge Document</p>
             {badge.badgeNumber && <p className="text-xs text-muted-foreground">ID: {badge.badgeNumber}</p>}
+            {badge.docName && <p className="text-xs text-muted-foreground">{badge.docName}</p>}
           </div>
           <div className="flex items-center gap-2">
             <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <ExternalLink className="w-3.5 h-3.5" /> Open
+              <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
             </a>
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1"><X className="w-4 h-4" /></button>
           </div>
         </div>
-        <div className="flex-1 overflow-auto p-4 max-h-[75vh] flex items-center justify-center bg-muted/20">
+        <div className="flex-1 overflow-auto max-h-[80vh] bg-muted/20">
           {isImage ? (
-            <img src={badge.docUrl} alt="Badge document" className="max-w-full max-h-[65vh] object-contain rounded" />
-          ) : isPdf ? (
-            <iframe src={badge.docUrl} title="Badge PDF" className="w-full h-[65vh] border-0 rounded" />
-          ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <p className="text-sm">Preview not available for this file type.</p>
-              <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="text-primary text-xs hover:underline mt-2 inline-block">Download file</a>
+            <div className="p-4 flex items-center justify-center">
+              <img src={badge.docUrl} alt="Badge document" className="max-w-full max-h-[75vh] object-contain rounded" />
             </div>
+          ) : (
+            <iframe src={badge.docUrl} title="Badge Document" className="w-full h-[75vh] border-0" />
           )}
         </div>
       </div>
