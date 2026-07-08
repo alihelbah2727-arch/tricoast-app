@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,40 +17,20 @@ const STATUS_FILTERS = ['Pending', 'All', 'Approved', 'Rejected'];
 export default function QuoteApprovalsTab() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('Pending');
   const [rejectDialog, setRejectDialog] = useState(null);
   const [rejectNote, setRejectNote] = useState('');
 
-  const isSalesManager = user?.role === 'sales_manager';
-
-  // For sales managers, fetch employees to find their assigned consultants
-  const { data: employees = [] } = useQuery({
-    queryKey: ['approvals-employees', user?.email],
-    queryFn: () => base44.entities.Employee.filter({ manager_email: user?.email }),
-    enabled: isSalesManager && !!user?.email,
-  });
-
-  const assignedRepEmails = useMemo(() => {
-    if (!isSalesManager) return null; // null = no restriction (admin sees all)
-    return new Set(employees.map(e => e.email).filter(Boolean));
-  }, [isSalesManager, employees]);
-
   const { data: allQuotes = [], isLoading } = useQuery({
     queryKey: ['quotesForApproval'],
-    queryFn: () => base44.entities.Quote.filter({}, '-approval_requested_at', 500),
+    queryFn: () => base44.entities.Quote.filter({ approval_status: filter === 'All' ? undefined : undefined }, '-approval_requested_at', 500),
   });
 
   // Filter client-side for flexibility
   const filteredQuotes = allQuotes
     .filter(q => q.approval_status && q.approval_status !== 'not_required')
     .filter(q => filter === 'All' || q.approval_status === (filter === 'Pending' ? 'pending_approval' : filter.toLowerCase()))
-    // Sales manager: only show quotes from their assigned consultants
-    .filter(q => {
-      if (!assignedRepEmails) return true;
-      return assignedRepEmails.has(q.sales_rep_email);
-    })
     .filter(q => {
       if (!search) return true;
       const s = search.toLowerCase();
