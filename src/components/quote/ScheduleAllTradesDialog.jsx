@@ -29,6 +29,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [saving, setSaving] = useState(false);
   const [selectedTrades, setSelectedTrades] = useState(['Labour']);
   const [contractorAssignments, setContractorAssignments] = useState({});
+  const [tradeDurations, setTradeDurations] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -68,7 +69,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       const entry = { date: startDate, type: dateType };
       const existing = quote?.trade_start_dates || {};
       const newDates = { ...existing };
-      selectedTrades.forEach(t => { newDates[t] = entry; });
+      selectedTrades.forEach(t => {
+        newDates[t] = { ...entry, ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
+      });
 
       await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
 
@@ -128,6 +131,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setDateType('tentative');
       setSelectedTrades(['Labour']);
       setContractorAssignments({});
+      setTradeDurations({});
     }
     onOpenChange(val);
   };
@@ -183,7 +187,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                   con => (con.trade === trade || con.trade === 'Multiple') && con.is_active
                 );
                 return (
-                  <div key={trade} className="space-y-1">
+                  <div key={trade} className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
                     </div>
@@ -206,6 +210,17 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                         )}
                       </SelectContent>
                     </Select>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="1"
+                        placeholder="Duration (days)"
+                        value={tradeDurations[trade] || ''}
+                        onChange={e => setTradeDurations(prev => ({ ...prev, [trade]: e.target.value ? parseInt(e.target.value) : undefined }))}
+                        className="h-7 text-xs w-full"
+                      />
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">days</span>
+                    </div>
                   </div>
                 );
               })}
