@@ -12,7 +12,7 @@ import {
   Zap, Droplets, Wind, X, CheckCircle2, Clock,
   CalendarDays, Filter, LayoutList, Calendar,
   Package, ShoppingCart, TrendingUp, ArrowRight, Boxes, ExternalLink, Eye, AlertTriangle,
-  HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare
+  HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare, BadgeCheck
 } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
@@ -372,13 +372,19 @@ export default function SchedulingDashboard() {
     return vals.length > 0;
   };
 
-  const needsActionCount = statusQuotes.filter(q => !isActioned(q)).length;
-  const actionedCount = statusQuotes.filter(q => isActioned(q)).length;
-
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['scheduling-quote-reports'],
     queryFn: () => base44.entities.QuoteReport.list(null, 1000),
   });
+
+  const isCompleted = (q) => {
+    const r = quoteReports.find(r => r.quote_id === q.id);
+    return !!(r?.payment_2_verified || r?.payment_3_verified || q.status === 'Sold Paid in Full');
+  };
+
+  const needsActionCount = statusQuotes.filter(q => !isActioned(q)).length;
+  const actionedCount = statusQuotes.filter(q => isActioned(q) && !isCompleted(q)).length;
+  const completedCount = statusQuotes.filter(q => isCompleted(q)).length;
 
   const payment1VerifiedByQuote = useMemo(() => {
     const map = {};
@@ -395,7 +401,9 @@ export default function SchedulingDashboard() {
     const matchRegion = regionFilter === 'All' || q.region === regionFilter;
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
-    const matchAction = actionFilter === 'needs_action' ? !isActioned(q) : isActioned(q);
+    const matchAction = actionFilter === 'needs_action' ? !isActioned(q)
+      : actionFilter === 'actioned' ? (isActioned(q) && !isCompleted(q))
+      : isCompleted(q);
     const matchAssigned = !isScheduling || assignedDistricts.length === 0 || !activeDistricts || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
@@ -613,6 +621,10 @@ export default function SchedulingDashboard() {
                       <button onClick={() => setActionFilter('actioned')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'actioned' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
                         <CheckCircle2 className="w-4 h-4" />Actioned
                         <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'actioned' ? 'bg-emerald-200 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{actionedCount}</span>
+                      </button>
+                      <button onClick={() => setActionFilter('completed')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${actionFilter === 'completed' ? 'bg-blue-50 border-blue-300 text-blue-800' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}>
+                        <BadgeCheck className="w-4 h-4" />Completed
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${actionFilter === 'completed' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>{completedCount}</span>
                       </button>
                     </div>
                   </div>
