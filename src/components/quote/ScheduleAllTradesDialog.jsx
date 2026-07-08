@@ -38,7 +38,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   });
 
   const toggleTrade = (trade) => {
-    if (trade === 'Labour') return; // Labour is always selected
     setSelectedTrades(prev =>
       prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade]
     );
@@ -159,13 +158,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                     key={trade}
                     type="button"
                     onClick={() => toggleTrade(trade)}
-                    disabled={trade === 'Labour'}
                     className={`px-3 py-1 rounded-md text-xs font-semibold border transition-all ${
-                      trade === 'Labour'
-                        ? `${c.bg} ${c.text} ${c.border} shadow-sm cursor-default`
-                        : active
-                          ? `${c.bg} ${c.text} ${c.border} shadow-sm`
-                          : 'bg-muted/30 text-muted-foreground border-border opacity-40'
+                      active
+                        ? `${c.bg} ${c.text} ${c.border} shadow-sm`
+                        : 'bg-muted/30 text-muted-foreground border-border opacity-40'
                     }`}
                   >
                     {trade}
@@ -272,9 +268,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 <Bell className="w-3.5 h-3.5" /> Notifications that will be sent:
               </div>
               <ul className="space-y-1 text-amber-700 pl-5 list-disc">
-                <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
-                <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
-              </ul>
+                 <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
+                 {selectedTrades.includes('Labour') && (
+                   <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
+                 )}
+               </ul>
               {dateType === 'tentative' && (
                 <p className="text-amber-600 italic pt-0.5">Note: date is tentative — notifications will indicate this.</p>
               )}
