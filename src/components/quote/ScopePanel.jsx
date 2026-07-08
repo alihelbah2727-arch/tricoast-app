@@ -31,7 +31,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false }) {
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -61,7 +61,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [allOptionsTrade, setAllOptionsTrade] = useState(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTrade, setScheduleTrade] = useState(null);
-  const [scheduleAllOpen, setScheduleAllOpen] = useState(false);
+  const [scheduleAllOpen, setScheduleAllOpen] = useState(autoOpenSchedule);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
 
   const getScheduleLabel = (trade) => {

@@ -7,7 +7,7 @@ import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { Link } from 'react-router-dom';
 
-function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onClose }) {
+function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule }) {
   const queryClient = useQueryClient();
 
   const { data: services = [] } = useQuery({
@@ -33,11 +33,12 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onCl
         queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       }}
       suggestedScheduleDate={suggestedScheduleDate}
+      autoOpenSchedule={autoOpenSchedule}
     />
   );
 }
 
-export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose }) {
+export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false }) {
   if (!quote) return null;
 
   return (
@@ -82,6 +83,7 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             materialLineItems={materialLineItems}
             onSendGeneralLabour={onSendGeneralLabour}
             onClose={onClose}
+            autoOpenSchedule={autoOpenSchedule}
           />
         </div>
       </div>

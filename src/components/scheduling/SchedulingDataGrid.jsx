@@ -32,6 +32,7 @@ export default function SchedulingDataGrid({
   onDetailOpen,
   onSendGeneralLabour,
   onScopeOpen,
+  onScheduleOpen,
   contractors,
   quoteReports = [],
   materialOrders = [],
@@ -207,7 +208,7 @@ export default function SchedulingDataGrid({
                             variant="default"
                             className="h-7 px-2.5 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
                             title="Schedule Project"
-                            onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}
+                            onClick={(e) => { e.stopPropagation(); onScheduleOpen ? onScheduleOpen(q) : onScopeOpen(q); }}
                           >
                             <CalendarCheck className="w-3.5 h-3.5" />
                             Schedule

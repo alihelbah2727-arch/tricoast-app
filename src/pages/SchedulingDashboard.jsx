@@ -333,6 +333,7 @@ export default function SchedulingDashboard() {
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
+  const [scopePanelAutoSchedule, setScopePanelAutoSchedule] = useState(false);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -715,7 +716,8 @@ export default function SchedulingDashboard() {
                   servicesByQuote={servicesByQuote}
                   onCommentOpen={(id, num) => openComments(id, num)}
                   onDetailOpen={(q) => setDetailQuote(q)}
-                  onScopeOpen={(q) => setScopePanelQuote(q)}
+                  onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
+                  onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
                   onSendGeneralLabour={(q) => setGeneralLabourSendQuote(q)}
                   contractors={contractors}
                   quoteReports={quoteReports}
@@ -747,7 +749,8 @@ export default function SchedulingDashboard() {
           quote={scopePanelQuote}
           materialLineItems={materialLineItems}
           onSendGeneralLabour={(q) => { setScopePanelQuote(null); setGeneralLabourSendQuote(q); }}
-          onClose={() => setScopePanelQuote(null)}
+          onClose={() => { setScopePanelQuote(null); setScopePanelAutoSchedule(false); }}
+          autoOpenSchedule={scopePanelAutoSchedule}
         />
       )}
 
