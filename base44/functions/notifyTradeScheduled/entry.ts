@@ -48,17 +48,19 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Notify finance — verify 2nd payment
-    for (const u of financeUsers) {
-      notifications.push(
-        base44.asServiceRole.entities.Notification.create({
-          user_email: u.email,
-          quote_id: quoteId,
-          quote_number: quote.quote_number,
-          type: 'scheduling',
-          message: `💳 Finance: Please verify the 2nd payment for ${quote.customer_name} (${quote.quote_number}). ${trade} is scheduled to start ${startDateFormatted}.`,
-        })
-      );
+    // Notify finance — verify 2nd payment (only when Labour is scheduled)
+    if (trade === 'Labour') {
+      for (const u of financeUsers) {
+        notifications.push(
+          base44.asServiceRole.entities.Notification.create({
+            user_email: u.email,
+            quote_id: quoteId,
+            quote_number: quote.quote_number,
+            type: 'scheduling',
+            message: `💳 Finance: Please verify the 2nd payment for ${quote.customer_name} (${quote.quote_number}). Labour is scheduled to start ${startDateFormatted}.`,
+          })
+        );
+      }
     }
 
     await Promise.all(notifications);
