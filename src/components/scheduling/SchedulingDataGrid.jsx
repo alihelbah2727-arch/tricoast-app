@@ -1,10 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, X
+  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatusPill from '@/components/StatusPill';
@@ -53,7 +52,7 @@ export default function SchedulingDataGrid({
     return map;
   }, [leads]);
   const [expandedId, setExpandedId] = useState(null);
-  const [togglingId, setTogglingId] = useState(null);
+  const [togglingId, setTogglingId] = useState(null); // kept for compat but unused
   const [sortCol, setSortCol] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
   const queryClient = useQueryClient();
@@ -83,16 +82,6 @@ export default function SchedulingDataGrid({
       ? String(av).localeCompare(String(bv))
       : String(bv).localeCompare(String(av));
   });
-
-  const toggleActioned = async (q, e) => {
-    e.stopPropagation();
-    setTogglingId(q.id);
-    const newVal = !q.scheduling_notified;
-    await base44.entities.Quote.update(q.id, { scheduling_notified: newVal });
-    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-    toast.success(newVal ? 'Marked as actioned' : 'Moved back to needs action');
-    setTogglingId(null);
-  };
 
   const SortTh = ({ col, label, className = '' }) => (
     <th
@@ -212,18 +201,6 @@ export default function SchedulingDataGrid({
                     {/* Actions */}
                     <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant={q.scheduling_notified ? 'outline' : 'default'}
-                          className={`h-7 w-7 p-0 shrink-0 group/btn ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
-                          disabled={togglingId === q.id}
-                          onClick={(e) => toggleActioned(q, e)}
-                          title={q.scheduling_notified ? 'Actioned — click to unaction' : 'Mark as actioned'}
-                        >
-                          {q.scheduling_notified
-                            ? <><CheckCircle2 className="w-3.5 h-3.5 group-hover/btn:hidden" /><X className="w-3.5 h-3.5 hidden group-hover/btn:block" /></>
-                            : <Clock className="w-3.5 h-3.5" />}
-                        </Button>
                         <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
                         {canEditScopes && (
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Scope Documents" onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>
@@ -253,8 +230,8 @@ export default function SchedulingDataGrid({
                               p1Verified={payment1VerifiedByQuote[q.id]}
                               matEta={materialEtaByQuote[q.id]}
                               materialLineItems={materialLineItems}
-                              onToggleActioned={() => toggleActioned(q, { stopPropagation: () => {} })}
-                              toggling={togglingId === q.id}
+                              onToggleActioned={() => {}}
+                              toggling={false}
                             />
                           </div>
 

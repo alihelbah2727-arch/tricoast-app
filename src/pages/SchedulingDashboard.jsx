@@ -365,8 +365,14 @@ export default function SchedulingDashboard() {
   const allStores = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.store_name || q.store_number).filter(Boolean))].sort(), [statusQuotes]);
   const allDistricts = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.district).filter(Boolean))].sort(), [statusQuotes]);
 
-  const needsActionCount = statusQuotes.filter(q => !q.scheduling_notified).length;
-  const actionedCount = statusQuotes.filter(q => !!q.scheduling_notified).length;
+  const isActioned = (q) => {
+    const dates = q.trade_start_dates || {};
+    const vals = Object.values(dates).filter(v => v);
+    return vals.length > 0;
+  };
+
+  const needsActionCount = statusQuotes.filter(q => !isActioned(q)).length;
+  const actionedCount = statusQuotes.filter(q => isActioned(q)).length;
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['scheduling-quote-reports'],
@@ -388,7 +394,7 @@ export default function SchedulingDashboard() {
     const matchRegion = regionFilter === 'All' || q.region === regionFilter;
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
-    const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
+    const matchAction = actionFilter === 'needs_action' ? !isActioned(q) : isActioned(q);
     const matchAssigned = !isScheduling || assignedDistricts.length === 0 || !activeDistricts || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
@@ -399,7 +405,7 @@ export default function SchedulingDashboard() {
     if (actionFilter !== 'needs_action') return new Set();
     const stale = new Set();
     filtered.forEach(q => {
-      if (!q.scheduling_notified && q.updated_date) {
+      if (!isActioned(q) && q.updated_date) {
         const updated = new Date(q.updated_date);
         const hoursSinceUpdate = (now - updated) / (1000 * 60 * 60);
         if (hoursSinceUpdate > 48) stale.add(q.id);
