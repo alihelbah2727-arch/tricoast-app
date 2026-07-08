@@ -32,6 +32,7 @@ import SchedulingDataGrid from '@/components/scheduling/SchedulingDataGrid';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 import DailyActivityOverview from '@/components/scheduling/DailyActivityOverview';
 import DailyBriefingOverview from '@/components/scheduling/DailyBriefingOverview';
+import MaterialsStatusPanel from '@/components/scheduling/MaterialsStatusPanel';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -275,6 +276,42 @@ function MaterialsPulseTab({ quotes, quoteReports, materialLineItems, materialOr
           <p className="text-muted-foreground">No online material orders tracked for sold jobs.</p>
         </Card>
       )}
+    </div>
+  );
+}
+
+// ─── Materials Hub Tab (Pulse + Status) ───────────────────────────────────────
+function MaterialsHubTab({ quotes, quoteReports, materialLineItems, materialOrders }) {
+  const [matSubTab, setMatSubTab] = useState('pulse');
+  return (
+    <div>
+      <div className="flex gap-1 mb-6 border-b">
+        {[
+          { id: 'pulse', label: 'Materials Pulse' },
+          { id: 'status', label: 'Material Status' },
+        ].map(t => (
+          <button
+            key={t.id}
+            onClick={() => setMatSubTab(t.id)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-all -mb-px ${
+              matSubTab === t.id
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {matSubTab === 'pulse' && (
+        <MaterialsPulseTab
+          quotes={quotes}
+          quoteReports={quoteReports}
+          materialLineItems={materialLineItems}
+          materialOrders={materialOrders}
+        />
+      )}
+      {matSubTab === 'status' && <MaterialsStatusPanel />}
     </div>
   );
 }
@@ -743,7 +780,7 @@ export default function SchedulingDashboard() {
 
       {/* ── Materials Pulse Tab ── */}
       {hubTab === 'materials' && (
-        <MaterialsPulseTab
+        <MaterialsHubTab
           quotes={quotes}
           quoteReports={quoteReports}
           materialLineItems={materialLineItems}
