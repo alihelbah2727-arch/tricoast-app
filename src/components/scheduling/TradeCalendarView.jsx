@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 
 const TRADE_COLORS = {
   Labour:     { dot: 'bg-red-500',     pill: 'bg-red-50 text-red-700 border-red-200' },
-  Plumbing:   { dot: 'bg-violet-500',  pill: 'bg-violet-50 text-violet-700 border-violet-200' },
-  Electrical: { dot: 'bg-orange-500',  pill: 'bg-orange-50 text-orange-700 border-orange-200' },
+  Plumbing:   { dot: 'bg-blue-500',    pill: 'bg-blue-50 text-blue-700 border-blue-200' },
+  Electrical: { dot: 'bg-amber-500',   pill: 'bg-amber-50 text-amber-700 border-amber-200' },
   HVAC:       { dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
 };
 
@@ -121,7 +121,7 @@ export default function TradeCalendarView({ quotes }) {
                       ${TRADE_COLORS[ev.trade].pill}
                       ${ev.type === 'tentative' ? 'opacity-75 italic' : ''}
                     `}
-                    title={`${ev.trade} — ${ev.quote.customer_name} (${ev.type})`}
+                    title={`${ev.trade} — ${ev.quote.customer_name} · ${ev.quote.lead_id || ev.quote.quote_number} (${ev.type})`}
                   >
                     {ev.type === 'tentative' ? '~' : ''}{ev.trade.slice(0, 4)} · {ev.quote.customer_name?.split(' ')[0]}
                   </div>
@@ -148,16 +148,16 @@ export default function TradeCalendarView({ quotes }) {
                 className={`flex items-start gap-2.5 p-3 rounded-lg border ${TRADE_COLORS[ev.trade].pill} cursor-pointer hover:opacity-80 transition-opacity`}
                 onClick={() => navigate(`/quote-preview/${ev.quote.id}`)}
               >
-                <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${TRADE_COLORS[ev.trade].dot}`} />
+                <span className={`mt-1 w-2.5 h-2.5 rounded-full shrink-0 ${TRADE_COLORS[ev.trade].dot}`} />
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold flex items-center gap-1">
+                  <div className="text-xs font-bold flex items-center gap-1">
                     {ev.trade}
                     {ev.type === 'tentative' && (
                       <span className="text-[10px] font-normal opacity-70 italic">(tentative)</span>
                     )}
                   </div>
-                  <div className="text-xs font-medium truncate">{ev.quote.customer_name}</div>
-                  <div className="text-[10px] opacity-70 truncate">{ev.quote.quote_number} · {ev.quote.renovation_type}</div>
+                  <div className="text-sm font-semibold truncate">{ev.quote.customer_name}</div>
+                  <div className="text-[10px] opacity-70 truncate font-mono">Lead: {ev.quote.lead_id || ev.quote.quote_number}</div>
                 </div>
               </div>
             ))}
