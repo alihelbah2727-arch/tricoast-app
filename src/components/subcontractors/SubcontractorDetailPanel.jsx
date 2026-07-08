@@ -39,10 +39,16 @@ function DocPreviewModal({ doc, onClose }) {
   useEffect(() => {
     if (!doc?.url) return;
     setLoadingUrl(true);
-    base44.integrations.Core.CreateFileSignedUrl({ file_uri: doc.url, expires_in: 600 })
-      .then(res => setSignedUrl(res.signed_url))
-      .catch(() => setSignedUrl(doc.url))
-      .finally(() => setLoadingUrl(false));
+    const isPublic = doc.url.startsWith('http://') || doc.url.startsWith('https://');
+    if (isPublic) {
+      setSignedUrl(doc.url);
+      setLoadingUrl(false);
+    } else {
+      base44.integrations.Core.CreateFileSignedUrl({ file_uri: doc.url, expires_in: 600 })
+        .then(res => setSignedUrl(res.signed_url))
+        .catch(() => setSignedUrl(doc.url))
+        .finally(() => setLoadingUrl(false));
+    }
   }, [doc?.url]);
 
   if (!doc) return null;
@@ -513,10 +519,16 @@ function BadgePreviewModal({ badge, installerName, onClose }) {
   useEffect(() => {
     if (!badge?.docUrl) return;
     setLoadingUrl(true);
-    base44.integrations.Core.CreateFileSignedUrl({ file_uri: badge.docUrl, expires_in: 600 })
-      .then(res => setSignedUrl(res.signed_url))
-      .catch(() => setSignedUrl(badge.docUrl))
-      .finally(() => setLoadingUrl(false));
+    const isPublic = badge.docUrl.startsWith('http://') || badge.docUrl.startsWith('https://');
+    if (isPublic) {
+      setSignedUrl(badge.docUrl);
+      setLoadingUrl(false);
+    } else {
+      base44.integrations.Core.CreateFileSignedUrl({ file_uri: badge.docUrl, expires_in: 600 })
+        .then(res => setSignedUrl(res.signed_url))
+        .catch(() => setSignedUrl(badge.docUrl))
+        .finally(() => setLoadingUrl(false));
+    }
   }, [badge?.docUrl]);
 
   if (!badge) return null;
