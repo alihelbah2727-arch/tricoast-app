@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, Users } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -219,51 +219,6 @@ export default function JobDetailDrawer({ quote, onClose }) {
             <InfoRow label="Quote Date" value={quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : null} />
             <InfoRow label="Site Visit" value={quote.site_visit_date ? format(new Date(quote.site_visit_date), 'MMM d, yyyy') : null} />
           </Section>
-
-          {/* Lead Interactions */}
-          {lead && (
-            <Section title="Lead Interactions" icon={Users} defaultOpen={false}>
-              <InfoRow label="Lead Status" value={lead.status} />
-              <InfoRow label="Lead Source" value={lead.source} />
-              <InfoRow label="Lead Captured" value={lead.date_lead_captured ? format(new Date(lead.date_lead_captured), 'MMM d, yyyy') : null} />
-              <InfoRow label="Renovation Type" value={lead.renovation_type} />
-              {lead.closing_reason_category && (
-                <InfoRow label="Closing Reason" value={lead.closing_reason_category} />
-              )}
-              {lead.closing_reason_notes && (
-                <div className="py-1.5 border-b last:border-0">
-                  <p className="text-xs text-muted-foreground mb-1">Closing Notes</p>
-                  <p className="text-xs">{lead.closing_reason_notes}</p>
-                </div>
-              )}
-              {lead.notes && (
-                <div className="py-1.5 border-b last:border-0">
-                  <p className="text-xs text-muted-foreground mb-1">Lead Notes</p>
-                  <p className="text-xs">{lead.notes}</p>
-                </div>
-              )}
-              {lead.conversation?.length > 0 && (
-                <div className="mt-3 pt-3 border-t">
-                  <p className="text-xs font-semibold text-muted-foreground mb-2">Conversation History ({lead.conversation.length})</p>
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {lead.conversation.map((msg, idx) => (
-                      <div key={idx} className={`text-xs rounded-lg p-2.5 ${msg.sender_role === 'sales_rep' ? 'bg-blue-50 border border-blue-100' : 'bg-muted/40 border'}`}>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className={`font-semibold ${msg.sender_role === 'sales_rep' ? 'text-blue-700' : 'text-foreground'}`}>
-                            {msg.sender}
-                          </span>
-                          <span className="text-muted-foreground text-[10px]">
-                            {msg.timestamp ? format(new Date(msg.timestamp), 'MMM d, h:mm a') : ''}
-                          </span>
-                        </div>
-                        <p className="text-foreground leading-relaxed">{msg.content}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </Section>
-          )}
 
           {/* Financials */}
           <Section title="Financials" icon={DollarSign} defaultOpen={false}>

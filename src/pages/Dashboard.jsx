@@ -11,7 +11,6 @@ import {
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
-import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
 
@@ -58,7 +57,6 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [soldDrilldownOpen, setSoldDrilldownOpen] = useState(false);
   const [approvalsDrilldownOpen, setApprovalsDrilldownOpen] = useState(false);
-  const [drawerQuote, setDrawerQuote] = useState(null);
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
@@ -289,10 +287,8 @@ export default function Dashboard() {
 
       {/* Sold Jobs Progress */}
       {(isAdmin || isSalesManager || isEstimator || isFinance) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={soldQuotes} quoteReports={quoteReports} onViewDetails={setDrawerQuote} />
+        <SoldJobsProgress soldQuotes={soldQuotes} quoteReports={quoteReports} />
       )}
-
-      {drawerQuote && <JobDetailDrawer quote={drawerQuote} onClose={() => setDrawerQuote(null)} />}
 
       {/* Pending Approvals Drilldown */}
       <Sheet open={approvalsDrilldownOpen} onOpenChange={setApprovalsDrilldownOpen}>

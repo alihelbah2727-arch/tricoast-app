@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
-
+import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 
 /**
  * Job progress stages aligned with ActionItemsPanel steps:
@@ -311,7 +311,7 @@ const FILTER_GROUPS = [
   { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
 ];
 
-export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], onViewDetails }) {
+export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] }) {
   const navigate = useNavigate();
 
   const reportsByQuoteId = useMemo(() => {
@@ -322,6 +322,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
 
   const getReport = (quote) => reportsByQuoteId[quote.id] || null;
   const [activeFilter, setActiveFilter] = useState('all');
+  const [drawerQuote, setDrawerQuote] = useState(null);
 
   // Count per filter group
   const filterCounts = useMemo(() => {
@@ -386,7 +387,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
               </div>
               <div className="p-2 space-y-1">
                 {activeJobs.map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={onViewDetails} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
                 ))}
               </div>
             </div>
@@ -398,7 +399,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
               </div>
               <div className="p-2 space-y-1">
                 {completedJobs.slice(0, 5).map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={onViewDetails} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
                 ))}
                 {completedJobs.length > 5 && (
                   <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>
@@ -407,6 +408,9 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
             </div>
           )}
         </Card>
+      )}
+      {drawerQuote && (
+        <JobDetailDrawer quote={drawerQuote} onClose={() => setDrawerQuote(null)} />
       )}
     </section>
   );
