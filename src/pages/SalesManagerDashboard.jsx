@@ -148,14 +148,12 @@ export default function SalesManagerDashboard() {
       && (!selectedDistrict || q.district === selectedDistrict);
   }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
 
-  // All sold quotes filtered by rep/region/district AND date range (using updated_date as sold date)
-  const filteredAllSold = useMemo(() => allSoldQuotes.filter(q => {
-    const d = new Date(q.updated_date || q.created_date || 0);
-    return d >= filterStart && d <= filterEnd
-      && (!selectedRep || q.sales_rep_email === selectedRep)
-      && (!selectedRegion || q.region === selectedRegion)
-      && (!selectedDistrict || q.district === selectedDistrict);
-  }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict]);
+  // All sold quotes filtered by rep/region/district (NOT date-filtered — full history)
+  const filteredAllSold = useMemo(() => allSoldQuotes.filter(q =>
+    (!selectedRep || q.sales_rep_email === selectedRep) &&
+    (!selectedRegion || q.region === selectedRegion) &&
+    (!selectedDistrict || q.district === selectedDistrict)
+  ), [allSoldQuotes, selectedRep, selectedRegion, selectedDistrict]);
 
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
