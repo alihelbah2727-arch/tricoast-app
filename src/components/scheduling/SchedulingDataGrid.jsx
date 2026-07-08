@@ -3,7 +3,7 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown
+  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatusPill from '@/components/StatusPill';
@@ -201,7 +201,20 @@ export default function SchedulingDataGrid({
                     {/* Actions */}
                     <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
-                        <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
+                        {q.scheduling_ready === true ? (
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="h-7 px-2.5 text-xs gap-1.5 bg-teal-600 hover:bg-teal-700 text-white"
+                            title="Schedule Project"
+                            onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}
+                          >
+                            <CalendarCheck className="w-3.5 h-3.5" />
+                            Schedule
+                          </Button>
+                        ) : (
+                          <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
+                        )}
                         {canEditScopes && (
                           <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Scope Documents" onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>
                             <HardHat className="w-3.5 h-3.5" />
