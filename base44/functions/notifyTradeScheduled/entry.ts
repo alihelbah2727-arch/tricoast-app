@@ -43,24 +43,22 @@ Deno.serve(async (req) => {
           quote_id: quoteId,
           quote_number: quote.quote_number,
           type: 'po_message',
-          message: `📦 Order materials by ${materialOrderDate} for ${trade} work on ${quote.customer_name} (${quote.quote_number}). Start date: ${startDateFormatted}.`,
+          message: `📦 Materials needed for ${trade} work on ${quote.customer_name} (${quote.quote_number}). Start date: ${startDateFormatted}. Please ensure materials are ordered by ${materialOrderDate} (2 days prior).`,
         })
       );
     }
 
-    // Notify finance — verify 2nd payment (Labour only)
-    if (trade === 'Labour') {
-      for (const u of financeUsers) {
-        notifications.push(
-          base44.asServiceRole.entities.Notification.create({
-            user_email: u.email,
-            quote_id: quoteId,
-            quote_number: quote.quote_number,
-            type: 'scheduling',
-            message: `💳 Finance: Please verify the 2nd payment for ${quote.customer_name} (${quote.quote_number}). Labour is scheduled to start ${startDateFormatted}.`,
-          })
-        );
-      }
+    // Notify finance — verify 2nd payment
+    for (const u of financeUsers) {
+      notifications.push(
+        base44.asServiceRole.entities.Notification.create({
+          user_email: u.email,
+          quote_id: quoteId,
+          quote_number: quote.quote_number,
+          type: 'scheduling',
+          message: `💳 Finance: Please verify the 2nd payment for ${quote.customer_name} (${quote.quote_number}). ${trade} is scheduled to start ${startDateFormatted}.`,
+        })
+      );
     }
 
     await Promise.all(notifications);
