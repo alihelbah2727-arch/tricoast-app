@@ -282,13 +282,13 @@ function MaterialsPulseTab({ quotes, quoteReports, materialLineItems, materialOr
 
 // ─── Materials Hub Tab (Pulse + Status) ───────────────────────────────────────
 function MaterialsHubTab({ quotes, quoteReports, materialLineItems, materialOrders }) {
-  const [matSubTab, setMatSubTab] = useState('pulse');
+  const [matSubTab, setMatSubTab] = useState('status');
   return (
     <div>
       <div className="flex gap-1 mb-6 border-b">
         {[
-          { id: 'pulse', label: 'Materials Pulse' },
           { id: 'status', label: 'Material Status' },
+          { id: 'pulse', label: 'Materials Pulse' },
         ].map(t => (
           <button
             key={t.id}
