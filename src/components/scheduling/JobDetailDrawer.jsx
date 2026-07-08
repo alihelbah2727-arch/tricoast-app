@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, ClipboardList, MapPin, Phone, Mail } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -546,59 +546,6 @@ export default function JobDetailDrawer({ quote, onClose }) {
               </div>
             )}
           </Section>
-
-          {/* Lead Info */}
-          {lead && (
-            <Section title="Lead Information" icon={ClipboardList} defaultOpen={false}>
-              <InfoRow label="Lead #" value={lead.lead_number} />
-              <InfoRow label="Status" value={lead.status} />
-              <InfoRow label="Source" value={lead.source} />
-              <InfoRow label="Date Captured" value={lead.date_lead_captured ? format(new Date(lead.date_lead_captured), 'MMM d, yyyy') : null} />
-              <InfoRow label="Site Visit" value={lead.site_visit_date ? format(new Date(lead.site_visit_date), 'MMM d, yyyy') : null} />
-              <InfoRow label="Project Type" value={lead.project_type} />
-              <InfoRow label="Closing Reason" value={lead.closing_reason_category} />
-              {lead.closing_reason_notes && (
-                <div className="mt-2 pt-2 border-t">
-                  <p className="text-xs text-muted-foreground mb-1">Closing Notes</p>
-                  <p className="text-xs">{lead.closing_reason_notes}</p>
-                </div>
-              )}
-              {lead.notes && (
-                <div className="mt-2 pt-2 border-t">
-                  <p className="text-xs text-muted-foreground mb-1">Lead Notes</p>
-                  <p className="text-xs">{lead.notes}</p>
-                </div>
-              )}
-              {lead.conversation?.length > 0 && (
-                <div className="mt-2 pt-2 border-t">
-                  <p className="text-xs font-semibold text-muted-foreground mb-2">Conversation ({lead.conversation.length})</p>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {lead.conversation.map((msg, i) => (
-                      <div key={i} className={`text-xs rounded-lg p-2 ${msg.sender_role === 'sales_rep' ? 'bg-blue-50 border border-blue-100' : 'bg-muted/40 border'}`}>
-                        <p className="text-foreground">{msg.content}</p>
-                        <div className="flex items-center gap-2 mt-1 text-muted-foreground">
-                          <span className="font-medium">{msg.sender}</span>
-                          {msg.timestamp && <span>{format(new Date(msg.timestamp), 'MMM d, h:mm a')}</span>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {lead.project_photos?.length > 0 && (
-                <div className="mt-2 pt-2 border-t">
-                  <p className="text-xs font-semibold text-muted-foreground mb-2">Project Photos ({lead.project_photos.length})</p>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {lead.project_photos.slice(0, 6).map((photo, i) => (
-                      <a key={i} href={photo.url} target="_blank" rel="noopener noreferrer">
-                        <img src={photo.url} alt={photo.name || `Photo ${i + 1}`} className="w-full h-16 object-cover rounded-md border hover:opacity-80 transition-opacity" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </Section>
-          )}
 
           {/* Notes */}
           {(quote.notes || quote.after_sold_notes) && (
