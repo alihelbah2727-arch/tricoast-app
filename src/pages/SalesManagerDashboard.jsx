@@ -151,8 +151,6 @@ export default function SalesManagerDashboard() {
   const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.total || 0), 0);
   const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
   const conversionRate = totalLeads > 0 ? Math.round((soldQuotes / totalLeads) * 100) : 0;
-  const sentQuotes = filteredQuotes.filter(q => ['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status)).length;
-  const closeRate = sentQuotes > 0 ? Math.round((filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length / sentQuotes) * 100) : 0;
   const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.total || 0), 0);
   const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
 
@@ -290,10 +288,9 @@ export default function SalesManagerDashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${pipelineStats.sold} sold`} color="text-blue-600" bgColor="bg-blue-50" />
-        <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} sold`} color="text-indigo-600" bgColor="bg-indigo-50" />
-        <KPICard icon={Percent} label="Close Rate" value={`${closeRate}%`} sub={`${filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length} sold / ${sentQuotes} sent`} color="text-emerald-600" bgColor="bg-emerald-50" />
+        <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" />
         <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" />
         <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub="lead to sold" color="text-blue-600" bgColor="bg-blue-50" />
         <KPICard icon={TrendingUp} label="Avg Deal" value={formatCurrency(avgDealSize)} sub="per sold quote" color="text-purple-600" bgColor="bg-purple-50" />
