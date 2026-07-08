@@ -42,7 +42,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [sendScopeConfig, setSendScopeConfig] = useState({ priceMode: 'full', showLineAmounts: true, showTotals: true });
 
   const SEND_CONFIGS = [
-    { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: true, showTotals: true, hideMgmtFee: false },
+    { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
     { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true },
     { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
     { label: 'All Options (Preview)', priceMode: 'all', showLineAmounts: false, showTotals: true, isMultiOption: true, hideMgmtFee: false },

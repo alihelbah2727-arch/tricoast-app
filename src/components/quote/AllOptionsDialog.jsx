@@ -27,7 +27,7 @@ export default function AllOptionsDialog({ open, onOpenChange, trade, quoteId, c
   }, [open, quoteId]);
 
   const OPTIONS = [
-    { key: 'totals_mgmt', label: 'Totals & Mgmt Fee', config: { priceMode: 'full', showLineAmounts: true, showTotals: true, hideMgmtFee: false } },
+    { key: 'totals_mgmt', label: 'Totals & Mgmt Fee', config: { priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: false } },
     { key: 'totals_only', label: 'Totals Only', config: { priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true } },
     { key: 'mgmt_only', label: 'Mgmt Fee Only', config: { priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false } },
   ];
