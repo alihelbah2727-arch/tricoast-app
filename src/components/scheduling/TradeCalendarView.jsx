@@ -123,7 +123,7 @@ export default function TradeCalendarView({ quotes }) {
                     `}
                     title={`${ev.trade} — ${ev.quote.customer_name} · ${ev.quote.lead_id || ev.quote.quote_number} (${ev.type})`}
                   >
-                    {ev.type === 'tentative' ? '~' : ''}{ev.trade.slice(0, 4)} · {ev.quote.customer_name?.split(' ')[0]}
+                    {ev.type === 'tentative' ? '~' : ''}{ev.trade} · {ev.quote.customer_name?.split(' ')[0]}
                   </div>
                 ))}
                 {events.length > 3 && (
