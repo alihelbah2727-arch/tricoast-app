@@ -107,7 +107,7 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const [uploadingBadge, setUploadingBadge] = useState(false);
   const [viewingDocs, setViewingDocs] = useState(null); // installer index for doc viewer
   const [newForm, setNewForm] = useState({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] });
-  const setN = (k, v) => setNewForm(f => ({ ...f, [k]: v }));
+  const setN = (k, v) => setNewForm(f => ({ ...f, [k]: typeof v === 'function' ? v(f[k]) : v }));
 
 
   const handleAdd = () => {
@@ -319,8 +319,11 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
                     setUploadingBadge(true);
                     try {
                       const { file_url } = await base44.integrations.Core.UploadFile({ file });
-                      updateBadge('document_url', file_url);
-                      updateBadge('document_name', file.name);
+                      setN('home_depot_badges', prev => {
+                        const updated = [...(prev || [])];
+                        updated[idx] = { ...updated[idx], document_url: file_url, document_name: file.name };
+                        return updated;
+                      });
                       toast.success('Badge document uploaded');
                     } catch { toast.error('Upload failed'); }
                     finally { setUploadingBadge(false); }
