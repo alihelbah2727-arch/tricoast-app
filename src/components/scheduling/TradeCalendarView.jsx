@@ -119,11 +119,11 @@ export default function TradeCalendarView({ quotes }) {
                     key={i}
                     className={`text-[10px] px-1.5 py-0.5 rounded border font-medium truncate leading-tight
                       ${TRADE_COLORS[ev.trade].pill}
-                      ${ev.type === 'tentative' ? 'opacity-75 italic' : ''}
+                      ${ev.type === 'tentative' ? 'opacity-60 border-dashed' : 'border-solid'}
                     `}
                     title={`${ev.trade} — ${ev.quote.customer_name} · ${ev.quote.lead_id || ev.quote.quote_number} (${ev.type})`}
                   >
-                    {ev.type === 'tentative' ? '~' : ''}{ev.trade} · {ev.quote.customer_name?.split(' ')[0]}
+                    {ev.type === 'tentative' ? '◌ ' : '● '}{ev.trade} · {ev.quote.customer_name?.split(' ')[0]}
                   </div>
                 ))}
                 {events.length > 3 && (
