@@ -1,11 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { format } from 'date-fns';
 import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MapPin, MessageSquare, Eye, HardHat, Package, ArrowUpDown, X
+  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatusPill from '@/components/StatusPill';
@@ -110,19 +109,14 @@ export default function SchedulingDataGrid({
   return (
     <div className="border rounded-xl overflow-hidden bg-card shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] text-sm border-collapse">
+        <table className="w-full text-sm border-collapse">
           <thead className="bg-muted/50 border-b sticky top-0 z-10">
             <tr>
-              <th className="w-8 px-2 py-2.5" />
+              <th className="w-6 px-2 py-2.5" />
               <SortTh col="quote_number" label="Quote / Job" />
               <SortTh col="customer_name" label="Customer" />
-              <SortTh col="renovation_type" label="Type" className="hidden xl:table-cell" />
-              <SortTh col="sales_rep_name" label="Rep" className="hidden lg:table-cell" />
-              <SortTh col="region" label="Region" className="hidden xl:table-cell" />
               <SortTh col="urgency" label="Priority" />
               <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Progress</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">Materials</th>
               <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
@@ -172,31 +166,17 @@ export default function SchedulingDataGrid({
 
                     {/* Customer */}
                     <td className="px-3 py-3">
-                      <span className="font-medium text-foreground">{q.customer_name}</span>
-                    </td>
-
-                    {/* Renovation Type */}
-                    <td className="px-3 py-3 hidden xl:table-cell">
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Wrench className="w-3 h-3 shrink-0" />
-                        {q.renovation_type || '—'}
-                      </span>
-                    </td>
-
-                    {/* Rep */}
-                    <td className="px-3 py-3 hidden lg:table-cell">
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <User className="w-3 h-3 shrink-0" />
-                        {q.sales_rep_name || '—'}
-                      </span>
-                    </td>
-
-                    {/* Region */}
-                    <td className="px-3 py-3 hidden xl:table-cell">
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <MapPin className="w-3 h-3 shrink-0" />
-                        {q.region || '—'}
-                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-medium text-foreground">{q.customer_name}</span>
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Wrench className="w-3 h-3 shrink-0" />{q.renovation_type || '—'}
+                        </span>
+                        {q.sales_rep_name && (
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <User className="w-3 h-3 shrink-0" />{q.sales_rep_name}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Priority / Urgency */}
@@ -214,7 +194,7 @@ export default function SchedulingDataGrid({
                       )}
                     </td>
 
-                    {/* Status (P1 + Scheduled) */}
+                    {/* Status */}
                     <td className="px-3 py-3">
                       <div className="flex flex-col gap-1">
                         <StatusPill status={q.status} />
@@ -227,27 +207,6 @@ export default function SchedulingDataGrid({
                           <span className="inline-flex items-center gap-1 text-xs text-teal-700"><CheckCircle2 className="w-3 h-3" />Scheduled</span>
                         )}
                       </div>
-                    </td>
-
-                    {/* Progress Bar */}
-                    <td className="px-3 py-3">
-                      <LeadProgressBar
-                        lead={{ status: q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'Sold' : 'In Progress' }}
-                        quote={q}
-                        report={quoteReports.find(r => r.quote_id === q.id)}
-                        materialOrder={materialOrders.find(mo => mo.quote_id === q.id)}
-                      />
-                    </td>
-
-                    {/* Materials */}
-                    <td className="px-3 py-3 hidden lg:table-cell">
-                      {hasOnlineMaterials ? (
-                        allEtaEntered
-                          ? <span className="inline-flex items-center gap-1 text-xs text-teal-700"><Package className="w-3 h-3" />Ready{latestEta ? ` · ${format(new Date(latestEta + 'T12:00:00'), 'MMM d')}` : ''}</span>
-                          : <span className="inline-flex items-center gap-1 text-xs text-blue-600"><Package className="w-3 h-3" />{matEta.withEta}/{matEta.total} ETA</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/50">—</span>
-                      )}
                     </td>
 
                     {/* Actions */}
@@ -289,7 +248,7 @@ export default function SchedulingDataGrid({
                   {/* ── Expanded Row ── */}
                   {isExpanded && (
                     <tr>
-                      <td colSpan={10} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
+                      <td colSpan={6} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
                         <div className="px-6 py-4">
                           {/* Action Items */}
                           <div className="mb-4">
