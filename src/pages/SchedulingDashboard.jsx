@@ -389,7 +389,7 @@ export default function SchedulingDashboard() {
     const matchStore = storeFilter === 'All' || q.store_name === storeFilter || q.store_number === storeFilter;
     const matchDistrict = districtFilter === 'All' || q.district === districtFilter;
     const matchAction = actionFilter === 'needs_action' ? !q.scheduling_notified : !!q.scheduling_notified;
-    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || viewMode === 'all_sold' || viewMode === 'p1_verified' || !activeDistricts || activeDistricts.has(q.district);
+    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || !activeDistricts || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
     return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1;
