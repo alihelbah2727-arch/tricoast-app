@@ -547,13 +547,15 @@ function HomeDepotBadgesSection({ subcontractorId }) {
           const badges = [];
           if (inst.home_depot_badges && inst.home_depot_badges.length > 0) {
             inst.home_depot_badges.forEach((b, bi) => {
-              // For single-badge installers, fall back to the flat document fields on the installer
               const isSingleBadge = inst.home_depot_badges.length === 1;
+              // Treat empty strings as null for URLs
+              const docUrl = b.document_url || (isSingleBadge ? inst.home_depot_badge_document_url : null) || null;
+              const docName = b.document_name || (isSingleBadge ? inst.home_depot_badge_document_name : null) || null;
               badges.push({
                 expiry: b.expiry_date || (isSingleBadge ? inst.home_depot_badge_expiry : null) || null,
                 badgeNumber: b.badge_number || null,
-                docUrl: b.document_url || (isSingleBadge ? inst.home_depot_badge_document_url : null) || null,
-                docName: b.document_name || (isSingleBadge ? inst.home_depot_badge_document_name : null) || null,
+                docUrl: docUrl && docUrl.trim() ? docUrl.trim() : null,
+                docName: docName && docName.trim() ? docName.trim() : null,
                 printStatus: b.print_status || null,
                 installerName: b.installer_name || inst.name
               });
