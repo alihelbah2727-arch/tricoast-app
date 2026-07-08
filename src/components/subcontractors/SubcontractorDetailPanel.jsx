@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -33,28 +33,47 @@ const TRADE_COLORS = {
 
 
 function DocPreviewModal({ doc, onClose }) {
+  const [signedUrl, setSignedUrl] = useState(null);
+  const [loadingUrl, setLoadingUrl] = useState(true);
+
+  useEffect(() => {
+    if (!doc?.url) return;
+    setLoadingUrl(true);
+    base44.integrations.Core.CreateFileSignedUrl({ file_uri: doc.url, expires_in: 600 })
+      .then(res => setSignedUrl(res.signed_url))
+      .catch(() => setSignedUrl(doc.url))
+      .finally(() => setLoadingUrl(false));
+  }, [doc?.url]);
+
   if (!doc) return null;
   const nameToCheck = doc.name || doc.url || '';
   const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(nameToCheck) || /\.(jpg|jpeg|png|gif|webp)$/i.test(doc.url || '');
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
       <div className="bg-card rounded-xl shadow-2xl w-full max-w-3xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <p className="text-sm font-semibold">{doc.type}{doc.name ? ` — ${doc.name}` : ''}</p>
           <div className="flex items-center gap-2">
-            <a href={doc.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
-            </a>
+            {signedUrl && (
+              <a href={signedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
+              </a>
+            )}
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1"><X className="w-4 h-4" /></button>
           </div>
         </div>
         <div className="flex-1 overflow-auto max-h-[80vh] bg-muted/20">
-          {isImage ? (
+          {loadingUrl ? (
+            <div className="flex items-center justify-center h-[75vh]">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : isImage ? (
             <div className="p-4 flex items-center justify-center">
-              <img src={doc.url} alt={doc.type} className="max-w-full max-h-[75vh] object-contain rounded" />
+              <img src={signedUrl} alt={doc.type} className="max-w-full max-h-[75vh] object-contain rounded" />
             </div>
           ) : (
-            <iframe src={doc.url} title={doc.type} className="w-full h-[75vh] border-0" />
+            <iframe src={signedUrl} title={doc.type} className="w-full h-[75vh] border-0" />
           )}
         </div>
       </div>
@@ -485,12 +504,22 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 }
 
 function BadgePreviewModal({ badge, installerName, onClose }) {
+  const [signedUrl, setSignedUrl] = useState(null);
+  const [loadingUrl, setLoadingUrl] = useState(true);
+
+  useEffect(() => {
+    if (!badge?.docUrl) return;
+    setLoadingUrl(true);
+    base44.integrations.Core.CreateFileSignedUrl({ file_uri: badge.docUrl, expires_in: 600 })
+      .then(res => setSignedUrl(res.signed_url))
+      .catch(() => setSignedUrl(badge.docUrl))
+      .finally(() => setLoadingUrl(false));
+  }, [badge?.docUrl]);
+
   if (!badge) return null;
-  // Check both the URL and the filename for extension hints
   const nameToCheck = badge.docName || badge.docUrl || '';
-  const urlToCheck = badge.docUrl || '';
-  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(nameToCheck) || /\.(jpg|jpeg|png|gif|webp)$/i.test(urlToCheck);
-  // Default to iframe for everything else (browsers handle PDFs and many image types)
+  const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(nameToCheck) || /\.(jpg|jpeg|png|gif|webp)$/i.test(badge.docUrl || '');
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
       <div className="bg-card rounded-xl shadow-2xl w-full max-w-3xl mx-4 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
@@ -501,19 +530,25 @@ function BadgePreviewModal({ badge, installerName, onClose }) {
             {badge.docName && <p className="text-xs text-muted-foreground">{badge.docName}</p>}
           </div>
           <div className="flex items-center gap-2">
-            <a href={badge.docUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
-            </a>
+            {signedUrl && (
+              <a href={signedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
+              </a>
+            )}
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1"><X className="w-4 h-4" /></button>
           </div>
         </div>
         <div className="flex-1 overflow-auto max-h-[80vh] bg-muted/20">
-          {isImage ? (
+          {loadingUrl ? (
+            <div className="flex items-center justify-center h-[75vh]">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : isImage ? (
             <div className="p-4 flex items-center justify-center">
-              <img src={badge.docUrl} alt="Badge document" className="max-w-full max-h-[75vh] object-contain rounded" />
+              <img src={signedUrl} alt="Badge document" className="max-w-full max-h-[75vh] object-contain rounded" />
             </div>
           ) : (
-            <iframe src={badge.docUrl} title="Badge Document" className="w-full h-[75vh] border-0" />
+            <iframe src={signedUrl} title="Badge Document" className="w-full h-[75vh] border-0" />
           )}
         </div>
       </div>
