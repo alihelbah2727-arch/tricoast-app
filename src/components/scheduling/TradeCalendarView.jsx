@@ -5,9 +5,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const TRADE_COLORS = {
-  Labour:     { dot: 'bg-slate-500',   pill: 'bg-slate-100 text-slate-700 border-slate-300' },
-  Plumbing:   { dot: 'bg-blue-500',    pill: 'bg-blue-50 text-blue-700 border-blue-200' },
-  Electrical: { dot: 'bg-amber-500',   pill: 'bg-amber-50 text-amber-700 border-amber-200' },
+  Labour:     { dot: 'bg-red-500',     pill: 'bg-red-50 text-red-700 border-red-200' },
+  Plumbing:   { dot: 'bg-violet-500',  pill: 'bg-violet-50 text-violet-700 border-violet-200' },
+  Electrical: { dot: 'bg-orange-500',  pill: 'bg-orange-50 text-orange-700 border-orange-200' },
   HVAC:       { dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
 };
 

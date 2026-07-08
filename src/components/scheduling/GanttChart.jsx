@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import GanttJobPopover from './GanttJobPopover';
 
 const TRADE_COLORS = {
-  Plumbing:   { bar: 'bg-blue-400',   label: 'text-blue-700',  light: 'bg-blue-50'   },
-  Electrical: { bar: 'bg-amber-400',  label: 'text-amber-700', light: 'bg-amber-50'  },
-  HVAC:       { bar: 'bg-purple-400', label: 'text-purple-700',light: 'bg-purple-50' },
+  Labour:     { bar: 'bg-red-400',    label: 'text-red-700',    light: 'bg-red-50'    },
+  Plumbing:   { bar: 'bg-violet-400', label: 'text-violet-700', light: 'bg-violet-50' },
+  Electrical: { bar: 'bg-orange-400', label: 'text-orange-700', light: 'bg-orange-50' },
+  HVAC:       { bar: 'bg-emerald-400',label: 'text-emerald-700',light: 'bg-emerald-50'},
   General:    { bar: 'bg-emerald-400',label: 'text-emerald-700',light: 'bg-emerald-50'},
-  Tile:       { bar: 'bg-rose-400',   label: 'text-rose-700',  light: 'bg-rose-50'   },
-  Carpentry:  { bar: 'bg-orange-400', label: 'text-orange-700',light: 'bg-orange-50' },
+  Tile:       { bar: 'bg-rose-400',   label: 'text-rose-700',   light: 'bg-rose-50'   },
+  Carpentry:  { bar: 'bg-amber-400',  label: 'text-amber-700',  light: 'bg-amber-50'  },
 };
 
 const DEFAULT_DURATION_DAYS = 3; // assumed job length when no end date

@@ -23,9 +23,9 @@ import { toast } from 'sonner';
 
 
 const TRADE_COLORS = {
-  Labour:     { hex: '#1B2A4A', bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
-  Plumbing:   { hex: '#1B6CA8', bg: 'bg-blue-50',    text: 'text-blue-700',    border: 'border-blue-200' },
-  Electrical: { hex: '#D4AC0D', bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200' },
+  Labour:     { hex: '#DC2626', bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200' },
+  Plumbing:   { hex: '#7C3AED', bg: 'bg-violet-50',  text: 'text-violet-700',  border: 'border-violet-200' },
+  Electrical: { hex: '#EA580C', bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200' },
   HVAC:       { hex: '#1B8A4A', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
 };
 
