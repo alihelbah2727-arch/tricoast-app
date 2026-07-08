@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2 } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -128,6 +128,12 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const { data: escalations = [] } = useQuery({
     queryKey: ['drawer-escalations', quoteId],
     queryFn: () => base44.entities.Escalation.filter({ linked_quote_id: quoteId }),
+    enabled: !!quoteId,
+  });
+
+  const { data: attachments = [] } = useQuery({
+    queryKey: ['drawer-attachments', quoteId],
+    queryFn: () => base44.entities.QuoteAttachment.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
 
@@ -546,6 +552,47 @@ export default function JobDetailDrawer({ quote, onClose }) {
               </div>
             )}
           </Section>
+
+          {/* Photos & Drawings */}
+          {(() => {
+            const leadPhotos = [
+              ...(lead?.project_photos || []).map(p => ({ url: p.url, name: p.name || 'Lead Photo' })),
+              ...(lead?.project_photo_urls || []).map(url => ({ url, name: 'Lead Photo' })),
+            ];
+            const quotePhotos = attachments.map(a => ({ url: a.file_url || a.url, name: a.file_name || a.label || 'Attachment' }));
+            const allPhotos = [...leadPhotos, ...quotePhotos].filter(p => p.url);
+            if (allPhotos.length === 0) return null;
+            return (
+              <Section title={`Photos & Drawings (${allPhotos.length})`} icon={Image} defaultOpen={false}>
+                <div className="grid grid-cols-3 gap-2">
+                  {allPhotos.map((photo, idx) => (
+                    <a
+                      key={idx}
+                      href={photo.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative group rounded-lg overflow-hidden border bg-muted aspect-square block"
+                      title={photo.name}
+                    >
+                      <img
+                        src={photo.url}
+                        alt={photo.name}
+                        className="w-full h-full object-cover group-hover:opacity-80 transition-opacity"
+                        onError={e => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
+                      />
+                      <div className="hidden absolute inset-0 items-center justify-center bg-muted flex-col gap-1 p-2">
+                        <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-[10px] text-muted-foreground text-center truncate w-full">{photo.name}</span>
+                      </div>
+                      <div className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] px-1.5 py-0.5 truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                        {photo.name}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </Section>
+            );
+          })()}
 
           {/* Notes */}
           {(quote.notes || quote.after_sold_notes) && (
