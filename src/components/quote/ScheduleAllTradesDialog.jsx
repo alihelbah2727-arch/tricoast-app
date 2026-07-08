@@ -23,7 +23,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [startDate, setStartDate] = useState(suggestedDate || '');
   const [dateType, setDateType] = useState('tentative');
   const [saving, setSaving] = useState(false);
-  const [selectedTrades, setSelectedTrades] = useState(TRADES);
+  const [selectedTrades, setSelectedTrades] = useState(['Labour']);
   const [contractorAssignments, setContractorAssignments] = useState({});
 
   const { data: contractors = [] } = useQuery({
@@ -33,6 +33,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   });
 
   const toggleTrade = (trade) => {
+    if (trade === 'Labour') return; // Labour is always selected
     setSelectedTrades(prev =>
       prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade]
     );
@@ -121,7 +122,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     if (!val) {
       setStartDate(suggestedDate || '');
       setDateType('tentative');
-      setSelectedTrades(TRADES);
+      setSelectedTrades(['Labour']);
       setContractorAssignments({});
     }
     onOpenChange(val);
@@ -150,10 +151,13 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                     key={trade}
                     type="button"
                     onClick={() => toggleTrade(trade)}
+                    disabled={trade === 'Labour'}
                     className={`px-3 py-1 rounded-md text-xs font-semibold border transition-all ${
-                      active
-                        ? `${c.bg} ${c.text} ${c.border} shadow-sm`
-                        : 'bg-muted/30 text-muted-foreground border-border opacity-50'
+                      trade === 'Labour'
+                        ? `${c.bg} ${c.text} ${c.border} shadow-sm cursor-default`
+                        : active
+                          ? `${c.bg} ${c.text} ${c.border} shadow-sm`
+                          : 'bg-muted/30 text-muted-foreground border-border opacity-40'
                     }`}
                   >
                     {trade}
