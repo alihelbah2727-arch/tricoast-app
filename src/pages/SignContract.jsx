@@ -110,30 +110,32 @@ export default function SignContract() {
     setError('');
     setSubmitting(true);
 
-    let signatureData = null;
-    if (hasSig) {
-      signatureData = canvasRef.current.toDataURL('image/png');
-    } else if (printedName.trim()) {
-      const offscreen = document.createElement('canvas');
-      offscreen.width = 700; offscreen.height = 160;
-      const ctx = offscreen.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 700, 160);
-      ctx.font = 'italic 52px Georgia, serif';
-      ctx.fillStyle = '#1a1a1a';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(printedName.trim(), 24, 80);
-      signatureData = offscreen.toDataURL('image/png');
-    }
-
-    await base44.functions.invoke('submitCustomerSignature', {
-      quote_id: id,
-      customer_signature: signatureData,
-      customer_signature_date: sigDate,
-      customer_printed_name: printedName.trim(),
-    });
     try {
+      let signatureData = null;
+      if (hasSig) {
+        signatureData = canvasRef.current.toDataURL('image/png');
+      } else if (printedName.trim()) {
+        const offscreen = document.createElement('canvas');
+        offscreen.width = 700; offscreen.height = 160;
+        const ctx = offscreen.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 700, 160);
+        ctx.font = 'italic 52px Georgia, serif';
+        ctx.fillStyle = '#1a1a1a';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(printedName.trim(), 24, 80);
+        signatureData = offscreen.toDataURL('image/png');
+      }
+
+      await base44.functions.invoke('submitCustomerSignature', {
+        quote_id: id,
+        customer_signature: signatureData,
+        customer_signature_date: sigDate,
+        customer_printed_name: printedName.trim(),
+      });
+
+      // Fire notification email — non-blocking, never prevent submission from completing
       const quotePreviewUrl = `${window.location.origin}/quote-preview/${id}`;
-      await base44.functions.invoke('sendEmail', {
+      base44.functions.invoke('sendEmail', {
         to: quote.sales_rep_email,
         subject: `ACTION REQUIRED: Please Sign the Contract – ${quote.customer_name} – ${quote.quote_number}`,
         body: `
@@ -144,12 +146,15 @@ export default function SignContract() {
           <br/><br/>
           <p style="font-size:12px;color:#888;">If the button doesn't work, copy this link: ${quotePreviewUrl}</p>
         `,
-      });
-    } catch (emailErr) {
-      console.error('Failed to send rep notification email:', emailErr);
+      }).catch(err => console.error('Failed to send rep notification email:', err));
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('Submission failed:', err);
+      setError('Something went wrong while submitting. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
-    setSubmitted(true);
   };
 
   const buildContractIframeHtml = (q, svcs, mats) => {
