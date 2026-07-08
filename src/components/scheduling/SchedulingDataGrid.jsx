@@ -259,12 +259,13 @@ export default function SchedulingDataGrid({
                     </td>
 
                     {/* Actions */}
-                    <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                    <td className="px-3 py-2" onClick={e => e.stopPropagation()}>
+                      <div className="flex flex-col items-end gap-1.5">
+                        {/* Primary action */}
                         <Button
                           size="sm"
                           variant={q.scheduling_notified ? 'outline' : 'default'}
-                          className={`h-7 text-xs gap-1 group/btn ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
+                          className={`h-7 w-full text-xs gap-1 group/btn ${q.scheduling_notified ? 'text-emerald-700 border-emerald-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300' : 'bg-amber-500 hover:bg-amber-600 text-white border-0'}`}
                           disabled={togglingId === q.id}
                           onClick={(e) => toggleActioned(q, e)}
                           title={q.scheduling_notified ? 'Click to unaction' : 'Mark as actioned'}
@@ -273,30 +274,22 @@ export default function SchedulingDataGrid({
                             ? <><CheckCircle2 className="w-3 h-3 group-hover/btn:hidden" /><X className="w-3 h-3 hidden group-hover/btn:block" /><span className="group-hover/btn:hidden">Actioned</span><span className="hidden group-hover/btn:block">Unaction</span></>
                             : <><Clock className="w-3 h-3" />Action</>}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Comments" onClick={() => onCommentOpen(q.id, q.quote_number)}>
-                          <MessageSquare className="w-3.5 h-3.5" />
-                        </Button>
-                        <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
-                        {canEditScopes && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 gap-1 text-xs font-medium"
-                            title="Scope Documents"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onScopeOpen(q);
-                            }}
-                          >
-                            <HardHat className="w-3.5 h-3.5" />
-                            Scope
+                        {/* Secondary icon row */}
+                        <div className="flex items-center gap-1">
+                          <SchedulingReadinessBadge quote={q} onRefreshed={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })} />
+                          {canEditScopes && (
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Scope Documents" onClick={(e) => { e.stopPropagation(); onScopeOpen(q); }}>
+                              <HardHat className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+                          <SchedulingEmailActions quote={q} compact />
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Comments" onClick={() => onCommentOpen(q.id, q.quote_number)}>
+                            <MessageSquare className="w-3.5 h-3.5" />
                           </Button>
-                        )}
-                        <SchedulingEmailActions quote={q} compact />
-                        <Button size="sm" variant="outline" className="h-7 px-2 gap-1 text-xs font-medium" title="View Details" onClick={() => onDetailOpen(q)}>
-                          <Eye className="w-3.5 h-3.5" />
-                          Det
-                        </Button>
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="View Details" onClick={() => onDetailOpen(q)}>
+                            <Eye className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
                       </div>
                     </td>
                   </tr>
