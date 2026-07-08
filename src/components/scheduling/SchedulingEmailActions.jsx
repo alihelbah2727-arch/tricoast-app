@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Mail, Loader2, ChevronDown } from 'lucide-react';
+import { Mail, Loader2, ChevronDown, Phone, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -34,6 +35,7 @@ function formatDate(dateStr) {
 
 export default function SchedulingEmailActions({ quote, compact = false }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [sending, setSending] = useState(null);
 
   const startDate = getStartDate(quote);
@@ -44,6 +46,26 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
   const repName = quote.sales_rep_name || 'your sales representative';
   const repEmail = quote.sales_rep_email;
   const renovationType = quote.renovation_type || 'your renovation';
+
+  // Log a call action by adding a comment to the quote
+  const logCallAction = async (key, label) => {
+    setSending(key);
+    try {
+      const timestamp = format(new Date(), 'MMM d, yyyy h:mm a');
+      await base44.entities.QuoteComment.create({
+        quote_id: quote.id,
+        content: `📞 ${label} — called ${customerName}${startDate ? ` re: start date ${startDateStr}` : ''}. Logged by ${user?.full_name || user?.email} on ${timestamp}.`,
+        author_name: user?.full_name || user?.email,
+        author_email: user?.email,
+      });
+      queryClient.invalidateQueries({ queryKey: ['drawer-comments', quote.id] });
+      toast.success(`${label} logged`);
+    } catch (err) {
+      toast.error('Failed to log action: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setSending(null);
+    }
+  };
 
   const sendEmail = async (key, { to, subject, body }) => {
     if (!to) {
@@ -65,45 +87,21 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
     {
       key: 'tentative',
       label: 'Contact Customer — Tentative Start Date',
-      disabled: !customerEmail,
-      tooltip: !customerEmail ? 'No customer email on file' : null,
-      send: () => sendEmail('tentative', {
-        to: customerEmail,
-        subject: `Tentative Start Date for Your ${renovationType} — ${quoteNumber}`,
-        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-<h2 style="color:#333;">Hello ${customerName},</h2>
-<p>We are excited to let you know that we have a <strong>tentative start date</strong> for your ${renovationType} project.</p>
-<p style="font-size:18px;font-weight:bold;color:#e05c20;">Tentative Start Date: ${startDateStr}</p>
-<p>Please note this date is <em>tentative</em> and subject to change based on scheduling and material availability. We will follow up with a confirmed date as soon as it is finalized.</p>
-<p>If you have any questions, please don't hesitate to reach out.</p>
-<p>Thank you for choosing us for your home renovation!</p>
-<br/>
-<p style="color:#666;">Best regards,<br/>${user?.full_name || 'The Scheduling Team'}<br/>Tri Coast Renovations</p>
-</div>`,
-      }),
+      icon: Phone,
+      isCall: true,
+      send: () => logCallAction('tentative', 'Contacted customer re: tentative start date'),
     },
     {
       key: 'confirmed',
       label: 'Contact Customer — Confirmed Start Date',
-      disabled: !customerEmail,
-      tooltip: !customerEmail ? 'No customer email on file' : null,
-      send: () => sendEmail('confirmed', {
-        to: customerEmail,
-        subject: `Confirmed Start Date for Your ${renovationType} — ${quoteNumber}`,
-        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-<h2 style="color:#333;">Hello ${customerName},</h2>
-<p>We are pleased to confirm the <strong>start date</strong> for your ${renovationType} project.</p>
-<p style="font-size:18px;font-weight:bold;color:#16a34a;">Confirmed Start Date: ${startDateStr}</p>
-<p>Our team will arrive as scheduled. Please ensure access to the work area is available on the day.</p>
-<p>If you need to make any changes or have questions, please contact us as soon as possible so we can accommodate your needs.</p>
-<br/>
-<p style="color:#666;">Best regards,<br/>${user?.full_name || 'The Scheduling Team'}<br/>Tri Coast Renovations</p>
-</div>`,
-      }),
+      icon: Phone,
+      isCall: true,
+      send: () => logCallAction('confirmed', 'Contacted customer re: confirmed start date'),
     },
     {
       key: 'confirmation',
       label: 'Send Confirmation Email',
+      icon: Mail,
       disabled: !customerEmail,
       tooltip: !customerEmail ? 'No customer email on file' : null,
       send: () => sendEmail('confirmation', {
@@ -127,6 +125,7 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
     {
       key: 'ism',
       label: 'Send Email to ISM',
+      icon: Mail,
       disabled: !repEmail,
       tooltip: !repEmail ? 'No sales rep email on file' : null,
       send: () => sendEmail('ism', {
@@ -165,29 +164,33 @@ export default function SchedulingEmailActions({ quote, compact = false }) {
         >
           {isAnySending
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            : <Mail className="w-3.5 h-3.5" />}
-          {!compact && 'Email'}
+            : <CheckCircle2 className="w-3.5 h-3.5" />}
+          {!compact && 'Actions'}
           <ChevronDown className="w-3 h-3 opacity-60" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Emails</DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Actions</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {actions.map(action => (
-          <DropdownMenuItem
-            key={action.key}
-            disabled={action.disabled || sending === action.key}
-            onClick={action.send}
-            className="text-xs flex items-center gap-2 cursor-pointer"
-            title={action.tooltip}
-          >
-            {sending === action.key
-              ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              : <Mail className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
-            <span>{action.label}</span>
-            {action.disabled && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
-          </DropdownMenuItem>
-        ))}
+        {actions.map(action => {
+          const Icon = action.icon;
+          return (
+            <DropdownMenuItem
+              key={action.key}
+              disabled={action.disabled || sending === action.key}
+              onClick={action.send}
+              className="text-xs flex items-center gap-2 cursor-pointer"
+              title={action.tooltip}
+            >
+              {sending === action.key
+                ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? 'text-teal-600' : 'text-muted-foreground'}`} />}
+              <span className={action.isCall ? 'font-medium' : ''}>{action.label}</span>
+              {action.isCall && <span className="ml-auto text-xs text-teal-600 bg-teal-50 px-1.5 py-0.5 rounded">Call</span>}
+              {action.disabled && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
+            </DropdownMenuItem>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );
