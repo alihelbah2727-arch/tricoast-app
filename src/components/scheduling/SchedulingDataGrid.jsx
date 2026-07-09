@@ -3,9 +3,10 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck
+  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 import StatusPill from '@/components/StatusPill';
 import SchedulingReadinessBadge from '@/components/scheduling/SchedulingReadinessBadge';
 import UnifiedScopeMaterialsView from '@/components/scheduling/UnifiedScopeMaterialsView';
@@ -235,6 +236,11 @@ export default function SchedulingDataGrid({
                         <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="View Details" onClick={() => onDetailOpen(q)}>
                           <Eye className="w-3.5 h-3.5" />
                         </Button>
+                        <Link to={`/quote/${q.id}`} onClick={e => e.stopPropagation()} title="Open Quote Builder">
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-primary hover:text-primary hover:bg-primary/10">
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </Button>
+                        </Link>
                       </div>
                     </td>
                   </tr>
