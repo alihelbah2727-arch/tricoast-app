@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical } from 'lucide-react';
+import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, BookTemplate, LayoutTemplate } from 'lucide-react';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
@@ -345,6 +345,14 @@ export default function QuotesDashboard() {
                 <DropdownMenuItem onClick={() => navigate('/rough-materials-advisor')}>
                   <Hammer className="w-4 h-4 mr-2" /> Rough Materials Advisor
                 </DropdownMenuItem>
+              )}
+              {isAdmin && (
+                <>
+                  <div className="h-px bg-muted my-1" />
+                  <DropdownMenuItem onClick={() => navigate('/template-library')}>
+                    <LayoutTemplate className="w-4 h-4 mr-2" /> Template Library
+                  </DropdownMenuItem>
+                </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
