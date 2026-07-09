@@ -65,6 +65,7 @@ export default function Dashboard() {
   const isFinance = user?.role === 'finance';
   const isSalesManager = user?.role === 'sales_manager';
   const isEstimator = user?.role === 'scheduling';
+  const isDataAdmin = user?.role === 'data_admin';
   const thirtyDaysAgo = format(subDays(new Date(), 30), 'yyyy-MM-dd');
 
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
@@ -80,35 +81,35 @@ export default function Dashboard() {
   const { data: recentSold = [] } = useQuery({
     queryKey: ['kpi-recent-sold', thirtyDaysAgo],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true, quote_date: { $gte: thirtyDaysAgo } }, '-quote_date', 200),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance),
+    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
   const { data: pendingQuotes = [] } = useQuery({
     queryKey: ['kpi-pending-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['New', 'Pending', 'Sent'] }, is_active: true }, '-created_date', 200),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance),
+    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
   const { data: activeLeads = [] } = useQuery({
     queryKey: ['kpi-active-leads'],
     queryFn: () => base44.entities.Lead.filter({ status: { $nin: ['Lost', 'No Opportunity', 'Sold'] } }, '-created_date', 200),
-    enabled: !!user && (isAdmin || isSalesManager),
+    enabled: !!user && (isAdmin || isSalesManager || isDataAdmin),
     staleTime: 120000,
   });
 
   const { data: newLeads = [] } = useQuery({
     queryKey: ['kpi-new-leads'],
     queryFn: () => base44.entities.Lead.filter({ status: 'New' }, '-created_date', 100),
-    enabled: !!user && (isAdmin || isSalesManager),
+    enabled: !!user && (isAdmin || isSalesManager || isDataAdmin),
     staleTime: 120000,
   });
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
     queryFn: () => base44.entities.MaterialOrder.filter({ status: 'Incomplete' }, '-created_date', 200),
-    enabled: !!user && (isAdmin || isFinance),
+    enabled: !!user && (isAdmin || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
@@ -122,14 +123,14 @@ export default function Dashboard() {
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
   const { data: onlineMaterialItems = [] } = useQuery({
     queryKey: ['kpi-online-material-items'],
     queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', po_sent_date: { $exists: true } }, '-po_sent_date', 2000),
-    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
@@ -194,7 +195,7 @@ export default function Dashboard() {
           <h1 className="text-2xl font-bold">{greeting()}, {user?.full_name?.split(' ')[0] || 'there'} 👋</h1>
           <p className="text-sm text-muted-foreground mt-1">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
         </div>
-        {(isAdmin || isSalesManager || isFinance) && (
+        {(isAdmin || isSalesManager || isFinance || isDataAdmin) && (
           <div className="bg-muted/40 border rounded-xl px-3 py-2">
             <DateRangeFilter
               dateRange={dateRange}
@@ -208,8 +209,8 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* KPI Cards — Admin / Sales Manager */}
-      {(isAdmin || isSalesManager) && (
+      {/* KPI Cards — Admin / Sales Manager / Data Admin */}
+      {(isAdmin || isSalesManager || isDataAdmin) && (
         <section>
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -296,13 +297,13 @@ export default function Dashboard() {
       <section>
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {(isAdmin || isSalesManager || isFinance || isEstimator) && (
+          {(isAdmin || isSalesManager || isFinance || isEstimator || isDataAdmin) && (
             <QuickLinkCard label="All Quotes" description="Full quotes table & search" icon={FileText} to="/quotes" color="bg-blue-100 text-blue-700" />
           )}
-          {(isAdmin || isSalesManager) && (
+          {(isAdmin || isSalesManager || isDataAdmin) && (
             <QuickLinkCard label="Sales Dashboard" description="Quotes, pipeline, targets" icon={UserCheck} to="/sales" color="bg-blue-100 text-blue-700" />
           )}
-          {(isAdmin || isSalesManager) && (
+          {(isAdmin || isSalesManager || isDataAdmin) && (
             <QuickLinkCard label="Leads" description="Manage incoming leads" icon={TrendingUp} to="/leads" color="bg-emerald-100 text-emerald-700" />
           )}
           {(isAdmin || isEstimator) && (
@@ -330,7 +331,7 @@ export default function Dashboard() {
       </section>
 
       {/* Sold Jobs Progress */}
-      {(isAdmin || isSalesManager || isEstimator || isFinance) && soldQuotes.length > 0 && (
+      {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
         <SoldJobsProgress soldQuotes={soldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} />
       )}
 
