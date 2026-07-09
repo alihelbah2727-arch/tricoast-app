@@ -346,14 +346,12 @@ export default function QuotesDashboard() {
                   <Hammer className="w-4 h-4 mr-2" /> Rough Materials Advisor
                 </DropdownMenuItem>
               )}
-              {isAdmin && (
-                <>
-                  <div className="h-px bg-muted my-1" />
-                  <DropdownMenuItem onClick={() => navigate('/template-library')}>
-                    <LayoutTemplate className="w-4 h-4 mr-2" /> Template Library
-                  </DropdownMenuItem>
-                </>
-              )}
+              <>
+                <div className="h-px bg-muted my-1" />
+                <DropdownMenuItem onClick={() => navigate('/template-library')}>
+                  <LayoutTemplate className="w-4 h-4 mr-2" /> Template Library
+                </DropdownMenuItem>
+              </>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
