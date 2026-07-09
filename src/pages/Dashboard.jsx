@@ -74,7 +74,7 @@ export default function Dashboard() {
   const { data: soldQuotes = [] } = useQuery({
     queryKey: ['kpi-sold-quotes'],
     queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] }, is_active: true }, '-quote_date', 500),
-    enabled: !!user && (isAdmin || isSalesManager || isFinance),
+    enabled: !!user && (isAdmin || isSalesManager || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
