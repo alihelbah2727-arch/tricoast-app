@@ -40,9 +40,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [sendScopeItems, setSendScopeItems] = useState([]);
   const sendScopeItemsRef = React.useRef([]);
   const [sendScopeConfig, setSendScopeConfig] = useState({ priceMode: 'full', showLineAmounts: true, showTotals: true });
+  const [sendLineAmounts, setSendLineAmounts] = useState(false);
 
   const SEND_CONFIGS = [
-    { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
+    { label: 'Totals & Mgmt Fee', priceMode: 'full', showTotals: true, hideMgmtFee: false },
     { label: 'Totals Only', priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true },
     { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
     { label: 'All Options (Preview)', priceMode: 'all', showLineAmounts: false, showTotals: true, isMultiOption: true, hideMgmtFee: false },
@@ -1012,14 +1013,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           priceMode={sendScopeConfig.priceMode}
           hideMgmtFeeFromItems={hideMgmtFeeFromItems}
           attachQuotePdf={attachQuotePdf}
-          showLineAmounts={sendScopeConfig.showLineAmounts}
+          showLineAmounts={sendScopeConfig.showLineAmounts !== undefined ? sendScopeConfig.showLineAmounts : sendLineAmounts}
+          onShowLineAmountsChange={sendScopeConfig.showLineAmounts === undefined ? setSendLineAmounts : undefined}
           showTotals={sendScopeConfig.showTotals}
           getScopeHtml={() => {
             const items = sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems;
+            const effectiveShowLineAmounts = sendScopeConfig.showLineAmounts !== undefined ? sendScopeConfig.showLineAmounts : sendLineAmounts;
             return buildTradeScopeHtml(quote, items, sendScopeTrade, {
               showPrices: sendScopeConfig.priceMode === 'full',
               showMgmtFeeOnly: sendScopeConfig.priceMode === 'mgmt_only',
-              showLineAmounts: sendScopeConfig.showLineAmounts,
+              showLineAmounts: effectiveShowLineAmounts,
               showTotals: sendScopeConfig.showTotals,
               hideMgmtFeeFromItems: sendScopeConfig.hideMgmtFeeFromItems ?? hideMgmtFeeFromItems,
               mgmtFeeEnabled: quote.management_fee_enabled,

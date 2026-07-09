@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Send, FileText, Eye, ArrowLeft, Printer } from 'lucide-react';
+import { Loader2, Send, FileText, Eye, ArrowLeft, Printer, EyeOff } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
@@ -18,7 +18,7 @@ const EXTRA_TRADE_MODES = [
   { label: 'Mgmt Fee Only', priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true },
 ];
 
-export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, showTotals }) {
+export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, contractors, getScopeHtml, getExtraScopeHtml, priceMode, hideMgmtFeeFromItems, attachQuotePdf, showLineAmounts, onShowLineAmountsChange, showTotals }) {
   const [sending, setSending] = useState(false);
   const [step, setStep] = useState('form'); // 'form' | 'preview'
   const [previewHtml, setPreviewHtml] = useState('');
@@ -212,19 +212,31 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
           )}
 
           {/* Active send settings summary */}
-          <div className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-1">
+          <div className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
             <p className="text-xs font-semibold text-foreground mb-1">Output Settings</p>
             <p className="text-xs text-muted-foreground">
               Prices: <span className="text-foreground font-medium">
                 {priceMode === 'full' ? 'Full prices' : priceMode === 'mgmt_only' ? 'Mgmt fee only' : 'Hidden'}
               </span>
               {priceMode === 'full' && hideMgmtFeeFromItems && <span className="ml-1 text-muted-foreground">(MGMT hidden per item)</span>}
-              {priceMode !== 'none' && <span className="ml-1 text-muted-foreground">· Line: {showLineAmounts ? 'on' : 'off'} · Totals: {showTotals ? 'on' : 'off'}</span>}
+              {priceMode !== 'none' && <span className="ml-1 text-muted-foreground">· Totals: {showTotals ? 'on' : 'off'}</span>}
             </p>
             {attachQuotePdf && (
               <p className="text-xs text-muted-foreground">Quote PDF attached</p>
             )}
-            <p className="text-xs text-muted-foreground/60 italic mt-1">Change these in the Output Options bar above.</p>
+            {onShowLineAmountsChange && (
+              <button
+                onClick={() => onShowLineAmountsChange(v => !v)}
+                className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border w-full transition-colors ${
+                  showLineAmounts
+                    ? 'bg-blue-50 text-blue-700 border-blue-300'
+                    : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
+                }`}
+              >
+                {showLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                Line amounts: {showLineAmounts ? 'Shown' : 'Hidden'}
+              </button>
+            )}
           </div>
 
           {/* Extra trade scopes to include */}
