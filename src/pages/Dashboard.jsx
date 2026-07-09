@@ -214,14 +214,16 @@ export default function Dashboard() {
         <section>
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">At a Glance</h2>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            <StatCard
-              label="Revenue"
-              value={formatCurrency(totalRevenue)}
-              sub={`${kpis.soldQuotes.length} sold jobs`}
-              icon={DollarSign}
-              color="bg-emerald-100 text-emerald-700"
-              to="/sales"
-            />
+            {!isDataAdmin && (
+              <StatCard
+                label="Revenue"
+                value={formatCurrency(totalRevenue)}
+                sub={`${kpis.soldQuotes.length} sold jobs`}
+                icon={DollarSign}
+                color="bg-emerald-100 text-emerald-700"
+                to="/sales"
+              />
+            )}
             <StatCard
               label="Leads"
               value={kpis.activeLeads.length}
