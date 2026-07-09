@@ -204,12 +204,14 @@ export default function QuoteBuilder() {
     queryKey: ['serviceLines', id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: id }),
     enabled: !isNew,
+    staleTime: 0,
   });
 
   const { data: existingMaterials = [] } = useQuery({
     queryKey: ['materialLines', id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: id }),
     enabled: !isNew,
+    staleTime: 0,
   });
 
   const { data: existingReport = [] } = useQuery({
@@ -509,11 +511,29 @@ export default function QuoteBuilder() {
     }
   }, [existingQuote]);
 
-  // Reset load guards when quote id changes
+  // Reset load guards on mount and whenever the quote id changes
   useEffect(() => {
     quoteLoaded.current = false;
     initialServicesLoaded.current = false;
     initialMaterialsLoaded.current = false;
+    // Also clear local state so stale data from a previous quote doesn't flash
+    setQuote_raw({
+      quote_number: generateQuoteNumber(),
+      customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
+      store_number: '', store_name: '', district: '', region: '',
+      renovation_type: '', sales_rep_name: '', sales_rep_email: '',
+      quote_date: formatDateISO(new Date()),
+      status: 'New', notes: '', optional_line_items: '',
+      management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
+    });
+    setServiceItems_raw([]);
+    setMaterialItems_raw([]);
+    setReport_raw({
+      lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
+      payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
+      payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
+    });
+    setHasUnsavedChanges(false);
   }, [id]);
 
   const initialServicesLoaded = useRef(false);
