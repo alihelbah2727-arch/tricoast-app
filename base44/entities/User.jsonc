@@ -25,6 +25,15 @@
       "type": "string",
       "description": "Formatted display name override (used in quotes instead of full_name)"
     },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "fr"
+      ],
+      "default": "en",
+      "description": "UI language preference for this user (en = English, fr = French)"
+    },
     "assigned_districts": {
       "type": "array",
       "items": {

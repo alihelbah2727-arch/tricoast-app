@@ -4,6 +4,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import { LanguageProvider } from '@/lib/LanguageContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Login from '@/pages/Login';
@@ -179,7 +180,9 @@ function App() {
           } />
           <Route path="/*" element={
             <AuthProvider>
-              <AuthenticatedApp />
+              <LanguageProvider>
+                <AuthenticatedApp />
+              </LanguageProvider>
             </AuthProvider>
           } />
         </Routes>

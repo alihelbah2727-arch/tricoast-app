@@ -258,6 +258,7 @@ export default function UsersPage() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Role</th>
+                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Language</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Requires Quote Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Bypass Custom Approval</th>
                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Commission %</th>
@@ -330,6 +331,17 @@ export default function UsersPage() {
                          <SelectItem value="contract_admin">Contract Admin</SelectItem>
                          <SelectItem value="data_admin">Data Admin</SelectItem>
                        </SelectContent>
+                      </Select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Select value={user.language || 'en'} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
+                        <SelectTrigger className="w-24 h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="en">🇨🇦 English</SelectItem>
+                          <SelectItem value="fr">🇫🇷 French</SelectItem>
+                        </SelectContent>
                       </Select>
                     </td>
                     <td className="px-4 py-3">
