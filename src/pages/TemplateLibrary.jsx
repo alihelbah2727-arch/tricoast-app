@@ -9,10 +9,12 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Search, Globe, Lock, Trash2, Eye, Plus, FileText, Wrench, Package, BookOpen } from 'lucide-react';
+import { Search, Globe, Lock, Trash2, Eye, Plus, FileText, Wrench, Package, BookOpen, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import ReactMarkdown from 'react-markdown';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 const RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 
@@ -95,6 +97,129 @@ function TemplatePreviewDialog({ template, onClose }) {
   );
 }
 
+const EMPTY_TEMPLATE = {
+  name: '',
+  renovation_type: '',
+  description: '',
+  is_global: false,
+  service_lines: [],
+  material_lines: [],
+};
+
+function CreateTemplateDialog({ open, onClose, onSaved }) {
+  const { user } = useAuth();
+  const [form, setForm] = useState(EMPTY_TEMPLATE);
+  const [saving, setSaving] = useState(false);
+
+  const reset = () => setForm(EMPTY_TEMPLATE);
+
+  const handleClose = () => { reset(); onClose(); };
+
+  const addServiceLine = () => setForm(f => ({ ...f, service_lines: [...f.service_lines, { line_item_name: '', category: '', unit_price: 0, quantity: 1, is_optional: false }] }));
+  const updateServiceLine = (i, field, value) => setForm(f => { const lines = [...f.service_lines]; lines[i] = { ...lines[i], [field]: value }; return { ...f, service_lines: lines }; });
+  const removeServiceLine = (i) => setForm(f => ({ ...f, service_lines: f.service_lines.filter((_, idx) => idx !== i) }));
+
+  const addMaterialLine = () => setForm(f => ({ ...f, material_lines: [...f.material_lines, { material: '', sku: '', unit_price: 0, quantity: 1 }] }));
+  const updateMaterialLine = (i, field, value) => setForm(f => { const lines = [...f.material_lines]; lines[i] = { ...lines[i], [field]: value }; return { ...f, material_lines: lines }; });
+  const removeMaterialLine = (i) => setForm(f => ({ ...f, material_lines: f.material_lines.filter((_, idx) => idx !== i) }));
+
+  const handleSave = async () => {
+    if (!form.name.trim() || !form.renovation_type) { toast.error('Name and renovation type are required'); return; }
+    setSaving(true);
+    try {
+      await base44.entities.QuoteTemplate.create({ ...form, created_by_email: user?.email });
+      toast.success('Template created');
+      onSaved();
+      handleClose();
+    } catch {
+      toast.error('Failed to create template');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><Plus className="w-4 h-4 text-primary" /> Create Template from Scratch</DialogTitle>
+          <DialogDescription>Define a reusable template with service and material lines.</DialogDescription>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-y-auto space-y-5 pr-1">
+          {/* Basic Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label>Template Name *</Label>
+              <Input placeholder="e.g. Standard 3PC Bathroom" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Renovation Type *</Label>
+              <Select value={form.renovation_type} onValueChange={v => setForm(f => ({ ...f, renovation_type: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                <SelectContent>{RENO_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Description</Label>
+            <Input placeholder="Optional description of what's included..." value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+          </div>
+          <div className="flex items-center gap-3">
+            <Switch checked={form.is_global} onCheckedChange={v => setForm(f => ({ ...f, is_global: v }))} />
+            <Label className="cursor-pointer">Make Global (available to all users)</Label>
+          </div>
+
+          {/* Service Lines */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-sm font-semibold flex items-center gap-1.5"><Wrench className="w-4 h-4 text-primary" /> Service Lines</h4>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={addServiceLine}><Plus className="w-3 h-3" /> Add</Button>
+            </div>
+            {form.service_lines.length === 0 && <p className="text-xs text-muted-foreground italic">No service lines added yet.</p>}
+            <div className="space-y-2">
+              {form.service_lines.map((line, i) => (
+                <div key={i} className="grid grid-cols-12 gap-2 items-center border rounded-lg p-2 bg-muted/20">
+                  <Input className="col-span-4 h-8 text-xs" placeholder="Line item name" value={line.line_item_name} onChange={e => updateServiceLine(i, 'line_item_name', e.target.value)} />
+                  <Input className="col-span-3 h-8 text-xs" placeholder="Category" value={line.category} onChange={e => updateServiceLine(i, 'category', e.target.value)} />
+                  <Input className="col-span-2 h-8 text-xs" placeholder="Qty" type="number" value={line.quantity} onChange={e => updateServiceLine(i, 'quantity', parseFloat(e.target.value) || 1)} />
+                  <Input className="col-span-2 h-8 text-xs" placeholder="Price" type="number" value={line.unit_price} onChange={e => updateServiceLine(i, 'unit_price', parseFloat(e.target.value) || 0)} />
+                  <button className="col-span-1 flex justify-center text-muted-foreground hover:text-destructive" onClick={() => removeServiceLine(i)}><X className="w-4 h-4" /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Material Lines */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-sm font-semibold flex items-center gap-1.5"><Package className="w-4 h-4 text-secondary" /> Material Lines</h4>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={addMaterialLine}><Plus className="w-3 h-3" /> Add</Button>
+            </div>
+            {form.material_lines.length === 0 && <p className="text-xs text-muted-foreground italic">No material lines added yet.</p>}
+            <div className="space-y-2">
+              {form.material_lines.map((line, i) => (
+                <div key={i} className="grid grid-cols-12 gap-2 items-center border rounded-lg p-2 bg-muted/20">
+                  <Input className="col-span-4 h-8 text-xs" placeholder="Material name" value={line.material} onChange={e => updateMaterialLine(i, 'material', e.target.value)} />
+                  <Input className="col-span-3 h-8 text-xs" placeholder="SKU" value={line.sku} onChange={e => updateMaterialLine(i, 'sku', e.target.value)} />
+                  <Input className="col-span-2 h-8 text-xs" placeholder="Qty" type="number" value={line.quantity} onChange={e => updateMaterialLine(i, 'quantity', parseFloat(e.target.value) || 1)} />
+                  <Input className="col-span-2 h-8 text-xs" placeholder="Price" type="number" value={line.unit_price} onChange={e => updateMaterialLine(i, 'unit_price', parseFloat(e.target.value) || 0)} />
+                  <button className="col-span-1 flex justify-center text-muted-foreground hover:text-destructive" onClick={() => removeMaterialLine(i)}><X className="w-4 h-4" /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-4 border-t">
+          <Button variant="outline" onClick={handleClose}>Cancel</Button>
+          <Button onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Create Template'}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function TemplateLibrary() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -107,6 +232,7 @@ export default function TemplateLibrary() {
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['quote-templates-library'],
@@ -164,11 +290,16 @@ export default function TemplateLibrary() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-primary" /> Template Library
-        </h1>
-        <p className="text-sm text-muted-foreground">{templates.length} saved renovation templates</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-primary" /> Template Library
+          </h1>
+          <p className="text-sm text-muted-foreground">{templates.length} saved renovation templates</p>
+        </div>
+        <Button className="gap-2 shrink-0" onClick={() => setCreateOpen(true)}>
+          <Plus className="w-4 h-4" /> Create Template
+        </Button>
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -285,6 +416,7 @@ export default function TemplateLibrary() {
       )}
 
       <TemplatePreviewDialog template={previewTemplate} onClose={() => setPreviewTemplate(null)} />
+      <CreateTemplateDialog open={createOpen} onClose={() => setCreateOpen(false)} onSaved={() => { queryClient.invalidateQueries({ queryKey: ['quote-templates-library'] }); queryClient.invalidateQueries({ queryKey: ['quote-templates'] }); }} />
 
       <AlertDialog open={!!confirmDeleteId} onOpenChange={() => setConfirmDeleteId(null)}>
         <AlertDialogContent>
