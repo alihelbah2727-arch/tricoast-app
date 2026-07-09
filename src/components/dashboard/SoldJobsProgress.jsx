@@ -1,7 +1,8 @@
 import React, { useMemo, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 
@@ -328,6 +329,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
 
   const getReport = (quote) => reportsByQuoteId[quote.id] || null;
   const [activeFilter, setActiveFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [drawerQuote, setDrawerQuote] = useState(null);
 
   // Count per filter group
@@ -340,9 +342,21 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   }, [soldQuotes, reportsByQuoteId]);
 
   const applyFilter = (quotes) => {
+    let result = quotes;
     const group = FILTER_GROUPS.find(g => g.key === activeFilter);
-    if (!group || !group.stageLabels) return quotes;
-    return quotes.filter(q => group.stageLabels.includes(getJobStage(q, getReport(q)).label));
+    if (group && group.stageLabels) {
+      result = result.filter(q => group.stageLabels.includes(getJobStage(q, getReport(q)).label));
+    }
+    if (search.trim()) {
+      const s = search.trim().toLowerCase();
+      result = result.filter(q =>
+        (q.customer_name || '').toLowerCase().includes(s) ||
+        (q.quote_number || '').toLowerCase().includes(s) ||
+        (q.sales_rep_name || '').toLowerCase().includes(s) ||
+        (q.renovation_type || '').toLowerCase().includes(s)
+      );
+    }
+    return result;
   };
 
   const activeJobs = applyFilter(
@@ -362,6 +376,17 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
         >
           View Scheduling <ArrowRight className="w-3 h-3" />
         </button>
+      </div>
+
+      {/* Search bar */}
+      <div className="relative mb-3">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+        <Input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search by customer, quote #, rep, type..."
+          className="pl-8 h-8 text-xs"
+        />
       </div>
 
       {/* Grouped filter pills */}
