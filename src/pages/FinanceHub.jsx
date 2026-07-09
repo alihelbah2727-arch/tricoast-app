@@ -233,7 +233,7 @@ function ContractAdminActionItems() {
         base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-updated_date', 500),
       ]);
       const active = [...sold, ...soldPif].filter(q => q.is_active !== false);
-      const unsigned = active.filter(q => !q.signed_contract_url && !q.customer_signature).slice(0, 10);
+      const unsigned = active.filter(q => !q.customer_signature || !q.rep_signature).slice(0, 10);
       const overduePayments = active.filter(q => {
         if (!q.quote_date) return false;
         const days = Math.floor((new Date() - new Date(q.quote_date)) / (1000 * 60 * 60 * 24));
@@ -527,7 +527,7 @@ export default function FinanceHub() {
         base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000),
         base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 500),
       ]);
-      return [...sold, ...soldPif].filter(q => q.is_active !== false && !q.signed_contract_url && !q.customer_signature).length;
+      return [...sold, ...soldPif].filter(q => q.is_active !== false && (!q.customer_signature || !q.rep_signature)).length;
     },
   });
 

@@ -68,8 +68,7 @@ export default function SignedContracts() {
     quotes.filter(q =>
       (q.status === 'Sold' || q.status === 'Sold Paid in Full') &&
       q.is_active !== false &&
-      !q.customer_signature &&
-      !q.signed_contract_url
+      (!q.customer_signature || !q.rep_signature)
     ),
     [quotes]
   );
@@ -383,7 +382,7 @@ export default function SignedContracts() {
                              <div className="flex flex-wrap gap-1">
                                {!q.rep_signature && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Rep signature</span>}
                                {!q.customer_signature && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">Customer signature</span>}
-                               {!q.signed_contract_url && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Signed PDF</span>}
+                               {!q.rep_signature && !q.customer_signature && !q.signed_contract_url && <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Signed PDF</span>}
                              </div>
                            </td>
                            <td className="px-4 py-3 text-right">
