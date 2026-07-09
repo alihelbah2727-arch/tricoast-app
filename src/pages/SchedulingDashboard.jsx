@@ -384,9 +384,6 @@ export default function SchedulingDashboard() {
   const { openComments } = useCommentSidebar();
 
   useEffect(() => {
-    if (user && isScheduling && assignedDistricts.length > 0 && activeDistricts === null) {
-      setActiveDistricts(new Set(assignedDistricts));
-    }
     if (user && isScheduling) setStatusTab(['Sold', 'Sold Paid in Full']);
   }, [user]);
 
@@ -444,7 +441,7 @@ export default function SchedulingDashboard() {
     const matchAction = actionFilter === 'needs_action' ? !isActioned(q)
       : actionFilter === 'actioned' ? (isActioned(q) && !isCompleted(q))
       : isCompleted(q);
-    const matchAssigned = !isScheduling || assignedDistricts.length === 0 || !activeDistricts || activeDistricts.has(q.district);
+    const matchAssigned = !activeDistricts || activeDistricts.size === 0 || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
     return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1;
