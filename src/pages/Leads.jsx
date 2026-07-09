@@ -91,13 +91,14 @@ export default function Leads() {
   }, []);
 
   const isAdmin = currentUser?.role === 'admin';
+  const isDataAdmin = currentUser?.role === 'data_admin';
 
   // Fetch all leads
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ['leads', currentUser?.email],
     queryFn: () => {
       if (!currentUser) return [];
-      if (isAdmin) return base44.entities.Lead.list('-created_date', 500);
+      if (isAdmin || isDataAdmin) return base44.entities.Lead.list('-created_date', 500);
       return base44.entities.Lead.filter({ assigned_to_email: currentUser.email }, '-created_date', 500);
     },
     enabled: !!currentUser,
@@ -141,7 +142,7 @@ export default function Leads() {
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list(),
-    enabled: isAdmin,
+    enabled: isAdmin || isDataAdmin,
   });
 
   const salesReps = allUsers.filter(u => u.role !== 'admin');
@@ -336,7 +337,7 @@ export default function Leads() {
   });
 
   // Stats for admin
-  const repStats = isAdmin ? salesReps.map(rep => ({
+  const repStats = (isAdmin || isDataAdmin) ? salesReps.map(rep => ({
     ...rep,
     count: leads.filter(l => l.assigned_to_email === rep.email).length,
   })) : [];
@@ -409,7 +410,7 @@ export default function Leads() {
 
       {activeView === 'leads' && <>
       {/* Admin: Leads by Rep Chart */}
-      {isAdmin && salesReps.length > 0 && leads.length > 0 && (
+      {(isAdmin || isDataAdmin) && salesReps.length > 0 && leads.length > 0 && (
         <LeadsByRepChart leads={leads} salesReps={salesReps} />
       )}
 
