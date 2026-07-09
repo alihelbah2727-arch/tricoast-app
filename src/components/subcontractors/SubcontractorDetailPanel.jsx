@@ -112,6 +112,8 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
   const [editing, setEditing] = useState(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
   const [viewingDocs, setViewingDocs] = useState(null); // installer index for doc viewer
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [newForm, setNewForm] = useState({ first_name: '', last_name: '', name: '', trade: '', email: '', phone: '', notes: '', capacity: 5, current_job_count: 0, liability_insurance_expiry: '', wsib_expiry: '', license_expiry: '', home_depot_badges: [] });
   const setN = (k, v) => setNewForm(f => ({ ...f, [k]: typeof v === 'function' ? v(f[k]) : v }));
 
@@ -172,12 +174,51 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
         toast.error('Failed to remove installer');
       }
     } else {
-      // Embedded installer — remove from subcontractor array
       const embeddedUpdated = (freshSub || subcontractor).installers?.filter(ei => ei.name !== inst.name) || [];
       updateMutation.mutate({ installers: embeddedUpdated }, {
         onSuccess: () => toast.success('Installer removed'),
       });
     }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!window.confirm(`Delete ${selectedIds.size} installer(s)? This cannot be undone.`)) return;
+    setBulkDeleting(true);
+    const toDelete = installers.filter((inst, idx) => selectedIds.has(inst.id || `embedded-${idx}`));
+    const entityOnes = toDelete.filter(inst => inst.id && entityInstallers.some(e => e.id === inst.id));
+    const embeddedOnes = toDelete.filter(inst => !(inst.id && entityInstallers.some(e => e.id === inst.id)));
+
+    try {
+      await Promise.all(entityOnes.map(inst => base44.entities.Installer.delete(inst.id)));
+      if (embeddedOnes.length > 0) {
+        const embeddedNames = new Set(embeddedOnes.map(i => i.name));
+        const embeddedUpdated = (freshSub || subcontractor).installers?.filter(ei => !embeddedNames.has(ei.name)) || [];
+        await new Promise((res, rej) => updateMutation.mutate({ installers: embeddedUpdated }, { onSuccess: res, onError: rej }));
+      }
+      queryClient.invalidateQueries({ queryKey: ['installers', subcontractor.id] });
+      toast.success(`${toDelete.length} installer(s) deleted`);
+      setSelectedIds(new Set());
+    } catch {
+      toast.error('Failed to delete some installers');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const toggleSelect = (key) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  };
+
+  const allKeys = installers.map((inst, idx) => inst.id || `embedded-${idx}`);
+  const allSelected = allKeys.length > 0 && allKeys.every(k => selectedIds.has(k));
+  const toggleAll = () => {
+    if (allSelected) setSelectedIds(new Set());
+    else setSelectedIds(new Set(allKeys));
   };
 
   const startEdit = (idx) => {
@@ -250,9 +291,21 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <h4 className="text-sm font-semibold">Installers / Technicians</h4>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          {selectedIds.size > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={handleBulkDelete}
+              disabled={bulkDeleting}
+            >
+              {bulkDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+              Delete {selectedIds.size} selected
+            </Button>
+          )}
           <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={onBulkUpload}>
             <Upload className="w-3 h-3" /> Bulk Upload
           </Button>
@@ -473,11 +526,30 @@ function InstallerRoster({ subcontractor, updateMutation, onBulkUpload }) {
       ) : (
         // Installer List View
         <div className="space-y-2">
+          {installers.length > 1 && (
+            <div className="flex items-center gap-2 px-1 pb-1">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={toggleAll}
+                className="w-4 h-4 rounded border-input cursor-pointer accent-primary"
+              />
+              <span className="text-xs text-muted-foreground">{allSelected ? 'Deselect all' : 'Select all'}</span>
+            </div>
+          )}
           {installers.map((inst, idx) => {
             const docCount = getInstallerDocuments(inst).length;
+            const key = inst.id || `embedded-${idx}`;
+            const isSelected = selectedIds.has(key);
             return (
-              <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-lg border bg-card">
+              <div key={idx} className={`flex items-center justify-between gap-3 p-3 rounded-lg border bg-card transition-colors ${isSelected ? 'border-primary/40 bg-primary/5' : ''}`}>
                 <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(key)}
+                    className="w-4 h-4 rounded border-input cursor-pointer accent-primary shrink-0"
+                  />
                   <UserCircle className="w-5 h-5 text-muted-foreground shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
