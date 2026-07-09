@@ -15,7 +15,7 @@ const NAV_GROUPS = [
     path: '/',
     label: 'Dashboard',
     icon: LayoutDashboard,
-    adminOnly: true,
+    adminOrDataAdmin: true,
   },
   {
     type: 'link',
