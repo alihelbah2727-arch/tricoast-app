@@ -148,6 +148,10 @@ export default function Layout() {
       if (u?.role === 'finance' && window.location.pathname === '/') {
         navigate('/finance');
       }
+      // Redirect data_admin role to Sales dashboard if landing on dashboard
+      if (u?.role === 'data_admin' && window.location.pathname === '/') {
+        navigate('/sales');
+      }
     });
   }, []);
 
