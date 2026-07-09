@@ -99,6 +99,7 @@ export default function QuotesDashboard() {
   const isSalesRep = user?.role === 'user';
   const isPurchaser = user?.role === 'po_orderer';
   const isConsultant = user?.role === 'consultant';
+  const isDataAdmin = user?.role === 'data_admin';
   const { data: reports = [] } = useQuery({
     queryKey: ['quoteReports-dashboard'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 300),
@@ -300,18 +301,22 @@ export default function QuotesDashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Primary Actions */}
-          {!isPurchaser && (
+          {!isPurchaser && !isDataAdmin && (
             <Button data-tour="create-quote-btn" onClick={() => setShowNewQuotePrompt(true)} className="gap-2 shadow-lg shadow-primary/20">
               <Plus className="w-4 h-4" /> New Quote
             </Button>
           )}
-          <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
-            <GitMerge className="w-4 h-4" /> Merge Quotes
-          </Button>
-          <Button variant="outline" onClick={() => setShowInactive(v => !v)} className={`gap-2 ${showInactive ? 'border-amber-400 text-amber-700 bg-amber-50' : ''}`}>
-            {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-            {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
-          </Button>
+          {!isDataAdmin && (
+            <Button variant="outline" onClick={() => setMergeDialogOpen(true)} className="gap-2">
+              <GitMerge className="w-4 h-4" /> Merge Quotes
+            </Button>
+          )}
+          {!isDataAdmin && (
+            <Button variant="outline" onClick={() => setShowInactive(v => !v)} className={`gap-2 ${showInactive ? 'border-amber-400 text-amber-700 bg-amber-50' : ''}`}>
+              {showInactive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
+            </Button>
+          )}
 
           {/* More Actions Dropdown */}
           <DropdownMenu>
@@ -341,7 +346,7 @@ export default function QuotesDashboard() {
               <DropdownMenuItem onClick={() => navigate('/quote-engagement')}>
                 <Activity className="w-4 h-4 mr-2" /> Quote Engagement
               </DropdownMenuItem>
-              {(isAdmin || isPurchaser) && (
+              {(isAdmin || isPurchaser || isDataAdmin) && (
                 <DropdownMenuItem onClick={() => navigate('/rough-materials-advisor')}>
                   <Hammer className="w-4 h-4 mr-2" /> Rough Materials Advisor
                 </DropdownMenuItem>
@@ -448,7 +453,7 @@ export default function QuotesDashboard() {
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 w-8"></th>
-                  {!isPurchaser && <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-12">Actions</th>}
+                  {!isPurchaser && !isDataAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-1 py-3 w-12">Actions</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[120px]">Quote #</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[200px]">Customer</th>
                   {(isAdmin || isSalesManager || isEstimator || isFinance) && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3 min-w-[150px]">Sales Rep</th>}
@@ -464,13 +469,13 @@ export default function QuotesDashboard() {
               </thead>
               <tbody>
                 {(showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
-                  <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''}`} onClick={() => !isPurchaser && navigate(`/quote/${q.id}`)}>
+                  <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''}`} onClick={() => !isPurchaser && !isDataAdmin && navigate(`/quote/${q.id}`)}>
                     <td className="px-2 py-3 text-center">
                       {q.merged_from_quote_ids?.length > 0 && (
                         <span title="Merged quote" className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
                       )}
                     </td>
-                    {!isPurchaser && (
+                    {!isPurchaser && !isDataAdmin && (
                       <td className="px-1 py-3 text-left" onClick={e => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

@@ -183,7 +183,7 @@ export default function Layout() {
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
     if (isContractor && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs'].includes(item.path)) return false;
-    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support'].includes(item.path)) return false;
+    if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support', '/rough-materials-advisor', '/quote-engagement'].includes(item.path)) return false;
     return true;
   };
 

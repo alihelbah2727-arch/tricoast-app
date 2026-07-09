@@ -41,7 +41,7 @@ export default function SalesDashboard() {
   const visibleTabs = ALL_TABS.filter(t => {
     if (isSalesManager) return t.id === 'manager';
     if (t.roles === 'all') {
-      if (isDataAdmin && ['quotes', 'contracts', 'engagement'].includes(t.id)) return false;
+      if (isDataAdmin && ['contracts'].includes(t.id)) return false;
       return true;
     }
     return t.roles.includes(role);
