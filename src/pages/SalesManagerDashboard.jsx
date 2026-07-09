@@ -21,6 +21,7 @@ import {
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
 import QuotesDashboard from '@/pages/QuotesDashboard';
+import MaterialsStatus from '@/pages/MaterialsStatus';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -795,70 +796,8 @@ export default function SalesManagerDashboard() {
         </TabsContent>
 
         {/* Materials Tab */}
-        <TabsContent value="materials" className="space-y-5 mt-0">
-          <div className="grid grid-cols-3 gap-3">
-            <Card className="p-4 border-l-4 border-l-blue-500 flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-50"><Package className="w-5 h-5 text-blue-600" /></div>
-              <div><p className="text-xs text-muted-foreground">Total Orders</p><p className="text-xl font-bold">{materialOrders.length}</p></div>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-amber-500 flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-50"><Truck className="w-5 h-5 text-amber-600" /></div>
-              <div><p className="text-xs text-muted-foreground">Incomplete</p><p className="text-xl font-bold text-amber-600">{materialOrders.filter(o => o.status === 'Incomplete').length}</p></div>
-            </Card>
-            <Card className="p-4 border-l-4 border-l-emerald-500 flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-emerald-50"><CheckCircle2 className="w-5 h-5 text-emerald-600" /></div>
-              <div><p className="text-xs text-muted-foreground">Complete</p><p className="text-xl font-bold text-emerald-600">{materialOrders.filter(o => o.status === 'Complete').length}</p></div>
-            </Card>
-          </div>
-
-          <Card className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b flex items-center justify-between">
-              <div className="flex items-center gap-2"><Package className="w-4 h-4 text-primary" /><h2 className="font-semibold text-sm">Material Orders</h2></div>
-              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate('/material-orders')}>View All <ArrowRight className="w-3 h-3" /></Button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/40">
-                  <tr>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Order #</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Store</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Delivery</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Status</th>
-                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Amount</th>
-                    <th className="px-4 py-3" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {materialOrders.length === 0 ? (
-                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No material orders found</td></tr>
-                  ) : (
-                    materialOrders
-                      .filter(o => !selectedRep || quotes.find(q => q.id === o.quote_id)?.sales_rep_email === selectedRep)
-                      .filter(o => !selectedRegion || quotes.find(q => q.id === o.quote_id)?.region === selectedRegion)
-                      .sort((a, b) => new Date(b.order_date || 0) - new Date(a.order_date || 0))
-                      .map(order => (
-                        <tr key={order.id} className="hover:bg-muted/20 transition-colors">
-                          <td className="px-5 py-2.5 font-medium">{order.customer_name || '—'}</td>
-                          <td className="px-5 py-2.5 text-muted-foreground">{order.order_number || '—'}</td>
-                          <td className="px-5 py-2.5">{order.target_store_name || order.target_store_number || '—'}</td>
-                          <td className="px-5 py-2.5 text-muted-foreground">{order.delivery_date ? new Date(order.delivery_date).toLocaleDateString() : '—'}</td>
-                          <td className="px-5 py-2.5">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${order.status === 'Complete' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                              {order.status || 'Incomplete'}
-                            </span>
-                          </td>
-                          <td className="px-4 py-2.5 text-right font-medium">{formatCurrency(order.total_amount || 0)}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <Button variant="ghost" size="sm" onClick={() => navigate(`/material-order/${order.id}`)} className="h-7 text-xs gap-1">View <ArrowRight className="w-3 h-3" /></Button>
-                          </td>
-                        </tr>
-                      ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+        <TabsContent value="materials" className="mt-0">
+          <MaterialsStatus />
         </TabsContent>
 
         {/* Commissions Tab */}
