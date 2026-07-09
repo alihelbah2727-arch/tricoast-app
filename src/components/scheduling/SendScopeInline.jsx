@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Send, Loader2, ChevronDown, UserCheck } from 'lucide-react';
+import { Send, Loader2, ChevronDown, UserCheck, Eye, EyeOff } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 import { toast } from 'sonner';
@@ -12,7 +12,7 @@ const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 const KNOWN_TRADES = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
 
 const SEND_OPTIONS = [
-  { label: 'Totals & Mgmt Fee', priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
+  { label: 'Totals & Mgmt Fee', priceMode: 'full', showTotals: true, hideMgmtFee: false },
   { label: 'Totals Only',       priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true },
   { label: 'Mgmt Fee Only',     priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
 ];
@@ -42,6 +42,7 @@ export default function SendScopeInline({ quote }) {
   const [sending, setSending] = useState(false);
   const [savingContractor, setSavingContractor] = useState(false);
   const [selectedContractorName, setSelectedContractorName] = useState('');
+  const [showLineAmounts, setShowLineAmounts] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: services = [] } = useQuery({
@@ -110,7 +111,7 @@ export default function SendScopeInline({ quote }) {
     const htmlContent = buildTradeScopeHtml(quote, items, selectedTrade, {
       showPrices: option.priceMode === 'full',
       showMgmtFeeOnly: option.priceMode === 'mgmt_only',
-      showLineAmounts: option.showLineAmounts,
+      showLineAmounts: option.showLineAmounts !== undefined ? option.showLineAmounts : showLineAmounts,
       showTotals: option.showTotals,
       hideMgmtFeeFromItems: option.hideMgmtFee,
       mgmtFeeEnabled: quote.management_fee_enabled,
@@ -192,6 +193,20 @@ export default function SendScopeInline({ quote }) {
         onChange={e => setEmail(e.target.value)}
         className="h-8 text-xs"
       />
+
+      {/* Line amounts toggle (applies to Totals & Mgmt Fee) */}
+      <button
+        onClick={() => setShowLineAmounts(v => !v)}
+        className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border w-full transition-colors ${
+          showLineAmounts
+            ? 'bg-blue-50 text-blue-700 border-blue-300'
+            : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
+        }`}
+      >
+        {showLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+        Line amounts: {showLineAmounts ? 'Shown' : 'Hidden'}
+        <span className="ml-auto text-xs opacity-60">(Totals &amp; Mgmt Fee)</span>
+      </button>
 
       {/* Send dropdown */}
       <DropdownMenu>
