@@ -89,26 +89,32 @@ const TIMELINE_STEPS = [
   {
     key: 'rep_signed',
     label: 'Rep Signature',
-    check: (q, r) => !!q.rep_signature,
-    date:  (q, r) => q.rep_signature_date || null,
+    check: (q, r, od) => !!q.rep_signature,
+    date:  (q, r, od) => q.rep_signature_date || null,
   },
   {
     key: 'contract_signed',
     label: 'Contract Signed',
-    check: (q, r) => !!(q.customer_signature_date || q.customer_signature),
-    date:  (q, r) => q.customer_signature_date || null,
+    check: (q, r, od) => !!(q.customer_signature_date || q.customer_signature),
+    date:  (q, r, od) => q.customer_signature_date || null,
   },
   {
     key: 'p1_verified',
     label: 'Payment 1 Verified',
-    check: (q, r) => !!r?.payment_1_verified,
-    date:  (q, r) => r?.payment_1_date || null,
+    check: (q, r, od) => !!r?.payment_1_verified,
+    date:  (q, r, od) => r?.payment_1_date || null,
+  },
+  {
+    key: 'online_materials_ordered',
+    label: 'Online Materials Ordered',
+    check: (q, r, od) => !!(od && od[q.id]),
+    date:  (q, r, od) => (od && od[q.id]) || null,
   },
   {
     key: 'trade_scheduled',
     label: 'Trade Dates Scheduled',
-    check: (q, r) => !!(q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)),
-    date:  (q, r) => {
+    check: (q, r, od) => !!(q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)),
+    date:  (q, r, od) => {
       if (!q.trade_start_dates) return null;
       const dates = Object.values(q.trade_start_dates).filter(Boolean).sort();
       return dates[0] || null;
@@ -117,50 +123,50 @@ const TIMELINE_STEPS = [
   {
     key: 'tentative_called',
     label: 'Tentative Start Called',
-    check: (q, r) => !!q.called_tentative_start,
-    date:  (q, r) => null,
+    check: (q, r, od) => !!q.called_tentative_start,
+    date:  (q, r, od) => null,
   },
   {
     key: 'confirmed_called',
     label: 'Start Date Confirmed',
-    check: (q, r) => !!q.called_confirmed_start,
-    date:  (q, r) => null,
+    check: (q, r, od) => !!q.called_confirmed_start,
+    date:  (q, r, od) => null,
   },
   {
     key: 'materials_onsite',
     label: 'Materials On-Site',
-    check: (q, r) => !!q.materials_completion_notified,
-    date:  (q, r) => null,
+    check: (q, r, od) => !!q.materials_completion_notified,
+    date:  (q, r, od) => null,
   },
   {
     key: 'actioned',
     label: 'Actioned / In Progress',
-    check: (q, r) => !!q.scheduling_notified,
-    date:  (q, r) => null,
+    check: (q, r, od) => !!q.scheduling_notified,
+    date:  (q, r, od) => null,
   },
   {
     key: 'p2_verified',
     label: 'Payment 2 Verified',
-    check: (q, r) => !!r?.payment_2_verified,
-    date:  (q, r) => r?.payment_2_date || null,
+    check: (q, r, od) => !!r?.payment_2_verified,
+    date:  (q, r, od) => r?.payment_2_date || null,
   },
   {
     key: 'p3_verified',
     label: 'Payment 3 Verified',
-    check: (q, r) => !!r?.payment_3_verified,
-    date:  (q, r) => r?.payment_3_date || null,
+    check: (q, r, od) => !!r?.payment_3_verified,
+    date:  (q, r, od) => r?.payment_3_date || null,
   },
   {
     key: 'paid_in_full',
     label: 'Paid in Full',
-    check: (q, r) => q.status === 'Sold Paid in Full',
-    date:  (q, r) => r?.payment_3_date || r?.payment_2_date || null,
+    check: (q, r, od) => q.status === 'Sold Paid in Full',
+    date:  (q, r, od) => r?.payment_3_date || r?.payment_2_date || null,
   },
   {
     key: 'completed',
     label: 'Completed',
-    check: (q, r) => q.status === 'Sold Paid in Full' && q.documentation_status === 'complete',
-    date:  (q, r) => null,
+    check: (q, r, od) => q.status === 'Sold Paid in Full' && q.documentation_status === 'complete',
+    date:  (q, r, od) => null,
   },
 ];
 
@@ -170,7 +176,7 @@ function fmt(dateStr) {
   catch { return null; }
 }
 
-function StepsTooltip({ quote, report, anchorRect }) {
+function StepsTooltip({ quote, report, onlineOrderDate, anchorRect }) {
   if (!anchorRect) return null;
 
   // Position: fixed above the anchor, centered
@@ -188,9 +194,9 @@ function StepsTooltip({ quote, report, anchorRect }) {
       <p className="text-xs font-semibold text-foreground mb-2.5 uppercase tracking-wide">Job Timeline</p>
       <ul className="space-y-1.5">
         {TIMELINE_STEPS.map((step, idx) => {
-          const done = step.check(quote, report);
-          const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(quote, report));
-          const dateStr = done ? fmt(step.date(quote, report)) : null;
+          const done = step.check(quote, report, onlineOrderDate);
+          const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(quote, report, onlineOrderDate));
+          const dateStr = done ? fmt(step.date(quote, report, onlineOrderDate)) : null;
           return (
             <li key={step.key} className="flex items-start gap-2 text-xs">
               <span className="mt-0.5 shrink-0">
@@ -221,7 +227,7 @@ function StepsTooltip({ quote, report, anchorRect }) {
   );
 }
 
-function JobProgressRow({ quote, report, onClick, onViewDetails }) {
+function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails }) {
   const stage = getJobStage(quote, report);
   const [anchorRect, setAnchorRect] = useState(null);
   const progressRef = useRef(null);
@@ -279,7 +285,7 @@ function JobProgressRow({ quote, report, onClick, onViewDetails }) {
         <p className="text-[10px] text-muted-foreground mt-0.5 text-center">Hover for timeline</p>
       </div>
 
-      {anchorRect && <StepsTooltip quote={quote} report={report} anchorRect={anchorRect} />}
+      {anchorRect && <StepsTooltip quote={quote} report={report} onlineOrderDate={onlineOrderDate} anchorRect={anchorRect} />}
 
       {/* Total */}
       <div className="text-right shrink-0">
@@ -311,7 +317,7 @@ const FILTER_GROUPS = [
   { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
 ];
 
-export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] }) {
+export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], onlineOrderDateByQuote = {} }) {
   const navigate = useNavigate();
 
   const reportsByQuoteId = useMemo(() => {
@@ -387,7 +393,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
               </div>
               <div className="p-2 space-y-1">
                 {activeJobs.map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
                 ))}
               </div>
             </div>
@@ -399,7 +405,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [] })
               </div>
               <div className="p-2 space-y-1">
                 {completedJobs.slice(0, 5).map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
                 ))}
                 {completedJobs.length > 5 && (
                   <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>

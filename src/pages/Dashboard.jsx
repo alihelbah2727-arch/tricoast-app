@@ -126,6 +126,25 @@ export default function Dashboard() {
     staleTime: 120000,
   });
 
+  const { data: onlineMaterialItems = [] } = useQuery({
+    queryKey: ['kpi-online-material-items'],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', po_sent_date: { $exists: true } }, '-po_sent_date', 2000),
+    enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance),
+    staleTime: 120000,
+  });
+
+  // Map quote_id → earliest po_sent_date for online items
+  const onlineOrderDateByQuote = useMemo(() => {
+    const map = {};
+    onlineMaterialItems.forEach(item => {
+      if (!item.quote_id || !item.po_sent_date) return;
+      if (!map[item.quote_id] || item.po_sent_date < map[item.quote_id]) {
+        map[item.quote_id] = item.po_sent_date;
+      }
+    });
+    return map;
+  }, [onlineMaterialItems]);
+
   // Apply time filter to sold quotes for KPIs
   const filteredSold = useMemo(() =>
     soldQuotes.filter(q => {
@@ -312,7 +331,7 @@ export default function Dashboard() {
 
       {/* Sold Jobs Progress */}
       {(isAdmin || isSalesManager || isEstimator || isFinance) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={soldQuotes} quoteReports={quoteReports} />
+        <SoldJobsProgress soldQuotes={soldQuotes} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} />
       )}
 
       {/* Pending Approvals Drilldown */}
