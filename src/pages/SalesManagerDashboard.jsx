@@ -213,7 +213,7 @@ export default function SalesManagerDashboard() {
   const unsignedContractQuotes = useMemo(() => quotes
     .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
     .filter(q => inManagerRegion(q.region))
-    .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
+    .filter(q => !q.customer_signature || !q.rep_signature)
     .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
 
   const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
@@ -734,7 +734,7 @@ export default function SalesManagerDashboard() {
               .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
               .filter(q => selectedRegion ? q.region === selectedRegion : true)
               .filter(q => !selectedDistrict || q.district === selectedDistrict)
-              .filter(q => !q.customer_signature || !q.rep_signature || !q.signed_contract_url)
+              .filter(q => !q.customer_signature || !q.rep_signature)
               .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
 
             return (
@@ -767,7 +767,7 @@ export default function SalesManagerDashboard() {
                           const missing = [];
                           if (!q.rep_signature) missing.push({ label: 'Rep sig', color: 'bg-red-100 text-red-700' });
                           if (!q.customer_signature) missing.push({ label: 'Customer sig', color: 'bg-orange-100 text-orange-700' });
-                          if (!q.signed_contract_url) missing.push({ label: 'Signed PDF', color: 'bg-amber-100 text-amber-700' });
+                          if (!q.rep_signature && !q.customer_signature && !q.signed_contract_url) missing.push({ label: 'Signed PDF', color: 'bg-amber-100 text-amber-700' });
                           return (
                             <tr key={q.id} className="hover:bg-red-50/30 transition-colors">
                               <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
