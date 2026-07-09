@@ -297,11 +297,9 @@ export default function TemplateLibrary() {
           </h1>
           <p className="text-sm text-muted-foreground">{templates.length} saved renovation templates</p>
         </div>
-        {(isAdmin || user?.role === 'sales_manager') && (
-          <Button className="gap-2 shrink-0" onClick={() => setCreateOpen(true)}>
-            <Plus className="w-4 h-4" /> Create Template
-          </Button>
-        )}
+        <Button className="gap-2 shrink-0" onClick={() => setCreateOpen(true)}>
+          <Plus className="w-4 h-4" /> Create Template
+        </Button>
       </div>
 
       <div className="flex flex-wrap gap-3">
