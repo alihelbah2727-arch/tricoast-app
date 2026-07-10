@@ -184,8 +184,8 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
 
   return (
     <div className="rounded-xl border bg-card shadow overflow-hidden">
-      <div className="overflow-hidden">
-        <table className="w-full text-sm table-fixed">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm table-fixed min-w-[900px]">
           <thead className="bg-muted/50 border-b">
             <tr>
               <th className="w-[120px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_number')}><div className="flex items-center gap-1">Lead ID<SortIcon column="lead_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
