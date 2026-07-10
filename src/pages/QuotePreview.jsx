@@ -156,8 +156,10 @@ export default function QuotePreview() {
 
   const handleSaveRepSignature = async (dataUrl, date) => {
     await base44.entities.Quote.update(id, { rep_signature: dataUrl, rep_signature_date: date });
+    queryClient.invalidateQueries({ queryKey: ['quote', id] });
     setShowRepSigDialog(false);
-    toast({ title: 'Signature saved to contract' });
+    toast({ title: 'Signature saved — opening contract send dialog' });
+    setShowContractLinkDialog(true);
   };
 
   const sendContractLink = async (recipients, customMessage) => {
