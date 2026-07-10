@@ -467,22 +467,15 @@ export default function QuotesDashboard() {
                       <React.Fragment key={customerName}>
                         {/* Group header row */}
                         <tr className="bg-muted/40 border-b cursor-pointer hover:bg-muted/60 transition-colors" onClick={() => toggleCustomer(customerName)}>
-                          <td colSpan={2} className="px-2 py-2.5">
-                            <div className="flex items-center gap-2">
-                              {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
+                          <td colSpan={99} className="px-3 py-2.5">
+                            <div className="flex items-center gap-3">
+                              {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
                               <span className="text-xs font-semibold">{customerName}</span>
                               <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{customerQuotes.length} quote{customerQuotes.length !== 1 ? 's' : ''}</span>
+                              {customerQuotes[0]?.customer_address && <span className="text-xs text-muted-foreground truncate">{customerQuotes[0].customer_address}</span>}
+                              <span className="ml-auto text-xs font-semibold">{formatCurrency(totalValue)}</span>
                             </div>
                           </td>
-                          <td className="px-2 py-2.5 text-xs text-muted-foreground">{customerQuotes[0]?.customer_address || ''}</td>
-                          {(isAdmin || isSalesManager || isEstimator || isFinance) && <td className="px-2 py-2.5 text-xs text-muted-foreground">{customerQuotes[0]?.sales_rep_name || '—'}</td>}
-                          <td className="px-2 py-2.5" />
-                          <td className="px-2 py-2.5" />
-                          <td className="px-2 py-2.5 text-xs text-muted-foreground">{[...new Set(customerQuotes.map(q => q.renovation_type).filter(Boolean))].join(', ')}</td>
-                          <td className="px-2 py-2.5" />
-                          {!isPurchaser && <td className="px-2 py-2.5 text-xs font-semibold text-right">{formatCurrency(totalValue)}</td>}
-                          <td className="px-2 py-2.5" />
-                          <td className="px-2 py-2.5" />
                         </tr>
                         {/* Child quote rows */}
                         {isExpanded && customerQuotes.map(q => (
