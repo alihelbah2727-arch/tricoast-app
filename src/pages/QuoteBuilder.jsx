@@ -1315,11 +1315,11 @@ export default function QuoteBuilder() {
                  </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Quote Date</Label>
-                    <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold} disabled={isSold} />
+                    <Input type="date" value={quote.quote_date} onChange={e => setQuote(p => ({ ...p, quote_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Renovation Type</Label>
-                    {isSold ? (
+                    {isSold && !isAdmin ? (
                       <Input value={quote.renovation_type} readOnly className="bg-muted/50" />
                     ) : (
                       <Select value={quote.renovation_type} onValueChange={v => setQuote(p => ({ ...p, renovation_type: v }))}>
@@ -1332,7 +1332,7 @@ export default function QuoteBuilder() {
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Status</Label>
-                    {isSold && !isAdmin ? (
+                    {false ? (
                       <Input value={quote.status} readOnly className="bg-muted/50" />
                     ) : (
                       <Select
@@ -1359,7 +1359,7 @@ export default function QuoteBuilder() {
                 </div>
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Region</Label>
-                  {isSalesRep || isSold ? (
+                  {isSalesRep || (isSold && !isAdmin) ? (
                     <Input value={quote.region || '—'} readOnly className="bg-muted/50" />
                   ) : (
                     <Select value={quote.region} onValueChange={v => setQuote(p => ({ ...p, region: v, tax_rate: effectiveTaxRates[v] ?? p.tax_rate }))}>
@@ -1375,21 +1375,21 @@ export default function QuoteBuilder() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
-                    <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold} disabled={isSold} className={isSold ? 'bg-muted/50' : ''} />
+                    <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={isSold && !isAdmin ? 'bg-muted/50' : ''} />
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
-                    <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold} disabled={isSold} className={isSold ? 'bg-muted/50' : ''} />
+                    <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={isSold && !isAdmin ? 'bg-muted/50' : ''} />
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
-                    <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold} disabled={isSold} />
+                    <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
                 </div>
               </div>
 
               <div className="border-t pt-6" data-tour="customer-section">
                 <h4 className="text-sm font-semibold text-foreground mb-4">Customer Information</h4>
-                <CustomerSection quote={quote} setQuote={setQuote} readOnly={isSold} />
+                <CustomerSection quote={quote} setQuote={setQuote} readOnly={isSold && !isAdmin} />
               </div>
             </div>
           </CollapsibleContent>
@@ -1424,7 +1424,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
-              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} />
+              <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} />
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -1491,7 +1491,7 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <ReportingPanel report={report} setReport={setReport} readOnly={isSold} />
+              <ReportingPanel report={report} setReport={setReport} readOnly={isSold && !isAdmin} />
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -1564,7 +1564,7 @@ export default function QuoteBuilder() {
       {/* Notes */}
       <Card className="p-6">
         <h3 className="text-sm font-semibold text-foreground mb-4">Notes</h3>
-        <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold} disabled={isSold} />
+        <Textarea value={quote.notes || ''} onChange={e => setQuote(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." rows={5} className="whitespace-pre-wrap resize-y" readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
       </Card>
 
       {/* Approvals & Dependencies */}
@@ -1655,7 +1655,7 @@ export default function QuoteBuilder() {
         <>
           <Card className="p-5">
             <h3 className="text-sm font-semibold text-foreground mb-3">Summary</h3>
-            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
+            <CalculationsPanel totals={totals} quote={quote} setQuote={setQuote} report={report} serviceItems={serviceItems} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
           </Card>
           {!isEstimator && (
           <Card className="p-5">
@@ -1668,7 +1668,7 @@ export default function QuoteBuilder() {
       {isSalesRep && (
         <Card className="p-5">
           <h3 className="text-sm font-semibold text-foreground mb-3">Quote Summary</h3>
-          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold} hidePrices={hideprices} />
+          <SalesRepQuoteSummary totals={totals} commission={commission} quote={quote} setQuote={setQuote} setServiceItems={setServiceItems} readOnly={isSold && !isAdmin} hidePrices={hideprices} />
           {!isNew && (
             <div className="mt-4">
               <QuoteEngagementWidget quoteId={id} quoteStatus={quote.status} quoteSentDate={quote.updated_date} />
