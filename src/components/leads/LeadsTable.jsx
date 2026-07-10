@@ -22,11 +22,12 @@ function SortIcon({ column, sortCol, sortDir }) {
     : <ChevronDown className="w-3.5 h-3.5 text-primary" />;
 }
 
-function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onOpen, onEdit, onDelete, children }) {
+function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onOpen, onEdit, onDelete, children, expanded, onToggleExpand }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
   const materialOrder = allMaterialOrders.find(mo => mo.quote_id === latestQuote?.id);
+  const hasChildren = children && children.length > 0;
 
   return (
     <>
@@ -54,11 +55,21 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
         </td>
         <td className="px-2 py-3">
           <div className="flex items-center gap-1">
-            {isChild && <div className="w-3 h-3 border-l-2 border-b-2 border-primary/30 rounded-bl shrink-0" />}
+            {isChild && <div className="w-3 h-3 border-l-2 border-b-2 border-primary/30 rounded-bl shrink-0 ml-1" />}
+            {hasChildren && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground"
+                onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
+              >
+                {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5 rotate-180" />}
+              </Button>
+            )}
             <div className="min-w-0">
               <div className="font-medium text-xs text-foreground flex items-center gap-1 truncate">
                 {lead.customer_name}
-                {children && children.length > 0 && (
+                {hasChildren && (
                   <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5 shrink-0">
                     <GitBranch className="w-3 h-3" />{children.length}
                   </span>
@@ -119,7 +130,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
           </div>
         </td>
       </tr>
-      {children}
+      {expanded && children}
     </>
   );
 }
@@ -127,6 +138,9 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
 export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], isAdmin, onOpen, onEdit, onDelete }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
+  const [expandedRows, setExpandedRows] = useState({});
+
+  const toggleExpand = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
 
   const handleSort = (col) => {
     if (sortCol === col) {
@@ -189,6 +203,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
           <tbody>
             {sorted.map(lead => {
               const leadChildren = children.filter(c => c.parent_lead_id === lead.id);
+              const isExpanded = expandedRows[lead.id] ?? true;
               return (
                 <LeadRow
                   key={lead.id}
@@ -200,6 +215,8 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   onOpen={onOpen}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  expanded={isExpanded}
+                  onToggleExpand={() => toggleExpand(lead.id)}
                   children={leadChildren.map(child => (
                     <LeadRow
                       key={child.id}
