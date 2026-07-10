@@ -30,12 +30,11 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
   const navigate = useNavigate();
 
   const { data: materialOrders = [] } = useQuery({
-    queryKey: ['leadMaterialOrders', lead?.id],
+    queryKey: ['leadMaterialOrders', customerQuotes.map(q => q.id).join(',')],
     queryFn: async () => {
       if (!customerQuotes || customerQuotes.length === 0) return [];
-      const quoteIds = customerQuotes.map(q => q.id);
-      const orders = await base44.entities.MaterialOrder.filter({ quote_id: quoteIds[0] });
-      return orders;
+      const results = await Promise.all(customerQuotes.map(q => base44.entities.MaterialOrder.filter({ quote_id: q.id })));
+      return results.flat();
     },
     enabled: customerQuotes && customerQuotes.length > 0,
   });

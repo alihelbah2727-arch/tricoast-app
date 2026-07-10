@@ -51,7 +51,7 @@ const ACTIVITY_LABELS = {
 const EMPTY_ACTION = { type: 'phone_call', title: '', notes: '', follow_up_date: '' };
 const EMPTY_EMAIL = { subject: '', body: '' };
 
-export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate }) {
+export default function LeadDetailDialog({ lead, open, onClose, currentUser, onLeadUpdate, allLeads = [] }) {
   const [activeTab, setActiveTab] = useState('overview');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [actionForm, setActionForm] = useState(EMPTY_ACTION);
@@ -84,10 +84,24 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   const linkedCustomer = linkedCustomers[0] || null;
 
-  // Fetch quotes for linked customer
+  // Find child leads for this lead (when opened as a parent)
+  const childLeadIds = allLeads
+    .filter(l => l.parent_lead_id === lead?.id)
+    .map(l => l.id);
+
+  // Fetch quotes for linked customer + quotes for all child leads by lead_id
   const { data: customerQuotes = [] } = useQuery({
-    queryKey: ['customerQuotes', linkedCustomer?.id],
-    queryFn: () => base44.entities.Quote.filter({ customer_id: linkedCustomer.id }, '-created_date', 50),
+    queryKey: ['customerQuotes', linkedCustomer?.id, childLeadIds.join(',')],
+    queryFn: async () => {
+      const results = await Promise.all([
+        base44.entities.Quote.filter({ customer_id: linkedCustomer.id }, '-created_date', 50),
+        ...childLeadIds.map(cid => base44.entities.Quote.filter({ lead_id: cid }, '-created_date', 50)),
+      ]);
+      // Deduplicate by quote id
+      const seen = new Set();
+      return results.flat().filter(q => { if (seen.has(q.id)) return false; seen.add(q.id); return true; })
+        .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+    },
     enabled: !!linkedCustomer?.id,
   });
 

@@ -532,6 +532,7 @@ export default function Leads() {
         onClose={() => setSelectedLead(null)}
         currentUser={currentUser}
         onLeadUpdate={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
+        allLeads={leads}
       />
 
       {/* New Quote Dialog */}
