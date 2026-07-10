@@ -215,7 +215,18 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Returns a set of service_numbers that are dependents (add-ons) and should be hidden from the scope view.
+  // Build reverse map: line_item_name → service_number
+  const lineItemNameToServiceNumber = useMemo(() => {
+    const map = {};
+    catalogData.forEach(item => {
+      if (item.service_number != null && item.line_item) {
+        map[item.line_item] = String(item.service_number);
+      }
+    });
+    return map;
+  }, [catalogData]);
+
+  // Set of service_numbers that are dependents (add-ons) and should be hidden from the scope view.
   const dependentServiceNumbers = useMemo(() => {
     return new Set(dependencies.map(d => String(d.service_number)));
   }, [dependencies]);
@@ -276,9 +287,13 @@ export default function QuotePreview() {
     const { hideTotals = false } = opts;
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
     const sortedServices = services
-      .filter(s => s.line_item_name && s.line_item_name !== 'Plumbing Minimum Labour Fee' && !s.is_optional
-        && !(s.service_number && dependentServiceNumbers.has(String(s.service_number)))
-        && (s.category || s.service_type || s.is_custom))
+      .filter(s => {
+        if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
+        if (!s.category && !s.service_type && !s.is_custom) return false;
+        const svcNum = s.service_number ? String(s.service_number) : lineItemNameToServiceNumber[s.line_item_name];
+        if (svcNum && dependentServiceNumbers.has(svcNum)) return false;
+        return true;
+      })
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -558,9 +573,13 @@ export default function QuotePreview() {
 
   // Filter blank, exclude optional items, exclude dependents, and sort by construction order
   const validServices = services
-    .filter(s => s.line_item_name && s.line_item_name !== 'Plumbing Minimum Labour Fee' && !s.is_optional
-      && !(s.service_number && dependentServiceNumbers.has(String(s.service_number)))
-      && (s.category || s.service_type || s.is_custom))
+    .filter(s => {
+      if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
+      if (!s.category && !s.service_type && !s.is_custom) return false;
+      const svcNum = s.service_number ? String(s.service_number) : lineItemNameToServiceNumber[s.line_item_name];
+      if (svcNum && dependentServiceNumbers.has(svcNum)) return false;
+      return true;
+    })
     .sort((a, b) => {
       const aKey = a.service_type || a.category;
       const bKey = b.service_type || b.category;
