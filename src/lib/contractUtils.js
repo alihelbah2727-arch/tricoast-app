@@ -206,7 +206,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
     <tr><td class='label'>INSTALLATION ADDRESS</td><td colspan='3'>${address}</td></tr>
     <tr><td class='label'>PHONE</td><td>${quote.customer_phone || ''}</td><td class='label'>EMAIL</td><td>${quote.customer_email || ''}</td></tr>
     <tr><td class='label'>CONSULTANT/CONTRACTOR NAME</td><td>${quote.sales_rep_name || ''}</td><td class='label'>COMPANY NAME</td><td>Tricoast Renovations Ltd.</td></tr>
-    <tr><td class='label'>PHONE No.</td><td>O:905-669-7298 C:416-886-7447</td><td class='label'>STORE</td><td>${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</td></tr>
+    <tr><td class='label'>PHONE No.</td><td>O:1-888-510-7366${quote.sales_rep_phone ? ' C:' + quote.sales_rep_phone : ''}</td><td class='label'>STORE</td><td>${quote.store_name || ''}${quote.store_number ? ' #' + quote.store_number : ''}</td></tr>
   </table>
   <div class='section-title'>DESCRIPTION OF MATERIALS AND WORK TO BE PERFORMED</div>
   <div class='description-box'>${serviceDescHtml}${quote.notes ? `<div style="margin-top:10px; padding:8px; border-top:1px solid #ddd; background:#fffbf0;"><strong>Notes:</strong><br/>${quote.notes.replace(/\n/g, '<br/>')}</div>` : ''}</div>
