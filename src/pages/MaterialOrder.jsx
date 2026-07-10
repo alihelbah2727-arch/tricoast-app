@@ -190,12 +190,20 @@ export default function MaterialOrder() {
         <p>Best regards,<br/>Tri Coast Renovations</p>
       `;
       
-      const recipients = [sendToEmail, ...sendCcEmails.filter(e => e.trim())];
-      await base44.functions.invoke('sendEmail', { 
-        to: recipients, 
-        subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`, 
-        body 
+      const ccList = sendCcEmails.filter(e => e.trim());
+      await base44.integrations.Core.SendEmail({
+        to: sendToEmail.trim(),
+        subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`,
+        body,
       });
+      // Send CC copies individually
+      for (const cc of ccList) {
+        await base44.integrations.Core.SendEmail({
+          to: cc,
+          subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`,
+          body,
+        });
+      }
 
       // Mark selected materials as sent
       const now = new Date().toISOString();
@@ -206,7 +214,7 @@ export default function MaterialOrder() {
         })
       ));
 
-      toast.success(`PO sent to ${recipients.join(', ')}`);
+      toast.success(`PO sent to ${[sendToEmail, ...ccList].join(', ')}`);
       setShowSendDialog(false);
       setSelectedVendorId('');
       setSendToEmail('');
