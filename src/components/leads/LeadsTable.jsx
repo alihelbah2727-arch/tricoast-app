@@ -63,7 +63,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
                 className="h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground"
                 onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
               >
-                {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5 rotate-180" />}
+                {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5 -rotate-90" />}
               </Button>
             )}
             <div className="min-w-0">
@@ -203,7 +203,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
           <tbody>
             {sorted.map(lead => {
               const leadChildren = children.filter(c => c.parent_lead_id === lead.id);
-              const isExpanded = expandedRows[lead.id] ?? true;
+              const isExpanded = expandedRows[lead.id] ?? false;
               return (
                 <LeadRow
                   key={lead.id}
