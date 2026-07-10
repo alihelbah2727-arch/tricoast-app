@@ -16,9 +16,11 @@ Deno.serve(async (req) => {
   }
 
   const total = quote.total || 0;
-  const payment1 = Math.round(total * 0.40 * 100) / 100;
-  const payment2 = Math.round(total * 0.40 * 100) / 100;
-  const payment3 = Math.round(total * 0.20 * 100) / 100;
+  const isAddOn = !!quote.parent_quote_id;
+
+  const payment1 = isAddOn ? Math.round(total * 100) / 100 : Math.round(total * 0.40 * 100) / 100;
+  const payment2 = isAddOn ? 0 : Math.round(total * 0.40 * 100) / 100;
+  const payment3 = isAddOn ? 0 : Math.round(total * 0.20 * 100) / 100;
 
   // Find existing QuoteReport for this quote
   const reports = await base44.asServiceRole.entities.QuoteReport.filter({ quote_id: quoteId });
