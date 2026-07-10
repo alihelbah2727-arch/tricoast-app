@@ -32,8 +32,9 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isChild = false, quotes = [], activityLogs = [] }) {
+export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isChild = false, quotes = [], activityLogs = [], childLeads = [] }) {
   const [showActivity, setShowActivity] = useState(false);
+  const [showChildren, setShowChildren] = useState(true);
   const statusStyle = STATUS_COLORS[lead.status] || { bg: '#f8fafc', text: '#475569', dot: '#94a3b8' };
   const initials = getInitials(lead.customer_name);
 
@@ -258,6 +259,46 @@ export default function LeadCard({ lead, isAdmin, onOpen, onEdit, onDelete, isCh
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Child leads */}
+        {childLeads.length > 0 && (
+          <div className="mt-2 pt-1.5 border-t border-slate-200/60" onClick={e => e.stopPropagation()}>
+            <button
+              className="flex items-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-700 transition-colors w-full mb-1.5"
+              onClick={() => setShowChildren(c => !c)}
+            >
+              <GitBranch className="w-3 h-3" />
+              Related Jobs ({childLeads.length})
+              {showChildren ? <ChevronUp className="w-3 h-3 ml-auto" /> : <ChevronDown className="w-3 h-3 ml-auto" />}
+            </button>
+            {showChildren && (
+              <div className="space-y-1.5">
+                {childLeads.map(child => {
+                  const childStatus = STATUS_COLORS[child.status] || { bg: '#f8fafc', text: '#475569', dot: '#94a3b8' };
+                  return (
+                    <div
+                      key={child.id}
+                      className="flex items-center gap-2 p-2 rounded-lg cursor-pointer hover:bg-white/60 transition-colors border border-slate-200/60 bg-white/30"
+                      onClick={() => onOpen(child)}
+                    >
+                      <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #b0b8d8 0%, #7c84b8 100%)' }}>
+                        <GitBranch className="w-2.5 h-2.5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[10px] font-semibold text-slate-700 truncate">{child.renovation_type || child.customer_name}</p>
+                        {child.address && <p className="text-[9px] text-slate-400 truncate">{child.address}</p>}
+                      </div>
+                      <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style={{ background: childStatus.bg, color: childStatus.text }}>
+                        <span className="w-1 h-1 rounded-full inline-block" style={{ background: childStatus.dot }} />
+                        {child.status}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>
