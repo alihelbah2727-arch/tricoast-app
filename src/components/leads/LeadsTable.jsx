@@ -169,7 +169,7 @@ export default function LeadsTable({ leads, allQuotes, allReports = [], allMater
 
   return (
     <div className="rounded-xl border bg-card shadow overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-hidden">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 border-b">
             <tr>
