@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, LayoutGrid } from 'lucide-react';
-import LeadCard from '@/components/leads/LeadCard';
+import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -409,15 +408,7 @@ export default function Leads() {
                 activeView === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <LayoutList className="w-3.5 h-3.5" /> List
-            </button>
-            <button
-              onClick={() => setActiveView('cards')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeView === 'cards' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" /> Cards
+              <LayoutList className="w-3.5 h-3.5" /> Leads
             </button>
             <button
               onClick={() => setActiveView('calendar')}
@@ -496,7 +487,7 @@ export default function Leads() {
         </div>
       </Card>
 
-      {/* Leads Table / Card Grid */}
+      {/* Leads Table */}
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -506,7 +497,7 @@ export default function Leads() {
           <UserCheck className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
           <p className="text-muted-foreground">No leads found</p>
         </Card>
-      ) : activeView === 'leads' ? (
+      ) : (
         <LeadsTable
           leads={filtered}
           allChildren={filteredChildren}
@@ -518,27 +509,6 @@ export default function Leads() {
           onEdit={openEdit}
           onDelete={id => deleteMutation.mutate(id)}
         />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {filtered.map(lead => {
-            const leadChildren = filteredChildren.filter(c => c.parent_lead_id === lead.id);
-            const leadQuotes = allQuotes.filter(q => q.lead_id === lead.id);
-            const leadLogs = allActivityLogs.filter(l => leadQuotes.some(q => q.id === l.quote_id));
-            return (
-              <LeadCard
-                key={lead.id}
-                lead={lead}
-                isAdmin={isAdmin}
-                onOpen={setSelectedLead}
-                onEdit={openEdit}
-                onDelete={id => deleteMutation.mutate(id)}
-                quotes={leadQuotes}
-                activityLogs={leadLogs}
-                childLeads={leadChildren}
-              />
-            );
-          })}
-        </div>
       )}
 
       </> }
