@@ -36,7 +36,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
       >
         <td className="px-2 py-3">
           <div className="flex items-center gap-1">
-            <div className="font-mono text-xs text-foreground truncate">
+            <div className="font-mono text-xs text-foreground">
               {lead.booking_id ? `#${lead.booking_id}` : '—'}
             </div>
             <Button
@@ -173,7 +173,7 @@ export default function LeadsTable({ leads, allQuotes, allReports = [], allMater
         <table className="w-full text-sm table-fixed">
           <thead className="bg-muted/50 border-b">
             <tr>
-              <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_number')}><div className="flex items-center gap-1">Lead ID<SortIcon column="lead_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[120px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_number')}><div className="flex items-center gap-1">Lead ID<SortIcon column="lead_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('customer_name')}><div className="flex items-center gap-1">Customer<SortIcon column="customer_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('phone')}><div className="flex items-center gap-1">Contact<SortIcon column="phone" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('renovation_type')}><div className="flex items-center gap-1">Renovation<SortIcon column="renovation_type" sortCol={sortCol} sortDir={sortDir} /></div></th>
