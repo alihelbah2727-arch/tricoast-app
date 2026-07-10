@@ -213,8 +213,34 @@ export default function QuotesDashboard() {
 
   const addOnMutation = useMutation({
     mutationFn: async (quote) => {
-      const { id, created_date, updated_date, created_by, status, ...rest } = quote;
-      return base44.entities.Quote.create({ ...rest, quote_number: generateQuoteNumber(), parent_quote_id: id, status: 'Pending', quote_date: new Date().toISOString().split('T')[0], service_total: 0, material_total: 0, management_fee: 0, subtotal: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0 });
+      const { id, created_date, updated_date, created_by_id,
+        rep_signature, rep_signature_date,
+        customer_signature, customer_signature_date, customer_printed_name,
+        signed_contract_url, signed_contract_uploaded_by, signed_contract_uploaded_date,
+        approval_status, approval_notes, approved_by, approval_requested_at,
+        scheduling_notified, scheduling_ready, scheduling_ready_checked_at, scheduling_ready_missing,
+        trade_start_dates, materials_completion_notified,
+        ...rest } = quote;
+      const newQuote = await base44.entities.Quote.create({
+        ...rest,
+        quote_number: generateQuoteNumber(),
+        parent_quote_id: id,
+        status: 'Pending',
+        quote_date: new Date().toISOString().split('T')[0],
+        approval_status: 'not_required',
+        service_total: 0, material_total: 0, management_fee: 0, subtotal: 0, total: 0, monthly_loan_estimate: 0, commission_amount: 0,
+      });
+      const services = await base44.entities.ServiceLineItem.filter({ quote_id: id });
+      for (const s of services) {
+        const { id: sid, created_date: scd, updated_date: sud, created_by: scb, ...sRest } = s;
+        await base44.entities.ServiceLineItem.create({ ...sRest, quote_id: newQuote.id });
+      }
+      const materials = await base44.entities.MaterialLineItem.filter({ quote_id: id });
+      for (const m of materials) {
+        const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
+        await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
+      }
+      return newQuote;
     },
     onSuccess: (newQuote) => { queryClient.invalidateQueries({ queryKey: ['quotes'] }); navigate(`/quote/${newQuote.id}`); },
   });
