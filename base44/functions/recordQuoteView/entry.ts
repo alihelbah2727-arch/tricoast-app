@@ -22,10 +22,12 @@ Deno.serve(async (req) => {
         const record = records[0];
         const start = new Date(record.view_start || view_start);
         const end = new Date(view_end || new Date().toISOString());
-        const duration_seconds = Math.round((end - start) / 1000);
+        const rawDuration = Math.round((end - start) / 1000);
+        // Cap at 30 minutes (1800s) — anything longer is likely a stale tab, not real engagement
+        const duration_seconds = Math.max(0, Math.min(rawDuration, 1800));
         await base44.asServiceRole.entities.QuoteView.update(record.id, {
           view_end: end.toISOString(),
-          duration_seconds: duration_seconds > 0 ? duration_seconds : 0,
+          duration_seconds,
         });
       }
       return Response.json({ success: true });
