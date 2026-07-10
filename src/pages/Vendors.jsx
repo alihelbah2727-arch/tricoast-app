@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter } from 'lucide-react';
+import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter, Users } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -58,8 +58,9 @@ export default function Vendors() {
     const expired = credentials.filter(c => c.status === 'Expired').length;
     const total = credentials.length;
     const complianceRate = total > 0 ? Math.round((active / total) * 100) : 0;
-    return { active, expiringSoon, expired, total, complianceRate };
-  }, [credentials]);
+    const totalInstallers = subcontractors.reduce((sum, s) => sum + (s.installers?.length || 0), 0);
+    return { active, expiringSoon, expired, total, complianceRate, totalInstallers };
+  }, [credentials, subcontractors]);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Subcontractor.create(data),
@@ -202,6 +203,17 @@ export default function Vendors() {
 
           {/* Compliance Metrics */}
           <div className="grid grid-cols-2 gap-2 mb-3">
+            <Card className="border-indigo-200 bg-indigo-50/50 col-span-2">
+              <CardContent className="p-2.5">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-indigo-600" />
+                  <div>
+                    <p className="text-xs font-medium text-indigo-700">Total Installers</p>
+                    <p className="text-lg font-bold text-indigo-700">{complianceMetrics.totalInstallers}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
             <Card className="border-emerald-200 bg-emerald-50/50">
               <CardContent className="p-2.5">
                 <div className="flex items-center gap-2">
