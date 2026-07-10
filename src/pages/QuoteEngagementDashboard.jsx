@@ -87,10 +87,10 @@ export default function QuoteEngagementDashboard() {
         leadTemp,
       };
     }).sort((a, b) => {
-      // Cold leads first, then by last view desc
-      if (a.isCold && !b.isCold) return -1;
-      if (!a.isCold && b.isCold) return 1;
-      return b.totalSeconds - a.totalSeconds;
+      // Most recently viewed first; never-viewed go to the bottom
+      const aTime = a.lastView?.view_start ? new Date(a.lastView.view_start).getTime() : 0;
+      const bTime = b.lastView?.view_start ? new Date(b.lastView.view_start).getTime() : 0;
+      return bTime - aTime;
     });
   }, [activeQuotes, quoteViews]);
 
