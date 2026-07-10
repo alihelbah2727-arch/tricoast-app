@@ -72,15 +72,19 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
         </div>`
       : '';
 
+    // Categories where descriptions are suppressed for dependency-linked items
+    const SUPPRESS_DESC_CATEGORIES = ['Flooring', 'Wall Install'];
+
     const scopeGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(groupedServices)])]
       .filter(key => groupedServices[key])
       .map(key => {
         const items = groupedServices[key];
+        const suppressDesc = SUPPRESS_DESC_CATEGORIES.includes(key);
         const bullets = items.map(s => {
-          const d = getDesc(s);
+          const d = suppressDesc ? '' : getDesc(s);
           const desc = d ? d : '';
           const qty = s.quantity > 1 ? ` (×${s.quantity})` : '';
-          return `<li>${desc}${qty}</li>`;
+          return `<li>${desc || s.line_item_name}${qty}</li>`;
         }).join('');
         return `
           <div class="scope-group">
