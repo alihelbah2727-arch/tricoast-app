@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/AuthContext';
 
-const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding' };
+const TYPE_LABELS = { quote: 'Quote', contract: 'Contract', general: 'General', payment_verification: 'Payment Verification', scope: 'Scope of Work', onboarding: 'Onboarding', purchase_order: 'Purchase Order' };
 const TYPE_COLORS = {
   quote: 'bg-blue-50 text-blue-700',
   contract: 'bg-purple-50 text-purple-700',
@@ -18,6 +18,7 @@ const TYPE_COLORS = {
   payment_verification: 'bg-emerald-50 text-emerald-700',
   scope: 'bg-amber-50 text-amber-700',
   onboarding: 'bg-indigo-50 text-indigo-700',
+  purchase_order: 'bg-orange-50 text-orange-700',
 };
 
 export default function EmailLogs() {
@@ -195,6 +196,7 @@ export default function EmailLogs() {
             <SelectItem value="payment_verification">Payment Verification</SelectItem>
             <SelectItem value="scope">Scope of Work</SelectItem>
             <SelectItem value="onboarding">Onboarding</SelectItem>
+            <SelectItem value="purchase_order">Purchase Order</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>

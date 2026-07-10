@@ -214,6 +214,19 @@ export default function MaterialOrder() {
         })
       ));
 
+      // Log to EmailLog
+      await base44.entities.EmailLog.create({
+        type: 'purchase_order',
+        quote_id: id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
+        recipients: [sendToEmail, ...ccList].join(', '),
+        subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`,
+        sent_by_email: 'system',
+        status: 'success',
+        details: `${itemsToSend.length} material(s) — Total: $${totalAmount.toFixed(2)}`,
+      });
+
       toast.success(`PO sent to ${[sendToEmail, ...ccList].join(', ')}`);
       setShowSendDialog(false);
       setSelectedVendorId('');

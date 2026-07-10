@@ -8,7 +8,10 @@
         "quote",
         "contract",
         "general",
-        "payment_verification"
+        "payment_verification",
+        "scope",
+        "onboarding",
+        "purchase_order"
       ],
       "description": "Type of email sent"
     },
