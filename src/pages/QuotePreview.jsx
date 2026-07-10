@@ -533,6 +533,16 @@ export default function QuotePreview() {
     enabled: !!quote?.sales_rep_email,
   });
 
+  // Enrich quote with rep's profile phone if not already stored on the quote
+  const quoteWithPhone = useMemo(() => {
+    if (!quote) return quote;
+    const repPhone = salesRepUserData[0]?.phone;
+    if (repPhone && !quote.sales_rep_phone) {
+      return { ...quote, sales_rep_phone: repPhone };
+    }
+    return quote;
+  }, [quote, salesRepUserData]);
+
   if (!quote) {
     return (
       <div className="flex justify-center py-20">
@@ -675,7 +685,7 @@ export default function QuotePreview() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex gap-2 flex-wrap items-center">
-          <ContractPDF quote={quote} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
+          <ContractPDF quote={quoteWithPhone} services={services} materials={materials} report={report} sourceQuotes={sourceQuotes.filter(Boolean)} onPreview={(html) => handleOpenContractPreview(html)} />
           <ScopeOfWorkPDF quote={quote} services={services} materials={materials} />
           <Button variant="outline" onClick={() => setShowQuoteLinkDialog(true)} disabled={hasPendingCustomItems || sendBlocked} className="gap-2" title={hasPendingCustomItems ? 'Custom line items pending approval' : sendBlockedTitle}>
             <Download className="w-4 h-4" /> Send PDF Link

@@ -76,7 +76,8 @@
       "type": "string"
     },
     "sales_rep_phone": {
-      "type": "string"
+      "type": "string",
+      "description": "Sales rep phone number from their profile"
     },
     "quote_date": {
       "type": "string",
