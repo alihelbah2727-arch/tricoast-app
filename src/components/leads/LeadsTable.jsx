@@ -118,7 +118,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
           {lead.created_date ? format(new Date(lead.created_date), 'MMM d yy') : '—'}
         </td>
         <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-0.5">
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onEdit(lead)}>
               <Pencil className="w-3 h-3" />
             </Button>
