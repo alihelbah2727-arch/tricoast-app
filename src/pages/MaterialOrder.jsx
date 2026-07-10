@@ -1,6 +1,7 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,6 +27,7 @@ const PO_TYPES = [
 export default function MaterialOrder() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const printRef = useRef(null);
   const [poType, setPoType] = useState(null); // null = selection screen
   const [targetStoreNumber, setTargetStoreNumber] = useState('');
@@ -191,19 +193,20 @@ export default function MaterialOrder() {
       `;
       
       const ccList = sendCcEmails.filter(e => e.trim());
-      await base44.integrations.Core.SendEmail({
-        to: sendToEmail.trim(),
-        subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`,
+      const poSubject = `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
+      const resendKey = import.meta.env.VITE_RESEND_API_KEY; // fallback via backend
+      // Use backend sendEmail-style call via integrations but with reply_to via a fetch
+      const allRecipients = [sendToEmail.trim(), ...ccList].filter(Boolean);
+      await base44.functions.invoke('sendPOEmail', {
+        to: allRecipients,
+        subject: poSubject,
         body,
+        reply_to: user?.email,
+        from_name: user?.full_name,
+        quote_id: id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
       });
-      // Send CC copies individually
-      for (const cc of ccList) {
-        await base44.integrations.Core.SendEmail({
-          to: cc,
-          subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`,
-          body,
-        });
-      }
 
       // Mark selected materials as sent
       const now = new Date().toISOString();
@@ -220,14 +223,14 @@ export default function MaterialOrder() {
         quote_id: id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
-        recipients: [sendToEmail, ...ccList].join(', '),
-        subject: `Purchase Order ${quote.quote_number} - ${quote.customer_name}`,
-        sent_by_email: 'system',
+        recipients: allRecipients.join(', '),
+        subject: poSubject,
+        sent_by_email: user?.email || 'system',
         status: 'success',
         details: `${itemsToSend.length} material(s) — Total: $${totalAmount.toFixed(2)}`,
       });
 
-      toast.success(`PO sent to ${[sendToEmail, ...ccList].join(', ')}`);
+      toast.success(`PO sent to ${allRecipients.join(', ')}`);
       setShowSendDialog(false);
       setSelectedVendorId('');
       setSendToEmail('');

@@ -22,8 +22,9 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Tri Coast OS <notifications@tricoast-os.com>',
+        from: `${user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
         to: [to],
+        reply_to: user.email,
         subject,
         html: body,
       }),
