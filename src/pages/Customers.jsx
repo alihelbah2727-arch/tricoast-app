@@ -237,48 +237,50 @@ export default function Customers() {
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Name</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Email</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Address</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
-                {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned To</th>}
-                <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map(c => (
-                <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setProfileCustomer(c)}>
-                  <td className="px-4 py-3 text-sm font-medium">{c.name}</td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{c.email || '—'}</td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{c.phone || '—'}</td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground max-w-[200px] truncate">{c.address || '—'}</td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{c.region || '—'}</td>
-                  {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{c.assigned_to_name || 'Unassigned'}</td>}
-                  <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1">
-                      <button className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" onClick={() => openEdit(c)}>
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      {isAdmin && (
-                        <button className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" onClick={() => openAssign(c)}>
-                          <UserCheck className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {(isAdmin || c.created_by === currentUser.email) && (
-                        <button className="p-1.5 rounded hover:bg-muted text-red-400 hover:text-red-600 transition-colors" onClick={() => deleteMutation.mutate(c.id)}>
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full table-fixed min-w-[700px]">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="w-[180px] text-left text-xs font-semibold text-muted-foreground px-4 py-3">Name</th>
+                  <th className="w-[180px] text-left text-xs font-semibold text-muted-foreground px-4 py-3">Email</th>
+                  <th className="w-[130px] text-left text-xs font-semibold text-muted-foreground px-4 py-3">Phone</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Address</th>
+                  <th className="w-[120px] text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
+                  {isAdmin && <th className="w-[140px] text-left text-xs font-semibold text-muted-foreground px-4 py-3">Assigned To</th>}
+                  <th className="w-[90px] text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map(c => (
+                  <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => setProfileCustomer(c)}>
+                    <td className="px-4 py-3 text-sm font-medium truncate">{c.name}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground truncate">{c.email || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground truncate">{c.phone || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground truncate">{c.address || '—'}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground truncate">{c.region || '—'}</td>
+                    {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground truncate">{c.assigned_to_name || 'Unassigned'}</td>}
+                    <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1">
+                        <button className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" onClick={() => openEdit(c)}>
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        {isAdmin && (
+                          <button className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" onClick={() => openAssign(c)}>
+                            <UserCheck className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {(isAdmin || c.created_by === currentUser.email) && (
+                          <button className="p-1.5 rounded hover:bg-muted text-red-400 hover:text-red-600 transition-colors" onClick={() => deleteMutation.mutate(c.id)}>
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
 
