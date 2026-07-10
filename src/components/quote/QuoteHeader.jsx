@@ -1,6 +1,7 @@
-import React from 'react';
-import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Save, Eye, ArrowLeft, Loader2, Calculator, GitBranch, FileText, MessageSquare, Package, FileDown, CheckCircle2, BellRing, ClipboardList, EyeOff, Pencil, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import StatusPill from '@/components/StatusPill';
 
@@ -30,7 +31,28 @@ export default function QuoteHeader({
   alertingMaterials,
   canAlertMaterials,
   hasPendingCustomItems,
+  onSaveLabel,
 }) {
+  const [editingLabel, setEditingLabel] = useState(false);
+  const [labelValue, setLabelValue] = useState('');
+  const inputRef = useRef(null);
+
+  const startEdit = () => {
+    setLabelValue(quote.quote_label || '');
+    setEditingLabel(true);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  const commitLabel = async () => {
+    setEditingLabel(false);
+    if (onSaveLabel) await onSaveLabel(labelValue.trim());
+  };
+
+  const cancelLabel = () => {
+    setEditingLabel(false);
+    setLabelValue('');
+  };
+
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div className="flex items-center gap-3">
@@ -38,8 +60,35 @@ export default function QuoteHeader({
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div>
-          <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
+            {!isNew && (
+              editingLabel ? (
+                <div className="flex items-center gap-1">
+                  <Input
+                    ref={inputRef}
+                    value={labelValue}
+                    onChange={e => setLabelValue(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') commitLabel(); if (e.key === 'Escape') cancelLabel(); }}
+                    placeholder="Add a label..."
+                    className="h-7 text-sm w-44 px-2"
+                  />
+                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={commitLabel}><Check className="w-3.5 h-3.5 text-emerald-600" /></Button>
+                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={cancelLabel}><X className="w-3.5 h-3.5 text-muted-foreground" /></Button>
+                </div>
+              ) : (
+                <button onClick={startEdit} className="flex items-center gap-1 group/label">
+                  {quote.quote_label ? (
+                    <span className="text-sm font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">{quote.quote_label}</span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground/50 italic opacity-0 group-hover/label:opacity-100 transition-opacity">+ Add label</span>
+                  )}
+                  <Pencil className="w-3 h-3 text-muted-foreground opacity-0 group-hover/label:opacity-100 transition-opacity" />
+                </button>
+              )
+            )}
+          </div>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
             <StatusPill status={quote.status} />
             {!isNew && (
               <div className={`text-xs font-medium px-2 py-1 rounded transition-all ${

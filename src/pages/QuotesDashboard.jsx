@@ -290,7 +290,8 @@ export default function QuotesDashboard() {
       q.sales_rep_email?.toLowerCase().includes(searchLower) ||
       q.store_number?.toLowerCase().includes(searchLower) ||
       q.district?.toLowerCase().includes(searchLower) ||
-      q.region?.toLowerCase().includes(searchLower);
+      q.region?.toLowerCase().includes(searchLower) ||
+      q.quote_label?.toLowerCase().includes(searchLower);
     const matchFlagged = statusFilter !== 'Flagged' || q.documentation_status === 'flagged';
     return matchSearch && matchFlagged;
   }).sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
@@ -538,8 +539,9 @@ export default function QuotesDashboard() {
                       </td>
                     )}
                     <td className="px-4 py-3">
-                      <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
-                      {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
+                     <div className="text-sm font-mono font-medium text-primary">{q.quote_number}</div>
+                     {q.quote_label && <div className="text-xs font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full inline-block mt-0.5">{q.quote_label}</div>}
+                     {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <div className="font-medium">{q.customer_name}</div>

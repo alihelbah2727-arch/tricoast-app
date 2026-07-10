@@ -8,6 +8,10 @@
     "quote_number": {
       "type": "string"
     },
+    "quote_label": {
+      "type": "string",
+      "description": "Optional custom label/nickname for this quote set by the user"
+    },
     "parent_quote_id": {
       "type": "string"
     },

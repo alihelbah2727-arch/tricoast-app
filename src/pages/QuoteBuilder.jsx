@@ -47,6 +47,7 @@ import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
+import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -963,7 +964,10 @@ export default function QuoteBuilder() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <div>
-            <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl font-bold">{isNew ? 'New Quote' : `${quote.customer_name ? quote.customer_name + ' — ' : ''}Quote ${quote.quote_number}`}</h1>
+              {!isNew && <QuoteLabelEditor quoteId={id} label={quote.quote_label} onSaved={(label) => setQuote_raw(prev => ({ ...prev, quote_label: label }))} />}
+            </div>
             <div className="flex items-center gap-2 mt-1">
               {quote.status === 'Cancelled' ? (
                 <div className="px-2 py-1 rounded-md bg-red-100 text-red-800 text-xs font-semibold border border-red-200">
