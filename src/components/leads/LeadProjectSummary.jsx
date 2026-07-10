@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FileText, Package, Calendar, CheckCircle, Clock, AlertCircle, ExternalLink, Hammer } from 'lucide-react';
+import { FileText, Package, Calendar, CheckCircle, Clock, ExternalLink, Hammer, GitBranch, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,15 +18,49 @@ const STATUS_COLORS = {
   Cancelled: 'bg-red-50 text-red-700 border-red-200',
 };
 
-const MATERIAL_STATUS_COLORS = {
-  Draft: 'bg-slate-50 text-slate-700',
-  Pending: 'bg-amber-50 text-amber-700',
-  Ordered: 'bg-blue-50 text-blue-700',
-  PartiallyReceived: 'bg-purple-50 text-purple-700',
-  Complete: 'bg-emerald-50 text-emerald-700',
-};
 
-export default function LeadProjectSummary({ lead, linkedCustomer, customerQuotes = [], onClose }) {
+
+function QuoteRow({ quote, materialOrders, navigate }) {
+  const quoteOrder = materialOrders.find(o => o.quote_id === quote.id);
+  return (
+    <div
+      className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors border"
+      onClick={() => navigate(`/quote/${quote.id}`)}
+    >
+      <div className="flex-1">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="text-sm font-mono font-medium text-primary">
+            {quote.status === 'Sold' || quote.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {quote.quote_number}
+          </span>
+          <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700'}`}>
+            {quote.status}
+          </Badge>
+        </div>
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <span>{quote.renovation_type}</span>
+          {quote.site_visit_date && (
+            <span className="flex items-center gap-1">
+              <Calendar className="w-3 h-3" />
+              Site visit: {format(new Date(quote.site_visit_date), 'MMM d, yyyy')}
+            </span>
+          )}
+          {quoteOrder && (
+            <span className="flex items-center gap-1">
+              <Package className="w-3 h-3" />
+              Materials: {quoteOrder.status || 'Draft'}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <p className="text-sm font-semibold">${quote.total?.toLocaleString() || '0'}</p>
+        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+      </div>
+    </div>
+  );
+}
+
+export default function LeadProjectSummary({ lead, linkedCustomer, customerQuotes = [], childLeads = [], isParentLead = false, onClose }) {
   const navigate = useNavigate();
 
   const { data: materialOrders = [] } = useQuery({
@@ -119,53 +153,58 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
         </Card>
       </div>
 
-      {/* Active Projects */}
+      {/* Active Projects — grouped by lead if parent */}
       <div>
         <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
           <Hammer className="w-4 h-4 text-primary" /> Active Projects & Quotes
+          {isParentLead && (
+            <span className="flex items-center gap-1 text-xs font-normal text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+              <GitBranch className="w-3 h-3" /> Parent Lead — {childLeads.length} related project{childLeads.length !== 1 ? 's' : ''}
+            </span>
+          )}
         </h3>
-        <div className="space-y-2">
-          {activeQuotes.map(quote => {
-            const quoteOrder = materialOrders.find(o => o.quote_id === quote.id);
-            return (
-              <div
-                key={quote.id}
-                className="flex items-center justify-between p-3 bg-muted/30 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors border"
-                onClick={() => navigate(`/quote/${quote.id}`)}
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-mono font-medium text-primary">
-                      {quote.status === 'Sold' || quote.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {quote.quote_number}
-                    </span>
-                    <Badge variant="outline" className={`text-xs ${STATUS_COLORS[quote.status] || 'bg-slate-50 text-slate-700'}`}>
-                      {quote.status}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                    <span>{quote.renovation_type}</span>
-                    {quote.site_visit_date && (
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        Site visit: {format(new Date(quote.site_visit_date), 'MMM d, yyyy')}
-                      </span>
-                    )}
-                    {quoteOrder && (
-                      <span className="flex items-center gap-1">
-                        <Package className="w-3 h-3" />
-                        Materials: {quoteOrder.status || 'Draft'}
-                      </span>
-                    )}
+
+        {isParentLead ? (
+          <div className="space-y-4">
+            {/* This lead's own quotes */}
+            {(() => {
+              const ownQuotes = activeQuotes.filter(q => q.lead_id === lead.id || (!childLeads.some(cl => cl.id === q.lead_id)));
+              return ownQuotes.length > 0 ? (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                    <MapPin className="w-3 h-3" /> {lead.address || 'This Project'}
+                    <span className="font-normal text-muted-foreground/60">(main lead)</span>
+                  </p>
+                  <div className="space-y-2">
+                    {ownQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} navigate={navigate} />)}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <p className="text-sm font-semibold">${quote.total?.toLocaleString() || '0'}</p>
-                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+              ) : null;
+            })()}
+
+            {/* Child leads' quotes */}
+            {childLeads.map(childLead => {
+              const childQuotes = activeQuotes.filter(q => q.lead_id === childLead.id);
+              if (!childQuotes.length) return null;
+              return (
+                <div key={childLead.id}>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                    <GitBranch className="w-3 h-3 text-primary/60" />
+                    <MapPin className="w-3 h-3" /> {childLead.address || childLead.customer_name}
+                    {childLead.renovation_type && <span className="font-normal text-muted-foreground/60">· {childLead.renovation_type}</span>}
+                  </p>
+                  <div className="space-y-2 pl-3 border-l-2 border-primary/20">
+                    {childQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} navigate={navigate} />)}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {activeQuotes.map(quote => <QuoteRow key={quote.id} quote={quote} materialOrders={materialOrders} navigate={navigate} />)}
+          </div>
+        )}
       </div>
 
       {/* Signed Contracts */}
@@ -221,7 +260,7 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm font-medium">{order.order_number || 'Draft Order'}</span>
-                    <Badge className={`text-xs ${MATERIAL_STATUS_COLORS[order.status] || 'bg-slate-50 text-slate-700'}`}>
+                    <Badge className="text-xs bg-slate-50 text-slate-700">
                       {order.status || 'Draft'}
                     </Badge>
                   </div>

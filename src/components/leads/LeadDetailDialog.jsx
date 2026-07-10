@@ -85,9 +85,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const linkedCustomer = linkedCustomers[0] || null;
 
   // Find child leads for this lead (when opened as a parent)
-  const childLeadIds = allLeads
-    .filter(l => l.parent_lead_id === lead?.id)
-    .map(l => l.id);
+  const childLeads = allLeads.filter(l => l.parent_lead_id === lead?.id);
+  const childLeadIds = childLeads.map(l => l.id);
+  const isParentLead = childLeads.length > 0;
 
   // Fetch quotes for linked customer + quotes for all child leads by lead_id
   const { data: customerQuotes = [] } = useQuery({
@@ -407,7 +407,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
           {/* Project Overview */}
           {activeTab === 'overview' && (
-            <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} onClose={onClose} />
+            <LeadProjectSummary lead={lead} linkedCustomer={linkedCustomer} customerQuotes={customerQuotes} childLeads={childLeads} isParentLead={isParentLead} onClose={onClose} />
           )}
 
           {/* Activity Log */}
