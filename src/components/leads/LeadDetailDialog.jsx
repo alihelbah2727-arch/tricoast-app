@@ -231,7 +231,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b">
           <div className="flex items-start justify-between gap-3">
