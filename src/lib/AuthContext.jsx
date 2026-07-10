@@ -15,7 +15,7 @@ export const AuthProvider = ({ children }) => {
   const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
   const [isPasscodeVerified, setIsPasscodeVerified] = useState(false);
-  const SESSION_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
+  const SESSION_TIMEOUT_MS = 60 * 60 * 1000; // 60 minutes
 
   const handleSessionTimeout = useCallback(async () => {
     console.log('Session timeout: requiring passcode re-verification');
