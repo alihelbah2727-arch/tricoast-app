@@ -34,9 +34,9 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
         className={`group border-b border-border/50 hover:bg-muted/40 transition-colors cursor-pointer ${isChild ? 'bg-muted/20' : ''}`}
         onClick={() => onOpen(lead)}
       >
-        <td className="px-4 py-3">
-          <div className="flex items-center gap-2">
-            <div className="font-mono text-sm text-foreground">
+        <td className="px-2 py-3">
+          <div className="flex items-center gap-1">
+            <div className="font-mono text-xs text-foreground truncate">
               {lead.booking_id ? `#${lead.booking_id}` : '—'}
             </div>
             <Button
@@ -52,68 +52,68 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
             </Button>
           </div>
         </td>
-        <td className="px-4 py-3">
-          <div className="flex items-center gap-2">
-            {isChild && <div className="w-4 h-4 border-l-2 border-b-2 border-primary/30 rounded-bl ml-1 shrink-0" />}
-            <div>
-              <div className="font-medium text-sm text-foreground flex items-center gap-1.5">
+        <td className="px-2 py-3">
+          <div className="flex items-center gap-1">
+            {isChild && <div className="w-3 h-3 border-l-2 border-b-2 border-primary/30 rounded-bl shrink-0" />}
+            <div className="min-w-0">
+              <div className="font-medium text-xs text-foreground flex items-center gap-1 truncate">
                 {lead.customer_name}
                 {children && children.length > 0 && (
-                  <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5">
+                  <span className="text-xs text-muted-foreground font-normal flex items-center gap-0.5 shrink-0">
                     <GitBranch className="w-3 h-3" />{children.length}
                   </span>
                 )}
               </div>
               {lead.address && (
-                <div className="text-xs text-muted-foreground truncate max-w-[200px]">{lead.address}</div>
+                <div className="text-xs text-muted-foreground truncate">{lead.address}</div>
               )}
             </div>
           </div>
         </td>
-        <td className="px-4 py-3 text-sm text-muted-foreground">
-          <div>{lead.phone || '—'}</div>
-          {lead.email && <div className="text-xs truncate max-w-[160px]">{lead.email}</div>}
+        <td className="px-2 py-3 text-xs text-muted-foreground">
+          <div className="truncate">{lead.phone || '—'}</div>
+          {lead.email && <div className="text-xs truncate">{lead.email}</div>}
         </td>
-        <td className="px-4 py-3">
+        <td className="px-2 py-3">
           {lead.renovation_type ? (
-            <Badge variant="outline" className="text-xs whitespace-nowrap">{lead.renovation_type}</Badge>
+            <Badge variant="outline" className="text-xs truncate block max-w-full">{lead.renovation_type}</Badge>
           ) : <span className="text-muted-foreground text-xs">—</span>}
         </td>
-        <td className="px-4 py-3 text-sm text-muted-foreground">
+        <td className="px-2 py-3 text-xs text-muted-foreground">
           {lead.store_number ? (
             <div>
               <div className="text-xs font-medium text-foreground">{lead.store_number}</div>
-              {lead.store_name && <div className="text-xs">{lead.store_name}</div>}
+              {lead.store_name && <div className="text-xs truncate">{lead.store_name}</div>}
             </div>
           ) : '—'}
         </td>
-        <td className="px-4 py-3 text-sm text-muted-foreground">
+        <td className="px-2 py-3 text-xs text-muted-foreground truncate">
           {lead.assigned_to_name || '—'}
         </td>
-        <td className="px-4 py-3 min-w-[180px]">
+        <td className="px-2 py-3">
           <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} />
         </td>
-        <td className="px-4 py-3 text-xs text-muted-foreground">
+        <td className="px-2 py-3 text-xs text-muted-foreground">
           {latestQuote ? (
             <div>
-              <div className="font-medium text-foreground text-xs">
+              <div className="font-medium text-foreground text-xs truncate">
                 {latestQuote.status === 'Sold' || latestQuote.status === 'Sold Paid in Full' ? 'Job' : 'Quote'} {latestQuote.quote_number}
               </div>
               <div className={`text-xs ${latestQuote.status === 'Sold' ? 'text-emerald-600' : 'text-muted-foreground'}`}>{latestQuote.status}</div>
             </div>
           ) : <span className="text-muted-foreground/50">No quote</span>}
         </td>
-        <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-          {lead.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : '—'}
+        <td className="px-2 py-3 text-xs text-muted-foreground">
+          {lead.created_date ? format(new Date(lead.created_date), 'MMM d yy') : '—'}
         </td>
-        <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(lead)}>
-              <Pencil className="w-3.5 h-3.5" />
+        <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
+          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onEdit(lead)}>
+              <Pencil className="w-3 h-3" />
             </Button>
             {isAdmin && (
-              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => onDelete(lead.id)}>
-                <Trash2 className="w-3.5 h-3.5" />
+              <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => onDelete(lead.id)}>
+                <Trash2 className="w-3 h-3" />
               </Button>
             )}
           </div>
@@ -169,20 +169,20 @@ export default function LeadsTable({ leads, allQuotes, allReports = [], allMater
 
   return (
     <div className="rounded-xl border bg-card shadow overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="overflow-hidden">
+        <table className="w-full text-sm table-fixed">
           <thead className="bg-muted/50 border-b">
             <tr>
-              {colHeader('Lead ID', 'lead_number')}
-              {colHeader('Customer', 'customer_name')}
-              {colHeader('Contact', 'phone')}
-              {colHeader('Renovation', 'renovation_type')}
-              {colHeader('Store', 'store_number')}
-              {colHeader('Assigned To', 'assigned_to_name')}
-              {colHeader('Progress', 'status')}
-              <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Quote</th>
-              {colHeader('Created', 'created_date')}
-              <th className="px-4 py-3 w-20" />
+              <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('lead_number')}><div className="flex items-center gap-1">Lead ID<SortIcon column="lead_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('customer_name')}><div className="flex items-center gap-1">Customer<SortIcon column="customer_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('phone')}><div className="flex items-center gap-1">Contact<SortIcon column="phone" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[130px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('renovation_type')}><div className="flex items-center gap-1">Renovation<SortIcon column="renovation_type" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[80px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('store_number')}><div className="flex items-center gap-1">Store<SortIcon column="store_number" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[110px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('assigned_to_name')}><div className="flex items-center gap-1">Assigned<SortIcon column="assigned_to_name" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('status')}><div className="flex items-center gap-1">Progress<SortIcon column="status" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quote</th>
+              <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[60px] px-2 py-3" />
             </tr>
           </thead>
           <tbody>
