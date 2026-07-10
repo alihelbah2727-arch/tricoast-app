@@ -124,7 +124,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
   );
 }
 
-export default function LeadsTable({ leads, allQuotes, allReports = [], allMaterialOrders = [], isAdmin, onOpen, onEdit, onDelete }) {
+export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], isAdmin, onOpen, onEdit, onDelete }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
 
@@ -137,8 +137,9 @@ export default function LeadsTable({ leads, allQuotes, allReports = [], allMater
     }
   };
 
-  const topLevel = leads.filter(l => !l.parent_lead_id);
-  const children = leads.filter(l => !!l.parent_lead_id);
+  // leads = top-level (deduplicated), allChildren = all child leads
+  const topLevel = leads;
+  const children = allChildren;
 
   const sorted = [...topLevel].sort((a, b) => {
     let av = a[sortCol] || '';
@@ -220,7 +221,7 @@ export default function LeadsTable({ leads, allQuotes, allReports = [], allMater
         </table>
       </div>
       <div className="px-4 py-2.5 border-t bg-muted/30 text-xs text-muted-foreground">
-        {leads.length} lead{leads.length !== 1 ? 's' : ''}
+        {leads.length + allChildren.length} lead{(leads.length + allChildren.length) !== 1 ? 's' : ''} ({leads.length} unique customer{leads.length !== 1 ? 's' : ''})
       </div>
     </div>
   );

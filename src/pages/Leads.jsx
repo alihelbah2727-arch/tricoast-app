@@ -285,25 +285,24 @@ export default function Leads() {
     }
 
     const nameLower = form.customer_name.toLowerCase().trim();
-    const addrLower = form.address.toLowerCase().trim();
+    const emailLower = form.email.toLowerCase().trim();
 
-    // Exact duplicate: same name + same address
-    if (nameLower && addrLower) {
-      const exactDupe = leads.find(l =>
-        l.customer_name?.toLowerCase().trim() === nameLower &&
-        l.address?.toLowerCase().trim() === addrLower
-      );
-      if (exactDupe) {
-        setDuplicateWarning(exactDupe);
-        return;
-      }
+    // Duplicate: same booking_id, same email, or same name+address
+    const exactDupe = leads.find(l => {
+      if (form.booking_id && l.booking_id && l.booking_id === form.booking_id) return true;
+      if (emailLower && l.email?.toLowerCase().trim() === emailLower && l.customer_name?.toLowerCase().trim() === nameLower) return true;
+      return false;
+    });
+    if (exactDupe) {
+      setDuplicateWarning(exactDupe);
+      return;
     }
 
-    // Same name, different address → link as child under the earliest matching lead
+    // Same customer name → link new quote under their existing lead instead of creating a duplicate
     const parentLead = nameLower
       ? leads.find(l =>
           l.customer_name?.toLowerCase().trim() === nameLower &&
-          !l.parent_lead_id // only link to top-level leads
+          !l.parent_lead_id
         )
       : null;
 
@@ -324,7 +323,40 @@ export default function Leads() {
     });
   };
 
-  const filtered = leads.filter(l => {
+  // Deduplicate: only show leads that are either top-level OR whose parent doesn't exist in the list
+  // This prevents duplicate rows when the same customer has multiple leads without parent_lead_id set
+  const deduplicatedLeads = (() => {
+    const topLevel = leads.filter(l => !l.parent_lead_id);
+    const children = leads.filter(l => !!l.parent_lead_id);
+    // Group top-level leads by customer identity (email or name+phone)
+    const seen = new Map(); // key -> earliest lead
+    const extras = []; // leads that are duplicates of an already-seen lead
+    for (const lead of topLevel) {
+      const key = lead.email?.toLowerCase().trim() || `${lead.customer_name?.toLowerCase().trim()}|${lead.phone?.trim()}`;
+      if (!key) { seen.set(lead.id, lead); continue; }
+      if (!seen.has(key)) {
+        seen.set(key, lead);
+      } else {
+        extras.push(lead); // treat as child of the first seen
+      }
+    }
+    // Re-attach extras as virtual children under their parent
+    const primaryLeads = [...seen.values()];
+    // Build a map: for each extra, find the primary by same key and attach
+    const virtualChildren = [...children];
+    for (const extra of extras) {
+      const key = extra.email?.toLowerCase().trim() || `${extra.customer_name?.toLowerCase().trim()}|${extra.phone?.trim()}`;
+      const primary = seen.get(key);
+      if (primary) {
+        virtualChildren.push({ ...extra, parent_lead_id: primary.id });
+      } else {
+        primaryLeads.push(extra);
+      }
+    }
+    return { primaryLeads, allChildren: virtualChildren };
+  })();
+
+  const filtered = deduplicatedLeads.primaryLeads.filter(l => {
     const matchSearch = !search ||
       l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
       l.email?.toLowerCase().includes(search.toLowerCase()) ||
@@ -335,6 +367,8 @@ export default function Leads() {
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
     return matchSearch && matchStatus;
   });
+
+  const filteredChildren = deduplicatedLeads.allChildren;
 
   // Stats for admin
   const repStats = (isAdmin || isDataAdmin) ? salesReps.map(rep => ({
@@ -466,6 +500,7 @@ export default function Leads() {
       ) : (
         <LeadsTable
           leads={filtered}
+          allChildren={filteredChildren}
           allQuotes={allQuotes}
           allReports={allReports}
           allMaterialOrders={allMaterialOrders}
@@ -684,7 +719,7 @@ export default function Leads() {
               <div>
                 <p className="font-semibold text-red-700">Duplicate lead detected</p>
                 <p className="text-red-600 text-xs mt-0.5">
-                  A lead for <strong>{duplicateWarning.customer_name}</strong> at <strong>{duplicateWarning.address}</strong> already exists (Status: {duplicateWarning.status}).
+                  A lead for <strong>{duplicateWarning.customer_name}</strong> already exists (Lead ID: {duplicateWarning.booking_id}, Status: {duplicateWarning.status}). Please create a new quote under the existing lead instead.
                 </p>
               </div>
             </div>

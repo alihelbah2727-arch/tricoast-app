@@ -52,7 +52,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       if (user?.role === 'user') q.assigned_to_email = user.email;
       return base44.entities.Lead.filter(q, '-created_date', 200);
     },
-    enabled: open && mode === 'existing',
+    enabled: open && (mode === 'existing' || mode === 'new'),
   });
 
   const filteredLeads = leads.filter(l => {
@@ -111,10 +111,32 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
       setError('Customer name, Lead ID#, email, renovation type, and site visit date are required.');
       return;
     }
+
+    // Duplicate check: same booking_id or same name+email
+    const nameLower = newLead.customer_name.toLowerCase().trim();
+    const emailLower = newLead.email.toLowerCase().trim();
+    const dupe = leads.find(l => {
+      if (bookingIdValue && l.booking_id === bookingIdValue) return true;
+      if (emailLower && l.email?.toLowerCase().trim() === emailLower && l.customer_name?.toLowerCase().trim() === nameLower) return true;
+      return false;
+    });
+    if (dupe) {
+      setError(`A lead for ${dupe.customer_name} already exists (Lead ID: ${dupe.booking_id}). Please use "From an Existing Lead" to create a quote under it.`);
+      return;
+    }
+
     setSubmitting(true);
     setError('');
     try {
-      // Create lead
+      // Find existing parent lead for same customer (same name or email)
+      const parentLead = leads.find(l =>
+        !l.parent_lead_id && (
+          (emailLower && l.email?.toLowerCase().trim() === emailLower) ||
+          l.customer_name?.toLowerCase().trim() === nameLower
+        )
+      );
+
+      // Create lead (linked as child if customer already exists)
       const lead = await base44.entities.Lead.create({
         customer_name: newLead.customer_name,
         phone: newLead.phone,
@@ -129,6 +151,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         assigned_to_name: user?.full_name,
         status: 'In Progress',
         date_lead_captured: new Date().toISOString().split('T')[0],
+        parent_lead_id: parentLead ? parentLead.id : undefined,
       });
       // Create quote from new lead
       const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
