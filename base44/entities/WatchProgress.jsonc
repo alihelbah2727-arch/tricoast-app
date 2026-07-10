@@ -1,0 +1,22 @@
+{
+  "name": "WatchProgress",
+  "type": "object",
+  "properties": {
+    "title_id": {
+      "type": "string"
+    },
+    "progress_seconds": {
+      "type": "number"
+    },
+    "duration_seconds": {
+      "type": "number"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "title_id"
+  ]
+}

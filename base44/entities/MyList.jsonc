@@ -1,0 +1,12 @@
+{
+  "name": "MyList",
+  "type": "object",
+  "properties": {
+    "title_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title_id"
+  ]
+}
