@@ -28,7 +28,19 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
   const [selectedType, setSelectedType] = useState(null);
   const [editingNames, setEditingNames] = useState({});
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const queryClient = useQueryClient();
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (!files.length) return;
+    setPendingFiles(files.map(file => ({ file, type: 'Other' })));
+  };
+
+  const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
+  const handleDragLeave = () => setIsDragging(false);
 
   // For new quotes, use a temp key so uploads show immediately
   const effectiveId = quoteId === 'new' ? (tempKey || 'new') : quoteId;
@@ -182,15 +194,23 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
         </div>
       ) : attachments.length === 0 ? (
         <div
-          className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary/50 hover:bg-muted/20 transition-colors"
+          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${isDragging ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-muted/20'}`}
           onClick={() => fileInputRef.current?.click()}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
         >
           <Paperclip className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">Click to upload attachments</p>
+          <p className="text-sm text-muted-foreground">{isDragging ? 'Drop files here' : 'Click or drag & drop to upload'}</p>
           <p className="text-xs text-muted-foreground mt-1">PDF, images, Word docs, etc.</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div
+          className={`space-y-2 rounded-lg transition-colors ${isDragging ? 'ring-2 ring-primary ring-offset-2 bg-primary/5' : ''}`}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+        >
           {attachments.map(att => {
             const typeKey = att.attachment_type || 'Other';
             const cfg = TYPE_CONFIG[typeKey] || TYPE_CONFIG.Other;
@@ -249,7 +269,7 @@ export default function AttachmentsPanel({ quoteId, tempKey }) {
             className="w-full text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 py-2 border-2 border-dashed border-border/50 rounded-lg hover:border-primary/40 transition-colors"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Upload className="w-3 h-3" /> Add more files
+            <Upload className="w-3 h-3" /> Add more files or drag & drop here
           </button>
         </div>
       )}
