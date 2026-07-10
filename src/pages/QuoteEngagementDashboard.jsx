@@ -34,7 +34,7 @@ export default function QuoteEngagementDashboard() {
 
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
-  const [filterEngagement, setFilterEngagement] = useState('all'); // all | opened | unopened | cold
+  const [filterEngagement, setFilterEngagement] = useState('opened'); // all | opened | unopened | cold
 
   const { data: quotes = [], isLoading: quotesLoading } = useQuery({
     queryKey: ['engagement-quotes', user?.email],
