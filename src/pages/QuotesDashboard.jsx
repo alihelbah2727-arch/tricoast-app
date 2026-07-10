@@ -3,78 +3,24 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, Copy, Package, MoreHorizontal, Trash2, Download, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, BookTemplate, LayoutTemplate } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers } from 'lucide-react';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
-import QuoteComments from '@/components/quote/QuoteComments';
+import QuoteRow from '@/components/quote/QuoteTableRow';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { MessageSquare } from 'lucide-react';
-import StatusPill from '@/components/StatusPill';
 import { formatCurrency, generateQuoteNumber } from '@/lib/quoteUtils';
-import { format } from 'date-fns';
 
 const STATUSES = ['All', 'New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Flagged'];
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
-function InlineDiscussionCell({ quoteId, notesPreview }) {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  // Only fetch when the cell is hovered to avoid N+1 queries across the full table
-  const { data: comments = [] } = useQuery({
-    queryKey: ['quoteComments-dashboard', quoteId],
-    queryFn: () => base44.entities.QuoteComment.filter({ quote_id: quoteId }, '-created_date', 1),
-    enabled: !!quoteId && hovered,
-    staleTime: 30000,
-  });
 
-  const latestComment = comments[0];
-  const text = latestComment?.message || '';
-  const isLong = text.length > 80;
-  const [expanded, setExpanded] = useState(false);
-
-  if (!latestComment) {
-    return (
-      <div className="flex items-center gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()} onMouseEnter={() => setHovered(true)}>
-        <span className="text-xs text-muted-foreground/50 italic">No discussion</span>
-        <button onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }} className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-primary hover:underline shrink-0 text-xs">Add</button>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
-            <DialogHeader><DialogTitle>Comments</DialogTitle></DialogHeader>
-            <div className="flex-1 overflow-hidden mt-4"><QuoteComments quoteId={quoteId} /></div>
-          </DialogContent>
-        </Dialog>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-start gap-1 group/notes max-w-[200px]" onClick={e => e.stopPropagation()} onMouseEnter={() => setHovered(true)}>
-      <div className="flex-1 min-w-0">
-        <p className={`text-xs text-muted-foreground whitespace-pre-wrap ${expanded ? '' : 'line-clamp-2'}`}>
-          <span className="font-medium text-foreground">{latestComment.author_name?.split(' ')[0] || latestComment.author_email?.split('@')[0]}:</span> {text}
-        </p>
-        {isLong && <button onClick={() => setExpanded(v => !v)} className="text-xs text-primary hover:underline mt-0.5">{expanded ? 'less' : 'more'}</button>}
-      </div>
-      <button onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }} className="opacity-0 group-hover/notes:opacity-100 transition-opacity text-muted-foreground hover:text-foreground shrink-0 mt-0.5 p-0.5" title="View discussion">
-        <MessageSquare className="w-3 h-3" />
-      </button>
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
-          <DialogHeader><DialogTitle>Comments</DialogTitle></DialogHeader>
-          <div className="flex-1 overflow-hidden mt-4"><QuoteComments quoteId={quoteId} /></div>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
 
 export default function QuotesDashboard() {
   const [search, setSearch] = useState('');
@@ -89,6 +35,8 @@ export default function QuotesDashboard() {
   const [showInactive, setShowInactive] = useState(false);
   const [showAllQuotes, setShowAllQuotes] = useState(false);
   const [inactiveWarningQuote, setInactiveWarningQuote] = useState(null);
+  const [groupByCustomer, setGroupByCustomer] = useState(false);
+  const [expandedCustomers, setExpandedCustomers] = useState({});
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -296,6 +244,19 @@ export default function QuotesDashboard() {
     return matchSearch && matchFlagged;
   }).sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
 
+  const groupedByCustomer = useMemo(() => {
+    if (!groupByCustomer) return null;
+    const map = {};
+    filtered.forEach(q => {
+      const key = q.customer_name || 'Unknown';
+      if (!map[key]) map[key] = [];
+      map[key].push(q);
+    });
+    return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filtered, groupByCustomer]);
+
+  const toggleCustomer = (name) => setExpandedCustomers(prev => ({ ...prev, [name]: !prev[name] }));
+
   const exportCSV = (rows, headers, filename) => {
     const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = [headers.map(escape).join(','), ...rows.map(r => headers.map(h => escape(r[h])).join(','))].join('\n');
@@ -344,6 +305,10 @@ export default function QuotesDashboard() {
               {showInactive ? 'Active Quotes' : 'Inactive Quotes'}
             </Button>
           )}
+          <Button variant="outline" onClick={() => setGroupByCustomer(v => !v)} className={`gap-2 ${groupByCustomer ? 'border-indigo-400 text-indigo-700 bg-indigo-50' : ''}`}>
+            <Layers className="w-4 h-4" />
+            {groupByCustomer ? 'Ungroup' : 'Group by Customer'}
+          </Button>
 
           {/* More Actions Dropdown */}
           <DropdownMenu>
@@ -494,108 +459,43 @@ export default function QuotesDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {(showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
-                  <tr key={q.id} className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''}`} onClick={() => !isPurchaser && !isDataAdmin && navigate(`/quote/${q.id}`)}>
-                    <td className="px-1 py-3 text-center">
-                      {q.merged_from_quote_ids?.length > 0 && (
-                        <span title="Merged quote" className="inline-flex items-center px-1 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">M</span>
-                      )}
-                    </td>
-                    {!isPurchaser && !isDataAdmin && (
-                      <td className="px-1 py-3 text-left" onClick={e => e.stopPropagation()}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-7 w-7"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start">
-                            <DropdownMenuItem onClick={() => navigate(`/quote/${q.id}`)}><FileText className="w-4 h-4 mr-2" /> Open</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/quote-preview/${q.id}`)}><Eye className="w-4 h-4 mr-2" /> Preview</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => duplicateMutation.mutate(q)}><Copy className="w-4 h-4 mr-2" /> Duplicate</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => addOnMutation.mutate(q)}><FileText className="w-4 h-4 mr-2" /> Add-on Contract</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/material-order/${q.id}`)}><Package className="w-4 h-4 mr-2" /> Material Order</DropdownMenuItem>
-                            {(isSalesRep || !['Sent', 'Sold', 'Sold Paid in Full'].includes(q.status) || q.is_active === false) && (
-                              <DropdownMenuItem onClick={() => { if (q.is_active === false) { toggleActiveMutation.mutate({ quoteId: q.id, is_active: true }); } else { setInactiveWarningQuote(q); } }}>
-                                {q.is_active === false ? <><Eye className="w-4 h-4 mr-2" /> Mark Active</> : <><EyeOff className="w-4 h-4 mr-2" /> Mark Inactive</>}
-                              </DropdownMenuItem>
-                            )}
-                            {isAdmin && (
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive cursor-pointer"><Trash2 className="w-4 h-4 mr-2" /> Delete</DropdownMenuItem>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>Delete Quote</AlertDialogTitle>
-                                    <AlertDialogDescription>Are you sure you want to delete quote <strong>{q.quote_number}</strong>? This action cannot be undone.</AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => deleteMutation.mutate(q.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    )}
-                    <td className="px-2 py-3">
-                     <div className="text-xs font-mono font-medium text-primary truncate">{q.quote_number}</div>
-                     {q.quote_label && <div className="text-xs font-medium text-primary bg-primary/10 px-1 py-0.5 rounded-full inline-block mt-0.5 truncate max-w-full">{q.quote_label}</div>}
-                     {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
-                    </td>
-                    <td className="px-2 py-3 text-xs">
-                      <div className="font-medium truncate">{q.customer_name}</div>
-                      {q.customer_address && <div className="text-xs text-muted-foreground truncate">{q.customer_address}</div>}
-                    </td>
-                    {(isAdmin || isSalesManager || isEstimator || isFinance) && (
-                      <td className="px-2 py-3 text-xs text-muted-foreground truncate">{q.sales_rep_name || '—'}</td>
-                    )}
-                    <td className="px-2 py-3">
-                      {q.notes ? (
-                        <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap">{q.notes}</p>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/40 italic">—</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-3"><InlineDiscussionCell quoteId={q.id} /></td>
-                    <td className="px-2 py-3 text-xs text-muted-foreground truncate">{q.renovation_type}</td>
-                    <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
-                      <div className="flex flex-col gap-1">
-                        {(isAdmin || isSalesManager || !['Sold', 'Sold Paid in Full'].includes(q.status)) ? (
-                          <Select value={q.status} onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status })}>
-                            <SelectTrigger className="w-full h-7 text-xs"><SelectValue /></SelectTrigger>
-                            <SelectContent>{QUOTE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                          </Select>
-                        ) : (
-                          <Select value={q.status} disabled><SelectTrigger className="w-full h-7 text-xs"><SelectValue /></SelectTrigger></Select>
-                        )}
-                        {q.is_active === false && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Inactive</span>
-                        )}
-                      </div>
-                    </td>
-                    {!isPurchaser && <td className="px-2 py-3 text-xs font-semibold text-right">{formatCurrency(q.total)}</td>}
-                    <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
-                      {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
-                        const r = reportMap[q.id] || {};
-                        const milestones = [{ pct: 40, amount: r.payment_1_amount, date: r.payment_1_date }, { pct: 40, amount: r.payment_2_amount, date: r.payment_2_date }, { pct: 20, amount: r.payment_3_amount, date: r.payment_3_date }];
-                        const hasAny = milestones.some(m => m.amount > 0);
-                        if (!hasAny) return <span className="text-xs text-muted-foreground">—</span>;
-                        const collected = milestones.filter(m => m.date).reduce((s, m) => s + (m.pct || 0), 0);
-                        return (
-                          <div>
-                            <div className="flex gap-0.5 mb-1">
-                              {milestones.map((m, i) => (
-                                <div key={i} title={m.date ? `${m.pct}% received` : `${m.pct}% pending`} style={{ width: `${m.pct}%` }} className={`h-2 rounded-sm ${m.date ? 'bg-emerald-500' : m.amount > 0 ? 'bg-amber-300' : 'bg-muted'}`} />
-                              ))}
+                {groupByCustomer && groupedByCustomer ? (
+                  groupedByCustomer.map(([customerName, customerQuotes]) => {
+                    const isExpanded = expandedCustomers[customerName];
+                    const totalValue = customerQuotes.reduce((s, q) => s + (q.total || 0), 0);
+                    return (
+                      <React.Fragment key={customerName}>
+                        {/* Group header row */}
+                        <tr className="bg-muted/40 border-b cursor-pointer hover:bg-muted/60 transition-colors" onClick={() => toggleCustomer(customerName)}>
+                          <td colSpan={2} className="px-2 py-2.5">
+                            <div className="flex items-center gap-2">
+                              {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
+                              <span className="text-xs font-semibold">{customerName}</span>
+                              <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{customerQuotes.length} quote{customerQuotes.length !== 1 ? 's' : ''}</span>
                             </div>
-                            <span className="text-xs text-muted-foreground">{collected}%</span>
-                          </div>
-                        );
-                      })() : <span className="text-xs text-muted-foreground">—</span>}
-                    </td>
-                    <td className="px-2 py-3 text-xs text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d yy') : '—'}</td>
-                  </tr>
-                ))}
+                          </td>
+                          <td className="px-2 py-2.5 text-xs text-muted-foreground">{customerQuotes[0]?.customer_address || ''}</td>
+                          {(isAdmin || isSalesManager || isEstimator || isFinance) && <td className="px-2 py-2.5 text-xs text-muted-foreground">{customerQuotes[0]?.sales_rep_name || '—'}</td>}
+                          <td className="px-2 py-2.5" />
+                          <td className="px-2 py-2.5" />
+                          <td className="px-2 py-2.5 text-xs text-muted-foreground">{[...new Set(customerQuotes.map(q => q.renovation_type).filter(Boolean))].join(', ')}</td>
+                          <td className="px-2 py-2.5" />
+                          {!isPurchaser && <td className="px-2 py-2.5 text-xs font-semibold text-right">{formatCurrency(totalValue)}</td>}
+                          <td className="px-2 py-2.5" />
+                          <td className="px-2 py-2.5" />
+                        </tr>
+                        {/* Child quote rows */}
+                        {isExpanded && customerQuotes.map(q => (
+                          <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} indented />
+                        ))}
+                      </React.Fragment>
+                    );
+                  })
+                ) : (
+                  (showAllQuotes ? filtered : filtered.slice(0, 15)).map(q => (
+                    <QuoteRow key={q.id} q={q} isPurchaser={isPurchaser} isDataAdmin={isDataAdmin} isAdmin={isAdmin} isSalesManager={isSalesManager} isEstimator={isEstimator} isFinance={isFinance} isSalesRep={isSalesRep} navigate={navigate} duplicateMutation={duplicateMutation} addOnMutation={addOnMutation} toggleActiveMutation={toggleActiveMutation} deleteMutation={deleteMutation} updateStatusMutation={updateStatusMutation} setInactiveWarningQuote={setInactiveWarningQuote} reportMap={reportMap} />
+                  ))
+                )}
               </tbody>
             </table>
           </div>
