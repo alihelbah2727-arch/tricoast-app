@@ -49,13 +49,13 @@ export default function QuoteLabelEditor({ quoteId, label, onSaved }) {
   }
 
   return (
-    <button onClick={startEdit} className="flex items-center gap-1 group/label">
+    <button onClick={startEdit} className="flex items-center gap-1 group/label hover:opacity-80 transition-opacity">
       {label ? (
         <span className="text-sm font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">{label}</span>
       ) : (
-        <span className="text-xs text-muted-foreground/50 italic opacity-0 group-hover/label:opacity-100 transition-opacity">+ Add label</span>
+        <span className="text-xs text-muted-foreground italic">+ Add label</span>
       )}
-      <Pencil className="w-3 h-3 text-muted-foreground opacity-0 group-hover/label:opacity-100 transition-opacity" />
+      <Pencil className="w-3 h-3 text-muted-foreground" />
     </button>
   );
 }
