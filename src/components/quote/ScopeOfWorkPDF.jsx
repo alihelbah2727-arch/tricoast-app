@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FileText } from 'lucide-react';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
-import { base44 } from '@/api/base44Client';
 
 const getTaxLabel = (region) => {
   if (region === 'Alberta' || region === 'Calgary' || region === 'Edmonton') return 'GST';
@@ -13,13 +12,6 @@ const getTaxLabel = (region) => {
 
 export default function ScopeOfWorkPDF({ quote, services, materials }) {
   const [notesPlacement, setNotesPlacement] = useState('Bottom');
-  const [dependencies, setDependencies] = useState([]);
-
-  useEffect(() => {
-    base44.entities.ServiceDependency.filter({ is_active: true })
-      .then(setDependencies)
-      .catch(() => {});
-  }, []);
 
   const generatePDF = () => {
     // Valid services grouped by service_type (exclude optional items)
@@ -57,20 +49,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
       ? `<div class="notes-box"><strong>Notes:</strong><p>${quote.notes.replace(/\n/g, '<br/>')}</p></div>`
       : '';
 
-    // Build a set of service_numbers that are "dependent" items (i.e. their service_number
-    // appears as a service_number in ServiceDependency AND the parent (depends_on_service_number)
-    // is also present in this quote's services).
-    const quoteServiceNumbers = new Set(validServices.map(s => s.service_number).filter(Boolean));
-    const dependentServiceNumbers = new Set(
-      dependencies
-        .filter(d => quoteServiceNumbers.has(d.service_number) && quoteServiceNumbers.has(d.depends_on_service_number))
-        .map(d => d.service_number)
-    );
-
-    const getDesc = (s) => {
-      if (s.service_number && dependentServiceNumbers.has(s.service_number)) return '';
-      return s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || '';
-    };
+    const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || '';
     const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesHtml = optionalServiceItems.length > 0
       ? `<div class="optional-services">
