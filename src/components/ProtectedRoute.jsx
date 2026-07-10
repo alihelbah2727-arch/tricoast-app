@@ -1,4 +1,4 @@
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
@@ -10,6 +10,7 @@ const DefaultFallback = () => (
 
 export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthenticatedElement }) {
   const { isAuthenticated, isLoadingAuth, authError, isPasscodeVerified } = useAuth();
+  const location = useLocation();
 
   if (isLoadingAuth) {
     return fallback;
@@ -27,7 +28,8 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
   }
 
   if (isAuthenticated && !isPasscodeVerified) {
-    return <Navigate to="/passcode-gate" replace />;
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/passcode-gate?redirect=${redirect}`} replace />;
   }
 
   return <Outlet />;

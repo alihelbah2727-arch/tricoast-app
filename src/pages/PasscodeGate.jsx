@@ -120,7 +120,9 @@ export default function PasscodeGate() {
           title: 'PIN Verified',
           description: 'You have successfully verified your PIN.',
         });
-        navigate('/');
+        const params = new URLSearchParams(window.location.search);
+        const redirectTo = params.get('redirect') ? decodeURIComponent(params.get('redirect')) : '/';
+        navigate(redirectTo);
       } else {
         const newAttempts = currentAttempts + 1;
         if (newAttempts >= maxAttempts) {
