@@ -642,6 +642,7 @@ export default function QuoteBuilder() {
         const updates = {
           sales_rep_name: me.display_name || me.full_name || '',
           sales_rep_email: me.email || '',
+          sales_rep_phone: me.phone || '',
         };
         if (me.role === 'user' && me.region) {
           updates.region = me.region;
@@ -650,14 +651,13 @@ export default function QuoteBuilder() {
         setQuote_raw(prev => ({ ...prev, ...updates }));
       } else if (me.role === 'user') {
         const latestName = me.display_name || me.full_name || '';
-        if (latestName) {
-          setQuote_raw(prev => {
-            if (prev.sales_rep_email === me.email && prev.sales_rep_name !== latestName) {
-              return { ...prev, sales_rep_name: latestName };
-            }
-            return prev;
-          });
-        }
+        setQuote_raw(prev => {
+          if (prev.sales_rep_email !== me.email) return prev;
+          const updates = {};
+          if (latestName && prev.sales_rep_name !== latestName) updates.sales_rep_name = latestName;
+          if (me.phone && prev.sales_rep_phone !== me.phone) updates.sales_rep_phone = me.phone;
+          return Object.keys(updates).length > 0 ? { ...prev, ...updates } : prev;
+        });
       }
     });
   }, [isNew]);
