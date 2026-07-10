@@ -215,7 +215,11 @@ export default function QuotePreview() {
     setSavingFee(false);
   };
 
-  // Returns an empty set — all dependency-related items (permits and services) should show on the preview.
+  // Returns a set of service_numbers that are dependents (add-ons) and should be hidden from the scope view.
+  const dependentServiceNumbers = useMemo(() => {
+    return new Set(dependencies.map(d => String(d.service_number)));
+  }, [dependencies]);
+
   const getDependentLineItemNames = (_serviceList) => {
     return new Set();
   };
@@ -271,9 +275,10 @@ export default function QuotePreview() {
   const buildScopeHTML = (sourceQuotesOverride, opts = {}) => {
     const { hideTotals = false } = opts;
     const mergedSources = sourceQuotesOverride || sourceQuotes.filter(Boolean);
-    const hiddenLineItemNames = getDependentLineItemNames(services);
     const sortedServices = services
-      .filter(s => s.line_item_name && s.line_item_name !== 'Plumbing Minimum Labour Fee' && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.service_type || s.is_custom))
+      .filter(s => s.line_item_name && s.line_item_name !== 'Plumbing Minimum Labour Fee' && !s.is_optional
+        && !(s.service_number && dependentServiceNumbers.has(String(s.service_number)))
+        && (s.category || s.service_type || s.is_custom))
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
         const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -552,9 +557,10 @@ export default function QuotePreview() {
   }
 
   // Filter blank, exclude optional items, exclude dependents, and sort by construction order
-  const hiddenLineItemNames = getDependentLineItemNames(services);
   const validServices = services
-    .filter(s => s.line_item_name && s.line_item_name !== 'Plumbing Minimum Labour Fee' && !s.is_optional && !hiddenLineItemNames.has(s.line_item_name) && (s.category || s.service_type || s.is_custom))
+    .filter(s => s.line_item_name && s.line_item_name !== 'Plumbing Minimum Labour Fee' && !s.is_optional
+      && !(s.service_number && dependentServiceNumbers.has(String(s.service_number)))
+      && (s.category || s.service_type || s.is_custom))
     .sort((a, b) => {
       const aKey = a.service_type || a.category;
       const bKey = b.service_type || b.category;
