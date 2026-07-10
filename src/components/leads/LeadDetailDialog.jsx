@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -89,6 +89,18 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
     queryKey: ['customerQuotes', linkedCustomer?.id],
     queryFn: () => base44.entities.Quote.filter({ customer_id: linkedCustomer.id }, '-created_date', 50),
     enabled: !!linkedCustomer?.id,
+  });
+
+  // Fetch email logs for all customer quotes
+  const quoteIds = customerQuotes.map(q => q.id);
+  const { data: allEmailLogs = [], isLoading: loadingEmails } = useQuery({
+    queryKey: ['leadEmailLogs', quoteIds.join(',')],
+    queryFn: async () => {
+      if (!quoteIds.length) return [];
+      const results = await Promise.all(quoteIds.map(qid => base44.entities.EmailLog.filter({ quote_id: qid }, '-created_date', 50)));
+      return results.flat().sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+    },
+    enabled: quoteIds.length > 0 && open,
   });
 
   const handlePhotoUpload = async (e) => {
@@ -357,6 +369,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'email', label: 'Send Email', icon: <Mail className="w-3.5 h-3.5" /> },
             { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
             { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
+            { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length },
           ].map(tab => (
             <button
               key={tab.key}
@@ -715,6 +728,74 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                     </Button>
                   )}
                 </>
+              )}
+            </div>
+          )}
+
+          {/* Email Thread */}
+          {activeTab === 'emails' && (
+            <div className="space-y-3">
+              {loadingEmails ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : allEmailLogs.length === 0 ? (
+                <div className="text-center py-10 text-muted-foreground">
+                  <Inbox className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">No emails sent for this customer's quotes yet.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {allEmailLogs.map(log => {
+                    const quote = customerQuotes.find(q => q.id === log.quote_id);
+                    const typeColors = {
+                      quote: 'bg-blue-50 border-blue-200 text-blue-700',
+                      contract: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+                      scope: 'bg-purple-50 border-purple-200 text-purple-700',
+                      purchase_order: 'bg-amber-50 border-amber-200 text-amber-700',
+                      onboarding: 'bg-teal-50 border-teal-200 text-teal-700',
+                      payment_verification: 'bg-orange-50 border-orange-200 text-orange-700',
+                      general: 'bg-slate-50 border-slate-200 text-slate-600',
+                    };
+                    const typeLabel = {
+                      quote: 'Quote',
+                      contract: 'Contract',
+                      scope: 'Scope',
+                      purchase_order: 'Purchase Order',
+                      onboarding: 'Onboarding',
+                      payment_verification: 'Payment',
+                      general: 'General',
+                    };
+                    const colorClass = typeColors[log.type] || typeColors.general;
+                    return (
+                      <div key={log.id} className="flex gap-3 p-3 bg-muted/30 rounded-xl border">
+                        <div className="mt-0.5 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                          <Mail className="w-4 h-4 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2 mb-1">
+                            <p className="text-sm font-medium leading-tight truncate">{log.subject || '(No subject)'}</p>
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClass}`}>
+                              {typeLabel[log.type] || log.type}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                            {quote && (
+                              <span className="font-mono font-medium text-primary">{quote.quote_number}</span>
+                            )}
+                            <span>To: {log.recipients || log.recipient_email || '—'}</span>
+                            {log.sent_by_email && <span>by {log.sent_by_email}</span>}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground/70 mt-1">
+                            {log.created_date ? formatDistanceToNow(new Date(log.created_date), { addSuffix: true }) : ''}
+                            {log.status === 'failed' && <span className="ml-2 text-red-500 font-medium">Failed</span>}
+                          </p>
+                          {log.details && <p className="text-xs text-muted-foreground mt-1 italic">{log.details}</p>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           )}
