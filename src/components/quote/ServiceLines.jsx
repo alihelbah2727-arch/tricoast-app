@@ -92,8 +92,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
         hvac: item.hvac || 0,
       }));
     },
-    staleTime: 30 * 60 * 1000,
-    gcTime: 60 * 60 * 1000,
+    staleTime: 0,
     placeholderData: (prev) => prev,
   });
 
