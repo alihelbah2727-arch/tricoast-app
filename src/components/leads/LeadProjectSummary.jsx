@@ -1,12 +1,13 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FileText, Package, Calendar, CheckCircle, Clock, ExternalLink, Hammer, GitBranch, MapPin } from 'lucide-react';
+import { FileText, Package, Calendar, CheckCircle, Clock, ExternalLink, Hammer, GitBranch, MapPin, Plus, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const STATUS_COLORS = {
   New: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -62,6 +63,28 @@ function QuoteRow({ quote, materialOrders, navigate }) {
 
 export default function LeadProjectSummary({ lead, linkedCustomer, customerQuotes = [], childLeads = [], isParentLead = false, onClose }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [creatingQuote, setCreatingQuote] = useState(false);
+
+  const handleAddQuote = async () => {
+    setCreatingQuote(true);
+    try {
+      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
+      const quoteId = res?.data?.quote_id || res?.data?.quoteId;
+      if (quoteId) {
+        queryClient.invalidateQueries({ queryKey: ['customerQuotes'] });
+        toast.success('New quote created!');
+        if (onClose) onClose();
+        navigate(`/quote/${quoteId}`);
+      } else {
+        toast.error('Failed to create quote.');
+      }
+    } catch (err) {
+      toast.error('Error creating quote: ' + err.message);
+    } finally {
+      setCreatingQuote(false);
+    }
+  };
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['leadMaterialOrders', customerQuotes.map(q => q.id).join(',')],
@@ -93,7 +116,11 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
       <div className="text-center py-12 text-muted-foreground">
         <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
         <p className="text-sm">No quotes or projects associated with this lead yet.</p>
-        <p className="text-xs mt-1">Quotes are created when a site visit is scheduled.</p>
+        <p className="text-xs mt-1 mb-4">Quotes are created when a site visit is scheduled.</p>
+        <Button onClick={handleAddQuote} disabled={creatingQuote} className="gap-2">
+          {creatingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          {creatingQuote ? 'Creating...' : 'Add Quote'}
+        </Button>
       </div>
     );
   }
@@ -155,14 +182,20 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
 
       {/* Active Projects — grouped by lead if parent */}
       <div>
-        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-          <Hammer className="w-4 h-4 text-primary" /> Active Projects & Quotes
-          {isParentLead && (
-            <span className="flex items-center gap-1 text-xs font-normal text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-              <GitBranch className="w-3 h-3" /> Parent Lead — {childLeads.length} related project{childLeads.length !== 1 ? 's' : ''}
-            </span>
-          )}
-        </h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
+            <Hammer className="w-4 h-4 text-primary" /> Active Projects & Quotes
+            {isParentLead && (
+              <span className="flex items-center gap-1 text-xs font-normal text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                <GitBranch className="w-3 h-3" /> Parent Lead — {childLeads.length} related project{childLeads.length !== 1 ? 's' : ''}
+              </span>
+            )}
+          </h3>
+          <Button size="sm" variant="outline" onClick={handleAddQuote} disabled={creatingQuote} className="gap-1.5 h-7 text-xs">
+            {creatingQuote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+            Add Quote
+          </Button>
+        </div>
 
         {isParentLead ? (
           <div className="space-y-4">
