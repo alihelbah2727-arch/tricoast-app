@@ -69,7 +69,7 @@ export default function LeadProjectSummary({ lead, linkedCustomer, customerQuote
   const handleAddQuote = async () => {
     setCreatingQuote(true);
     try {
-      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id });
+      const res = await base44.functions.invoke('createQuoteFromLead', { lead_id: lead.id, force: true });
       const quoteId = res?.data?.quote_id || res?.data?.quoteId;
       if (quoteId) {
         queryClient.invalidateQueries({ queryKey: ['customerQuotes'] });
