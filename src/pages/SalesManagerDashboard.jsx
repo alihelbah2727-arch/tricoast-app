@@ -16,12 +16,14 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import {
   TrendingUp, Users, DollarSign, Target, Calendar, Filter,
   ArrowRight, Clock, FileSignature, FileClock, Package, Truck,
-  CheckCircle2, ChevronDown, X, BarChart2, Percent
+  CheckCircle2, ChevronDown, X, BarChart2, Percent, AlertTriangle, Send, ExternalLink, Zap
 } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
 import QuotesDashboard from '@/pages/QuotesDashboard';
 import MaterialsStatus from '@/pages/MaterialsStatus';
+import { Link } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -678,59 +680,138 @@ export default function SalesManagerDashboard() {
         </TabsContent>
 
         {/* Contracts Tab */}
-        <TabsContent value="contracts" className="mt-0">
-          <Card className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileSignature className="w-4 h-4 text-emerald-600" />
-                <h2 className="font-semibold text-sm">Signed Contracts</h2>
-              </div>
-              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => navigate('/signed-contracts')}>
-                Full Page <ArrowRight className="w-3 h-3" />
-              </Button>
+        <TabsContent value="contracts" className="space-y-4 mt-0">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">Contract Management</h2>
+              <p className="text-sm text-muted-foreground">Track signed and unsigned contracts</p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/40">
-                  <tr>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Region</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Signed</th>
-                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
-                    <th className="px-4 py-3" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).filter(q => !selectedRep || q.sales_rep_email === selectedRep).filter(q => selectedRegion ? q.region === selectedRegion : true).filter(q => !selectedDistrict || q.district === selectedDistrict)
-                    .sort((a, b) => new Date(b.customer_signature_date || b.updated_date) - new Date(a.customer_signature_date || a.updated_date))
-                    .map(q => (
-                      <tr key={q.id} className="hover:bg-muted/20 transition-colors">
-                        <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.region || '—'}</td>
-                        <td className="px-5 py-2.5 text-muted-foreground">{q.customer_signature_date ? new Date(q.customer_signature_date).toLocaleDateString() : '—'}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
-                        <td className="px-4 py-2.5 text-right">
-                          <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">Open <ArrowRight className="w-3 h-3" /></Button>
-                        </td>
-                      </tr>
-                    ))}
-                  {quotes.filter(q => q.customer_signature).length === 0 && (
-                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No signed contracts found</td></tr>
+            <Button onClick={() => navigate('/signed-contracts')} variant="outline" size="sm">
+              Manage Contracts <FileSignature className="w-3.5 h-3.5 ml-1" />
+            </Button>
+          </div>
+
+          {/* Finance Hub-style action items */}
+          {(() => {
+            const unsignedList = quotes
+              .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
+              .filter(q => inManagerRegion(q.region))
+              .filter(q => !q.customer_signature || !q.rep_signature)
+              .slice(0, 10);
+            const signedCount = quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).length;
+            const totalItems = unsignedList.length;
+            return (
+              <div className="border rounded-xl bg-card shadow-sm">
+                <div className="w-full flex items-center justify-between px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-1.5 rounded-lg bg-primary/10">
+                      <Zap className="w-4 h-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Contract Actions</p>
+                      <p className="text-xs text-muted-foreground">Unsigned contracts needing attention</p>
+                    </div>
+                  </div>
+                  {totalItems > 0
+                    ? <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold">{totalItems} need attention</span>
+                    : <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">All clear</span>
+                  }
+                </div>
+                <div className="border-t">
+                  {unsignedList.length > 0 ? (
+                    <div className="px-4 py-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <FileSignature className="w-3.5 h-3.5 text-rose-600" />
+                          <p className="text-xs font-semibold text-foreground">Unsigned Contracts</p>
+                          <Badge className="bg-rose-600 text-white text-xs px-1.5 py-0">{unsignedList.length}</Badge>
+                        </div>
+                        <Link to="/signed-contracts">
+                          <Button size="sm" variant="outline" className="h-6 text-xs">View All</Button>
+                        </Link>
+                      </div>
+                      <div className="space-y-1">
+                        {unsignedList.map(q => (
+                          <div key={q.id} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted/40 transition-colors">
+                            <div className="p-1.5 rounded-md bg-rose-50 shrink-0">
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-medium text-foreground truncate">{q.customer_name}</p>
+                              <p className="text-xs text-muted-foreground">{q.quote_number} · {q.sales_rep_name || '—'}</p>
+                            </div>
+                            <div className="flex gap-1 shrink-0">
+                              <Link to={`/quote/${q.id}`}>
+                                <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors">
+                                  <Send className="w-3 h-3" />Send Contract
+                                </button>
+                              </Link>
+                              <Link to={`/quote/${q.id}`}>
+                                <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors">
+                                  <ExternalLink className="w-3 h-3" />Open
+                                </button>
+                              </Link>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="px-4 py-8 text-center">
+                      <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
+                      <p className="text-sm text-muted-foreground">All contracts signed!</p>
+                    </div>
                   )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Summary cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Card className="p-5 border-emerald-200 bg-emerald-50/50">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-emerald-700">{quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).length}</p>
+                  <p className="text-xs text-emerald-600">Signed contracts</p>
+                </div>
+              </div>
+            </Card>
+            <Card
+              className="p-5 border-amber-200 bg-amber-50/50 cursor-pointer hover:shadow-md transition-shadow"
+              onClick={() => navigate('/signed-contracts')}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-amber-700">{unsignedContractQuotes.length}</p>
+                  <p className="text-xs text-amber-600">Unsigned sold jobs</p>
+                </div>
+              </div>
+            </Card>
+          </div>
         </TabsContent>
 
         {/* Unsigned Tab */}
-        <TabsContent value="unsigned" className="mt-0">
+        <TabsContent value="unsigned" className="space-y-4 mt-0">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">Incomplete Signatures</h2>
+              <p className="text-sm text-muted-foreground">Sold jobs missing rep or customer signature</p>
+            </div>
+            <Button onClick={() => navigate('/signed-contracts')} variant="outline" size="sm">
+              View All <FileClock className="w-3.5 h-3.5 ml-1" />
+            </Button>
+          </div>
+
           {(() => {
-            const unsignedQuotes = quotes.filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
+            const unsignedQuotes = quotes
+              .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
               .filter(q => inManagerRegion(q.region))
               .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
               .filter(q => selectedRegion ? q.region === selectedRegion : true)
@@ -738,59 +819,55 @@ export default function SalesManagerDashboard() {
               .filter(q => !q.customer_signature || !q.rep_signature)
               .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
 
-            return (
-              <Card className="overflow-hidden">
-                <div className="px-5 py-3.5 border-b flex items-center gap-2">
-                  <FileClock className="w-4 h-4 text-red-500" />
-                  <h2 className="font-semibold text-sm">Sold Jobs — Incomplete Signatures</h2>
-                  {unsignedQuotes.length > 0 && <span className="text-xs bg-red-100 text-red-700 font-medium px-2 py-0.5 rounded-full">{unsignedQuotes.length} need attention</span>}
-                </div>
-                {unsignedQuotes.length === 0 ? (
-                  <div className="p-12 text-center">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
-                    <p className="text-sm font-medium text-emerald-700">All sold jobs are fully signed!</p>
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/40">
-                        <tr>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
-                          <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
-                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Missing</th>
-                          <th className="px-4 py-3" />
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {unsignedQuotes.map(q => {
-                          const missing = [];
-                          if (!q.rep_signature) missing.push({ label: 'Rep sig', color: 'bg-red-100 text-red-700' });
-                          if (!q.customer_signature) missing.push({ label: 'Customer sig', color: 'bg-orange-100 text-orange-700' });
-                          if (!q.rep_signature && !q.customer_signature && !q.signed_contract_url) missing.push({ label: 'Signed PDF', color: 'bg-amber-100 text-amber-700' });
-                          return (
-                            <tr key={q.id} className="hover:bg-red-50/30 transition-colors">
-                              <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
-                              <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
-                              <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
-                              <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
-                              <td className="px-5 py-2.5">
-                                <div className="flex flex-wrap gap-1">
-                                  {missing.map((m, i) => <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${m.color}`}>{m.label}</span>)}
-                                </div>
-                              </td>
-                              <td className="px-4 py-2.5 text-right">
-                                <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">Open <ArrowRight className="w-3 h-3" /></Button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+            return unsignedQuotes.length === 0 ? (
+              <Card className="p-12 text-center border-emerald-200 bg-emerald-50/50">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
+                <p className="font-semibold text-emerald-900">All sold jobs are fully signed!</p>
               </Card>
+            ) : (
+              <div className="border rounded-xl bg-card shadow-sm">
+                <div className="flex items-center justify-between px-4 py-3 border-b">
+                  <div className="flex items-center gap-2">
+                    <FileClock className="w-3.5 h-3.5 text-rose-600" />
+                    <p className="text-xs font-semibold text-foreground">Unsigned Sold Jobs</p>
+                    <Badge className="bg-rose-600 text-white text-xs px-1.5 py-0">{unsignedQuotes.length}</Badge>
+                  </div>
+                  <Link to="/signed-contracts">
+                    <Button size="sm" variant="outline" className="h-6 text-xs">View All</Button>
+                  </Link>
+                </div>
+                <div className="divide-y">
+                  {unsignedQuotes.map(q => {
+                    const missing = [];
+                    if (!q.rep_signature) missing.push({ label: 'Rep sig', color: 'bg-red-100 text-red-700' });
+                    if (!q.customer_signature) missing.push({ label: 'Customer sig', color: 'bg-orange-100 text-orange-700' });
+                    return (
+                      <div key={q.id} className="flex items-center gap-2 px-4 py-2.5 hover:bg-muted/40 transition-colors">
+                        <div className="p-1.5 rounded-md bg-rose-50 shrink-0">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-foreground truncate">{q.customer_name}</p>
+                          <p className="text-xs text-muted-foreground">{q.quote_number} · {q.sales_rep_name || '—'} · {formatCurrency(q.total || 0)}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {missing.map((m, i) => <span key={i} className={`px-2 py-0.5 rounded-full text-xs font-medium ${m.color}`}>{m.label}</span>)}
+                          <Link to={`/quote/${q.id}`}>
+                            <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors ml-1">
+                              <Send className="w-3 h-3" />Send Contract
+                            </button>
+                          </Link>
+                          <Link to={`/quote/${q.id}`}>
+                            <button className="flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-muted hover:bg-muted/80 text-foreground transition-colors">
+                              <ExternalLink className="w-3 h-3" />Open
+                            </button>
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })()}
         </TabsContent>
