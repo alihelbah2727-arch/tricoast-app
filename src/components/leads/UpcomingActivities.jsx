@@ -273,6 +273,9 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium">{item.title}</p>
           <p className="text-xs text-muted-foreground">{item.customer}</p>
+          {item.lead?.assigned_to_name && (
+            <p className="text-xs text-primary/70 font-medium">Rep: {item.lead.assigned_to_name}</p>
+          )}
           <p className="text-xs text-muted-foreground/70 mt-0.5">{item.detail}</p>
           {/* Quick actions */}
           {item.quickActions?.length > 0 && (
@@ -443,6 +446,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
                             {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
+                            {lead?.assigned_to_name && <p className="text-xs text-primary/70 font-medium">Rep: {lead.assigned_to_name}</p>}
                             {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
                           </div>
                           <span className="text-xs shrink-0 text-red-500 font-medium">{format(new Date(a.follow_up_date), 'MMM d')}</span>
@@ -478,6 +482,7 @@ export default function UpcomingActivities({ currentUser, leads, isAdmin, onLead
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium truncate">{a.title || cfg.label}</p>
                             {lead && <p className="text-xs text-muted-foreground">{lead.customer_name}</p>}
+                            {lead?.assigned_to_name && <p className="text-xs text-primary/70 font-medium">Rep: {lead.assigned_to_name}</p>}
                             {a.notes && <p className="text-xs text-muted-foreground/70 truncate mt-0.5">{a.notes}</p>}
                           </div>
                           <span className={`text-xs shrink-0 ${dateInfo.cls}`}>{dateInfo.label}</span>
