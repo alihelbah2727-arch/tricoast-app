@@ -110,6 +110,7 @@ export default function Layout() {
   const [isScheduling, setIsScheduling] = useState(false);
   const [isPOOrderer, setIsPOOrderer] = useState(false);
   const [isContractor, setIsContractor] = useState(false);
+  const [isSubcontractor, setIsSubcontractor] = useState(false);
   const [isFinance, setIsFinance] = useState(false);
   const [isDataAdmin, setIsDataAdmin] = useState(false);
 
@@ -124,6 +125,7 @@ export default function Layout() {
       setIsScheduling(u?.role === 'scheduling');
       setIsPOOrderer(u?.role === 'po_orderer');
       setIsContractor(u?.role === 'contractor');
+      setIsSubcontractor(u?.role === 'subcontractor');
       setIsFinance(u?.role === 'finance');
       setIsDataAdmin(u?.role === 'data_admin');
 
@@ -148,6 +150,10 @@ export default function Layout() {
       if (u?.role === 'finance' && window.location.pathname === '/') {
         navigate('/finance');
       }
+      // Redirect subcontractor role to Contractor Dashboard if landing on dashboard
+      if (u?.role === 'subcontractor' && window.location.pathname === '/') {
+        navigate('/contractor-dashboard');
+      }
       // Redirect data_admin role to Sales dashboard if landing on dashboard
       if (u?.role === 'data_admin' && window.location.pathname === '/') {
         navigate('/sales');
@@ -164,15 +170,15 @@ export default function Layout() {
     return () => document.removeEventListener('click', handler);
   }, []);
 
-  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isFinance && !isDataAdmin;
+  const isUser = !isAdmin && !isScheduling && !isPOOrderer && !isContractor && !isSubcontractor && !isFinance && !isDataAdmin;
 
   const filterItem = (item) => {
     if (!item) return false;
     if (item.adminOnly && !isAdmin) return false;
     if (item.hideFromAdmin && isAdmin) return false;
-    if (item.hideFromContractor && isContractor) return false;
+    if (item.hideFromContractor && (isContractor || isSubcontractor)) return false;
     if (item.adminOrDataAdmin && !isAdmin && !isDataAdmin) return false;
-    if (item.contractorOnly && !isContractor) return false;
+    if (item.contractorOnly && !isContractor && !isSubcontractor) return false;
     if (item.schedulingOrAdmin && !isScheduling && !isAdmin) return false;
     if (item.schedulingOrPOOrAdmin && !isScheduling && !isPOOrderer && !isAdmin && !isFinance && !isDataAdmin) return false;
     if (item.adminOrSalesManager && !isAdmin && !isSalesManager) return false;
@@ -181,7 +187,7 @@ export default function Layout() {
     if (item.adminOrEstimator && isUser && !isSalesManager) return false;
     if (isPOOrderer && item.path && !['/', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/profile', '/support'].includes(item.path)) return false;
     if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
-    if (isContractor && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
+    if ((isContractor || isSubcontractor) && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/'].includes(item.path)) return false;
     return true;

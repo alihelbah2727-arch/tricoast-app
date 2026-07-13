@@ -8,22 +8,24 @@
         "admin",
         "user",
         "sales_manager",
-        "finance",
         "scheduling",
         "po_orderer",
-        "contract_admin",
-        "data_admin",
-        "consultant"
+        "contractor",
+        "subcontractor",
+        "finance",
+        "data_admin"
       ],
       "default": "user"
     },
-    "region": {
-      "type": "string",
-      "description": "Region this sales rep operates in"
+    "phone": {
+      "type": "string"
     },
-    "display_name": {
+    "signature": {
+      "type": "string"
+    },
+    "first_sign_in_date": {
       "type": "string",
-      "description": "Formatted display name override (used in quotes instead of full_name)"
+      "format": "date-time"
     },
     "language": {
       "type": "string",
@@ -31,47 +33,7 @@
         "en",
         "fr"
       ],
-      "default": "en",
-      "description": "UI language preference for this user (en = English, fr = French)"
-    },
-    "assigned_districts": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "Districts this scheduling user is responsible for. If empty, all districts are visible."
-    },
-    "service_price_adjustment_pct": {
-      "type": "number",
-      "default": 0,
-      "description": "Percentage adjustment applied to catalog service prices for this rep (e.g. 10 = +10%)"
-    },
-    "commission_rate": {
-      "type": "number",
-      "default": 0,
-      "description": "Custom commission rate override for this rep"
-    },
-    "can_bypass_custom_approval": {
-      "type": "boolean",
-      "default": false,
-      "description": "If true, custom line items added by this sales rep are auto-approved"
-    },
-    "requires_quote_approval": {
-      "type": "boolean",
-      "default": false,
-      "description": "If true, quotes created by this user must be approved by an admin before they can be sent to the customer"
-    },
-    "managed_regions": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "For sales managers: regions this manager oversees. If empty, manages all regions. Ontario managers see Ontario reps, BC managers see BC/Alberta/Calgary/Edmonton reps."
+      "default": "en"
     }
-  },
-  "required": [
-    "region"
-  ]
+  }
 }
