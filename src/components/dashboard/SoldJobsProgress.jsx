@@ -2,7 +2,8 @@ import React, { useMemo, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
 
@@ -330,7 +331,20 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   const getReport = (quote) => reportsByQuoteId[quote.id] || null;
   const [activeFilter, setActiveFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [repFilter, setRepFilter] = useState('all');
+  const [regionFilter, setRegionFilter] = useState('all');
   const [drawerQuote, setDrawerQuote] = useState(null);
+
+  // Derive unique reps and regions from the quotes
+  const repOptions = useMemo(() => {
+    const names = [...new Set(soldQuotes.map(q => q.sales_rep_name).filter(Boolean))].sort();
+    return names;
+  }, [soldQuotes]);
+
+  const regionOptions = useMemo(() => {
+    const regions = [...new Set(soldQuotes.map(q => q.region).filter(Boolean))].sort();
+    return regions;
+  }, [soldQuotes]);
 
   // Count per filter group
   const filterCounts = useMemo(() => {
@@ -346,6 +360,12 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
     const group = FILTER_GROUPS.find(g => g.key === activeFilter);
     if (group && group.stageLabels) {
       result = result.filter(q => group.stageLabels.includes(getJobStage(q, getReport(q)).label));
+    }
+    if (repFilter !== 'all') {
+      result = result.filter(q => q.sales_rep_name === repFilter);
+    }
+    if (regionFilter !== 'all') {
+      result = result.filter(q => q.region === regionFilter);
     }
     if (search.trim()) {
       const s = search.trim().toLowerCase();
@@ -378,15 +398,39 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
         </button>
       </div>
 
-      {/* Search bar */}
-      <div className="relative mb-3">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-        <Input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search by customer, quote #, rep, type..."
-          className="pl-8 h-8 text-xs"
-        />
+      {/* Search + dropdowns */}
+      <div className="flex flex-col sm:flex-row gap-2 mb-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+          <Input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search by customer, quote #, rep, type..."
+            className="pl-8 h-8 text-xs"
+          />
+        </div>
+        {repOptions.length > 0 && (
+          <Select value={repFilter} onValueChange={setRepFilter}>
+            <SelectTrigger className="h-8 text-xs w-full sm:w-44">
+              <SelectValue placeholder="All Reps" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Reps</SelectItem>
+              {repOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+        {regionOptions.length > 0 && (
+          <Select value={regionFilter} onValueChange={setRegionFilter}>
+            <SelectTrigger className="h-8 text-xs w-full sm:w-40">
+              <SelectValue placeholder="All Regions" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Regions</SelectItem>
+              {regionOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       {/* Grouped filter pills */}
