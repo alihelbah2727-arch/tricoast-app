@@ -120,17 +120,15 @@ export default function Dashboard() {
     staleTime: 60000,
   });
 
-  // Sales manager managed regions — from their User record
-  const { data: managerUserRecord } = useQuery({
-    queryKey: ['manager-user-record', user?.id],
-    queryFn: () => base44.entities.User.filter({ email: user.email }),
+  // Sales manager region — fetch their Employee record
+  const { data: managerEmployee } = useQuery({
+    queryKey: ['manager-employee', user?.email],
+    queryFn: () => base44.entities.Employee.filter({ email: user.email }),
     enabled: !!user && isSalesManager,
     staleTime: 300000,
     select: data => data?.[0] || null,
   });
-  const managerRegions = (isSalesManager && managerUserRecord?.managed_regions?.length > 0)
-    ? managerUserRecord.managed_regions
-    : null;
+  const managerRegion = managerEmployee?.region || null;
 
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['kpi-quote-reports'],
@@ -158,41 +156,39 @@ export default function Dashboard() {
     return map;
   }, [onlineMaterialItems]);
 
-  // Apply region filter for sales manager (supports multiple managed_regions)
-  const applyRegionFilter = (items, regionField = 'region') =>
-    managerRegions
-      ? items.filter(i => managerRegions.includes(i[regionField]))
+  // Apply region filter for sales manager
+  const regionFilter = (items, regionField = 'region') =>
+    isSalesManager && managerRegion
+      ? items.filter(i => i[regionField] === managerRegion)
       : items;
 
-  const kpis = useMemo(() => {
-    const filteredSoldQuotes = applyRegionFilter(soldQuotes).filter(q => {
+  // Apply time filter to sold quotes for KPIs
+  const filteredSold = useMemo(() =>
+    regionFilter(soldQuotes).filter(q => {
       const d = new Date(q.quote_date || q.created_date || 0);
       return d >= filterStart && d <= filterEnd;
-    });
-    const filteredRecentSold = applyRegionFilter(recentSold);
-    const filteredActiveLeads = applyRegionFilter(activeLeads).filter(l => {
+    }),
+  [soldQuotes, filterStart, filterEnd, managerRegion, isSalesManager]);
+
+  const filteredLeadsDate = useMemo(() =>
+    regionFilter(activeLeads).filter(l => {
       const d = new Date(l.date_lead_captured || l.created_date || 0);
       return d >= filterStart && d <= filterEnd;
-    });
-    const filteredNewLeads = applyRegionFilter(newLeads);
-    const filteredPendingQuotes = applyRegionFilter(pendingQuotes);
-    const revenue = filteredSoldQuotes.reduce((s, q) => s + (q.total || 0), 0);
-    const revenue30d = filteredRecentSold.reduce((s, q) => s + (q.total || 0), 0);
+    }),
+  [activeLeads, filterStart, filterEnd, managerRegion, isSalesManager]);
 
-    return {
-      soldQuotes: filteredSoldQuotes,
-      recentSold: filteredRecentSold,
-      activeLeads: filteredActiveLeads,
-      newLeads: filteredNewLeads,
-      pendingQuotes: filteredPendingQuotes,
-      totalRevenue: revenue,
-      revenue30d,
-      incompleteOrders: materialOrders,
-    };
-  }, [soldQuotes, recentSold, activeLeads, newLeads, pendingQuotes, materialOrders, filterStart, filterEnd, managerRegions]);
+  const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
+  const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
 
-  const totalRevenue = kpis.totalRevenue;
-  const revenue30d = kpis.revenue30d;
+  const kpis = useMemo(() => ({
+    soldQuotes: filteredSold,
+    recentSold: regionFilter(recentSold),
+    activeLeads: filteredLeadsDate,
+    newLeads: regionFilter(newLeads),
+    pendingQuotes: regionFilter(pendingQuotes),
+    revenue30d: totalRevenue,
+    incompleteOrders: materialOrders,
+  }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegion, isSalesManager]);
 
   const greeting = () => {
     const h = new Date().getHours();
@@ -208,8 +204,8 @@ export default function Dashboard() {
         <div>
           <h1 className="text-2xl font-bold">{greeting()}, {user?.full_name?.split(' ')[0] || 'there'} 👋</h1>
           <p className="text-sm text-muted-foreground mt-1">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
-          {isSalesManager && managerRegions && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mt-1 inline-block">Regions: {managerRegions.join(', ')}</span>
+          {isSalesManager && managerRegion && (
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mt-1 inline-block">Region: {managerRegion}</span>
           )}
         </div>
         {(isAdmin || isSalesManager || isFinance || isDataAdmin) && (
@@ -288,7 +284,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
               label="Revenue (30d)"
-              value={formatCurrency(revenue30d)}
+              value={formatCurrency(kpis.revenue30d)}
               sub={`${kpis.recentSold.length} sold`}
               icon={DollarSign}
               color="bg-emerald-100 text-emerald-700"
@@ -354,7 +350,7 @@ export default function Dashboard() {
 
       {/* Sold Jobs Progress */}
       {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={applyRegionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} />
+        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} />
       )}
 
       {/* Pending Approvals Drilldown */}
