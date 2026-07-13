@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText } from 'lucide-react';
+import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, X } from 'lucide-react';
 import LeadsTable from '@/components/leads/LeadsTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,6 +58,9 @@ const EMPTY_FORM = {
 export default function Leads() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [renoFilter, setRenoFilter] = useState('all');
+  const [repFilter, setRepFilter] = useState('all');
+  const [regionFilter, setRegionFilter] = useState('all');
   const [currentUser, setCurrentUser] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
@@ -365,7 +368,10 @@ export default function Leads() {
       l.lead_number?.includes(search) ||
       l.booking_id?.includes(search);
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
-    return matchSearch && matchStatus;
+    const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
+    const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
+    const matchRegion = regionFilter === 'all' || l.region === regionFilter;
+    return matchSearch && matchStatus && matchReno && matchRep && matchRegion;
   });
 
   const filteredChildren = deduplicatedLeads.allChildren;
@@ -460,7 +466,8 @@ export default function Leads() {
       )}
 
       {/* Filters */}
-      <Card className="p-4 mb-6">
+      <Card className="p-4 mb-6 space-y-3">
+        {/* Row 1: search + dropdowns */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -471,6 +478,38 @@ export default function Leads() {
               className="pl-9"
             />
           </div>
+          <Select value={renoFilter} onValueChange={setRenoFilter}>
+            <SelectTrigger className="w-full sm:w-48 h-9 text-sm">
+              <SelectValue placeholder="Renovation Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Renovation Types</SelectItem>
+              {RENOVATION_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {(isAdmin || isDataAdmin) && salesReps.length > 0 && (
+            <Select value={repFilter} onValueChange={setRepFilter}>
+              <SelectTrigger className="w-full sm:w-44 h-9 text-sm">
+                <SelectValue placeholder="All Reps" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Reps</SelectItem>
+                {salesReps.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+          <Select value={regionFilter} onValueChange={setRegionFilter}>
+            <SelectTrigger className="w-full sm:w-40 h-9 text-sm">
+              <SelectValue placeholder="All Regions" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Regions</SelectItem>
+              {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* Row 2: status pills + clear */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex flex-wrap gap-1.5">
             {['All', ...LEAD_STATUSES].map(s => (
               <button
@@ -486,6 +525,14 @@ export default function Leads() {
               </button>
             ))}
           </div>
+          {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all') && (
+            <button
+              onClick={() => { setSearch(''); setStatusFilter('All'); setRenoFilter('all'); setRepFilter('all'); setRegionFilter('all'); }}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <X className="w-3.5 h-3.5" /> Clear filters
+            </button>
+          )}
         </div>
       </Card>
 
