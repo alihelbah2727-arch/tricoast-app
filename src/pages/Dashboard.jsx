@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
-  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X
+  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -328,6 +328,9 @@ export default function Dashboard() {
           )}
           {isAdmin && (
             <QuickLinkCard label="Operations Dashboard" description="Projects overview" icon={Wrench} to="/operations" color="bg-orange-100 text-orange-700" />
+          )}
+          {(isAdmin || isSalesManager || isDataAdmin) && (
+            <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
           )}
         </div>
       </section>
