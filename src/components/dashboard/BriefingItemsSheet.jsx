@@ -74,6 +74,9 @@ export default function BriefingItemsSheet({ open, onClose, title, items = [], t
                       {item.order_number && <span className="text-xs text-muted-foreground">PO #{item.order_number}</span>}
                       {item.status && <Badge variant="outline" className="text-xs px-1.5 py-0">{item.status}</Badge>}
                       {item.total != null && <span className="text-xs font-medium text-primary">{fmt(item.total)}</span>}
+                      {(item.sales_rep_name || item.assigned_to_name) && (
+                        <span className="text-xs text-indigo-600 font-medium">{item.sales_rep_name || item.assigned_to_name}</span>
+                      )}
                       {item.site_visit_date && <span className="text-xs text-amber-600">Visit: {fmtDate(item.site_visit_date)}</span>}
                       {item.delivery_date && <span className="text-xs text-blue-600">Delivery: {fmtDate(item.delivery_date)}</span>}
                       {item.renovation_type && <span className="text-xs text-muted-foreground">{item.renovation_type}</span>}
