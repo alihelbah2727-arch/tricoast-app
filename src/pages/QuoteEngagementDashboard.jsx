@@ -59,7 +59,7 @@ export default function QuoteEngagementDashboard() {
   });
 
   const activeQuotes = useMemo(() =>
-    quotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)),
+    quotes.filter(q => q.status === 'Sent'),
     [quotes]
   );
 
