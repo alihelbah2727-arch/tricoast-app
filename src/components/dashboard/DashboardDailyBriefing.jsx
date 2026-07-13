@@ -37,6 +37,7 @@ export default function DashboardDailyBriefing() {
   const [expanded, setExpanded] = useState(true);
   const [sheet, setSheet] = useState(null); // { title, items, type }
   const isAdmin = user?.role === 'admin';
+  const isDataAdmin = user?.role === 'data_admin';
   const isSalesManager = user?.role === 'sales_manager';
   const isFinance = user?.role === 'finance';
   const isSalesRep = user?.role === 'user';
@@ -56,19 +57,19 @@ export default function DashboardDailyBriefing() {
       if (isSalesRep) return base44.entities.Lead.filter({ assigned_to_email: user.email }, '-created_date', 300);
       return base44.entities.Lead.list('-created_date', 500);
     },
-    enabled: !!user && (isAdmin || isSalesManager || isSalesRep),
+    enabled: !!user && (isAdmin || isDataAdmin || isSalesManager || isSalesRep),
   });
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['briefing-material-orders'],
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 300),
-    enabled: !!user && (isAdmin || isFinance),
+    enabled: !!user && (isAdmin || isDataAdmin || isFinance),
   });
 
   const { data: approvals = [] } = useQuery({
     queryKey: ['briefing-approvals'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-created_date', 50),
-    enabled: !!user && (isAdmin || isSalesManager),
+    enabled: !!user && (isAdmin || isDataAdmin || isSalesManager),
   });
 
   const { stats, itemLists } = useMemo(() => {
@@ -176,7 +177,7 @@ export default function DashboardDailyBriefing() {
 
             {/* Second row — conditional on role */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {(isAdmin || isSalesManager || isSalesRep) && (
+              {(isAdmin || isDataAdmin || isSalesManager || isSalesRep) && (
                 <>
                   <StatCard icon={UserCheck} label="New Leads Today" value={stats.newLeadsToday} color="text-blue-600" onClick={() => openSheet('New Leads Today', 'newLeadsToday', 'lead')} />
                   <StatCard icon={Clock} label="Site Visits Today" value={stats.siteVisitsToday} color={stats.siteVisitsToday > 0 ? 'text-amber-600' : 'text-foreground'} onClick={() => openSheet('Site Visits Today', 'siteVisitsToday', 'siteVisitsToday')} />
@@ -185,16 +186,16 @@ export default function DashboardDailyBriefing() {
                   )}
                 </>
               )}
-              {(isAdmin || isFinance) && (
+              {(isAdmin || isDataAdmin || isFinance) && (
                 <>
                   <StatCard icon={Package} label="Incomplete POs" value={stats.incompletePOs} color={stats.incompletePOs > 0 ? 'text-red-600' : 'text-emerald-600'} onClick={() => openSheet('Incomplete POs', 'incompletePOs', 'materialOrder')} />
                   <StatCard icon={CheckCircle2} label="Total Sold" value={stats.totalSold} color="text-emerald-600" onClick={() => openSheet('All Sold Quotes', 'soldTotal', 'quote')} />
                 </>
               )}
-              {(isAdmin || isSalesManager) && (
+              {(isAdmin || isDataAdmin || isSalesManager) && (
                 <StatCard icon={AlertCircle} label="Pending Approvals" value={stats.pendingApprovals} color={stats.pendingApprovals > 0 ? 'text-purple-600' : 'text-emerald-600'} onClick={() => openSheet('Pending Approvals', 'approvals', 'pendingApproval')} />
               )}
-              {(isAdmin || isFinance) && (
+              {(isAdmin || isDataAdmin || isFinance) && (
                 <StatCard icon={AlertTriangle} label="Flagged Docs" value={stats.flaggedQuotes} color={stats.flaggedQuotes > 0 ? 'text-red-600' : 'text-emerald-600'} onClick={() => openSheet('Flagged Quotes', 'flaggedQuotes', 'quote')} />
               )}
             </div>
