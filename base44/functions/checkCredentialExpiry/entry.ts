@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
 
       const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
       const { error: sendError } = await resend.emails.send({
-        from: 'Tri Coast OS <noreply@tricoastrenovations.com>',
+        from: 'Tri Coast OS <onboarding@resend.dev>',
         to: 'operations@tricoastrenovations.com',
         subject: `⚠️ ${alertItems.length} Vendor Credential(s) Expiring or Expired`,
         html: body,
