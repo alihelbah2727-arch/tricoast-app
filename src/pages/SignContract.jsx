@@ -4,7 +4,6 @@ import { base44 } from '@/api/base44Client';
 import { formatCurrency, CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { Loader2, CheckCircle2 } from 'lucide-react';
-import CardVaultSection from '@/components/contract/CardVaultSection';
 
 const HD_LOGO = (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -508,9 +507,6 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
             </button>
           </div>
         </div>
-
-        {/* Secure Card Vault — always shown once contract is read */}
-        <CardVaultSection quoteId={id} disabled={!hasReadContract} />
 
       </div>
     </div>
