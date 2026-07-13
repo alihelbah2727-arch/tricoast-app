@@ -487,14 +487,20 @@ export default function Leads() {
               {RENOVATION_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
-          {(isAdmin || isDataAdmin) && salesReps.length > 0 && (
+          {(isAdmin || isDataAdmin) && (
             <Select value={repFilter} onValueChange={setRepFilter}>
               <SelectTrigger className="w-full sm:w-44 h-9 text-sm">
                 <SelectValue placeholder="All Reps" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Reps</SelectItem>
-                {salesReps.map(r => <SelectItem key={r.id} value={r.email}>{r.full_name}</SelectItem>)}
+                {Array.from(new Map(
+                  leads
+                    .filter(l => l.assigned_to_email && l.assigned_to_name)
+                    .map(l => [l.assigned_to_email, l.assigned_to_name])
+                ).entries()).map(([email, name]) => (
+                  <SelectItem key={email} value={email}>{name}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           )}
