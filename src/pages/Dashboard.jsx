@@ -159,38 +159,40 @@ export default function Dashboard() {
   }, [onlineMaterialItems]);
 
   // Apply region filter for sales manager (supports multiple managed_regions)
-  const regionFilter = (items, regionField = 'region') =>
+  const applyRegionFilter = (items, regionField = 'region') =>
     managerRegions
       ? items.filter(i => managerRegions.includes(i[regionField]))
       : items;
 
-  // Apply time filter to sold quotes for KPIs
-  const filteredSold = useMemo(() =>
-    regionFilter(soldQuotes).filter(q => {
+  const kpis = useMemo(() => {
+    const filteredSoldQuotes = applyRegionFilter(soldQuotes).filter(q => {
       const d = new Date(q.quote_date || q.created_date || 0);
       return d >= filterStart && d <= filterEnd;
-    }),
-  [soldQuotes, filterStart, filterEnd, managerRegions]);
-
-  const filteredLeadsDate = useMemo(() =>
-    regionFilter(activeLeads).filter(l => {
+    });
+    const filteredRecentSold = applyRegionFilter(recentSold);
+    const filteredActiveLeads = applyRegionFilter(activeLeads).filter(l => {
       const d = new Date(l.date_lead_captured || l.created_date || 0);
       return d >= filterStart && d <= filterEnd;
-    }),
-  [activeLeads, filterStart, filterEnd, managerRegions]);
+    });
+    const filteredNewLeads = applyRegionFilter(newLeads);
+    const filteredPendingQuotes = applyRegionFilter(pendingQuotes);
+    const revenue = filteredSoldQuotes.reduce((s, q) => s + (q.total || 0), 0);
+    const revenue30d = filteredRecentSold.reduce((s, q) => s + (q.total || 0), 0);
 
-  const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
-  const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
+    return {
+      soldQuotes: filteredSoldQuotes,
+      recentSold: filteredRecentSold,
+      activeLeads: filteredActiveLeads,
+      newLeads: filteredNewLeads,
+      pendingQuotes: filteredPendingQuotes,
+      totalRevenue: revenue,
+      revenue30d,
+      incompleteOrders: materialOrders,
+    };
+  }, [soldQuotes, recentSold, activeLeads, newLeads, pendingQuotes, materialOrders, filterStart, filterEnd, managerRegions]);
 
-  const kpis = useMemo(() => ({
-    soldQuotes: filteredSold,
-    recentSold: regionFilter(recentSold),
-    activeLeads: filteredLeadsDate,
-    newLeads: regionFilter(newLeads),
-    pendingQuotes: regionFilter(pendingQuotes),
-    revenue30d: totalRevenue,
-    incompleteOrders: materialOrders,
-  }), [filteredSold, recentSold, filteredLeadsDate, newLeads, pendingQuotes, totalRevenue, materialOrders, managerRegions]);
+  const totalRevenue = kpis.totalRevenue;
+  const revenue30d = kpis.revenue30d;
 
   const greeting = () => {
     const h = new Date().getHours();
@@ -286,7 +288,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <StatCard
               label="Revenue (30d)"
-              value={formatCurrency(kpis.revenue30d)}
+              value={formatCurrency(revenue30d)}
               sub={`${kpis.recentSold.length} sold`}
               icon={DollarSign}
               color="bg-emerald-100 text-emerald-700"
@@ -352,7 +354,7 @@ export default function Dashboard() {
 
       {/* Sold Jobs Progress */}
       {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} />
+        <SoldJobsProgress soldQuotes={applyRegionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} />
       )}
 
       {/* Pending Approvals Drilldown */}
