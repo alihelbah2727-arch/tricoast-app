@@ -19,11 +19,13 @@ export default function RoughMaterialsAdvisor() {
   const [sending, setSending] = useState(false);
   const [viewingReport, setViewingReport] = useState(null);
   const [selectedQuote, setSelectedQuote] = useState('');
+  const [quoteSearch, setQuoteSearch] = useState('');
   const bottomRef = useRef(null);
   const autoStarted = useRef(false);
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isDataAdmin = user?.role === 'data_admin';
   const isSalesManager = user?.role === 'sales_manager';
   const isSalesRep = user?.role === 'user';
 
@@ -31,7 +33,7 @@ export default function RoughMaterialsAdvisor() {
     queryKey: ['quotes-rough-materials'],
     queryFn: () => {
       if (!user) return [];
-      if (isAdmin || isSalesManager) return base44.entities.Quote.list('-created_date', 500);
+      if (isAdmin || isDataAdmin || isSalesManager) return base44.entities.Quote.list('-created_date', 500);
       return base44.entities.Quote.filter({ sales_rep_email: user.email }, '-created_date', 200);
     },
     enabled: !!user,
@@ -243,8 +245,21 @@ export default function RoughMaterialsAdvisor() {
                         <SelectValue placeholder="Select a quote..." />
                       </SelectTrigger>
                       <SelectContent>
+                        <div className="px-2 pb-2 pt-1">
+                          <input
+                            className="w-full border border-input rounded-md px-2 py-1 text-sm bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                            placeholder="Search quotes..."
+                            value={quoteSearch}
+                            onChange={e => setQuoteSearch(e.target.value)}
+                            onKeyDown={e => e.stopPropagation()}
+                          />
+                        </div>
                         {quotes
                           .filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full')
+                          .filter(q => {
+                            const s = quoteSearch.toLowerCase();
+                            return !s || q.quote_number?.toLowerCase().includes(s) || q.customer_name?.toLowerCase().includes(s) || q.renovation_type?.toLowerCase().includes(s);
+                          })
                           .map(q => (
                             <SelectItem key={q.id} value={q.id}>
                               {q.quote_number} - {q.customer_name} ({q.renovation_type})
