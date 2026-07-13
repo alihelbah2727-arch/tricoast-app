@@ -506,7 +506,6 @@ export default function QuoteBuilder() {
     if (existingQuote && existingQuote.length > 0 && !quoteLoaded.current) {
       quoteLoaded.current = true;
       const q = existingQuote[0];
-      // Ensure customer_name is always populated — fall back to whatever is stored
       const correctTaxRate = q.region && effectiveTaxRates[q.region] !== undefined
         ? effectiveTaxRates[q.region]
         : (q.tax_rate ?? 13);
@@ -524,24 +523,34 @@ export default function QuoteBuilder() {
         tax_rate: correctTaxRate,
       });
       setHasUnsavedChanges(false);
+    } else if (existingQuote && existingQuote.length > 0 && quoteLoaded.current && !hasUnsavedChanges) {
+      // On refetch with no unsaved changes, silently sync fresh data from server
+      const q = existingQuote[0];
+      const correctTaxRate = q.region && effectiveTaxRates[q.region] !== undefined
+        ? effectiveTaxRates[q.region]
+        : (q.tax_rate ?? 13);
+      setQuote_raw({
+        quote_number: '',
+        customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
+        store_number: '', store_name: '', district: '', region: '',
+        renovation_type: '', sales_rep_name: '', sales_rep_email: '',
+        quote_date: formatDateISO(new Date()),
+        status: 'New', notes: '', optional_line_items: '',
+        management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
+        ...q,
+        customer_name: q.customer_name || '',
+        region: q.region || '',
+        tax_rate: correctTaxRate,
+      });
     }
   }, [existingQuote]);
 
   // Reset load guards on mount and whenever the quote id changes
   useEffect(() => {
+    // Reset guards first so the quote load effects can re-fire
     quoteLoaded.current = false;
     initialServicesLoaded.current = false;
     initialMaterialsLoaded.current = false;
-    // Also clear local state so stale data from a previous quote doesn't flash
-    setQuote_raw({
-      quote_number: generateQuoteNumber(),
-      customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
-      store_number: '', store_name: '', district: '', region: '',
-      renovation_type: '', sales_rep_name: '', sales_rep_email: '',
-      quote_date: formatDateISO(new Date()),
-      status: 'New', notes: '', optional_line_items: '',
-      management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
-    });
     setServiceItems_raw([]);
     setMaterialItems_raw([]);
     setReport_raw({
@@ -549,6 +558,19 @@ export default function QuoteBuilder() {
       payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
       payment_3_amount: 0, payment_3_date: '', site_visit_date: '', comments: '',
     });
+    // Only blank out quote fields for new quotes — existing quotes will be populated
+    // by the existingQuote effect; blanking here causes a race that wipes loaded data
+    if (!id || id === 'new') {
+      setQuote_raw({
+        quote_number: generateQuoteNumber(),
+        customer_id: '', customer_name: '', customer_email: '', customer_phone: '', customer_address: '',
+        store_number: '', store_name: '', district: '', region: '',
+        renovation_type: '', sales_rep_name: '', sales_rep_email: '',
+        quote_date: formatDateISO(new Date()),
+        status: 'New', notes: '', optional_line_items: '',
+        management_fee_enabled: false, materials_markup_pct: 0, tax_rate: 13,
+      });
+    }
     setHasUnsavedChanges(false);
   }, [id]);
 
