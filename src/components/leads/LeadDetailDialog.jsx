@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import {
   Phone, Mail, Calendar, MessageSquare, MapPin, UserCheck,
   Loader2, Send, PhoneCall, CalendarClock, Clock, ArrowRight,
-  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox
+  User, FileText, ExternalLink, Image, Upload, Trash2, Paperclip, Download, ArrowUpRight, Hammer, Inbox, Copy, Check
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -60,6 +60,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
   const [loggingActivity, setLoggingActivity] = useState(false);
   const [selectedTransferAttachments, setSelectedTransferAttachments] = useState([]);
   const [transferring, setTransferring] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [newMessage, setNewMessage] = useState('');
+  const [sendingMessage, setSendingMessage] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -207,6 +210,36 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
         ? prev.filter(a => a.url !== att.url)
         : [...prev, att]
     );
+  };
+
+  const handleCopyDiscussion = () => {
+    const conversation = lead.conversation || [];
+    const notes = lead.notes ? `Notes:\n${lead.notes}\n\n` : '';
+    const convoText = conversation.map(m => {
+      const date = m.timestamp ? format(new Date(m.timestamp), 'MMM d, yyyy h:mm a') : '';
+      return `[${m.sender_role === 'sales_rep' ? 'Rep' : 'Client'} - ${m.sender}${date ? ' · ' + date : ''}]\n${m.content}`;
+    }).join('\n\n');
+    navigator.clipboard.writeText(notes + convoText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    toast.success('Discussion copied to clipboard');
+  };
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim()) return;
+    setSendingMessage(true);
+    const existing = lead.conversation || [];
+    const entry = {
+      sender: currentUser?.full_name || currentUser?.email || 'Rep',
+      sender_role: 'sales_rep',
+      content: newMessage.trim(),
+      timestamp: new Date().toISOString(),
+    };
+    await base44.entities.Lead.update(lead.id, { conversation: [...existing, entry] });
+    onLeadUpdate();
+    setNewMessage('');
+    setSendingMessage(false);
+    toast.success('Message added');
   };
 
   const handleSiteVisitDateChange = async (date) => {
@@ -384,6 +417,7 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             { key: 'photos', label: 'Photos', icon: <Image className="w-3.5 h-3.5" /> },
             { key: 'attachments', label: 'Attachments', icon: <Paperclip className="w-3.5 h-3.5" />, badge: (lead.email_attachments || []).length },
             { key: 'emails', label: 'Email Thread', icon: <Inbox className="w-3.5 h-3.5" />, badge: allEmailLogs.length },
+            { key: 'discussion', label: 'Discussion', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: (lead.conversation || []).length },
           ].map(tab => (
             <button
               key={tab.key}
@@ -811,6 +845,88 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                   })}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Discussion / Internal Comments */}
+          {activeTab === 'discussion' && (
+            <div className="space-y-4">
+              {/* Header with copy button */}
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">Internal discussion and notes for this lead.</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleCopyDiscussion}
+                  className="gap-1.5 text-xs h-8"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? 'Copied!' : 'Copy All'}
+                </Button>
+              </div>
+
+              {/* Lead Notes */}
+              {lead.notes && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                  <p className="text-xs font-semibold text-amber-700 mb-1">Lead Notes</p>
+                  <p className="text-sm text-amber-900 whitespace-pre-wrap">{lead.notes}</p>
+                </div>
+              )}
+
+              {/* Conversation messages */}
+              <div className="space-y-3">
+                {(lead.conversation || []).length === 0 && !lead.notes ? (
+                  <div className="text-center py-10 text-muted-foreground">
+                    <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="text-sm">No internal discussion yet.</p>
+                  </div>
+                ) : (
+                  (lead.conversation || []).map((msg, i) => {
+                    const isRep = msg.sender_role === 'sales_rep';
+                    return (
+                      <div key={i} className={`flex gap-3 ${isRep ? 'flex-row' : 'flex-row-reverse'}`}>
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isRep ? 'bg-primary/10 text-primary' : 'bg-slate-200 text-slate-600'}`}>
+                          {(msg.sender || '?')[0].toUpperCase()}
+                        </div>
+                        <div className={`max-w-[75%] rounded-xl px-3 py-2 ${isRep ? 'bg-primary/10' : 'bg-muted'}`}>
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className="text-xs font-semibold">{msg.sender}</span>
+                            <span className="text-[10px] text-muted-foreground">
+                              {msg.sender_role === 'sales_rep' ? 'Rep' : 'Client'}
+                            </span>
+                            {msg.timestamp && (
+                              <span className="text-[10px] text-muted-foreground ml-auto">
+                                {format(new Date(msg.timestamp), 'MMM d, h:mm a')}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Add new internal note */}
+              <div className="border-t pt-4 space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">Add Internal Note</p>
+                <Textarea
+                  value={newMessage}
+                  onChange={e => setNewMessage(e.target.value)}
+                  placeholder="Write an internal note..."
+                  rows={3}
+                />
+                <Button
+                  size="sm"
+                  onClick={handleSendMessage}
+                  disabled={sendingMessage || !newMessage.trim()}
+                  className="gap-2"
+                >
+                  {sendingMessage ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  Add Note
+                </Button>
+              </div>
             </div>
           )}
 
