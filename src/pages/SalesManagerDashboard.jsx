@@ -546,6 +546,68 @@ export default function SalesManagerDashboard() {
           {/* Sales Trend */}
           <MonthlySalesTrendChart filteredSoldQuotes={filteredAllSold} />
 
+          {/* HD vs Organic Leads */}
+          {(() => {
+            const hdLeads = filteredLeads.filter(l => l.store_number && l.store_number.trim() !== '');
+            const organicLeads = filteredLeads.filter(l => !l.store_number || l.store_number.trim() === '');
+            const total = filteredLeads.length;
+            const hdSold = hdLeads.filter(l => l.status === 'Sold').length;
+            const organicSold = organicLeads.filter(l => l.status === 'Sold').length;
+            const hdConv = hdLeads.length > 0 ? Math.round(hdSold / hdLeads.length * 100) : 0;
+            const organicConv = organicLeads.length > 0 ? Math.round(organicSold / organicLeads.length * 100) : 0;
+            return (
+              <Card className="p-5">
+                <h3 className="font-semibold text-sm mb-4 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-primary" /> Lead Source: Home Depot vs Organic
+                  <span className="ml-auto text-xs text-muted-foreground font-normal">{total} total leads</span>
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {/* Home Depot */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-orange-600">🏠 Home Depot</span>
+                      <span className="text-xs text-muted-foreground">{hdLeads.length} leads ({total > 0 ? Math.round(hdLeads.length / total * 100) : 0}%)</span>
+                    </div>
+                    <div className="h-3 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full rounded-full bg-orange-400" style={{ width: `${total > 0 ? (hdLeads.length / total) * 100 : 0}%` }} />
+                    </div>
+                    <div className="flex gap-4 text-xs text-muted-foreground">
+                      <span>Sold: <span className="font-semibold text-foreground">{hdSold}</span></span>
+                      <span>Conv: <span className={`font-semibold ${hdConv >= 30 ? 'text-emerald-600' : hdConv >= 15 ? 'text-amber-600' : 'text-red-500'}`}>{hdConv}%</span></span>
+                    </div>
+                  </div>
+                  {/* Organic */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-blue-600">🌱 Organic</span>
+                      <span className="text-xs text-muted-foreground">{organicLeads.length} leads ({total > 0 ? Math.round(organicLeads.length / total * 100) : 0}%)</span>
+                    </div>
+                    <div className="h-3 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full rounded-full bg-blue-400" style={{ width: `${total > 0 ? (organicLeads.length / total) * 100 : 0}%` }} />
+                    </div>
+                    <div className="flex gap-4 text-xs text-muted-foreground">
+                      <span>Sold: <span className="font-semibold text-foreground">{organicSold}</span></span>
+                      <span>Conv: <span className={`font-semibold ${organicConv >= 30 ? 'text-emerald-600' : organicConv >= 15 ? 'text-amber-600' : 'text-red-500'}`}>{organicConv}%</span></span>
+                    </div>
+                  </div>
+                </div>
+                {/* Combined bar */}
+                {total > 0 && (
+                  <div className="mt-4">
+                    <div className="h-4 rounded-full overflow-hidden flex">
+                      <div className="h-full bg-orange-400 transition-all" style={{ width: `${(hdLeads.length / total) * 100}%` }} title={`HD: ${hdLeads.length}`} />
+                      <div className="h-full bg-blue-400 transition-all flex-1" title={`Organic: ${organicLeads.length}`} />
+                    </div>
+                    <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-orange-400 inline-block" /> HD ({Math.round(hdLeads.length / total * 100)}%)</span>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-blue-400 inline-block" /> Organic ({Math.round(organicLeads.length / total * 100)}%)</span>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
+
           {/* POS vs ERP */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {(() => {
