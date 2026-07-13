@@ -1841,7 +1841,7 @@ export default function QuoteBuilder() {
                 setHasUnsavedChanges(false);
                 const dest = pendingNavigation;
                 setPendingNavigation(null);
-                if (dest === -1) navigate(-1); else if (dest) navigate(dest);
+                if (dest === -1) navigate(-2); else if (dest) navigate(dest);
               }}
             >
               Exit without saving
@@ -1852,7 +1852,14 @@ export default function QuoteBuilder() {
                 const dest = pendingNavigation;
                 setPendingNavigation(null);
                 const saved = await saveQuote();
-                if (saved) { if (dest === -1) navigate(-1); else if (dest) navigate(dest); }
+                if (saved) {
+                  if (dest === -1) {
+                    // We pushed a dummy state to intercept back — go back 2 to truly exit
+                    navigate(-2);
+                  } else if (dest) {
+                    navigate(dest);
+                  }
+                }
               }}
             >
               Save and Exit
