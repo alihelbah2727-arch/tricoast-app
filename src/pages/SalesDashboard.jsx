@@ -24,8 +24,8 @@ const ALL_TABS = [
   { id: 'contracts',    label: 'Signed Contracts',  icon: FileSignature,  roles: 'all' },
   { id: 'engagement',   label: 'Quote Engagement',  icon: Star,           roles: 'all' },
   { id: 'commission',   label: 'My Commission',     icon: TrendingUp,     roles: ['user'] },
-  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin'] },
-  { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin'] },
+  { id: 'winloss',      label: 'Win / Loss',        icon: TrendingUp,     roles: ['admin', 'data_admin'] },
+  { id: 'performance',  label: 'Lead Performance',  icon: TrendingUp,     roles: ['admin', 'data_admin'] },
   { id: 'manager',      label: 'Manager Overview',  icon: Target,         roles: ['admin', 'sales_manager'] },
 ];
 
@@ -44,7 +44,8 @@ export default function SalesDashboard() {
       if (isDataAdmin && ['contracts'].includes(t.id)) return false;
       return true;
     }
-    return t.roles.includes(role);
+    if (Array.isArray(t.roles)) return t.roles.includes(role);
+    return false;
   });
 
   const [activeTab, setActiveTab] = useState(isSalesManager ? 'manager' : (visibleTabs[0]?.id || 'leads'));
