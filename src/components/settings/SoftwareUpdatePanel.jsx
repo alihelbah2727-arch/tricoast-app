@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff, Users, User, Shield } from 'lucide-react';
+import { Loader2, Send, Paperclip, X, ImageIcon, Eye, EyeOff, Users, User, Shield, Video } from 'lucide-react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import { toast } from 'sonner';
@@ -172,9 +172,14 @@ export default function SoftwareUpdatePanel() {
                 <p style={{ margin: '0 0 12px', color: '#64748b', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.5 }}>Attachments</p>
                 {attachments.filter(a => a.url).map((a, i) => {
                   const isImage = /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(a.name);
+                  const isVideo = /\.(mp4|mov|webm|avi|mkv)$/i.test(a.name);
                   return isImage ? (
                     <div key={i} style={{ marginBottom: 12 }}>
                       <img src={a.url} alt={a.name} style={{ maxWidth: '100%', borderRadius: 8, border: '1px solid #2a2a2a' }} />
+                    </div>
+                  ) : isVideo ? (
+                    <div key={i} style={{ marginBottom: 12 }}>
+                      <video src={a.url} controls style={{ maxWidth: '100%', borderRadius: 8, border: '1px solid #2a2a2a' }} />
                     </div>
                   ) : (
                     <div key={i} className="flex items-center gap-2 text-xs" style={{ color: '#60a5fa', marginBottom: 6 }}>
@@ -317,7 +322,7 @@ export default function SoftwareUpdatePanel() {
           {/* Attachments */}
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-2 block">Attachments / Images (optional)</label>
-            <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf,.doc,.docx" className="hidden" onChange={handleFileChange} />
+            <input ref={fileInputRef} type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx" className="hidden" onChange={handleFileChange} />
             <Button type="button" variant="outline" size="sm" className="gap-2 mb-3" onClick={() => fileInputRef.current?.click()} disabled={sending}>
               <Paperclip className="w-3.5 h-3.5" /> Attach Files
             </Button>
@@ -325,7 +330,7 @@ export default function SoftwareUpdatePanel() {
               <div className="space-y-2">
                 {attachments.map((a, i) => (
                   <div key={i} className="flex items-center gap-2 bg-muted/40 rounded-md px-3 py-2 text-xs">
-                    {a.uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" /> : <ImageIcon className="w-3.5 h-3.5 text-muted-foreground" />}
+                    {a.uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" /> : /\.(mp4|mov|webm|avi|mkv)$/i.test(a.name) ? <Video className="w-3.5 h-3.5 text-muted-foreground" /> : <ImageIcon className="w-3.5 h-3.5 text-muted-foreground" />}
                     <span className="flex-1 truncate text-foreground">{a.name}</span>
                     {a.uploading ? <span className="text-muted-foreground">Uploading…</span> : (
                       <button onClick={() => removeAttachment(i)} className="text-muted-foreground hover:text-destructive">
