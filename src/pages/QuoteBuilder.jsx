@@ -42,7 +42,6 @@ import RenovationVisualizer from '@/components/quote/RenovationVisualizer';
 import SaveTemplateDialog from '@/components/quote/SaveTemplateDialog';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import ServiceCatalogDialog from '@/components/quote/ServiceCatalogDialog';
-import TemplatesPanel from '@/components/quote/TemplatesPanel';
 import ApprovalsPanel from '@/components/quote/ApprovalsPanel';
 import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
@@ -1398,16 +1397,6 @@ export default function QuoteBuilder() {
             </div>
           </CollapsibleContent>
         </Collapsible>
-      </Card>
-
-      {/* Templates Section */}
-      <Card className="overflow-hidden">
-        <div className="p-6">
-          <TemplatesPanel
-            renovationType={quote.renovation_type}
-            onLoad={handleLoadTemplate}
-          />
-        </div>
       </Card>
 
       <div id="section-services" className="scroll-mt-16" />
