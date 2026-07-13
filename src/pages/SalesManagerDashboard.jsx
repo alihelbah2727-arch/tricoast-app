@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
+import MonthlySalesTrendChart from '@/components/sales/MonthlySalesTrendChart';
 import QuotesDashboard from '@/pages/QuotesDashboard';
 import MaterialsStatus from '@/pages/MaterialsStatus';
 
@@ -542,6 +543,9 @@ export default function SalesManagerDashboard() {
 
         {/* Analytics Tab */}
         <TabsContent value="analytics" className="space-y-5 mt-0">
+          {/* Sales Trend */}
+          <MonthlySalesTrendChart filteredSoldQuotes={filteredAllSold} />
+
           {/* POS vs ERP */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {(() => {
