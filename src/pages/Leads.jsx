@@ -449,15 +449,13 @@ export default function Leads() {
       )}
 
       {/* Upcoming Activities with Smart Summary */}
-      {!isDataAdmin && (
-        <UpcomingActivities 
-          currentUser={currentUser} 
-          leads={leads} 
-          isAdmin={isAdmin} 
-          onLeadClick={setSelectedLead}
-          showSummary
-        />
-      )}
+      <UpcomingActivities 
+        currentUser={currentUser} 
+        leads={leads} 
+        isAdmin={isAdmin || isDataAdmin} 
+        onLeadClick={setSelectedLead}
+        showSummary
+      />
 
       {/* Filters */}
       <Card className="p-4 mb-6">
