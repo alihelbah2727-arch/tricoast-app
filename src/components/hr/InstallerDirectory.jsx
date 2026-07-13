@@ -23,6 +23,7 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
   const [search, setSearch] = useState('');
   const [filterTrade, setFilterTrade] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [sortBy, setSortBy] = useState('name_asc');
 
   const { data: installers = [], isLoading } = useQuery({
     queryKey: ['installers', regionFilter],
@@ -61,6 +62,12 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
       || (filterStatus === 'restricted' && i.is_restricted)
       || (filterStatus === 'inactive' && !i.is_active);
     return matchSearch && matchTrade && matchStatus;
+  }).sort((a, b) => {
+    if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '');
+    if (sortBy === 'name_desc') return (b.name || '').localeCompare(a.name || '');
+    if (sortBy === 'trade') return (a.trade || '').localeCompare(b.trade || '');
+    if (sortBy === 'newest') return new Date(b.created_date || 0) - new Date(a.created_date || 0);
+    return 0;
   });
 
   return (
@@ -79,6 +86,12 @@ export default function InstallerDirectory({ regionFilter = 'All Regions' }) {
           <option value="active">Active</option>
           <option value="restricted">Restricted</option>
           <option value="inactive">Inactive</option>
+        </select>
+        <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+          <option value="name_asc">Name A→Z</option>
+          <option value="name_desc">Name Z→A</option>
+          <option value="trade">Trade</option>
+          <option value="newest">Newest Added</option>
         </select>
       </div>
 

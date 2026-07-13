@@ -55,6 +55,7 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
   const [search, setSearch] = useState('');
   const [filterDept, setFilterDept] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [sortBy, setSortBy] = useState('name_asc');
   const [activeTab, setActiveTab] = useState('active'); // active | inactive | archived
   const [projectsEmployee, setProjectsEmployee] = useState(null);
   const [docsEmployee, setDocsEmployee] = useState(null);
@@ -82,6 +83,13 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
       activeTab === 'inactive' ? (!e.is_archived && e.status === 'Terminated') :
       (!e.is_archived && e.status !== 'Terminated');
     return matchSearch && matchDept && matchStatus && matchRegion && matchDeptType && matchTab;
+  }).sort((a, b) => {
+    if (sortBy === 'name_asc') return (a.full_name || '').localeCompare(b.full_name || '');
+    if (sortBy === 'name_desc') return (b.full_name || '').localeCompare(a.full_name || '');
+    if (sortBy === 'dept') return (a.department || '').localeCompare(b.department || '');
+    if (sortBy === 'start_date') return new Date(b.start_date || 0) - new Date(a.start_date || 0);
+    if (sortBy === 'newest') return new Date(b.created_date || 0) - new Date(a.created_date || 0);
+    return 0;
   });
 
   const handleDelete = async (id) => {
@@ -130,6 +138,13 @@ export default function EmployeeDirectory({ regionFilter = 'All Regions', depart
               {['Active','On Leave','Pending Onboarding'].map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           )}
+          <select className="h-9 text-sm border border-input rounded-md px-2 bg-transparent focus:outline-none" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+            <option value="name_asc">Name A→Z</option>
+            <option value="name_desc">Name Z→A</option>
+            <option value="dept">Department</option>
+            <option value="start_date">Start Date (Recent)</option>
+            <option value="newest">Newest Added</option>
+          </select>
         </div>
         <Button size="sm" className="gap-2 shrink-0" onClick={() => dialogRef.current.openNew?.()}>
           <Plus className="w-4 h-4" /> Add Employee
