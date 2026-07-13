@@ -1,22 +1,37 @@
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { User } from 'lucide-react';
 
-export default function InstallerAssignPicker({ serviceLineItemId, currentAssigneeName, subcontractorName, onAssigned }) {
-  const queryClient = useQueryClient();
+/**
+ * Lets a logged-in subcontractor assign one of their installers to a specific service line item.
+ * Looks up the Subcontractor record by matching either the company name or contact email
+ * against the logged-in user's full_name / email.
+ */
+export default function InstallerAssignPicker({ serviceLineItemId, currentAssigneeName, userFullName, userEmail, onAssigned }) {
   const [saving, setSaving] = useState(false);
 
-  // Find the subcontractor record that matches this user, then read their installers
   const { data: subcontractor } = useQuery({
-    queryKey: ['subcontractor-by-name', subcontractorName],
+    queryKey: ['subcontractor-for-user', userEmail, userFullName],
     queryFn: async () => {
-      const results = await base44.entities.Subcontractor.filter({ name: subcontractorName });
-      return results[0] || null;
+      // Try to find subcontractor by matching installer email or company name
+      const all = await base44.entities.Subcontractor.list('name', 500);
+      // First try: company name matches user full_name
+      let found = all.find(s => s.name === userFullName);
+      if (!found && userEmail) {
+        // Second try: any installer in the company has this email
+        found = all.find(s =>
+          s.installer_email === userEmail ||
+          (s.installers || []).some(i => i.email === userEmail) ||
+          (s.contacts || []).some(c => c.email === userEmail)
+        );
+      }
+      return found || null;
     },
-    enabled: !!subcontractorName,
+    enabled: !!(userFullName || userEmail),
+    staleTime: 5 * 60 * 1000,
   });
 
   const installers = subcontractor?.installers || [];
@@ -46,7 +61,7 @@ export default function InstallerAssignPicker({ serviceLineItemId, currentAssign
         onValueChange={handleChange}
         disabled={saving}
       >
-        <SelectTrigger className="h-7 text-xs w-48">
+        <SelectTrigger className="h-7 text-xs w-52">
           <SelectValue placeholder="Assign installer..." />
         </SelectTrigger>
         <SelectContent>
@@ -57,6 +72,7 @@ export default function InstallerAssignPicker({ serviceLineItemId, currentAssign
           ))}
         </SelectContent>
       </Select>
+      {saving && <span className="text-xs text-muted-foreground">Saving...</span>}
     </div>
   );
 }

@@ -231,8 +231,9 @@ export default function ContractorDashboard() {
                           <InstallerAssignPicker
                             serviceLineItemId={item.id}
                             currentAssigneeName={item.assigned_contractor_name}
-                            subcontractorName={user?.full_name}
-                            onAssigned={(name) => {
+                            userFullName={user?.full_name}
+                            userEmail={user?.email}
+                            onAssigned={() => {
                               queryClient.invalidateQueries({ queryKey: ['contractorItems', user?.email] });
                             }}
                           />
