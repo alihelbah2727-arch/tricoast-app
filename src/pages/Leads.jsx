@@ -281,7 +281,7 @@ export default function Leads() {
 
   const handleSubmit = async () => {
     const bookingIdValue = isPrivateLead && !form.booking_id ? generatePrivateLeadNumber() : form.booking_id;
-    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || !form.store_number) return;
+    if (!form.customer_name.trim() || !bookingIdValue || !form.email.trim() || !form.address.trim() || (!isPrivateLead && !form.store_number)) return;
     if (editingLead) {
       updateMutation.mutate({ id: editingLead.id, data: form });
       return;
@@ -705,7 +705,7 @@ export default function Leads() {
                 </Select>
               </div>
               <div>
-                <Label>Store *</Label>
+                <Label>Store {!isPrivateLead && '*'}</Label>
                 <Select value={form.store_number} onValueChange={handleStoreChange}>
                   <SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger>
                   <SelectContent>
@@ -784,7 +784,7 @@ export default function Leads() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={closeForm}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || !form.booking_id.trim() || !form.email.trim() || !form.address.trim() || !form.store_number || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={!form.customer_name.trim() || (!isPrivateLead && !form.booking_id.trim()) || !form.email.trim() || !form.address.trim() || (!isPrivateLead && !form.store_number) || !!duplicateWarning || createMutation.isPending || updateMutation.isPending}>
               {editingLead ? 'Save Changes' : 'Add Lead'}
             </Button>
           </DialogFooter>
