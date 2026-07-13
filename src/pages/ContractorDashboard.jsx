@@ -10,6 +10,7 @@ import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Packa
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
+import InstallerAssignPicker from '@/components/contractors/InstallerAssignPicker';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -227,6 +228,14 @@ export default function ContractorDashboard() {
                               <span className="font-semibold">Notes: </span>{item.contractor_notes}
                             </div>
                           )}
+                          <InstallerAssignPicker
+                            serviceLineItemId={item.id}
+                            currentAssigneeName={item.assigned_contractor_name}
+                            subcontractorName={user?.full_name}
+                            onAssigned={(name) => {
+                              queryClient.invalidateQueries({ queryKey: ['contractorItems', user?.email] });
+                            }}
+                          />
                         </div>
                         <div className="text-right shrink-0">
                           {item.quantity > 1 && (
