@@ -18,6 +18,7 @@ const DEFAULT_ROLES = [
   'po_orderer',
   'contract_admin',
   'data_admin',
+  'subcontractor',
 ];
 
 export default function RolePINManagement() {
