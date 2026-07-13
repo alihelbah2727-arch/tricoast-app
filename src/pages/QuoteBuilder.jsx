@@ -47,6 +47,7 @@ import QuoteEngagementWidget from '@/components/quote/QuoteEngagementWidget';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
+import RepAssignPicker from '@/components/quote/RepAssignPicker';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -1416,12 +1417,20 @@ export default function QuoteBuilder() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Name</Label>
+                  {isAdmin ? (
+                    <RepAssignPicker
+                      repName={quote.sales_rep_name}
+                      repEmail={quote.sales_rep_email}
+                      onSelect={(name, email, phone) => setQuote(p => ({ ...p, sales_rep_name: name, sales_rep_email: email, ...(phone ? { sales_rep_phone: phone } : {}) }))}
+                    />
+                  ) : (
                     <Input value={quote.sales_rep_name} onChange={e => setQuote(p => ({ ...p, sales_rep_name: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={isSold && !isAdmin ? 'bg-muted/50' : ''} />
-                  </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
-                    <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} className={isSold && !isAdmin ? 'bg-muted/50' : ''} />
-                  </div>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Sales Rep Email</Label>
+                  <Input value={quote.sales_rep_email} onChange={e => setQuote(p => ({ ...p, sales_rep_email: e.target.value }))} readOnly={!isAdmin || (isSold && !isAdmin)} disabled={!isAdmin || (isSold && !isAdmin)} className={(!isAdmin || (isSold && !isAdmin)) ? 'bg-muted/50' : ''} />
+                </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
                     <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
