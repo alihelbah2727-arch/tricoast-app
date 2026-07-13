@@ -170,7 +170,7 @@ Deno.serve(async (req) => {
                 'Authorization': `Bearer ${RESEND_API_KEY}`,
             },
             body: JSON.stringify({
-                from: 'TriCoast Renovations <noreply@renovations.tricoast.ca>',
+                from: 'TriCoast Renovations <onboarding@resend.dev>',
                 to: allRecipients,
                 subject: subject,
                 html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
