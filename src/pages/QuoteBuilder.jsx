@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams, useBlocker } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -446,17 +446,21 @@ export default function QuoteBuilder() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [hasUnsavedChanges]);
 
-  // Intercept browser back button / in-app navigation when unsaved changes exist
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname
-  );
-
+  // Intercept browser back button when unsaved changes exist
   useEffect(() => {
-    if (blocker.state === 'blocked') {
-      setPendingNavigation(blocker.location.pathname);
-      setShowLeaveDialog(true);
-    }
-  }, [blocker.state]);
+    if (!hasUnsavedChanges) return;
+    // Push a dummy state so pressing back gives us a popstate event to intercept
+    window.history.pushState(null, '', window.location.href);
+    const handler = (e) => {
+      if (hasUnsavedChanges) {
+        window.history.pushState(null, '', window.location.href);
+        setPendingNavigation(-1);
+        setShowLeaveDialog(true);
+      }
+    };
+    window.addEventListener('popstate', handler);
+    return () => window.removeEventListener('popstate', handler);
+  }, [hasUnsavedChanges]);
 
   const { data: renoSettings = [] } = useQuery({
     queryKey: ['appSettings', 'renovation_types'],
@@ -1798,19 +1802,26 @@ export default function QuoteBuilder() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); if (blocker.state === 'blocked') blocker.reset(); }}>Stay</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => { setShowLeaveDialog(false); setPendingNavigation(null); }}>Stay</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => { setShowLeaveDialog(false); setHasUnsavedChanges(false); if (blocker.state === 'blocked') { blocker.proceed(); } else if (pendingNavigation) navigate(pendingNavigation); }}
+              onClick={() => {
+                setShowLeaveDialog(false);
+                setHasUnsavedChanges(false);
+                const dest = pendingNavigation;
+                setPendingNavigation(null);
+                if (dest === -1) navigate(-1); else if (dest) navigate(dest);
+              }}
             >
               Exit without saving
             </AlertDialogAction>
             <AlertDialogAction
               onClick={async () => {
                 setShowLeaveDialog(false);
+                const dest = pendingNavigation;
+                setPendingNavigation(null);
                 const saved = await saveQuote();
-                if (saved) { if (blocker.state === 'blocked') { blocker.proceed(); } else if (pendingNavigation) navigate(pendingNavigation); }
-                else if (blocker.state === 'blocked') blocker.reset();
+                if (saved) { if (dest === -1) navigate(-1); else if (dest) navigate(dest); }
               }}
             >
               Save and Exit
