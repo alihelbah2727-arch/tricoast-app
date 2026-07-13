@@ -170,7 +170,7 @@ export default function DashboardDailyBriefing() {
             {/* KPI Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <StatCard icon={TrendingUp} label="Sold This Week" value={stats.soldThisWeek} color="text-emerald-600" onClick={() => openSheet('Sold This Week', 'soldThisWeek', 'quote')} />
-              <StatCard icon={DollarSign} label="Week Revenue" value={fmt(stats.weekRevenue)} color="text-primary" onClick={() => openSheet('Sold This Week', 'soldThisWeek', 'quote')} />
+              {!isDataAdmin && <StatCard icon={DollarSign} label="Week Revenue" value={fmt(stats.weekRevenue)} color="text-primary" onClick={() => openSheet('Sold This Week', 'soldThisWeek', 'quote')} />}
               <StatCard icon={FileText} label="Quotes Pending" value={stats.pendingQuotes} color="text-amber-600" onClick={() => openSheet('Pending Quotes', 'pendingQuotes', 'quote')} />
               <StatCard icon={FileText} label="New Quotes" value={stats.newQuotes} color="text-blue-600" onClick={() => openSheet('New Quotes', 'newQuotes', 'quote')} />
             </div>
@@ -189,7 +189,7 @@ export default function DashboardDailyBriefing() {
               {(isAdmin || isDataAdmin || isFinance) && (
                 <>
                   <StatCard icon={Package} label="Incomplete POs" value={stats.incompletePOs} color={stats.incompletePOs > 0 ? 'text-red-600' : 'text-emerald-600'} onClick={() => openSheet('Incomplete POs', 'incompletePOs', 'materialOrder')} />
-                  <StatCard icon={CheckCircle2} label="Total Sold" value={stats.totalSold} color="text-emerald-600" onClick={() => openSheet('All Sold Quotes', 'soldTotal', 'quote')} />
+                  {!isDataAdmin && <StatCard icon={CheckCircle2} label="Total Sold" value={stats.totalSold} color="text-emerald-600" onClick={() => openSheet('All Sold Quotes', 'soldTotal', 'quote')} />}
                 </>
               )}
               {(isAdmin || isDataAdmin || isSalesManager) && (
