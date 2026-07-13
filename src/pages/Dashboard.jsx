@@ -345,6 +345,9 @@ export default function Dashboard() {
           {(isAdmin || isSalesManager || isDataAdmin) && (
             <QuickLinkCard label="Quote Engagement" description="Track customer quote views" icon={Eye} to="/quote-engagement" color="bg-sky-100 text-sky-700" />
           )}
+          {isSalesManager && (
+            <QuickLinkCard label="Manager Analytics" description="Sales trends, margins & store KPIs" icon={BarChart2} to="/sales-manager" color="bg-purple-100 text-purple-700" />
+          )}
         </div>
       </section>
 
