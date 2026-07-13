@@ -32,11 +32,34 @@ export default function ContractorDashboard() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('work'); // 'work' or 'availability'
 
+  // Resolve the subcontractor company this user belongs to
+  const { data: resolvedSubcontractor } = useQuery({
+    queryKey: ['subcontractor-for-user', user?.email, user?.full_name],
+    queryFn: async () => {
+      const all = await base44.entities.Subcontractor.list('name', 500);
+      // Match by company name, installer_email, or any contact/installer email
+      let found = all.find(s => s.name === user?.full_name);
+      if (!found && user?.email) {
+        found = all.find(s =>
+          s.installer_email === user.email ||
+          (s.installers || []).some(i => i.email === user.email) ||
+          (s.contacts || []).some(c => c.email === user.email)
+        );
+      }
+      return found || null;
+    },
+    enabled: !!(user?.full_name || user?.email),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // The name to search for on service line items — prefer the company name
+  const contractorLookupName = resolvedSubcontractor?.name || user?.full_name;
+
   // Fetch all service line items assigned to this contractor
   const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
-    queryKey: ['contractorItems', user?.email],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ assigned_contractor_name: user?.full_name }),
-    enabled: !!user?.full_name,
+    queryKey: ['contractorItems', contractorLookupName],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ assigned_contractor_name: contractorLookupName }),
+    enabled: !!contractorLookupName,
   });
 
   // Get unique quote IDs
