@@ -1839,9 +1839,8 @@ export default function QuoteBuilder() {
               onClick={() => {
                 setShowLeaveDialog(false);
                 setHasUnsavedChanges(false);
-                const dest = pendingNavigation;
                 setPendingNavigation(null);
-                if (dest === -1) navigate(-2); else if (dest) navigate(dest);
+                navigate('/sales');
               }}
             >
               Exit without saving
@@ -1853,12 +1852,7 @@ export default function QuoteBuilder() {
                 setPendingNavigation(null);
                 const saved = await saveQuote();
                 if (saved) {
-                  if (dest === -1) {
-                    // We pushed a dummy state to intercept back — go back 2 to truly exit
-                    navigate(-2);
-                  } else if (dest) {
-                    navigate(dest);
-                  }
+                  navigate('/sales');
                 }
               }}
             >
