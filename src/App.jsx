@@ -82,6 +82,7 @@ import TaxRateSettings from '@/pages/TaxRateSettings';
 import QuotesDashboard from '@/pages/QuotesDashboard';
 import HDLeadIntakeDashboard from '@/pages/HDLeadIntakeDashboard';
 import SystemOverview from '@/pages/SystemOverview';
+import Payroll from '@/pages/Payroll';
 
 const AuthenticatedApp = () => {
   return (
@@ -158,6 +159,7 @@ const AuthenticatedApp = () => {
         <Route path="/quotes" element={<QuotesDashboard />} />
         <Route path="/hd-intake" element={<HDLeadIntakeDashboard />} />
         <Route path="/system-overview" element={<SystemOverview />} />
+        <Route path="/payroll" element={<Payroll />} />
       </Route>
       </Route>{/* end ProtectedRoute */}
       <Route path="/customer-portal" element={<CustomerPortal />} />
