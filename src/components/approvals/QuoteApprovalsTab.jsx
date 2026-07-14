@@ -61,10 +61,7 @@ export default function QuoteApprovalsTab() {
   });
 
   const handleApprove = (quote) => {
-    updateQuote.mutate({
-      id: quote.id,
-      data: { approval_status: 'approved' },
-    });
+    navigate(`/quote-preview/${quote.id}?approve=true`);
   };
 
   const handleRejectConfirm = () => {

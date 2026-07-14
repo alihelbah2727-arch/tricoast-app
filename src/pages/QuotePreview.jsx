@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit } from 'lucide-react';
+import { ArrowLeft, Printer, Send, FileSignature, Loader2, Download, ChevronDown, UserPlus, Eye, Upload, Edit, Check, X } from 'lucide-react';
 import { formatCurrency, CONSTRUCTION_ORDER, calculateQuoteTotals } from '@/lib/quoteUtils';
 import { buildContractHTML } from '@/lib/contractUtils';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
@@ -20,6 +20,7 @@ import ContractPDF from '@/components/quote/ContractPDF';
 import SendEmailDialog from '@/components/quote/SendEmailDialog';
 import RepSignatureDialog from '@/components/quote/RepSignatureDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const getTaxLabel = (region) => {
@@ -31,6 +32,7 @@ const getTaxLabel = (region) => {
 export default function QuotePreview() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const approveMode = new URLSearchParams(window.location.search).get('approve') === 'true';
   const { user } = useAuth();
   const { toast } = useToast();
   const isSalesRep = user?.role === 'user';
@@ -119,6 +121,37 @@ export default function QuotePreview() {
   const [showUploadContractDialog, setShowUploadContractDialog] = useState(false);
   const [uploadingContract, setUploadingContract] = useState(false);
   const [contractUploadFile, setContractUploadFile] = useState(null);
+  const [approvingQuote, setApprovingQuote] = useState(false);
+  const [rejectingQuote, setRejectingQuote] = useState(false);
+  const [rejectNote, setRejectNote] = useState('');
+  const [showRejectDialog, setShowRejectDialog] = useState(false);
+
+  const handleApproveQuote = async () => {
+    setApprovingQuote(true);
+    await base44.entities.Quote.update(id, {
+      approval_status: 'approved',
+      approved_by: user?.email,
+      approval_requested_at: new Date().toISOString(),
+    });
+    queryClient.invalidateQueries({ queryKey: ['quote', id] });
+    setApprovingQuote(false);
+    toast({ title: 'Quote approved successfully' });
+    navigate('/approvals');
+  };
+
+  const handleRejectQuote = async () => {
+    setRejectingQuote(true);
+    await base44.entities.Quote.update(id, {
+      approval_status: 'rejected',
+      approval_notes: rejectNote,
+      approved_by: user?.email,
+    });
+    queryClient.invalidateQueries({ queryKey: ['quote', id] });
+    setRejectingQuote(false);
+    setShowRejectDialog(false);
+    toast({ title: 'Quote rejected' });
+    navigate('/approvals');
+  };
 
   const handleInviteCustomer = async () => {
     if (!quote?.customer_email) {
@@ -755,6 +788,23 @@ export default function QuotePreview() {
           </Button>
         </div>
       </div>
+
+      {approveMode && quote?.approval_status === 'pending_approval' && (
+        <div className="mb-4 flex items-center justify-between gap-4 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-5 py-4">
+          <div>
+            <p className="text-sm font-semibold text-emerald-800">Quote Pending Approval</p>
+            <p className="text-xs text-emerald-700 mt-0.5">Review the quote below, then approve or reject.</p>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <Button variant="outline" size="sm" className="gap-1.5 text-red-600 border-red-300 hover:bg-red-50" onClick={() => setShowRejectDialog(true)}>
+              <X className="w-3.5 h-3.5" /> Reject
+            </Button>
+            <Button size="sm" className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleApproveQuote} disabled={approvingQuote}>
+              {approvingQuote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Approve Quote
+            </Button>
+          </div>
+        </div>
+      )}
 
       {hasPendingCustomItems && (
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-medium">
@@ -1393,6 +1443,30 @@ export default function QuotePreview() {
             <Button variant="outline" onClick={() => setShowRepSignFirstDialog(false)}>Cancel</Button>
             <Button onClick={() => { setShowRepSignFirstDialog(false); setShowRepSigDialog(true); }}>
               <FileSignature className="w-4 h-4 mr-2" /> Sign Now
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reject Quote Dialog */}
+      <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject Quote</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">
+              Rejecting quote <span className="font-mono font-semibold text-foreground">{quote?.quote_number}</span> for <span className="font-medium text-foreground">{quote?.customer_name}</span>.
+            </p>
+            <div className="space-y-1.5">
+              <Label>Reason / Notes (optional)</Label>
+              <Textarea value={rejectNote} onChange={e => setRejectNote(e.target.value)} placeholder="Explain why this quote is being rejected..." rows={3} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRejectDialog(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleRejectQuote} disabled={rejectingQuote} className="gap-1">
+              {rejectingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />} Confirm Rejection
             </Button>
           </DialogFooter>
         </DialogContent>
