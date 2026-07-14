@@ -235,9 +235,22 @@ export default function QuotePreview() {
     return new Set();
   };
 
-  // Always recalculate fresh totals from live service/material data
+  // For merged quotes, use stored totals (condo charge is a sum of source quotes, not recalculable).
+  // For regular quotes, recalculate fresh from live service/material data.
   const getFreshTotals = () => {
-    if (!quote) return { subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0 };
+    if (!quote) return { subtotal: 0, taxAmount: 0, total: 0, monthlyLoan: 0, serviceTotal: 0, materialTotal: 0, managementFee: 0, taxAmount: 0 };
+    const isMerged = (quote.merged_from_quote_ids || []).length > 0;
+    if (isMerged) {
+      return {
+        serviceTotal: quote.service_total || 0,
+        materialTotal: quote.material_total || 0,
+        managementFee: quote.management_fee || 0,
+        subtotal: quote.subtotal || 0,
+        taxAmount: quote.tax_amount || 0,
+        total: quote.total || 0,
+        monthlyLoan: quote.monthly_loan_estimate || 0,
+      };
+    }
     return calculateQuoteTotals(
       services, materials,
       quote.management_fee_enabled,
