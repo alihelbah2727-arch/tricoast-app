@@ -3,8 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { 
   DollarSign, BarChart2, FileText, ShieldAlert, HardHat, Search,
   CheckCircle2, AlertTriangle, FileSignature, BookOpen, TrendingUp,
-  CreditCard, Calendar, Clock, ExternalLink, Send, Zap
+  CreditCard, Calendar, Clock, ExternalLink, Send, Zap, Users
 } from 'lucide-react';
+import Payroll from '@/pages/Payroll';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ const FINANCE_HUB_TABS = [
   { id: 'subcontractors', label: 'Subcontractors', icon: HardHat },
   { id: 'compliance', label: 'Compliance', icon: ShieldAlert },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
+  { id: 'payroll', label: 'Payroll', icon: Users },
 ];
 
 const QUICK_ACTIONS = [
@@ -564,6 +566,7 @@ export default function FinanceHub() {
     subcontractors: SubcontractorsTab,
     compliance: ComplianceTab,
     reports: ReportsTab,
+    payroll: Payroll,
   }[activeTab];
 
   return (

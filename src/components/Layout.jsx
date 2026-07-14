@@ -49,13 +49,6 @@ const NAV_GROUPS = [
     adminOrFinance: true,
   },
   {
-    type: 'link',
-    path: '/payroll',
-    label: 'Payroll',
-    icon: DollarSign,
-    adminOnly: true,
-  },
-  {
     type: 'dropdown',
     label: 'Admin',
     icon: Settings,
