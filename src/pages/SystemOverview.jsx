@@ -189,6 +189,9 @@ const MODULES = [
       'Commission accuracy dashboard',
       'HD fee percentage configuration per quote report',
       'Tax rate settings by province',
+      'Payroll management: base salary, commissions, bonuses, and deductions per employee per pay period',
+      'Payroll workflow: Draft → Approved → Paid with paid date tracking',
+      'Monthly payroll KPIs: total gross, net pay, commissions, and paid record count',
     ],
     roles: ['Admin', 'Finance'],
   },
@@ -403,7 +406,7 @@ export default function SystemOverview() {
           covering lead management, quoting, scheduling, materials, finance, HR, and subcontractor coordination.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
-          {['13 Modules', '10 User Roles', 'AI-Powered', 'Real-Time', 'Multi-Region'].map(tag => (
+          {['14 Modules', '10 User Roles', 'AI-Powered', 'Real-Time', 'Multi-Region'].map(tag => (
             <span key={tag} className="text-xs bg-muted text-muted-foreground px-3 py-1 rounded-full font-medium">{tag}</span>
           ))}
         </div>
