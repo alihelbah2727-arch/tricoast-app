@@ -1124,7 +1124,7 @@ export default function QuoteBuilder() {
                     </DropdownMenuItem>
                   </>
                 )}
-                {user?.role === 'admin' && quote.status !== 'Cancelled' && (
+                {(user?.role === 'admin' || user?.role === 'finance') && quote.status !== 'Cancelled' && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setShowCancelDialog(true)} className="gap-2 text-red-600 focus:text-red-600">
