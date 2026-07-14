@@ -15,9 +15,9 @@ const MODULES = [
     color: 'bg-blue-100 text-blue-700',
     title: 'Lead Management (CRM)',
     tagline: 'Full-cycle lead pipeline from intake to close',
-    description: 'Centralized lead tracking for all renovation inquiries. Supports automated intake from Home Depot, manual entry, and bulk CSV import. Includes parent-child lead hierarchy for repeat customers at multiple addresses.',
+    description: 'Centralized lead tracking for all renovation inquiries. Supports automated intake via API, manual entry, and bulk CSV import. Includes parent-child lead hierarchy for repeat customers at multiple addresses.',
     features: [
-      'Automated lead intake via Home Depot API with deduplication logic',
+      'Automated lead intake via API with deduplication logic',
       'Auto-assignment of leads to sales reps based on store number, region, and workload',
       'Lead status pipeline: New → In Progress → On Hold → Pending → Sold / Lost',
       'Site visit scheduling with automatic quote generation on date set',
@@ -119,7 +119,7 @@ const MODULES = [
     color: 'bg-amber-100 text-amber-700',
     title: 'Material Orders & Purchasing',
     tagline: 'PO creation, material tracking, and vendor management',
-    description: 'End-to-end material order management from quote to delivery. Supports purchase order generation, Home Depot vendor routing, online order tracking, and materials arrival confirmation.',
+    description: 'End-to-end material order management from quote to delivery. Supports purchase order generation, vendor routing, online order tracking, and materials arrival confirmation.',
     features: [
       'Material order creation from sold quotes',
       'Purchase order (PO) generation and email sending to store contacts',
@@ -130,7 +130,7 @@ const MODULES = [
       'Material cost balance widget (allowance vs. retail)',
       'PO tracking dashboard with status overview',
       'Vendor directory with credential management (WSIB, liability, license)',
-      'Home Depot badge tracking with expiry alerts',
+      'Badge tracking with expiry alerts',
       'Invoice reconciliation dashboard',
       'Weekly missing materials report (automated email)',
       'Material order comments log with author attribution',
@@ -150,11 +150,11 @@ const MODULES = [
       'Subcontractor profiles with parent/child company structure',
       'Multi-installer support per subcontractor company',
       'Onboarding checklist with step-by-step completion tracking',
-      'Compliance status: WSIB, liability insurance, license, HD badge',
+      'Compliance status: WSIB, liability insurance, license, and badge',
       'Expiry date tracking with automated alert emails',
       'Restriction flag for non-compliant contractors',
-      'Document upload: WSIB certificate, insurance certificate, license, HD badge',
-      'Home Depot badge management with Entuitive ID',
+      'Document upload: WSIB certificate, insurance certificate, license, badge',
+      'Badge management with Entuitive ID',
       'Bulk installer import from CSV',
       'Installer calendar with job scheduling visualization',
       'Installer matching to subcontractor profiles',
@@ -187,7 +187,7 @@ const MODULES = [
       'Weekly finance digest email to finance team',
       'Regional revenue chart',
       'Commission accuracy dashboard',
-      'HD fee percentage configuration per quote report',
+      'Fee percentage configuration per quote report',
       'Tax rate settings by province',
       'Payroll management: base salary, commissions, bonuses, and deductions per employee per pay period',
       'Payroll workflow: Draft → Approved → Paid with paid date tracking',
@@ -306,10 +306,10 @@ const MODULES = [
     icon: <Layers className="w-5 h-5" />,
     color: 'bg-violet-100 text-violet-700',
     title: 'Integrations',
-    tagline: 'Connected to Home Depot, SharePoint, Outlook, and more',
+    tagline: 'Connected to external platforms, SharePoint, Outlook, and more',
     description: 'Pre-built integrations with major external platforms to automate data flow and eliminate manual entry.',
     features: [
-      'Home Depot lead intake API with booking ID deduplication',
+      'Lead intake API with booking ID deduplication',
       'SharePoint: quote document upload, financial report export, contractor data sync',
       'Outlook Calendar: sales rep appointment viewing via OAuth',
       'Google Sheets: rough material template updates',
@@ -402,7 +402,7 @@ export default function SystemOverview() {
         </div>
         <h1 className="text-4xl font-bold tracking-tight">Tri Coast OS</h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          An end-to-end renovation sales operating system built for Home Depot renovation contractors —
+          An end-to-end renovation sales operating system built for renovation contractors —
           covering lead management, quoting, scheduling, materials, finance, HR, and subcontractor coordination.
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -491,7 +491,7 @@ export default function SystemOverview() {
               },
               {
                 title: 'Integrations',
-                items: ['Resend API (transactional email)', 'Stripe (payments, card vault)', 'SharePoint / Microsoft Graph', 'Home Depot Lead API', 'Google Sheets API', 'Slack Bot', 'DocRaptor (PDF generation)', 'Outlook Calendar OAuth'],
+                items: ['Resend API (transactional email)', 'Stripe (payments, card vault)', 'SharePoint / Microsoft Graph', 'Lead Intake API', 'Google Sheets API', 'Slack Bot', 'DocRaptor (PDF generation)', 'Outlook Calendar OAuth'],
               },
             ].map(section => (
               <div key={section.title} className="bg-muted/30 rounded-xl p-5 border">
