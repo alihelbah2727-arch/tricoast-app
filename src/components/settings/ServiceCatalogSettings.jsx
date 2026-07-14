@@ -93,7 +93,7 @@ export default function ServiceCatalogSettings() {
     }));
   }, [filtered]);
 
-  const openAdd = () => { setEditing(null); setForm(EMPTY_FORM); setShowForm(true); };
+  const openAdd = () => { setEditing(null); setForm({ ...EMPTY_FORM, _customTitle: '' }); setShowForm(true); };
 
   const openEdit = (item) => {
     setEditing(item);
@@ -119,6 +119,7 @@ export default function ServiceCatalogSettings() {
 
   const handleSave = async () => {
     if (!form.line_item.trim()) { toast.error('Line item name is required'); return; }
+    if (form.title === '__custom__') { toast.error('Please enter a service type name'); return; }
     setSaving(true);
     try {
       if (editing) {
@@ -468,7 +469,16 @@ export default function ServiceCatalogSettings() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Service Type</Label>
-                <Input value={form.title} onChange={e => set('title', e.target.value)} placeholder="e.g. Plumbing" />
+                <Select value={form.title} onValueChange={v => set('title', v)}>
+                  <SelectTrigger><SelectValue placeholder="Select service type..." /></SelectTrigger>
+                  <SelectContent>
+                    {serviceTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    <SelectItem value="__custom__">Other (type manually)</SelectItem>
+                  </SelectContent>
+                </Select>
+                {form.title === '__custom__' && (
+                  <Input className="mt-1.5" value={form._customTitle || ''} onChange={e => setForm(p => ({ ...p, _customTitle: e.target.value, title: e.target.value === '' ? '__custom__' : e.target.value }))} placeholder="e.g. Plumbing" />
+                )}
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
@@ -476,11 +486,21 @@ export default function ServiceCatalogSettings() {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Renovation Type</Label>
-                <Input value={form.renovation_type} onChange={e => set('renovation_type', e.target.value)} placeholder="e.g. 3PC Bathroom" />
+                <Select value={form.renovation_type} onValueChange={v => set('renovation_type', v)}>
+                  <SelectTrigger><SelectValue placeholder="Select renovation type..." /></SelectTrigger>
+                  <SelectContent>
+                    {['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
-                <Input value={form.region} onChange={e => set('region', e.target.value)} placeholder="e.g. Ontario" />
+                <Select value={form.region} onValueChange={v => set('region', v)}>
+                  <SelectTrigger><SelectValue placeholder="Select region..." /></SelectTrigger>
+                  <SelectContent>
+                    {['Ontario','British Columbia','Calgary','Edmonton'].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Service Number</Label>
