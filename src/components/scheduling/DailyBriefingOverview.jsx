@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { CalendarClock, CheckCircle2, AlertTriangle, Package, TrendingUp, Clock } from 'lucide-react';
+import { CalendarClock, CheckCircle2, AlertTriangle, Package, TrendingUp, Clock, Flag } from 'lucide-react';
 import { format } from 'date-fns';
 import BriefingItemsSheet from '@/components/dashboard/BriefingItemsSheet';
 
@@ -15,6 +15,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
     const needsAction = soldQuotes.filter(q => !q.scheduling_notified);
     const actioned = soldQuotes.filter(q => q.scheduling_notified);
     const readyToSchedule = soldQuotes.filter(q => q.scheduling_ready);
+    const docFlagged = soldQuotes.filter(q => q.documentation_status === 'flagged');
 
     const materialsByQuote = {};
     materialLineItems.forEach(m => {
@@ -55,6 +56,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         totalAllowance,
         overdueOnline: overdueOnline.length,
         incompletePOs: incompletePOs.length,
+        docFlagged: docFlagged.length,
         topRegions,
       },
       itemLists: {
@@ -62,6 +64,7 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
         actioned,
         readyToSchedule,
         incompletePOs,
+        docFlagged,
       },
     };
   }, [quotes, materialLineItems, materialOrders, today]);
@@ -127,6 +130,10 @@ export default function DailyBriefingOverview({ quotes, quoteReports, materialLi
               <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Incomplete POs', 'incompletePOs', 'materialOrder')}>
                 <span className="text-foreground">Incomplete POs</span>
                 <span className={`font-semibold ${stats.incompletePOs > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>{stats.incompletePOs}</span>
+              </div>
+              <div className="flex justify-between text-sm cursor-pointer hover:opacity-70" onClick={() => openSheet('Documentation Flagged', 'docFlagged', 'quote')}>
+                <span className="flex items-center gap-1 text-foreground"><Flag className="w-3 h-3 text-red-500" />Doc Flagged</span>
+                <span className={`font-semibold ${stats.docFlagged > 0 ? 'text-red-600' : 'text-emerald-600'}`}>{stats.docFlagged}</span>
               </div>
             </div>
           </div>
