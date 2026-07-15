@@ -9,6 +9,14 @@ import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCir
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
+import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+
+const SCOPE_VERSIONS = [
+  { label: 'Totals & Mgmt Fee', showPrices: true, showLineAmounts: true, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
+  { label: 'Totals Only',       showPrices: true, showLineAmounts: false, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: true },
+  { label: 'Mgmt Fee Only',     showPrices: false, showLineAmounts: false, showTotals: true, showMgmtFeeOnly: true,  hideMgmtFeeFromItems: false },
+  { label: 'No Pricing',        showPrices: false, showLineAmounts: false, showTotals: false, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
+];
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Rebuild', 'Plumbing Finish', 'Electrical Finish', 'Garbage Pickup'];
 
@@ -34,11 +42,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [savedDates, setSavedDates] = useState(null);
   const [sendingScopeFor, setSendingScopeFor] = useState(null);
   const [scopesSent, setScopesSent] = useState({});
+  // Scope version selected per trade (defaults to first version)
+  const [scopeVersions, setScopeVersions] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
     queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
     enabled: open,
+  });
+
+  const { data: serviceLineItems = [] } = useQuery({
+    queryKey: ['service-line-items-schedule', quote?.id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
+    enabled: !!quote?.id && open,
   });
 
   const toggleTrade = (trade) => {
@@ -143,13 +159,39 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const handleSendScope = async (trade) => {
     const contractorName = contractorAssignments[trade];
     if (!contractorName) return;
+
+    const contractorObj = contractors.find(c => c.name === contractorName);
+    const toEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
+    if (!toEmail) {
+      toast.error(`No email found for ${contractorName}`);
+      return;
+    }
+
+    const version = scopeVersions[trade] || SCOPE_VERSIONS[0];
+
+    // Build scope HTML client-side for the selected version
+    const tradeItems = serviceLineItems.filter(s => {
+      const cat = s.service_type || s.category || '';
+      return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
+    });
+
+    const htmlContent = buildTradeScopeHtml(quote, tradeItems, trade, {
+      showPrices: version.showPrices,
+      showLineAmounts: version.showLineAmounts,
+      showTotals: version.showTotals,
+      showMgmtFeeOnly: version.showMgmtFeeOnly,
+      hideMgmtFeeFromItems: version.hideMgmtFeeFromItems,
+      mgmtFeeEnabled: quote?.management_fee_enabled || false,
+      contractor: contractorObj || null,
+    });
+
     setSendingScopeFor(trade);
     try {
       await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade,
-        startDate,
-        dateType: 'confirmed',
+        toEmail,
+        htmlContent,
       });
       setScopesSent(prev => ({ ...prev, [trade]: true }));
       toast.success(`Scope sent to ${contractorName} (${trade})`);
@@ -169,6 +211,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setShowSendScopesPrompt(false);
       setSavedDates(null);
       setScopesSent({});
+      setScopeVersions({});
     }
     onOpenChange(val);
   };
@@ -197,34 +240,60 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
             {/* Trades with contractors — ready to send */}
             {tradesWithContractors.length > 0 && (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {tradesWithContractors.map(trade => {
                   const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
                   const sent = scopesSent[trade];
-                  const contractorObj = contractors.find(c => c.name === contractorAssignments[trade]);
+                  const contractorObj = contractors.find(con => con.name === contractorAssignments[trade]);
                   const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
+                  const selectedVersion = scopeVersions[trade] || SCOPE_VERSIONS[0];
                   return (
-                    <div key={trade} className="flex items-center justify-between rounded-lg border px-3 py-2 bg-white">
-                      <div className="min-w-0">
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
-                        <span className="ml-2 text-xs text-muted-foreground truncate">{contractorAssignments[trade]}</span>
-                        {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-0.5 pl-0.5">{contractorEmail}</div>}
+                    <div key={trade} className="rounded-lg border bg-white overflow-hidden">
+                      {/* Trade header row */}
+                      <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
+                        <div className="min-w-0">
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
+                          <span className="ml-2 text-xs text-muted-foreground">{contractorAssignments[trade]}</span>
+                          {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{contractorEmail}</div>}
+                        </div>
+                        {sent ? (
+                          <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0 ml-2">
+                            <CheckCircle className="w-3.5 h-3.5" /> Sent
+                          </span>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs gap-1 shrink-0 ml-2"
+                            disabled={sendingScopeFor === trade}
+                            onClick={() => handleSendScope(trade)}
+                          >
+                            {sendingScopeFor === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                            Send Scope
+                          </Button>
+                        )}
                       </div>
-                      {sent ? (
-                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0 ml-2">
-                          <CheckCircle className="w-3.5 h-3.5" /> Sent
-                        </span>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs gap-1 shrink-0 ml-2"
-                          disabled={sendingScopeFor === trade}
-                          onClick={() => handleSendScope(trade)}
-                        >
-                          {sendingScopeFor === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                          Send Scope
-                        </Button>
+                      {/* Scope version checkboxes */}
+                      {!sent && (
+                        <div className="px-3 py-2 bg-muted/20">
+                          <p className="text-[10px] text-muted-foreground mb-1.5 font-medium uppercase tracking-wide">Scope Version</p>
+                          <div className="grid grid-cols-2 gap-1">
+                            {SCOPE_VERSIONS.map(v => (
+                              <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
+                                <input
+                                  type="radio"
+                                  name={`scope-version-${trade}`}
+                                  checked={selectedVersion.label === v.label}
+                                  onChange={() => setScopeVersions(prev => ({ ...prev, [trade]: v }))}
+                                  className="accent-teal-600 w-3 h-3"
+                                />
+                                <span className={`text-[11px] ${selectedVersion.label === v.label ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>
+                                  {v.label}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
                       )}
                     </div>
                   );
