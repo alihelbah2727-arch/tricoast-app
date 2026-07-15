@@ -182,24 +182,25 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
     const forceHideLineAmounts = hideLineAmounts[trade] || false;
 
-    let htmlContent;
-    if (includeGeneralLabour[trade]) {
-      // Use the same general labour scope document as the "General Labour" button in ScopePanel
-      htmlContent = buildGeneralLabourScopeHtml(quote, serviceLineItems, []);
-    } else {
-      const buildHtml = (v) => buildTradeScopeHtml(quote, tradeItems, trade, {
-        showPrices: v.showPrices,
-        showLineAmounts: forceHideLineAmounts ? false : v.showLineAmounts,
-        showTotals: v.showTotals,
-        showMgmtFeeOnly: v.showMgmtFeeOnly,
-        hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
-        mgmtFeeEnabled: quote?.management_fee_enabled || false,
-        contractor: contractorObj || null,
-      });
-      htmlContent = version.all
-        ? SCOPE_VERSIONS.filter(v => !v.all).map(buildHtml).join('<div style="page-break-before:always"></div>')
-        : buildHtml(version);
-    }
+    const buildHtml = (v) => buildTradeScopeHtml(quote, tradeItems, trade, {
+      showPrices: v.showPrices,
+      showLineAmounts: forceHideLineAmounts ? false : v.showLineAmounts,
+      showTotals: v.showTotals,
+      showMgmtFeeOnly: v.showMgmtFeeOnly,
+      hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
+      mgmtFeeEnabled: quote?.management_fee_enabled || false,
+      contractor: contractorObj || null,
+    });
+
+    const tradeHtml = version.all
+      ? SCOPE_VERSIONS.filter(v => !v.all).map(buildHtml).join('<div style="page-break-before:always"></div>')
+      : buildHtml(version);
+
+    const generalLabourHtml = includeGeneralLabour[trade]
+      ? '<div style="page-break-before:always"></div>' + buildGeneralLabourScopeHtml(quote, serviceLineItems, [])
+      : '';
+
+    const htmlContent = tradeHtml + generalLabourHtml;
 
     setSendingScopeFor(trade);
     try {
