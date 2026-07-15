@@ -17,12 +17,8 @@ export default function QuoteRow({
   duplicateMutation, addOnMutation, toggleActiveMutation, deleteMutation, updateStatusMutation,
   setInactiveWarningQuote,
   reportMap,
-  leadNumberMap = {},
   indented = false,
 }) {
-  const displayNumber = q.lead_id && leadNumberMap[q.lead_id]
-    ? `TR-${leadNumberMap[q.lead_id]}`
-    : q.quote_number;
   return (
     <tr
       className={`border-b last:border-0 hover:bg-muted/30 transition-colors ${isPurchaser || isDataAdmin ? 'cursor-default' : 'cursor-pointer'} ${q.is_active === false ? 'opacity-60 bg-muted/20' : ''} ${indented ? 'bg-white' : ''}`}
@@ -74,8 +70,9 @@ export default function QuoteRow({
         </td>
       )}
       <td className="px-2 py-3">
-        <div className="text-xs font-mono font-medium text-primary truncate">{displayNumber}</div>
+        <div className="text-xs font-mono font-medium text-primary truncate">{q.quote_number}</div>
         {q.quote_label && <div className="text-xs font-medium text-primary bg-primary/10 px-1 py-0.5 rounded-full inline-block mt-0.5 truncate max-w-full">{q.quote_label}</div>}
+        {q.lead_id && !/^[a-f0-9]{24}$/.test(q.lead_id) && <div className="text-xs text-muted-foreground font-mono">Lead: {q.lead_id}</div>}
       </td>
       <td className="px-2 py-3 text-xs">
         <div className="font-medium truncate">{q.customer_name}</div>
