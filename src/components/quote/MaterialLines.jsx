@@ -245,9 +245,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const handleEtaChange = (idx, newEta) => {
     const item = materialItems[idx];
     const oldEta = item.eta;
-    // If there's an existing ETA and it's being changed, require a reason
+    // Require a reason whenever changing an existing saved record's ETA, or when changing any existing ETA value
     if (oldEta && oldEta !== newEta && newEta) {
       setEtaChangeDialog({ idx, oldEta, newEta, materialName: item.material || 'this material' });
+    } else if (item.id && newEta && !oldEta) {
+      // First time setting ETA on a saved record — also trigger notification so scheduling knows
+      setEtaChangeDialog({ idx, oldEta: null, newEta, materialName: item.material || 'this material' });
     } else {
       updateRow(idx, 'eta', newEta);
     }
@@ -255,13 +258,20 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const confirmEtaChange = async ({ reason }) => {
     if (!etaChangeDialog) return;
-    const { idx, newEta } = etaChangeDialog;
+    const { idx, newEta, oldEta } = etaChangeDialog;
+    const item = materialItems[idx];
     updateRow(idx, 'eta', newEta);
     updateRow(idx, 'eta_change_reason', reason);
-    // If the item already has an id (saved), save the reason immediately for the notification
-    const item = materialItems[idx];
+    // If the item is already saved in the DB, persist the change immediately so the entity automation fires
     if (item.id) {
       await base44.entities.MaterialLineItem.update(item.id, { eta: newEta, eta_change_reason: reason, reason });
+      // Manually invoke notification for first-time ETA set (oldEta was null, automation won't have old_data.eta)
+      if (!oldEta) {
+        base44.functions.invoke('notifyETAChange', {
+          data: { ...item, eta: newEta, eta_change_reason: reason, reason },
+          old_data: { ...item, eta: '' },
+        }).catch(() => {});
+      }
     }
     setEtaChangeDialog(null);
   };

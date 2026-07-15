@@ -14,6 +14,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
+import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 
 export default function MaterialOrderEdit() {
   const { id } = useParams();
@@ -21,6 +22,7 @@ export default function MaterialOrderEdit() {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
+  const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
 
   const [po, setPO] = useState(null);
   const [materials, setMaterials] = useState([]);
@@ -146,6 +148,15 @@ export default function MaterialOrderEdit() {
   };
 
   const updateMaterial = (idx, field, value) => {
+    // Intercept ETA changes on existing saved records
+    if (field === 'eta') {
+      const item = materials[idx];
+      const oldEta = item.eta;
+      if (oldEta && oldEta !== value && value) {
+        setEtaChangeDialog({ idx, oldEta, newEta: value, materialName: item.material || 'this material' });
+        return;
+      }
+    }
     const updated = [...materials];
     updated[idx] = { ...updated[idx], [field]: value };
 
@@ -156,6 +167,20 @@ export default function MaterialOrderEdit() {
     }
 
     setMaterials(updated);
+  };
+
+  const confirmEtaChange = async ({ reason }) => {
+    if (!etaChangeDialog) return;
+    const { idx, newEta } = etaChangeDialog;
+    const item = materials[idx];
+    const updated = [...materials];
+    updated[idx] = { ...updated[idx], eta: newEta, eta_change_reason: reason };
+    setMaterials(updated);
+    // If the item already has a DB id, save the change immediately so the automation fires
+    if (item.id) {
+      await base44.entities.MaterialLineItem.update(item.id, { eta: newEta, eta_change_reason: reason, reason });
+    }
+    setEtaChangeDialog(null);
   };
 
   const removeMaterial = (idx) => {
@@ -404,6 +429,17 @@ export default function MaterialOrderEdit() {
                   <label className="text-xs text-muted-foreground mb-1 block">Allowance</label>
                   <Input type="number" min="0" step="0.01" value={m.material_allowance} onChange={e => updateMaterial(idx, 'material_allowance', parseFloat(e.target.value) || 0)} className="h-9 text-sm" />
                 </div>
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Source</label>
+                  <Select value={m.source || 'N/A'} onValueChange={v => updateMaterial(idx, 'source', v)}>
+                    <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="N/A">N/A</SelectItem>
+                      <SelectItem value="Stock">Stock</SelectItem>
+                      <SelectItem value="Online">Online</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
                     <label className="text-xs text-muted-foreground mb-1 block">Total</label>
@@ -414,9 +450,19 @@ export default function MaterialOrderEdit() {
                   </Button>
                 </div>
               </div>
-              <div className="mt-3">
-                <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                <Input value={m.description} onChange={e => updateMaterial(idx, 'description', e.target.value)} placeholder="Description (optional)" className="h-9 text-sm" />
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                  <Input value={m.description} onChange={e => updateMaterial(idx, 'description', e.target.value)} placeholder="Description (optional)" className="h-9 text-sm" />
+                </div>
+                {m.source === 'Online' && (
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">
+                      ETA Date {m.eta && <span className="text-amber-600">(changing requires a reason)</span>}
+                    </label>
+                    <Input type="date" value={m.eta || ''} onChange={e => updateMaterial(idx, 'eta', e.target.value)} className="h-9 text-sm" />
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -500,6 +546,17 @@ export default function MaterialOrderEdit() {
           {saving ? 'Saving...' : 'Save Changes'}
         </Button>
       </div>
+
+      {etaChangeDialog && (
+        <ETAChangeDialog
+          open={!!etaChangeDialog}
+          onOpenChange={(v) => { if (!v) setEtaChangeDialog(null); }}
+          oldEta={etaChangeDialog.oldEta}
+          newEta={etaChangeDialog.newEta}
+          materialName={etaChangeDialog.materialName}
+          onConfirm={confirmEtaChange}
+        />
+      )}
     </div>
   );
 }
