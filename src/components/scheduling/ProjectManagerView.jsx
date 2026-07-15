@@ -393,12 +393,18 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
     );
   }, [quotes, user, isAdmin]);
 
+  // P2 verified = payment_2_verified is true on the associated report
+  const myActiveJobs = useMemo(() =>
+    myJobs.filter(q => quoteReports.find(r => r.quote_id === q.id)?.payment_2_verified),
+    [myJobs, quoteReports]
+  );
+
   const allSoldJobs = useMemo(() =>
     quotes.filter(q => (q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.is_active !== false),
     [quotes]
   );
 
-  const sourceJobs = filter === 'my_jobs' ? myJobs : allSoldJobs;
+  const sourceJobs = filter === 'my_jobs' ? myActiveJobs : filter === 'my_jobs_all' ? myJobs : allSoldJobs;
 
   const buckets = useMemo(() => buildBuckets(myJobs, materialLineItems, quoteReports), [myJobs, materialLineItems, quoteReports]);
 
@@ -434,16 +440,18 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
           <p className="text-xs text-teal-700">
             {isAdmin
               ? `Viewing all ${allSoldJobs.length} active sold jobs across all PMs.`
-              : myJobs.length > 0
-                ? `You are assigned as PM on ${myJobs.length} active project${myJobs.length !== 1 ? 's' : ''}.`
-                : 'No projects are currently assigned to you as Project Manager.'}
+              : myActiveJobs.length > 0
+                ? `You have ${myActiveJobs.length} P2-verified project${myActiveJobs.length !== 1 ? 's' : ''} assigned to you (${myJobs.length} total sold).`
+                : myJobs.length > 0
+                  ? `You have ${myJobs.length} assigned project${myJobs.length !== 1 ? 's' : ''}, but none have P2 verified yet.`
+                  : 'No projects are currently assigned to you as Project Manager.'}
           </p>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard icon={HardHat} label="My Active Jobs" value={myJobs.length} color="bg-teal-50 text-teal-600" />
+        <StatCard icon={HardHat} label="My P2-Verified Jobs" value={myActiveJobs.length} color="bg-teal-50 text-teal-600" />
         <StatCard icon={Zap} label="ETA Conflicts" value={etaConflicts} color="bg-rose-50 text-rose-600" />
         <StatCard icon={Clock} label="P2 Payment Pending" value={p2PendingCount} color="bg-purple-50 text-purple-600" />
       </div>
@@ -453,12 +461,18 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
 
       {/* Filter + Search */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => { setFilter('my_jobs'); setActiveAction(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${filter === 'my_jobs' ? 'bg-teal-500 text-white border-teal-500' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
           >
-            My Jobs ({myJobs.length})
+            My Jobs — P2 Verified ({myActiveJobs.length})
+          </button>
+          <button
+            onClick={() => { setFilter('my_jobs_all'); setActiveAction(null); }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${filter === 'my_jobs_all' ? 'bg-teal-600 text-white border-teal-600' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
+          >
+            My Jobs — All ({myJobs.length})
           </button>
           <button
             onClick={() => { setFilter('all_sold'); setActiveAction(null); }}
@@ -481,7 +495,7 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
           <p className="text-sm text-muted-foreground mt-1">
             {activeAction
               ? <span>No jobs match this filter. <button onClick={() => setActiveAction(null)} className="underline text-primary">Clear filter</button></span>
-              : filter === 'my_jobs' ? 'Ask an admin or scheduling team to assign you as PM on a quote.' : 'No sold jobs match your search.'}
+              : filter === 'my_jobs' ? 'No P2-verified jobs assigned to you. Switch to "My Jobs — All" to see all your assigned projects.' : filter === 'my_jobs_all' ? 'No jobs assigned to you as PM.' : 'No sold jobs match your search.'}
           </p>
         </Card>
       ) : (
