@@ -16,6 +16,7 @@ const SCOPE_VERSIONS = [
   { label: 'Totals Only',       showPrices: true, showLineAmounts: false, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: true },
   { label: 'Mgmt Fee Only',     showPrices: false, showLineAmounts: false, showTotals: true, showMgmtFeeOnly: true,  hideMgmtFeeFromItems: false },
   { label: 'No Pricing',        showPrices: false, showLineAmounts: false, showTotals: false, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
+  { label: 'All Options',       all: true },
 ];
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Rebuild', 'Plumbing Finish', 'Electrical Finish', 'Garbage Pickup'];
@@ -175,15 +176,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
     });
 
-    const htmlContent = buildTradeScopeHtml(quote, tradeItems, trade, {
-      showPrices: version.showPrices,
-      showLineAmounts: version.showLineAmounts,
-      showTotals: version.showTotals,
-      showMgmtFeeOnly: version.showMgmtFeeOnly,
-      hideMgmtFeeFromItems: version.hideMgmtFeeFromItems,
+    const buildHtml = (v) => buildTradeScopeHtml(quote, tradeItems, trade, {
+      showPrices: v.showPrices,
+      showLineAmounts: v.showLineAmounts,
+      showTotals: v.showTotals,
+      showMgmtFeeOnly: v.showMgmtFeeOnly,
+      hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
       mgmtFeeEnabled: quote?.management_fee_enabled || false,
       contractor: contractorObj || null,
     });
+
+    const htmlContent = version.all
+      ? SCOPE_VERSIONS.filter(v => !v.all).map(buildHtml).join('<div style="page-break-before:always"></div>')
+      : buildHtml(version);
 
     setSendingScopeFor(trade);
     try {
