@@ -10,6 +10,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const subtotal = quote.subtotal || 0;
   const taxAmount = quote.tax_amount || 0;
   const taxLabel = getTaxLabel(quote.region);
+  const isAddOn = !!quote.parent_quote_id;
   const payment1 = total * 0.40;
   const payment2 = total * 0.40;
   const payment3 = total * 0.20;
@@ -220,8 +221,13 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
     </div>
   </div>
   <table class='totals-table'>
+    ${isAddOn ? `
+    <tr><th>PAID ON SIGNING<br>Payment #1 – 100%</th><th class='right'>TOTAL PAYABLE</th></tr>
+    <tr><td>${formatCurrency(total)}</td><td>${formatCurrency(total)}</td></tr>
+    ` : `
     <tr><th>PAID ON SIGNING<br>Payment #1 – 40%</th><th>PAID ON JOB START<br>Payment #2 – 40%</th><th>PAID ON COMPLETION<br>Payment #3 – 20%</th><th class='right'>TOTAL PAYABLE</th></tr>
     <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(payment2)}</td><td>${formatCurrency(payment3)}</td><td>${formatCurrency(total)}</td></tr>
+    `}
   </table>
   <div class='signature-area'>
     <p class='note'>By signing this contract, you agree to allow Home Depot to charge the Total Payable to your account per the terms above.</p>
