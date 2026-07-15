@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +32,8 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false }) {
+  const { user } = useAuth();
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
   const [savingTrade, setSavingTrade] = useState(null);
@@ -87,6 +89,67 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const sendPriceMode = priceMode;
   const sendHideMgmtFeeFromItems = hideMgmtFeeFromItems;
   const sendAttachQuotePdf = attachQuotePdf;
+
+  const [sendingReview, setSendingReview] = useState(null); // trade being sent for review
+
+  const sendForAdminReview = async (trade) => {
+    setSendingReview(trade);
+    try {
+      const items = getTradeItems(trade);
+      const scopeHtml = buildTradeScopeHtml(quote, items, trade, {
+        showPrices: true, showLineAmounts: true, showTotals: true,
+        hideMgmtFeeFromItems: false, mgmtFeeEnabled: quote.management_fee_enabled,
+        contractor: selectedContractors[trade] || null,
+        contractorAssignedAt: contractorAssignedAt[trade] || null,
+      });
+
+      // Get all admin users
+      const allUsers = await base44.entities.User.filter({ role: 'admin' });
+      if (!allUsers.length) { toast.error('No admin users found to notify'); return; }
+
+      const reviewerName = user?.full_name || user?.email || 'Scheduling';
+      const appUrl = window.location.origin;
+      const quoteLink = `${appUrl}/quote/${quote.id}`;
+
+      const emailBody = `
+<div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;color:#222;">
+  <div style="background:#1e3a5f;padding:20px;border-radius:8px 8px 0 0;">
+    <h2 style="color:#fff;margin:0;font-size:18px;">📋 Scope Review Request</h2>
+    <p style="color:#94b4d1;margin:4px 0 0;font-size:13px;">From Scheduling — action required</p>
+  </div>
+  <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;padding:24px;">
+    <p style="margin:0 0 16px;"><strong>${reviewerName}</strong> is requesting your review of the <strong>${trade}</strong> scope for:</p>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+      <tr><td style="padding:8px 12px;border:1px solid #e2e8f0;color:#666;width:140px;">Customer</td><td style="padding:8px 12px;border:1px solid #e2e8f0;font-weight:bold;">${quote.customer_name}</td></tr>
+      <tr><td style="padding:8px 12px;border:1px solid #e2e8f0;color:#666;">Quote Number</td><td style="padding:8px 12px;border:1px solid #e2e8f0;">${quote.quote_number || '—'}</td></tr>
+      <tr><td style="padding:8px 12px;border:1px solid #e2e8f0;color:#666;">Renovation</td><td style="padding:8px 12px;border:1px solid #e2e8f0;">${quote.renovation_type || '—'}</td></tr>
+      <tr><td style="padding:8px 12px;border:1px solid #e2e8f0;color:#666;">Trade</td><td style="padding:8px 12px;border:1px solid #e2e8f0;font-weight:bold;color:#e05c20;">${trade}</td></tr>
+      ${quote.customer_address ? `<tr><td style="padding:8px 12px;border:1px solid #e2e8f0;color:#666;">Address</td><td style="padding:8px 12px;border:1px solid #e2e8f0;">${quote.customer_address}</td></tr>` : ''}
+    </table>
+    <p style="margin:0 0 12px;">
+      <a href="${quoteLink}" style="display:inline-block;background:#e05c20;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:bold;">Open Quote to Review →</a>
+    </p>
+    <p style="color:#666;font-size:12px;margin-top:20px;">The scope content is included below for reference.</p>
+    <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;" />
+    ${scopeHtml}
+  </div>
+</div>`;
+
+      await Promise.all(allUsers.map(admin =>
+        base44.integrations.Core.SendEmail({
+          to: admin.email,
+          subject: `[Review Request] ${trade} Scope — ${quote.customer_name} (${quote.quote_number || 'Draft'})`,
+          body: emailBody,
+        })
+      ));
+
+      toast.success(`Review request sent to ${allUsers.length} admin${allUsers.length !== 1 ? 's' : ''}`);
+    } catch (e) {
+      toast.error('Failed to send review request');
+    } finally {
+      setSendingReview(null);
+    }
+  };
 
   const [generatingPdfTrade, setGeneratingPdfTrade] = useState(null);
   const [uploadingTrade, setUploadingTrade] = useState(null);
@@ -525,6 +588,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                         {cfg.label}
                       </DropdownMenuItem>
                     ))}
+                    {isScheduling && (
+                      <DropdownMenuItem
+                        onClick={() => sendForAdminReview(trade)}
+                        disabled={sendingReview === trade}
+                        className="text-amber-700 font-medium border-t mt-1 pt-1"
+                      >
+                        {sendingReview === trade ? '⏳ Sending...' : '📋 Send for Admin Review'}
+                      </DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                   </DropdownMenu>
                   {localStartDates[trade] && (

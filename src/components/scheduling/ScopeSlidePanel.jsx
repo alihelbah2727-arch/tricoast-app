@@ -1,13 +1,14 @@
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { X, HardHat, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { Link } from 'react-router-dom';
 
-function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule }) {
+function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule, isScheduling }) {
   const queryClient = useQueryClient();
 
   const { data: services = [] } = useQuery({
@@ -34,11 +35,14 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onCl
       }}
       suggestedScheduleDate={suggestedScheduleDate}
       autoOpenSchedule={autoOpenSchedule}
+      isScheduling={isScheduling}
     />
   );
 }
 
 export default function ScopeSlidePanel({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule = false }) {
+  const { user } = useAuth();
+  const isScheduling = user?.role === 'scheduling';
   if (!quote) return null;
 
   return (
@@ -84,6 +88,7 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             onSendGeneralLabour={onSendGeneralLabour}
             onClose={onClose}
             autoOpenSchedule={autoOpenSchedule}
+            isScheduling={isScheduling}
           />
         </div>
       </div>
