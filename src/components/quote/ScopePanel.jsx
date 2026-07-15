@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
-  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare
+  Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare, CheckCircle
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
@@ -91,6 +91,32 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const sendAttachQuotePdf = attachQuotePdf;
 
   const [sendingReview, setSendingReview] = useState(null); // trade being sent for review
+  const [approvingReview, setApprovingReview] = useState(null); // trade being approved
+
+  const { data: pendingScopeReviews = [], refetch: refetchScopeReviews } = useQuery({
+    queryKey: ['scopeReviews', quote?.id],
+    queryFn: () => base44.entities.ScopeReview.filter({ quote_id: quote.id, status: 'Pending' }),
+    enabled: !!quote?.id && user?.role === 'admin',
+  });
+
+  const approveScopeReview = async (trade) => {
+    const review = pendingScopeReviews.find(r => r.trade === trade);
+    if (!review) return;
+    setApprovingReview(trade);
+    try {
+      await base44.entities.ScopeReview.update(review.id, {
+        status: 'Approved',
+        reviewed_by_email: user?.email || '',
+        reviewed_at: new Date().toISOString(),
+      });
+      refetchScopeReviews();
+      toast.success(`${trade} scope review approved`);
+    } catch {
+      toast.error('Failed to approve review');
+    } finally {
+      setApprovingReview(null);
+    }
+  };
 
   const sendForAdminReview = async (trade) => {
     setSendingReview(trade);
@@ -592,6 +618,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     ))}
                   </DropdownMenuContent>
                   </DropdownMenu>
+                  {user?.role === 'admin' && pendingScopeReviews.some(r => r.trade === trade) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1.5 text-xs h-8 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      onClick={() => approveScopeReview(trade)}
+                      disabled={approvingReview === trade}
+                    >
+                      {approvingReview === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}
+                      Approve Review
+                    </Button>
+                  )}
                   {(isScheduling || user?.role === 'admin') && (
                     <Button
                       size="sm"
