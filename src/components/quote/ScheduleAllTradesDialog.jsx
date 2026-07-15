@@ -148,6 +148,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             <CalendarDays className="w-4 h-4" />
             Schedule Job Start
           </DialogTitle>
+          {quote?.customer_name && (
+            <p className="text-sm text-muted-foreground">{quote.customer_name}{quote.quote_number ? ` · ${quote.quote_number}` : ''}</p>
+          )}
         </DialogHeader>
 
         <div className="space-y-4 py-1">
