@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Circle, ExternalLink, AlertTriangle, CalendarClock, Package, FileText, DollarSign, Phone } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink, AlertTriangle, CalendarClock, Package, FileText, DollarSign } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
@@ -44,18 +44,7 @@ function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
     });
   }
 
-  // 4. Call customer for tentative start date (once P1 is verified)
-  if (p1Verified) {
-    items.push({
-      id: 'tentative_call',
-      icon: Phone,
-      label: quote.called_tentative_start ? 'Called customer — tentative start date' : 'Call customer for tentative start date',
-      done: !!quote.called_tentative_start,
-      critical: !quote.called_tentative_start,
-    });
-  }
-
-  // 5. Trade start dates scheduled?
+  // 4. Trade start dates scheduled?
   const hasStart = quote.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v);
   items.push({
     id: 'schedule',
