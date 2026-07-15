@@ -124,7 +124,7 @@ function MaterialsTable({ materials, isPurchasing, selectedMaterialIds, toggleMa
                 <td className="px-3 py-2 text-right">${(m.unit_price || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right">${(m.material_allowance || 0).toFixed(2)}</td>
                 <td className="px-3 py-2 text-right font-semibold">${(m.total_allowance || 0).toFixed(2)}</td>
-                <td className="px-3 py-2 text-center"><SourceBadge source={m.source} itemId={m.id} eta={m.eta} /></td>
+                <td className="px-3 py-2 text-center"><SourceBadge source={m.source} itemId={m.id} eta={m.eta} materialName={m.material} /></td>
                 <td className="px-3 py-2 text-xs">
                   {vendor ? (
                     <div>

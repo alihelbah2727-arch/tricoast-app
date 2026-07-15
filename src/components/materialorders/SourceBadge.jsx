@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { format } from 'date-fns';
 import { base44 } from '@/api/base44Client';
+import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 
 const SOURCE_STYLES = {
   Stock:  { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
@@ -10,11 +11,13 @@ const SOURCE_STYLES = {
 
 const OPTIONS = ['Stock', 'Online', 'N/A'];
 
-export default function SourceBadge({ source, itemId, eta: initialEta }) {
+export default function SourceBadge({ source, itemId, eta: initialEta, materialName }) {
   const [value, setValue] = useState(source || 'N/A');
   const [eta, setEta] = useState(initialEta || '');
   const [showEtaInput, setShowEtaInput] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pendingEta, setPendingEta] = useState('');
+  const [etaChangeDialog, setEtaChangeDialog] = useState(null);
   const etaInputRef = useRef(null);
   const s = SOURCE_STYLES[value] || SOURCE_STYLES['N/A'];
 
@@ -40,9 +43,26 @@ export default function SourceBadge({ source, itemId, eta: initialEta }) {
 
   const handleEtaSubmit = async () => {
     if (!eta.trim()) return;
+    // If there's an existing ETA being changed, require a reason
+    if (initialEta && initialEta !== eta.trim()) {
+      setPendingEta(eta.trim());
+      setEtaChangeDialog({ oldEta: initialEta, newEta: eta.trim() });
+      setShowEtaInput(false);
+      return;
+    }
     setSaving(true);
     await base44.entities.MaterialLineItem.update(itemId, { source: 'Online', eta: eta.trim() });
     setShowEtaInput(false);
+    setSaving(false);
+  };
+
+  const confirmEtaChange = async ({ reason }) => {
+    setSaving(true);
+    await base44.entities.MaterialLineItem.update(itemId, { source: 'Online', eta: pendingEta, eta_change_reason: reason, reason });
+    await base44.functions.invoke('notifyETAChange', { material_id: itemId, old_eta: etaChangeDialog.oldEta, new_eta: pendingEta, reason });
+    setEta(pendingEta);
+    setEtaChangeDialog(null);
+    setPendingEta('');
     setSaving(false);
   };
 
@@ -85,36 +105,48 @@ export default function SourceBadge({ source, itemId, eta: initialEta }) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-0.5">
-      <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
-        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${s.dot} ${saving ? 'animate-pulse' : ''}`} />
-        <select
-          value={value}
-          onChange={handleSourceChange}
-          className={`bg-transparent border-none outline-none cursor-pointer text-xs font-medium ${s.text} pr-1`}
-        >
-          {OPTIONS.map(o => (
-            <option key={o} value={o}>{o}</option>
-          ))}
-        </select>
+    <>
+      {etaChangeDialog && (
+        <ETAChangeDialog
+          open={!!etaChangeDialog}
+          onOpenChange={(v) => { if (!v) setEtaChangeDialog(null); }}
+          oldEta={etaChangeDialog.oldEta}
+          newEta={etaChangeDialog.newEta}
+          materialName={materialName || 'this material'}
+          onConfirm={confirmEtaChange}
+        />
+      )}
+      <div className="flex flex-col items-center gap-0.5">
+        <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${s.dot} ${saving ? 'animate-pulse' : ''}`} />
+          <select
+            value={value}
+            onChange={handleSourceChange}
+            className={`bg-transparent border-none outline-none cursor-pointer text-xs font-medium ${s.text} pr-1`}
+          >
+            {OPTIONS.map(o => (
+              <option key={o} value={o}>{o}</option>
+            ))}
+          </select>
+        </div>
+        {value === 'Online' && eta && (
+          <button
+            onClick={() => setShowEtaInput(true)}
+            className="text-xs text-blue-600 hover:underline"
+            title="Click to edit delivery date"
+          >
+            📦 {(() => { try { return format(new Date(eta + 'T00:00:00'), 'MMM d, yyyy'); } catch { return eta; } })()}
+          </button>
+        )}
+        {value === 'Online' && !eta && (
+          <button
+            onClick={() => setShowEtaInput(true)}
+            className="text-xs text-blue-500 hover:underline italic"
+          >
+            + Add ETA
+          </button>
+        )}
       </div>
-      {value === 'Online' && eta && (
-        <button
-          onClick={() => setShowEtaInput(true)}
-          className="text-xs text-blue-600 hover:underline"
-          title="Click to edit delivery date"
-        >
-          📦 {(() => { try { return format(new Date(eta + 'T00:00:00'), 'MMM d, yyyy'); } catch { return eta; } })()}
-        </button>
-      )}
-      {value === 'Online' && !eta && (
-        <button
-          onClick={() => setShowEtaInput(true)}
-          className="text-xs text-blue-500 hover:underline italic"
-        >
-          + Add ETA
-        </button>
-      )}
-    </div>
+    </>
   );
 }
