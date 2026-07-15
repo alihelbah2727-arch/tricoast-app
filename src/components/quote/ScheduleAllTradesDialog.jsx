@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2 } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
@@ -30,6 +30,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [selectedTrades, setSelectedTrades] = useState(['Labour']);
   const [contractorAssignments, setContractorAssignments] = useState({});
   const [tradeDurations, setTradeDurations] = useState({});
+  const [showSendScopesPrompt, setShowSendScopesPrompt] = useState(false);
+  const [savedDates, setSavedDates] = useState(null);
+  const [sendingScopeFor, setSendingScopeFor] = useState(null);
+  const [scopesSent, setScopesSent] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -122,11 +126,37 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       }
       toast.success(successMsg);
       onSaved?.(newDates);
-      onOpenChange(false);
+      setSavedDates(newDates);
+
+      // If confirmed date, prompt to send scopes to assigned contractors
+      if (dateType === 'confirmed') {
+        setShowSendScopesPrompt(true);
+      } else {
+        onOpenChange(false);
+      }
     } catch (e) {
       toast.error(e.message || 'Something went wrong');
     }
     setSaving(false);
+  };
+
+  const handleSendScope = async (trade) => {
+    const contractorName = contractorAssignments[trade];
+    if (!contractorName) return;
+    setSendingScopeFor(trade);
+    try {
+      await base44.functions.invoke('sendScopePDF', {
+        quoteId: quote.id,
+        trade,
+        startDate,
+        dateType: 'confirmed',
+      });
+      setScopesSent(prev => ({ ...prev, [trade]: true }));
+      toast.success(`Scope sent to ${contractorName} (${trade})`);
+    } catch (e) {
+      toast.error(`Failed to send scope for ${trade}`);
+    }
+    setSendingScopeFor(null);
   };
 
   const handleOpenChange = (val) => {
@@ -136,9 +166,77 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setSelectedTrades(['Labour']);
       setContractorAssignments({});
       setTradeDurations({});
+      setShowSendScopesPrompt(false);
+      setSavedDates(null);
+      setScopesSent({});
     }
     onOpenChange(val);
   };
+
+  // Trades with assigned contractors (for scope sending prompt)
+  const tradesWithContractors = selectedTrades.filter(t => contractorAssignments[t]);
+
+  if (showSendScopesPrompt) {
+    return (
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="w-4 h-4 text-teal-600" />
+              Send Scopes to Subcontractors?
+            </DialogTitle>
+            {quote?.customer_name && (
+              <p className="text-sm text-muted-foreground">{quote.customer_name}{quote.quote_number ? ` · ${quote.quote_number}` : ''}</p>
+            )}
+          </DialogHeader>
+          <div className="py-2 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Confirmed start date set to <strong>{format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')}</strong>. Would you like to send scope documents to the assigned subcontractors?
+            </p>
+            {tradesWithContractors.length > 0 ? (
+              <div className="space-y-2">
+                {tradesWithContractors.map(trade => {
+                  const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
+                  const sent = scopesSent[trade];
+                  return (
+                    <div key={trade} className="flex items-center justify-between rounded-lg border px-3 py-2">
+                      <div>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
+                        <span className="ml-2 text-xs text-muted-foreground">{contractorAssignments[trade]}</span>
+                      </div>
+                      {sent ? (
+                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium">
+                          <CheckCircle className="w-3.5 h-3.5" /> Sent
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs gap-1"
+                          disabled={sendingScopeFor === trade}
+                          onClick={() => handleSendScope(trade)}
+                        >
+                          {sendingScopeFor === trade ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                          Send Scope
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground italic">No contractors assigned to selected trades.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button size="sm" onClick={() => handleOpenChange(false)} className="bg-teal-600 hover:bg-teal-700 text-white border-0">
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
