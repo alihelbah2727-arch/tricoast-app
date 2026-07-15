@@ -40,10 +40,7 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
     try {
       const entry = { date: startDate, type: dateType };
       const newDates = { ...(quote.trade_start_dates || {}), [trade]: entry };
-      const callUpdates = {};
-      if (dateType === 'tentative') callUpdates.called_tentative_start = true;
-      if (dateType === 'confirmed') callUpdates.called_confirmed_start = true;
-      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates, ...callUpdates });
+      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
 
       const res = await base44.functions.invoke('notifyTradeScheduled', {
         quoteId: quote.id,
