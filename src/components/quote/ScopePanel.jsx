@@ -460,7 +460,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             </div>
           )}
           <Button size="sm" className="gap-1.5 text-xs h-8 bg-teal-600 hover:bg-teal-700 text-white border-0" onClick={() => setScheduleAllOpen(true)}>
-            <CalendarDays className="w-3.5 h-3.5" /> Schedule Project
+            <CalendarDays className="w-3.5 h-3.5" /> Schedule Job
           </Button>
         </div>
       </div>

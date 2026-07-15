@@ -146,7 +146,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="w-4 h-4" />
-            Schedule Project Start
+            Schedule Job Start
           </DialogTitle>
         </DialogHeader>
 
