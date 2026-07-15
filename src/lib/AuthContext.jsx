@@ -6,18 +6,28 @@ import { useInactivityTimeout } from '@/hooks/useInactivityTimeout';
 
 const AuthContext = createContext();
 
-// Role-based inactivity timeout durations
-const ROLE_TIMEOUTS = {
-  admin:        120 * 60 * 1000, // 2 hours
-  finance:       60 * 60 * 1000, // 1 hour
-  scheduling:    60 * 60 * 1000, // 1 hour
-  sales_manager: 60 * 60 * 1000, // 1 hour
-  user:          30 * 60 * 1000, // 30 minutes
+const DEFAULT_TIMEOUTS_MINUTES = {
+  admin: 120, finance: 60, scheduling: 60, sales_manager: 60, user: 30,
 };
-const DEFAULT_TIMEOUT_MS = 60 * 60 * 1000; // 1 hour fallback
+const DEFAULT_TIMEOUT_MS = 60 * 60 * 1000;
 
-function getTimeoutForRole(role) {
-  return ROLE_TIMEOUTS[role] ?? DEFAULT_TIMEOUT_MS;
+let cachedRoleTimeouts = null;
+
+async function getRoleTimeoutForUser(role) {
+  if (!cachedRoleTimeouts) {
+    try {
+      const results = await base44.entities.AppSettings.filter({ key: 'role_session_timeouts' });
+      if (results.length > 0) {
+        cachedRoleTimeouts = JSON.parse(results[0].value);
+      } else {
+        cachedRoleTimeouts = DEFAULT_TIMEOUTS_MINUTES;
+      }
+    } catch {
+      cachedRoleTimeouts = DEFAULT_TIMEOUTS_MINUTES;
+    }
+  }
+  const minutes = cachedRoleTimeouts[role] ?? cachedRoleTimeouts['user'] ?? 60;
+  return minutes * 60 * 1000;
 }
 
 export const AuthProvider = ({ children }) => {
@@ -138,7 +148,9 @@ export const AuthProvider = ({ children }) => {
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsPasscodeVerified(false); // Always require PIN on every sign-in
-      setSessionTimeoutMs(getTimeoutForRole(currentUser?.role));
+      cachedRoleTimeouts = null; // refresh cache on each login
+      const timeoutMs = await getRoleTimeoutForUser(currentUser?.role);
+      setSessionTimeoutMs(timeoutMs);
       // Record first sign-in date if not already set
       if (!currentUser.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
