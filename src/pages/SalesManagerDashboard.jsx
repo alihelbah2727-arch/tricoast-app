@@ -49,6 +49,7 @@ export default function SalesManagerDashboard() {
   const [selectedRep, setSelectedRep] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState('');
+  const [selectedStore, setSelectedStore] = useState('');
   const [dateRange, setDateRange] = useState('month');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -124,6 +125,13 @@ export default function SalesManagerDashboard() {
     return [...set].sort();
   }, [leads, quotes, selectedRegion]);
 
+  const stores = useMemo(() => {
+    const map = new Map();
+    leads.forEach(l => l.store_number && map.set(l.store_number, l.store_name || l.store_number));
+    quotes.forEach(q => q.store_number && map.set(q.store_number, q.store_name || q.store_number));
+    return [...map.entries()].map(([number, name]) => ({ number, name })).sort((a, b) => a.number.localeCompare(b.number));
+  }, [leads, quotes]);
+
   const { start: filterStart, end: filterEnd } = getDateBounds(dateRange, startDate, endDate);
 
   const inManagerRegion = (region) => !isSalesManagerWithRegions || user.managed_regions.includes(region);
@@ -133,25 +141,28 @@ export default function SalesManagerDashboard() {
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || l.assigned_to_email === selectedRep)
       && (selectedRegion ? l.region === selectedRegion : inManagerRegion(l.region))
-      && (!selectedDistrict || l.district === selectedDistrict);
-  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
+      && (!selectedDistrict || l.district === selectedDistrict)
+      && (!selectedStore || l.store_number === selectedStore);
+  }), [leads, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
   const filteredQuotes = useMemo(() => quotes.filter(q => {
     const d = new Date(q.created_date || 0);
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || q.sales_rep_email === selectedRep)
       && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
-      && (!selectedDistrict || q.district === selectedDistrict);
-  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
+      && (!selectedDistrict || q.district === selectedDistrict)
+      && (!selectedStore || q.store_number === selectedStore);
+  }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
-  // All sold quotes filtered by rep/region/district AND date
+  // All sold quotes filtered by rep/region/district/store AND date
   const filteredAllSold = useMemo(() => allSoldQuotes.filter(q => {
     const d = new Date(q.quote_date || q.updated_date || 0);
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || q.sales_rep_email === selectedRep)
       && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
-      && (!selectedDistrict || q.district === selectedDistrict);
-  }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, isSalesManagerWithRegions, user]);
+      && (!selectedDistrict || q.district === selectedDistrict)
+      && (!selectedStore || q.store_number === selectedStore);
+  }), [allSoldQuotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
   const totalLeads = filteredLeads.length;
   const totalQuotes = filteredQuotes.length;
@@ -282,10 +293,20 @@ export default function SalesManagerDashboard() {
             </select>
           )}
 
+          {/* Store select */}
+          <select
+            value={selectedStore}
+            onChange={e => setSelectedStore(e.target.value)}
+            className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
+          >
+            <option value="">All Stores</option>
+            {stores.map(s => <option key={s.number} value={s.number}>{s.number} — {s.name}</option>)}
+          </select>
+
           {/* Clear filters */}
-          {(selectedRep || selectedRegion || selectedDistrict) && (
+          {(selectedRep || selectedRegion || selectedDistrict || selectedStore) && (
             <button
-              onClick={() => { setSelectedRep(null); setSelectedRegion(''); setSelectedDistrict(''); }}
+              onClick={() => { setSelectedRep(null); setSelectedRegion(''); setSelectedDistrict(''); setSelectedStore(''); }}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors ml-1"
             >
               <X className="w-3 h-3" /> Clear
