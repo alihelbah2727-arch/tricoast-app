@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle, Download, ChevronDown, ChevronRight, FileText, FileSpreadsheet } from 'lucide-react';
+import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle, Download, ChevronDown, ChevronRight, FileText, FileSpreadsheet, Save, RotateCcw } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 const CATEGORY_COLORS = {
@@ -174,6 +174,93 @@ Never pause mid-workflow to ask the user to type "continue" or similar. Run the 
 - If SKU unverified: mark as SKU REQUIRED in Assumptions & Flags — never guess or substitute`;
 
 
+const SETTINGS_KEYS = {
+  instructions: 'agent_instructions_rough_materials',
+  guidelines: 'agent_guidelines_rough_materials',
+};
+
+function EditableSection({ title, icon: Icon, settingKey, defaultValue, open, onToggle }) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+
+  const { data: settings = [] } = useQuery({
+    queryKey: ['app-settings', settingKey],
+    queryFn: () => base44.entities.AppSettings.filter({ key: settingKey }),
+  });
+
+  const stored = settings[0];
+  const currentValue = stored?.value ?? defaultValue;
+
+  const saveSetting = useMutation({
+    mutationFn: async (value) => {
+      if (stored?.id) {
+        return base44.entities.AppSettings.update(stored.id, { value });
+      }
+      return base44.entities.AppSettings.create({ key: settingKey, value });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries(['app-settings', settingKey]);
+      toast({ title: 'Saved' });
+      setEditing(false);
+    },
+  });
+
+  const handleEdit = () => { setDraft(currentValue); setEditing(true); };
+  const handleReset = () => { setDraft(defaultValue); };
+
+  return (
+    <Card className="border">
+      <button
+        className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors"
+        onClick={onToggle}
+      >
+        <div className="flex items-center gap-2">
+          <Icon className="w-4 h-4 text-muted-foreground" />
+          <span className="font-medium text-sm">{title}</span>
+          {stored?.value && <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-300">Customized</Badge>}
+        </div>
+        {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+      </button>
+      {open && (
+        <div className="border-t px-4 pb-4 pt-3">
+          {editing ? (
+            <>
+              <Textarea
+                rows={20}
+                className="font-mono text-xs"
+                value={draft}
+                onChange={e => setDraft(e.target.value)}
+              />
+              <div className="flex items-center justify-between mt-3">
+                <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground" onClick={handleReset}>
+                  <RotateCcw className="w-3.5 h-3.5" /> Reset to default
+                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
+                  <Button size="sm" className="gap-1" onClick={() => saveSetting.mutate(draft)} disabled={saveSetting.isPending}>
+                    <Save className="w-3.5 h-3.5" /> {saveSetting.isPending ? 'Saving...' : 'Save'}
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 rounded-lg p-4 max-h-[500px] overflow-y-auto">{currentValue}</pre>
+              <div className="flex justify-end mt-3">
+                <Button variant="outline" size="sm" className="gap-1" onClick={handleEdit}>
+                  <Pencil className="w-3.5 h-3.5" /> Edit
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function AgentLearning() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -270,46 +357,23 @@ export default function AgentLearning() {
         </div>
       </div>
 
-      {/* Agent Instructions */}
-      <Card className="border">
-        <button
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors"
-          onClick={() => setInstructionsOpen(o => !o)}
-        >
-          <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-muted-foreground" />
-            <span className="font-medium text-sm">Agent Instructions</span>
-            <Badge variant="outline" className="text-xs text-muted-foreground">Read-only</Badge>
-          </div>
-          {instructionsOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-        </button>
-        {instructionsOpen && (
-          <div className="border-t px-4 pb-4 pt-3">
-            <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 rounded-lg p-4 max-h-[500px] overflow-y-auto">{AGENT_INSTRUCTIONS}</pre>
-          </div>
-        )}
-      </Card>
+      <EditableSection
+        title="Agent Instructions"
+        icon={FileText}
+        settingKey={SETTINGS_KEYS.instructions}
+        defaultValue={AGENT_INSTRUCTIONS}
+        open={instructionsOpen}
+        onToggle={() => setInstructionsOpen(o => !o)}
+      />
 
-      {/* Built-in Guidelines */}
-      <Card className="border">
-        <button
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors"
-          onClick={() => setGuidelinesOpen(o => !o)}
-        >
-          <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-muted-foreground" />
-            <span className="font-medium text-sm">Detailed Rule Reference</span>
-            <Badge variant="outline" className="text-xs text-muted-foreground">Read-only</Badge>
-          </div>
-          {guidelinesOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
-        </button>
-        {guidelinesOpen && (
-          <div className="border-t px-4 pb-4 pt-3">
-            <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 rounded-lg p-4 max-h-[500px] overflow-y-auto">{BUILT_IN_GUIDELINES}</pre>
-            <p className="text-xs text-muted-foreground mt-2">These are the agent's built-in rules. Add Learning Notes above to override or supplement them.</p>
-          </div>
-        )}
-      </Card>
+      <EditableSection
+        title="Detailed Rule Reference"
+        icon={FileText}
+        settingKey={SETTINGS_KEYS.guidelines}
+        defaultValue={BUILT_IN_GUIDELINES}
+        open={guidelinesOpen}
+        onToggle={() => setGuidelinesOpen(o => !o)}
+      />
 
       {/* Context Files */}
       <Card className="border">
