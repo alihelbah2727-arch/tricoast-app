@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CalendarDays, Loader2, Bell, Package, UserCheck } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
@@ -72,7 +72,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         newDates[t] = { ...entry, ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
       });
 
-      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
+      // Auto-check the appropriate scheduling action checkbox
+      const scheduleFlags = {};
+      if (dateType === 'tentative') scheduleFlags.called_tentative_start = true;
+      if (dateType === 'confirmed') scheduleFlags.called_confirmed_start = true;
+
+      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates, ...scheduleFlags });
 
       // Assign contractors to service line items for each selected trade
       const contractorUpdates = [];
@@ -282,7 +287,31 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-col sm:flex-row gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/5 sm:mr-auto"
+            disabled={saving}
+            onClick={async () => {
+              if (!quote?.id) return;
+              setSaving(true);
+              try {
+                // Remove dates for the selected trades only
+                const existing = { ...(quote.trade_start_dates || {}) };
+                selectedTrades.forEach(t => delete existing[t]);
+                await base44.entities.Quote.update(quote.id, { trade_start_dates: existing });
+                toast.success('Schedule cleared for selected trades');
+                onSaved?.(existing);
+                handleOpenChange(false);
+              } catch (e) {
+                toast.error('Failed to clear schedule');
+              }
+              setSaving(false);
+            }}
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Delete Schedule
+          </Button>
           <Button variant="outline" size="sm" onClick={() => handleOpenChange(false)}>Cancel</Button>
           <Button size="sm" onClick={handleSave} disabled={saving || !startDate || selectedTrades.length === 0} className="gap-2 bg-teal-600 hover:bg-teal-700 text-white border-0">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}

@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CalendarDays, Loader2, Bell } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
@@ -40,7 +40,10 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
     try {
       const entry = { date: startDate, type: dateType };
       const newDates = { ...(quote.trade_start_dates || {}), [trade]: entry };
-      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
+      const scheduleFlags = {};
+      if (dateType === 'tentative') scheduleFlags.called_tentative_start = true;
+      if (dateType === 'confirmed') scheduleFlags.called_confirmed_start = true;
+      await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates, ...scheduleFlags });
 
       const res = await base44.functions.invoke('notifyTradeScheduled', {
         quoteId: quote.id,
@@ -133,7 +136,31 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-col sm:flex-row gap-2">
+          {existing.date && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/5 sm:mr-auto"
+              disabled={saving}
+              onClick={async () => {
+                setSaving(true);
+                try {
+                  const newDates = { ...(quote.trade_start_dates || {}) };
+                  delete newDates[trade];
+                  await base44.entities.Quote.update(quote.id, { trade_start_dates: newDates });
+                  toast.success(`${trade} schedule cleared`);
+                  onSaved?.(newDates);
+                  onOpenChange(false);
+                } catch (e) {
+                  toast.error('Failed to clear schedule');
+                }
+                setSaving(false);
+              }}
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete Schedule
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => handleOpenChange(false)}>Cancel</Button>
           <Button size="sm" onClick={handleSave} disabled={saving || !startDate} className="gap-2">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
