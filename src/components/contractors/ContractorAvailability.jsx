@@ -20,12 +20,21 @@ const AVAILABILITY_CONFIG = {
   full: { icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-50', label: 'Fully Booked' },
 };
 
-export default function ContractorAvailability() {
+export default function ContractorAvailability({ subcontractor }) {
   const { data: installers } = useQuery({
-    queryKey: ['installers-availability'],
+    queryKey: ['installers-availability', subcontractor?.id],
     queryFn: async () => {
       const all = await base44.entities.Installer.list();
-      return all.filter(i => i.is_active !== false);
+      const active = all.filter(i => i.is_active !== false);
+      // If a subcontractor is provided, filter to only their installers
+      if (subcontractor) {
+        const subNames = new Set([
+          subcontractor.installer_name,
+          ...(subcontractor.installers || []).map(i => i.name),
+        ].filter(Boolean));
+        return active.filter(i => i.vendor_id === subcontractor.id || subNames.has(i.name));
+      }
+      return active;
     },
   });
 
@@ -184,7 +193,7 @@ export default function ContractorAvailability() {
         <Card className="p-12 text-center">
           <Users className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="font-semibold text-foreground">No contractors found</p>
-          <p className="text-sm text-muted-foreground mt-1">Add contractors in the Vendors section.</p>
+          <p className="text-sm text-muted-foreground mt-1">{subcontractor ? 'No installers found under your company.' : 'Add contractors in the Vendors section.'}</p>
         </Card>
       )}
     </div>

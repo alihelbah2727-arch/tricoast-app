@@ -202,7 +202,7 @@ export default function ContractorDashboard() {
       </div>
 
       {activeTab === 'availability' ? (
-        <ContractorAvailability />
+        <ContractorAvailability subcontractor={resolvedSubcontractor} />
       ) : groupedByQuote.length === 0 ? (
         <Card className="p-12 text-center">
           <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
