@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText } from 'lucide-react';
+import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
@@ -218,26 +218,48 @@ export default function ContractorDashboard() {
             </Card>
           ) : (
             scopeLogs.map(log => (
-              <Card key={log.id} className="px-5 py-4 flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="p-2 rounded-lg bg-primary/10 shrink-0 mt-0.5">
-                    <FileText className="w-4 h-4 text-primary" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm text-foreground truncate">{log.subject}</p>
-                    <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
-                      {log.customer_name && <span>Customer: <strong className="text-foreground">{log.customer_name}</strong></span>}
-                      {log.quote_number && <span>Quote: <strong className="text-foreground">{log.quote_number}</strong></span>}
-                      {log.details && <span>Trade: <strong className="text-foreground">{log.details}</strong></span>}
+              <Card key={log.id} className="px-5 py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="p-2 rounded-lg bg-primary/10 shrink-0 mt-0.5">
+                      <FileText className="w-4 h-4 text-primary" />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : ''}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-foreground truncate">{log.subject}</p>
+                      <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
+                        {log.customer_name && <span>Customer: <strong className="text-foreground">{log.customer_name}</strong></span>}
+                        {log.quote_number && <span>Quote: <strong className="text-foreground">{log.quote_number}</strong></span>}
+                        {log.details && <span>Trade: <strong className="text-foreground">{log.details}</strong></span>}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${log.status === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                      {log.status === 'success' ? 'Delivered' : 'Failed'}
+                    </span>
+                    {log.pdf_url && (
+                      <a href={log.pdf_url} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs">
+                          <Download className="w-3.5 h-3.5" /> View PDF
+                        </Button>
+                      </a>
+                    )}
                   </div>
                 </div>
-                <span className={`text-xs font-medium px-2 py-1 rounded-full shrink-0 ${log.status === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
-                  {log.status === 'success' ? 'Delivered' : 'Failed'}
-                </span>
+                {/* PDF Preview */}
+                {log.pdf_url && (
+                  <div className="mt-3 rounded-lg overflow-hidden border border-border">
+                    <iframe
+                      src={log.pdf_url}
+                      className="w-full"
+                      style={{ height: '420px' }}
+                      title={log.subject}
+                    />
+                  </div>
+                )}
               </Card>
             ))
           )}

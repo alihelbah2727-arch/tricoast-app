@@ -55,6 +55,10 @@
     "details": {
       "type": "string",
       "description": "Additional details about the email"
+    },
+    "pdf_url": {
+      "type": "string",
+      "description": "URL to the generated PDF document (for scope emails)"
     }
   },
   "required": [
