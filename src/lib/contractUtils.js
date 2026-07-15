@@ -223,7 +223,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   <table class='totals-table'>
     ${isAddOn ? `
     <tr><th>PAID ON SIGNING<br>Payment #1 – 100%</th><th class='right'>TOTAL PAYABLE</th></tr>
-    <tr><td>${formatCurrency(total)}</td><td>${formatCurrency(total)}</td></tr>
+    <tr><td><strong>${formatCurrency(total)}</strong></td><td><strong>${formatCurrency(total)}</strong></td></tr>
     ` : `
     <tr><th>PAID ON SIGNING<br>Payment #1 – 40%</th><th>PAID ON JOB START<br>Payment #2 – 40%</th><th>PAID ON COMPLETION<br>Payment #3 – 20%</th><th class='right'>TOTAL PAYABLE</th></tr>
     <tr><td>${formatCurrency(payment1)}</td><td>${formatCurrency(payment2)}</td><td>${formatCurrency(payment3)}</td><td>${formatCurrency(total)}</td></tr>
