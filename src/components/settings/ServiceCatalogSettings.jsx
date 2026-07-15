@@ -13,8 +13,11 @@ import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
+const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
+const ALL_REGIONS = ['Ontario','British Columbia','Calgary','Edmonton'];
+
 const EMPTY_FORM = {
-  title: '', line_item: '', renovation_type: '', region: '', service_number: '',
+  title: '', line_item: '', renovation_types: [], regions: [], service_number: '',
   unit_price: 0, description: '', labour_description: '', plumbing_description: '',
   electrical_description: '', hvac_description: '',
   labour: 0, plumbing: 0, electrical: 0, hvac: 0,
@@ -100,8 +103,8 @@ export default function ServiceCatalogSettings() {
     setForm({
       title: item.title || '',
       line_item: item.line_item || '',
-      renovation_type: item.renovation_type || '',
-      region: item.region || '',
+      renovation_types: item.renovation_type ? [item.renovation_type] : [],
+      regions: item.region ? [item.region] : [],
       service_number: item.service_number || '',
       unit_price: item.unit_price || 0,
       description: item.description || '',
@@ -117,17 +120,37 @@ export default function ServiceCatalogSettings() {
     setShowForm(true);
   };
 
+  const toggleMulti = (field, value) => {
+    setForm(p => {
+      const arr = p[field] || [];
+      return { ...p, [field]: arr.includes(value) ? arr.filter(x => x !== value) : [...arr, value] };
+    });
+  };
+
   const handleSave = async () => {
     if (!form.line_item.trim()) { toast.error('Line item name is required'); return; }
     if (form.title === '__custom__') { toast.error('Please enter a service type name'); return; }
     setSaving(true);
     try {
       if (editing) {
-        await base44.entities.Services.update(editing.id, form);
+        // When editing, update the single record with first selected values
+        const updateData = {
+          ...form,
+          renovation_type: form.renovation_types[0] || '',
+          region: form.regions[0] || '',
+        };
+        delete updateData.renovation_types;
+        delete updateData.regions;
+        await base44.entities.Services.update(editing.id, updateData);
         toast.success('Service updated');
       } else {
-        await base44.entities.Services.create(form);
-        toast.success('Service created');
+        // When creating, create one record per combination of renovation type × region
+        const renoTypes = form.renovation_types.length > 0 ? form.renovation_types : [''];
+        const regions = form.regions.length > 0 ? form.regions : [''];
+        const combos = renoTypes.flatMap(rt => regions.map(r => ({ ...form, renovation_type: rt, region: r })));
+        combos.forEach(c => { delete c.renovation_types; delete c.regions; });
+        await base44.entities.Services.bulkCreate(combos);
+        toast.success(`${combos.length} service${combos.length !== 1 ? 's' : ''} created`);
       }
       queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
       setShowForm(false);
@@ -484,23 +507,47 @@ export default function ServiceCatalogSettings() {
                 <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
                 <Input value={form.line_item} onChange={e => set('line_item', e.target.value)} placeholder="e.g. Rough-in shower valve" />
               </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Renovation Type</Label>
-                <Select value={form.renovation_type} onValueChange={v => set('renovation_type', v)}>
-                  <SelectTrigger><SelectValue placeholder="Select renovation type..." /></SelectTrigger>
-                  <SelectContent>
-                    {['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'].map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+              <div className="col-span-2">
+                <Label className="text-xs text-muted-foreground mb-1 block">
+                  Renovation Type{!editing && 's'} {!editing && <span className="text-primary font-normal">(select one or more)</span>}
+                </Label>
+                <div className="grid grid-cols-2 gap-1.5 border rounded-md p-2 bg-muted/20">
+                  {RENOVATION_TYPES.map(t => (
+                    <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
+                      <input
+                        type="checkbox"
+                        className="rounded"
+                        checked={(form.renovation_types || []).includes(t)}
+                        onChange={() => toggleMulti('renovation_types', t)}
+                      />
+                      {t}
+                    </label>
+                  ))}
+                </div>
+                {!editing && form.renovation_types.length > 0 && (
+                  <p className="text-xs text-muted-foreground mt-1">{form.renovation_types.length} selected</p>
+                )}
               </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Region</Label>
-                <Select value={form.region} onValueChange={v => set('region', v)}>
-                  <SelectTrigger><SelectValue placeholder="Select region..." /></SelectTrigger>
-                  <SelectContent>
-                    {['Ontario','British Columbia','Calgary','Edmonton'].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+              <div className="col-span-2">
+                <Label className="text-xs text-muted-foreground mb-1 block">
+                  Region{!editing && 's'} {!editing && <span className="text-primary font-normal">(select one or more)</span>}
+                </Label>
+                <div className="flex gap-3 flex-wrap border rounded-md p-2 bg-muted/20">
+                  {ALL_REGIONS.map(r => (
+                    <label key={r} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
+                      <input
+                        type="checkbox"
+                        className="rounded"
+                        checked={(form.regions || []).includes(r)}
+                        onChange={() => toggleMulti('regions', r)}
+                      />
+                      {r}
+                    </label>
+                  ))}
+                </div>
+                {!editing && form.regions.length > 0 && (
+                  <p className="text-xs text-muted-foreground mt-1">{form.regions.length} selected</p>
+                )}
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Service Number</Label>
@@ -543,7 +590,7 @@ export default function ServiceCatalogSettings() {
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
             <Button onClick={handleSave} disabled={saving || !form.line_item.trim()} className="gap-2">
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              {saving ? 'Saving...' : editing ? 'Save Changes' : 'Add Service'}
+              {saving ? 'Saving...' : editing ? 'Save Changes' : `Add Service${!editing && form.renovation_types.length > 0 && form.regions.length > 0 ? ` (${form.renovation_types.length * form.regions.length} records)` : ''}`}
             </Button>
           </DialogFooter>
         </DialogContent>
