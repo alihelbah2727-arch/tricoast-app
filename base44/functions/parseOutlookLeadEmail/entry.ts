@@ -1,0 +1,165 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+
+async function graphRequest(accessToken, path, options = {}) {
+  const res = await fetch(`https://graph.microsoft.com/v1.0${path}`, {
+    ...options,
+    headers: {
+      'Authorization': `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+  if (!res.ok) throw new Error(`Graph API error: ${res.status} ${await res.text()}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// Use LLM to extract lead fields from email body
+async function extractLeadFromEmail(base44, subject, body, fromName, fromEmail) {
+  const prompt = `You are a lead extraction assistant for a home renovation company (Tri Coast).
+Extract customer lead information from the following email. 
+
+Email Subject: ${subject}
+From: ${fromName} <${fromEmail}>
+Body:
+${body}
+
+Extract the following fields if present. Return ONLY a JSON object with these fields (use null if not found):
+- customer_name: full name of the potential customer
+- email: customer email address
+- phone: customer phone number
+- address: customer address
+- city: customer city
+- postal_code: customer postal code
+- renovation_type: one of ["3PC Bathroom","4 Piece Bathroom","Powder Room","Basement Bath New Build","Full Kitchen Renovation","Miscellaneous Fees","Tub to Shower Conversion","Tile Install"] or null
+- notes: any other relevant details from the email
+- source: where the lead came from (e.g. "Outlook Email", "Home Depot", etc.)
+
+If this email does not appear to be a customer lead inquiry (e.g. it's spam, internal, or unrelated), set a field "is_lead": false. Otherwise set "is_lead": true.`;
+
+  const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+    prompt,
+    response_json_schema: {
+      type: 'object',
+      properties: {
+        is_lead: { type: 'boolean' },
+        customer_name: { type: 'string' },
+        email: { type: 'string' },
+        phone: { type: 'string' },
+        address: { type: 'string' },
+        city: { type: 'string' },
+        postal_code: { type: 'string' },
+        renovation_type: { type: 'string' },
+        notes: { type: 'string' },
+        source: { type: 'string' },
+      },
+    },
+  });
+  return result;
+}
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const payload = await req.json();
+
+    // Handle webhook validation (Microsoft sends a validation token on first setup)
+    const url = new URL(req.url);
+    const validationToken = url.searchParams.get('validationToken');
+    if (validationToken) {
+      return new Response(validationToken, { status: 200, headers: { 'Content-Type': 'text/plain' } });
+    }
+
+    const notifications = payload?.data?.value || [];
+    console.log(`Received ${notifications.length} Outlook notification(s)`);
+
+    const { accessToken } = await base44.asServiceRole.connectors.getConnection('outlook');
+
+    const results = [];
+
+    for (const notification of notifications) {
+      try {
+        if (notification.changeType !== 'created') continue;
+
+        const messageId = notification.resourceData?.id;
+        if (!messageId) {
+          console.log('No messageId in notification, skipping');
+          continue;
+        }
+
+        // Fetch full message from Graph API
+        const message = await graphRequest(accessToken, `/me/messages/${messageId}?$select=subject,body,from,receivedDateTime,isRead`);
+        if (!message) {
+          console.log(`Could not fetch message ${messageId}`);
+          continue;
+        }
+
+        const subject = message.subject || '';
+        const bodyContent = message.body?.content || '';
+        // Strip HTML tags for cleaner LLM input
+        const plainBody = bodyContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 3000);
+        const fromName = message.from?.emailAddress?.name || '';
+        const fromEmail = message.from?.emailAddress?.address || '';
+
+        console.log(`Processing email from ${fromEmail}: "${subject}"`);
+
+        // Extract lead info using LLM
+        const extracted = await extractLeadFromEmail(base44, subject, plainBody, fromName, fromEmail);
+
+        if (!extracted?.is_lead) {
+          console.log(`Email "${subject}" does not appear to be a lead, skipping`);
+          results.push({ messageId, skipped: true, reason: 'not_a_lead' });
+          continue;
+        }
+
+        // Check for duplicate by email or phone
+        if (extracted.email) {
+          const existing = await base44.asServiceRole.entities.Lead.filter({ email: extracted.email });
+          if (existing.length > 0) {
+            console.log(`Duplicate lead detected for email ${extracted.email}, skipping`);
+            results.push({ messageId, skipped: true, reason: 'duplicate_email', existing_lead_id: existing[0].id });
+            continue;
+          }
+        }
+
+        // Generate lead number
+        let leadNumber = null;
+        try {
+          const genRes = await base44.asServiceRole.functions.invoke('generateLeadNumber', {});
+          leadNumber = genRes?.lead_number || null;
+        } catch (e) {
+          console.log('Could not generate lead number:', e.message);
+        }
+
+        // Create the lead
+        const leadData = {
+          lead_number: leadNumber,
+          customer_name: extracted.customer_name || fromName || 'Unknown',
+          email: extracted.email || fromEmail || null,
+          phone: extracted.phone || null,
+          address: extracted.address || null,
+          city: extracted.city || null,
+          postal_code: extracted.postal_code || null,
+          renovation_type: extracted.renovation_type || null,
+          notes: extracted.notes || null,
+          source: extracted.source || 'Outlook Email',
+          status: 'New',
+          date_lead_captured: new Date().toISOString().split('T')[0],
+        };
+
+        const newLead = await base44.asServiceRole.entities.Lead.create(leadData);
+        console.log(`Created lead ${newLead.id} for ${leadData.customer_name}`);
+
+        results.push({ messageId, created: true, lead_id: newLead.id, customer_name: leadData.customer_name });
+      } catch (err) {
+        console.error(`Error processing notification:`, err.message);
+        results.push({ error: err.message });
+      }
+    }
+
+    return Response.json({ success: true, processed: results.length, results });
+  } catch (error) {
+    console.error('parseOutlookLeadEmail error:', error.message);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
