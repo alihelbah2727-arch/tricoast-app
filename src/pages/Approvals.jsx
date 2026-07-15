@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import ApprovalsMetrics from '@/components/approvals/ApprovalsMetrics';
 import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 
@@ -56,6 +57,9 @@ export default function Approvals() {
     queryFn: () => base44.entities.ScopeReview.list('-created_date', 200),
   });
 
+  const [scopeReviewDrawer, setScopeReviewDrawer] = useState(null); // { review, quote }
+  const [loadingReviewQuote, setLoadingReviewQuote] = useState(null); // review.id being loaded
+
   const pendingScopeReviews = scopeReviews.filter(r => r.status === 'Pending');
 
   const handleScopeReviewAction = async (review, status, notes = '') => {
@@ -66,6 +70,17 @@ export default function Approvals() {
       reviewed_at: new Date().toISOString(),
     });
     refetchScopeReviews();
+    if (scopeReviewDrawer?.review?.id === review.id) setScopeReviewDrawer(null);
+  };
+
+  const openScopeReviewDrawer = async (review) => {
+    setLoadingReviewQuote(review.id);
+    try {
+      const quote = await base44.entities.Quote.get(review.quote_id);
+      setScopeReviewDrawer({ review, quote });
+    } finally {
+      setLoadingReviewQuote(null);
+    }
   };
 
   const { data: quoteAttachments = [] } = useQuery({
@@ -444,25 +459,28 @@ export default function Approvals() {
                       </div>
                     </div>
                     <div className="flex flex-col gap-2 shrink-0">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs gap-1 whitespace-nowrap"
-                        onClick={() => window.open(`/quote/${review.quote_id}`, '_blank')}
-                      >
-                        <ExternalLink className="w-3 h-3" /> Open Quote
-                      </Button>
                       {review.status === 'Pending' && isAdmin && (
                         <div className="flex gap-1.5">
                           <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
-                            onClick={() => handleScopeReviewAction(review, 'Approved')}>
-                            <Check className="w-3 h-3" /> Approve
+                            disabled={loadingReviewQuote === review.id}
+                            onClick={() => openScopeReviewDrawer(review)}>
+                            <Check className="w-3 h-3" /> {loadingReviewQuote === review.id ? 'Loading...' : 'Review & Approve'}
                           </Button>
                           <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
                             onClick={() => handleScopeReviewAction(review, 'Rejected')}>
                             <X className="w-3 h-3" /> Reject
                           </Button>
                         </div>
+                      )}
+                      {review.status !== 'Pending' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs gap-1 whitespace-nowrap"
+                          onClick={() => window.open(`/quote/${review.quote_id}`, '_blank')}
+                        >
+                          <ExternalLink className="w-3 h-3" /> Open Quote
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -472,6 +490,34 @@ export default function Approvals() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Scope Review Drawer with approve/reject bar */}
+      {scopeReviewDrawer && (
+        <>
+          <ScopeSlidePanel
+            quote={scopeReviewDrawer.quote}
+            materialLineItems={[]}
+            onSendGeneralLabour={() => {}}
+            onClose={() => setScopeReviewDrawer(null)}
+          />
+          {/* Floating approve/reject action bar pinned above the panel */}
+          <div className="fixed bottom-0 right-0 z-[60] w-full max-w-3xl bg-background border-t border-border px-5 py-3 flex items-center justify-between gap-3 shadow-lg">
+            <div className="text-sm font-medium text-muted-foreground">
+              <span className="font-bold text-foreground">{scopeReviewDrawer.review.trade}</span> scope review for <span className="font-bold text-foreground">{scopeReviewDrawer.review.customer_name}</span>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
+                onClick={() => handleScopeReviewAction(scopeReviewDrawer.review, 'Rejected')}>
+                <X className="w-4 h-4" /> Reject
+              </Button>
+              <Button size="sm" className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                onClick={() => handleScopeReviewAction(scopeReviewDrawer.review, 'Approved')}>
+                <Check className="w-4 h-4" /> Approve
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
 
       <Dialog open={!!approveDialog} onOpenChange={() => setApproveDialog(null)}>
         <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto">
