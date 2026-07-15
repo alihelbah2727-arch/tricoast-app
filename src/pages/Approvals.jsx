@@ -79,6 +79,7 @@ export default function Approvals() {
           trade: review.trade,
           renovation_type: review.renovation_type,
           reviewed_by_email: user?.email || '',
+          requested_by_email: review.requested_by_email,
         });
       } catch (e) {
         console.error('Failed to notify scheduling of scope approval:', e);

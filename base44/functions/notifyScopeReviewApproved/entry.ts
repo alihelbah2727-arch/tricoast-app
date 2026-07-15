@@ -3,14 +3,14 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { quote_id, quote_number, customer_name, customer_address, trade, renovation_type, reviewed_by_email } = await req.json();
+    const { quote_id, quote_number, customer_name, customer_address, trade, renovation_type, reviewed_by_email, requested_by_email } = await req.json();
+
+    if (!requested_by_email) {
+      return Response.json({ success: true, notified: 0, skipped: 'No requester email provided' });
+    }
 
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const schedulingUsers = allUsers.filter(u => u.role === 'scheduling' && u.email);
-
-    if (schedulingUsers.length === 0) {
-      return Response.json({ success: true, notified: 0, skipped: 'No scheduling users found' });
-    }
+    const schedulingUsers = allUsers.filter(u => u.email?.toLowerCase() === requested_by_email.toLowerCase());
 
     const appUrl = req.headers.get('origin') || 'https://app.base44.com';
     const schedulingUrl = `${appUrl}/scheduling`;
