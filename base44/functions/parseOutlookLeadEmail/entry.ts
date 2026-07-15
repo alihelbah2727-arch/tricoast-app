@@ -139,6 +139,45 @@ Deno.serve(async (req) => {
           console.log('Could not generate lead number:', e.message);
         }
 
+        // Auto-assign rep based on store number, then region, then fewest leads
+        let assignedEmail = null;
+        let assignedName = null;
+        try {
+          const storeNumber = extracted.store_number || null;
+          const region = extracted.region || null;
+
+          const allUsers = await base44.asServiceRole.entities.User.list();
+          const salesReps = allUsers.filter(u => u.role !== 'admin');
+
+          if (salesReps.length > 0) {
+            const storeReps = storeNumber
+              ? salesReps.filter(r => (r.assigned_stores || []).includes(storeNumber))
+              : [];
+            const regionReps = region
+              ? salesReps.filter(r => r.region === region)
+              : [];
+            const eligible = storeReps.length > 0 ? storeReps : regionReps.length > 0 ? regionReps : salesReps;
+
+            const allLeads = await base44.asServiceRole.entities.Lead.list('-created_date', 500);
+            const repCounts = {};
+            eligible.forEach(r => { repCounts[r.email] = 0; });
+            allLeads.forEach(l => {
+              if (l.assigned_to_email && repCounts[l.assigned_to_email] !== undefined) {
+                repCounts[l.assigned_to_email]++;
+              }
+            });
+
+            const minRep = eligible.reduce((prev, curr) =>
+              (repCounts[curr.email] || 0) < (repCounts[prev.email] || 0) ? curr : prev
+            );
+            assignedEmail = minRep.email;
+            assignedName = minRep.full_name;
+            console.log(`Auto-assigned to ${assignedName} (${assignedEmail}) via store=${storeNumber}, region=${region}`);
+          }
+        } catch (e) {
+          console.log('Auto-assignment failed:', e.message);
+        }
+
         // Create the lead
         const leadData = {
           lead_number: leadNumber,
@@ -157,6 +196,8 @@ Deno.serve(async (req) => {
           source: extracted.source || 'Home Depot',
           status: 'New',
           date_lead_captured: new Date().toISOString().split('T')[0],
+          assigned_to_email: assignedEmail,
+          assigned_to_name: assignedName,
         };
 
         const newLead = await base44.asServiceRole.entities.Lead.create(leadData);
