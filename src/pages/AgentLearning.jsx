@@ -1,0 +1,202 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+
+const CATEGORY_COLORS = {
+  rule: 'bg-blue-100 text-blue-700',
+  product: 'bg-emerald-100 text-emerald-700',
+  correction: 'bg-amber-100 text-amber-700',
+  general: 'bg-slate-100 text-slate-700',
+};
+
+const BLANK = { agent_name: 'rough_materials_advisor', title: '', content: '', category: 'general', is_active: true };
+
+export default function AgentLearning() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const isAdmin = user?.role === 'admin';
+
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(BLANK);
+
+  const { data: notes = [], isLoading } = useQuery({
+    queryKey: ['agent-learning-notes'],
+    queryFn: () => base44.entities.AgentLearningNote.filter({ agent_name: 'rough_materials_advisor' }, '-created_date', 200),
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      if (editing) {
+        return base44.entities.AgentLearningNote.update(editing, form);
+      }
+      return base44.entities.AgentLearningNote.create(form);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries(['agent-learning-notes']);
+      toast({ title: editing ? 'Note updated' : 'Note added' });
+      setOpen(false);
+    },
+  });
+
+  const toggleActive = useMutation({
+    mutationFn: ({ id, is_active }) => base44.entities.AgentLearningNote.update(id, { is_active }),
+    onSuccess: () => qc.invalidateQueries(['agent-learning-notes']),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id) => base44.entities.AgentLearningNote.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries(['agent-learning-notes']);
+      toast({ title: 'Note deleted' });
+    },
+  });
+
+  const openNew = () => { setEditing(null); setForm(BLANK); setOpen(true); };
+  const openEdit = (n) => { setEditing(n.id); setForm({ agent_name: n.agent_name, title: n.title, content: n.content, category: n.category, is_active: n.is_active }); setOpen(true); };
+
+  if (!isAdmin) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <div className="text-center">
+          <AlertCircle className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+          <p className="text-muted-foreground">Admin access required</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Bot className="w-6 h-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">Agent Learning</h1>
+            <p className="text-sm text-muted-foreground">Add rules and corrections the Rough Materials Advisor will follow</p>
+          </div>
+        </div>
+        <Button onClick={openNew} className="gap-2">
+          <Plus className="w-4 h-4" /> Add Note
+        </Button>
+      </div>
+
+      <Card className="p-4 bg-blue-50 border-blue-200">
+        <div className="flex gap-3">
+          <BookOpen className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+          <p className="text-sm text-blue-700">
+            Active notes are automatically included when the Rough Materials Advisor agent starts a conversation. Use them to add product corrections, new rules, or override defaults. Inactive notes are saved but ignored by the agent.
+          </p>
+        </div>
+      </Card>
+
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+        </div>
+      ) : notes.length === 0 ? (
+        <Card className="p-12 text-center">
+          <Bot className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+          <p className="text-muted-foreground text-sm">No learning notes yet. Add one to teach the agent new rules.</p>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {notes.map(n => (
+            <Card key={n.id} className={`p-4 ${!n.is_active ? 'opacity-50' : ''}`}>
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className="font-semibold text-sm">{n.title}</span>
+                    <Badge className={`text-xs ${CATEGORY_COLORS[n.category] || CATEGORY_COLORS.general}`} variant="outline">
+                      {n.category}
+                    </Badge>
+                    {!n.is_active && <Badge variant="outline" className="text-xs text-muted-foreground">Inactive</Badge>}
+                  </div>
+                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{n.content}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Switch
+                    checked={!!n.is_active}
+                    onCheckedChange={(val) => toggleActive.mutate({ id: n.id, is_active: val })}
+                  />
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(n)}>
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove.mutate(n.id)}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit Note' : 'Add Learning Note'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <label className="text-sm font-medium mb-1 block">Title</label>
+              <Input
+                placeholder="e.g. Updated drain SKU for tiled shower"
+                value={form.title}
+                onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">Category</label>
+              <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rule">Rule</SelectItem>
+                  <SelectItem value="product">Product / SKU</SelectItem>
+                  <SelectItem value="correction">Correction</SelectItem>
+                  <SelectItem value="general">General</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">Content</label>
+              <Textarea
+                rows={6}
+                placeholder="Write the rule, correction, or note in plain language..."
+                value={form.content}
+                onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch checked={form.is_active} onCheckedChange={v => setForm(f => ({ ...f, is_active: v }))} />
+              <span className="text-sm">Active (agent will follow this note)</span>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button
+                onClick={() => save.mutate()}
+                disabled={!form.title.trim() || !form.content.trim() || save.isPending}
+              >
+                {save.isPending ? 'Saving...' : editing ? 'Save Changes' : 'Add Note'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
