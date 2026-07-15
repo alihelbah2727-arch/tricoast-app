@@ -185,9 +185,12 @@ export function getCommission(total, slabs = [], salesRepRate = null, subtotal =
   return { slab: '9%', amount: base * 0.09 };
 }
 
-export function generateQuoteNumber() {
+export function generateQuoteNumber(leadNumber) {
   const d = new Date();
   const prefix = 'TC';
+  if (leadNumber) {
+    return `${prefix}-${leadNumber}`;
+  }
   const datePart = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
   const rand = String(Math.floor(Math.random() * 9999)).padStart(4, '0');
   return `${prefix}-${datePart}-${rand}`;
