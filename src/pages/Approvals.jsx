@@ -69,6 +69,21 @@ export default function Approvals() {
       reviewed_by_email: user?.email || '',
       reviewed_at: new Date().toISOString(),
     });
+    if (status === 'Approved') {
+      try {
+        await base44.functions.invoke('notifyScopeReviewApproved', {
+          quote_id: review.quote_id,
+          quote_number: review.quote_number,
+          customer_name: review.customer_name,
+          customer_address: review.customer_address,
+          trade: review.trade,
+          renovation_type: review.renovation_type,
+          reviewed_by_email: user?.email || '',
+        });
+      } catch (e) {
+        console.error('Failed to notify scheduling of scope approval:', e);
+      }
+    }
     refetchScopeReviews();
     if (scopeReviewDrawer?.review?.id === review.id) setScopeReviewDrawer(null);
   };
