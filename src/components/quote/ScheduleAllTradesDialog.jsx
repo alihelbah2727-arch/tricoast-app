@@ -9,7 +9,6 @@ import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCir
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
-import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Rebuild', 'Plumbing Finish', 'Electrical Finish', 'Garbage Pickup'];
 
@@ -144,51 +143,18 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const handleSendScope = async (trade) => {
     const contractorName = contractorAssignments[trade];
     if (!contractorName) return;
-
-    // Resolve contractor email from the fetched contractors list
-    const contractorObj = contractors.find(c => c.name === contractorName);
-    const toEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
-    if (!toEmail) {
-      toast.error(`No email found for ${contractorName}`);
-      return;
-    }
-
     setSendingScopeFor(trade);
     try {
-      // Fetch service line items for this quote and filter to this trade
-      const allServices = await base44.entities.ServiceLineItem.filter({ quote_id: quote.id });
-      const LABOUR_TRADES = ['Labour', 'Rebuild', 'Plumbing Finish', 'Electrical Finish', 'Garbage Pickup'];
-      const tradeItems = allServices.filter(s => {
-        const cat = s.service_type || s.category || '';
-        if (trade === 'Labour') return LABOUR_TRADES.includes(cat) || !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
-        return cat === trade || s.assigned_scopes?.includes(trade);
-      });
-
-      const htmlContent = buildTradeScopeHtml(quote, tradeItems, trade, {
-        showPrices: true,
-        showLineAmounts: true,
-        showTotals: true,
-        mgmtFeeEnabled: quote.management_fee_enabled ?? false,
-        contractor: contractorObj || null,
-      });
-
-      const response = await base44.functions.invoke('sendScopePDF', {
+      await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade,
-        toEmail,
-        htmlContent,
-        photoAttachments: [],
-        attachQuotePdf: false,
+        startDate,
+        dateType: 'confirmed',
       });
-
-      if (response.data?.success) {
-        setScopesSent(prev => ({ ...prev, [trade]: true }));
-        toast.success(`${trade} scope sent to ${contractorName}`);
-      } else {
-        toast.error(response.data?.error || `Failed to send ${trade} scope`);
-      }
+      setScopesSent(prev => ({ ...prev, [trade]: true }));
+      toast.success(`Scope sent to ${contractorName} (${trade})`);
     } catch (e) {
-      toast.error(`Failed to send scope for ${trade}: ${e.message}`);
+      toast.error(`Failed to send scope for ${trade}`);
     }
     setSendingScopeFor(null);
   };
