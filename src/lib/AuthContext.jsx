@@ -6,6 +6,20 @@ import { useInactivityTimeout } from '@/hooks/useInactivityTimeout';
 
 const AuthContext = createContext();
 
+// Role-based inactivity timeout durations
+const ROLE_TIMEOUTS = {
+  admin:        120 * 60 * 1000, // 2 hours
+  finance:       60 * 60 * 1000, // 1 hour
+  scheduling:    60 * 60 * 1000, // 1 hour
+  sales_manager: 60 * 60 * 1000, // 1 hour
+  user:          30 * 60 * 1000, // 30 minutes
+};
+const DEFAULT_TIMEOUT_MS = 60 * 60 * 1000; // 1 hour fallback
+
+function getTimeoutForRole(role) {
+  return ROLE_TIMEOUTS[role] ?? DEFAULT_TIMEOUT_MS;
+}
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -15,7 +29,7 @@ export const AuthProvider = ({ children }) => {
   const [authChecked, setAuthChecked] = useState(false);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
   const [isPasscodeVerified, setIsPasscodeVerified] = useState(false);
-  const SESSION_TIMEOUT_MS = 60 * 60 * 1000; // 60 minutes
+  const [sessionTimeoutMs, setSessionTimeoutMs] = useState(DEFAULT_TIMEOUT_MS);
 
   const handleSessionTimeout = useCallback(async () => {
     console.log('Session timeout: requiring passcode re-verification');
@@ -29,7 +43,7 @@ export const AuthProvider = ({ children }) => {
 
   const { resetTimer, clearTimer } = useInactivityTimeout({
     onTimeout: handleSessionTimeout,
-    timeoutMs: SESSION_TIMEOUT_MS,
+    timeoutMs: sessionTimeoutMs,
     isEnabled: isAuthenticated && isPasscodeVerified
   });
 
@@ -124,6 +138,7 @@ export const AuthProvider = ({ children }) => {
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsPasscodeVerified(false); // Always require PIN on every sign-in
+      setSessionTimeoutMs(getTimeoutForRole(currentUser?.role));
       // Record first sign-in date if not already set
       if (!currentUser.first_sign_in_date) {
         base44.functions.invoke('recordFirstSignIn', {}).catch(() => {});
