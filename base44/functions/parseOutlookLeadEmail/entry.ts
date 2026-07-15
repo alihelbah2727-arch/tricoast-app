@@ -203,6 +203,40 @@ Deno.serve(async (req) => {
         const newLead = await base44.asServiceRole.entities.Lead.create(leadData);
         console.log(`Created lead ${newLead.id} for ${leadData.customer_name}`);
 
+        // Send assignment email to the assigned rep
+        if (assignedEmail) {
+          try {
+            await base44.asServiceRole.integrations.Core.SendEmail({
+              to: assignedEmail,
+              subject: `New Lead Assigned: ${leadData.customer_name}`,
+              body: `
+<p>Hi ${assignedName || assignedEmail},</p>
+
+<p>A new lead has been assigned to you from <strong>${leadData.source || 'Home Depot'}</strong>.</p>
+
+<table style="border-collapse: collapse; width: 100%; max-width: 600px;">
+  <tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold; width: 160px;">Customer Name</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.customer_name}</td></tr>
+  ${leadData.booking_id ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Booking ID</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.booking_id}</td></tr>` : ''}
+  ${leadData.email ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Email</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.email}</td></tr>` : ''}
+  ${leadData.phone ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Phone</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.phone}</td></tr>` : ''}
+  ${leadData.address ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Address</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.address}${leadData.city ? ', ' + leadData.city : ''}${leadData.postal_code ? ' ' + leadData.postal_code : ''}</td></tr>` : ''}
+  ${leadData.region ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Region</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.region}</td></tr>` : ''}
+  ${leadData.store_number ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Store</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">#${leadData.store_number}</td></tr>` : ''}
+  ${leadData.renovation_type ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Renovation Type</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.renovation_type}</td></tr>` : ''}
+  ${leadData.project_type ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Service</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.project_type}</td></tr>` : ''}
+  ${leadData.notes ? `<tr><td style="padding: 6px 12px; background: #f3f4f6; font-weight: bold;">Notes</td><td style="padding: 6px 12px; border-bottom: 1px solid #e5e7eb;">${leadData.notes}</td></tr>` : ''}
+</table>
+
+<p style="margin-top: 16px;">Please follow up with this customer as soon as possible.</p>
+<p>— Tri Coast OS</p>
+              `.trim(),
+            });
+            console.log(`Assignment email sent to ${assignedEmail}`);
+          } catch (e) {
+            console.log('Failed to send assignment email:', e.message);
+          }
+        }
+
         results.push({ messageId, created: true, lead_id: newLead.id, customer_name: leadData.customer_name });
       } catch (err) {
         console.error(`Error processing notification:`, err.message);
