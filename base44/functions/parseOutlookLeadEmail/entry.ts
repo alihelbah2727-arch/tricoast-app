@@ -35,6 +35,7 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - service_name: the raw service/project type text exactly as it appears in the email (e.g. "Bathroom Renovation Services", "Supply & Install", "Labour Only") — look for "Service" or "Project Type" fields
 - booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
 - store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
+- region: the full Canadian province name derived from the province abbreviation in the address (e.g. "ON" → "Ontario", "BC" → "British Columbia", "AB" → "Alberta", "QC" → "Quebec", "MB" → "Manitoba", "SK" → "Saskatchewan", "NS" → "Nova Scotia", "NB" → "New Brunswick", "NL" → "Newfoundland and Labrador", "PE" → "Prince Edward Island", "YT" → "Yukon", "NT" → "Northwest Territories", "NU" → "Nunavut") — look for the province abbreviation in the address field
 - notes: any other relevant details from the email including service details and additional information
 - source: always "Home Depot" if the email mentions Home Depot, otherwise "Outlook Email"
 
@@ -56,6 +57,7 @@ If this email does not appear to be a customer lead inquiry (e.g. it's spam, int
         service_name: { type: 'string' },
         booking_id: { type: 'string' },
         store_number: { type: 'string' },
+        region: { type: 'string' },
         notes: { type: 'string' },
         source: { type: 'string' },
       },
@@ -150,6 +152,7 @@ Deno.serve(async (req) => {
           project_type: extracted.service_name || null,
           booking_id: extracted.booking_id || null,
           store_number: extracted.store_number || null,
+          region: extracted.region || null,
           notes: extracted.notes || null,
           source: extracted.source || 'Home Depot',
           status: 'New',
