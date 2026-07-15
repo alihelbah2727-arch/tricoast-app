@@ -636,12 +636,7 @@ export default function Leads() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              {form.lead_number && (
-                <div className="col-span-2">
-                  <Label>Lead Number</Label>
-                  <Input value={form.lead_number} readOnly className="bg-muted/50 font-mono" />
-                </div>
-              )}
+
               <div className="col-span-2">
                 <Label>Customer Name *</Label>
                 <Input value={form.customer_name} onChange={e => { setDuplicateWarning(null); setForm(p => ({ ...p, customer_name: e.target.value })); }} placeholder="Full name" />
@@ -752,7 +747,12 @@ export default function Leads() {
               </div>
               <div className="col-span-2">
                 <Label>Notes</Label>
-                <Input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="Additional notes..." />
+                <textarea
+                  className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 min-h-[100px] resize-y"
+                  value={form.notes}
+                  onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
+                  placeholder="Additional notes..."
+                />
               </div>
               {!editingLead && (
                 <div className="col-span-2 flex items-center gap-2 pt-2">
