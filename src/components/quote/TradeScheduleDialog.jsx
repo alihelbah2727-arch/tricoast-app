@@ -121,11 +121,11 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
           </div>
 
           {materialOrderDate && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5 text-xs">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5 text-xs min-w-0">
               <div className="font-semibold text-amber-800 flex items-center gap-1.5">
                 <Bell className="w-3.5 h-3.5" /> Notifications that will be sent:
               </div>
-              <ul className="space-y-1 text-amber-700 pl-5 list-disc">
+              <ul className="space-y-1 text-amber-700 pl-5 list-disc break-words">
                 <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
                 <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
               </ul>
