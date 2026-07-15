@@ -36,7 +36,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   };
 
   // Group services by service_type/category in construction order (matches QuotePreview)
-  const isMerged = sourceQuotes && sourceQuotes.length > 0;
+  const isMergedQuote = sourceQuotes && sourceQuotes.length > 0;
   
   // Sort services by construction order before grouping
   const sortedServices = [...validServices].sort((a, b) => {
@@ -53,7 +53,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   });
   
   let serviceDescHtml = '';
-  if (isMerged) {
+  if (isMergedQuote) {
     // For merged quotes, group by renovation type first, then sort each group by construction order
     const renoGroups = {};
     validServices.forEach(s => {
@@ -106,7 +106,7 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   }
 
   let materialRowsHtml = '';
-  if (isMerged && validMaterials.some(m => m.source_renovation_type)) {
+  if (isMergedQuote && validMaterials.some(m => m.source_renovation_type)) {
     const matRenoGroups = {};
     validMaterials.forEach(m => {
       const key = m.source_renovation_type || quote.renovation_type || 'Materials';
