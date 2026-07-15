@@ -1,0 +1,67 @@
+{
+  "name": "Expense",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data da despesa"
+    },
+    "category_id": {
+      "type": "string",
+      "description": "Categoria de despesa"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Valor"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "dinheiro",
+        "pix",
+        "ted",
+        "boleto",
+        "cartao_credito",
+        "cartao_debito"
+      ],
+      "description": "Forma de pagamento"
+    },
+    "bank_account_id": {
+      "type": "string",
+      "description": "Conta banc\u00e1ria (se n\u00e3o for dinheiro)"
+    },
+    "cost_center_id": {
+      "type": "string",
+      "description": "Centro de custo"
+    },
+    "project_id": {
+      "type": "string",
+      "description": "Projeto"
+    },
+    "receipt_url": {
+      "type": "string",
+      "description": "Comprovante"
+    },
+    "created_by": {
+      "type": "string",
+      "description": "Criado por"
+    }
+  },
+  "required": [
+    "company_id",
+    "date",
+    "category_id",
+    "description",
+    "amount",
+    "payment_method"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Position",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome do cargo"
+    },
+    "base_salary": {
+      "type": "number",
+      "description": "Sal\u00e1rio base mensal"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o do cargo"
+    }
+  },
+  "required": [
+    "name",
+    "company_id"
+  ]
+}

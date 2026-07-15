@@ -1,0 +1,67 @@
+{
+  "name": "ManagerialSurvey",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "employee_id": {
+      "type": "string"
+    },
+    "evaluator_id": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data exata da avalia\u00e7\u00e3o"
+    },
+    "month_ref": {
+      "type": "string",
+      "description": "M\u00eas de refer\u00eancia YYYY-MM (uma avalia\u00e7\u00e3o por m\u00eas)"
+    },
+    "usa_epi": {
+      "type": "number"
+    },
+    "segue_seguranca": {
+      "type": "number"
+    },
+    "comunica_respeitosamente": {
+      "type": "number"
+    },
+    "aceita_feedback": {
+      "type": "number"
+    },
+    "interesse_aprender": {
+      "type": "number"
+    },
+    "proatividade": {
+      "type": "number"
+    },
+    "autonomia": {
+      "type": "number"
+    },
+    "multiplicador": {
+      "type": "number"
+    },
+    "comportamento": {
+      "type": "string",
+      "enum": [
+        "adequado",
+        "requer_atencao",
+        "inadequado"
+      ]
+    },
+    "observacoes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "employee_id",
+    "evaluator_id",
+    "date",
+    "month_ref",
+    "comportamento"
+  ]
+}

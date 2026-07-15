@@ -1,0 +1,59 @@
+{
+  "name": "ODSChecklist",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "ods_number": {
+      "type": "number",
+      "description": "N\u00famero do ODS"
+    },
+    "responsavel_id": {
+      "type": "string",
+      "description": "ID do respons\u00e1vel (ODSResponsavel)"
+    },
+    "responsavel_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "month": {
+      "type": "string",
+      "description": "M\u00eas de refer\u00eancia (YYYY-MM)"
+    },
+    "items": {
+      "type": "array",
+      "description": "Itens do checklist respondidos",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "default": []
+    },
+    "score": {
+      "type": "number",
+      "description": "% de itens marcados"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "ods_number",
+    "date"
+  ]
+}

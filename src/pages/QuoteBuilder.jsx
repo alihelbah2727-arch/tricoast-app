@@ -628,7 +628,8 @@ export default function QuoteBuilder() {
     if (isNew && leadId) {
       base44.entities.Lead.get(leadId).then(lead => {
         if (lead) {
-          const quoteNum = lead.lead_number ? generateQuoteNumber(lead.lead_number) : generateQuoteNumber();
+          const leadIdValue = lead.booking_id || lead.lead_number || lead.id;
+          const quoteNum = leadIdValue ? generateQuoteNumber(leadIdValue) : generateQuoteNumber();
           setQuote_raw(prev => ({
             ...prev,
             quote_number: quoteNum,

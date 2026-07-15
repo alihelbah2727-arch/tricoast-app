@@ -1,0 +1,23 @@
+{
+  "name": "CashbackGoal",
+  "type": "object",
+  "properties": {
+    "month": {
+      "type": "integer",
+      "description": "Month number (1-12)"
+    },
+    "year": {
+      "type": "integer",
+      "description": "4-digit year (e.g., 2026)"
+    },
+    "goal_amount": {
+      "type": "number",
+      "description": "Monthly cashback goal in dollars, stored to 2 decimal places"
+    }
+  },
+  "required": [
+    "month",
+    "year",
+    "goal_amount"
+  ]
+}

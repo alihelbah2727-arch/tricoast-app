@@ -1,0 +1,27 @@
+{
+  "name": "InventoryOutboundedEntry",
+  "type": "object",
+  "properties": {
+    "order_id": {
+      "type": "string",
+      "description": "LFOD/URVA UUID identifying the inventory entry (dedupe key)"
+    },
+    "audited_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this entry was audited"
+    },
+    "warehouse": {
+      "type": "string",
+      "enum": [
+        "LFOD",
+        "URVA"
+      ],
+      "description": "Which warehouse this entry came from"
+    }
+  },
+  "required": [
+    "order_id",
+    "audited_at"
+  ]
+}

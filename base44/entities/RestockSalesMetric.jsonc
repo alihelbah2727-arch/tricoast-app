@@ -1,0 +1,113 @@
+{
+  "name": "RestockSalesMetric",
+  "type": "object",
+  "properties": {
+    "sellerSku": {
+      "type": "string",
+      "description": "Unique \u2014 FK to RestockCatalogSKU"
+    },
+    "velocity7d": {
+      "type": "number",
+      "default": 0,
+      "description": "Units/day, 7-day rolling"
+    },
+    "velocity30d": {
+      "type": "number",
+      "default": 0,
+      "description": "Units/day, 30-day rolling"
+    },
+    "velocity90d": {
+      "type": "number",
+      "default": 0,
+      "description": "Units/day, 90-day rolling"
+    },
+    "velocityWeighted": {
+      "type": "number",
+      "default": 0,
+      "description": "Blended velocity: (velocity7d \u00d7 0.6) + (velocity30d \u00d7 0.4)"
+    },
+    "unitsSold7d": {
+      "type": "integer",
+      "default": 0,
+      "description": "Units sold in last 7 days"
+    },
+    "unitsSold30d": {
+      "type": "integer",
+      "default": 0,
+      "description": "Units sold in last 30 days"
+    },
+    "unitsSold90d": {
+      "type": "integer",
+      "default": 0,
+      "description": "Units sold in last 90 days"
+    },
+    "avgSalePrice7d": {
+      "type": "number",
+      "default": 0,
+      "description": "Average sale price last 7 days"
+    },
+    "avgSalePrice30d": {
+      "type": "number",
+      "default": 0,
+      "description": "Average sale price last 30 days"
+    },
+    "avgSalePrice90d": {
+      "type": "number",
+      "default": 0,
+      "description": "Average sale price last 90 days"
+    },
+    "unitsReturned90d": {
+      "type": "number",
+      "default": 0,
+      "description": "Units returned in last 90 days"
+    },
+    "returnRate90d": {
+      "type": "number",
+      "default": 0,
+      "description": "Return rate as a percentage e.g. 5 = 5%"
+    },
+    "lastReturnDate": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date of last return"
+    },
+    "daysOfCover": {
+      "type": "number",
+      "default": 0,
+      "description": "fulfillableQty \u00f7 velocityWeighted (capped at 999)"
+    },
+    "daysOfCoverWithInbound": {
+      "type": "number",
+      "default": 0,
+      "description": "totalPipelineQty \u00f7 velocityWeighted (capped at 999)"
+    },
+    "lastSoldDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of last sale"
+    },
+    "daysSinceLastSale": {
+      "type": "integer",
+      "default": 0,
+      "description": "Days since last sale"
+    },
+    "bucket": {
+      "type": "string",
+      "enum": [
+        "READY_FOR_RESTOCK",
+        "HEALTHY",
+        "IDLE",
+        "DEAD"
+      ],
+      "description": "Inventory health classification bucket"
+    },
+    "computedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When these metrics were last computed"
+    }
+  },
+  "required": [
+    "sellerSku"
+  ]
+}

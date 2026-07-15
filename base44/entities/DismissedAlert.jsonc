@@ -1,0 +1,17 @@
+{
+  "name": "DismissedAlert",
+  "type": "object",
+  "properties": {
+    "alert_id": {
+      "type": "string",
+      "description": "Gmail message ID of the dismissed alert"
+    },
+    "dismissed_by": {
+      "type": "string",
+      "description": "Email of the user who dismissed it"
+    }
+  },
+  "required": [
+    "alert_id"
+  ]
+}

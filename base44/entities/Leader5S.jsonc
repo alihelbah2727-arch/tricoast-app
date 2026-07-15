@@ -1,0 +1,73 @@
+{
+  "name": "Leader5S",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "employee_id": {
+      "type": "string",
+      "description": "ID do colaborador (v\u00ednculo com Employee)"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome completo do l\u00edder"
+    },
+    "role": {
+      "type": "string",
+      "description": "Cargo/fun\u00e7\u00e3o do l\u00edder"
+    },
+    "sector": {
+      "type": "string",
+      "enum": [
+        "fabrica",
+        "linha_producao",
+        "almoxarifado",
+        "estoque",
+        "refeitorio",
+        "escritorio",
+        "outros"
+      ],
+      "description": "Setor sob sua responsabilidade no 5S"
+    },
+    "area_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "IDs das \u00e1reas sob responsabilidade do l\u00edder"
+    },
+    "commitment_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data de assinatura do compromisso 5S"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone/WhatsApp de contato"
+    },
+    "photo_url": {
+      "type": "string",
+      "description": "Foto do l\u00edder"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "inativo"
+      ],
+      "default": "ativo"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "company_id",
+    "name",
+    "sector"
+  ]
+}

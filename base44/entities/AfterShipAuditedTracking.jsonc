@@ -1,0 +1,31 @@
+{
+  "name": "AfterShipAuditedTracking",
+  "type": "object",
+  "properties": {
+    "tracking_number": {
+      "type": "string",
+      "description": "Normalized tracking number (uppercase, trimmed)"
+    },
+    "audited_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this tracking was audited and ticket created"
+    },
+    "ticket_id": {
+      "type": "string",
+      "description": "ID of the ticket created from this audit"
+    },
+    "flag_type": {
+      "type": "string",
+      "enum": [
+        "Missing Units",
+        "Stuck In Transit"
+      ],
+      "description": "Type of flag determined from AfterShip tag"
+    }
+  },
+  "required": [
+    "tracking_number",
+    "audited_at"
+  ]
+}

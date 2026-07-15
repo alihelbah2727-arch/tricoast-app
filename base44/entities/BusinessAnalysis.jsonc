@@ -1,0 +1,62 @@
+{
+  "name": "BusinessAnalysis",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "title": {
+      "type": "string",
+      "description": "T\u00edtulo/cabe\u00e7alho da an\u00e1lise"
+    },
+    "conversation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Hist\u00f3rico da conversa"
+    },
+    "analysis_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data da an\u00e1lise"
+    },
+    "created_by": {
+      "type": "string",
+      "description": "E-mail do usu\u00e1rio que criou"
+    },
+    "summary": {
+      "type": "string",
+      "description": "Resumo da an\u00e1lise"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "em_andamento",
+        "concluida"
+      ],
+      "default": "em_andamento"
+    }
+  },
+  "required": [
+    "company_id",
+    "title",
+    "analysis_date"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "PlanoProducao",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "nome": {
+      "type": "string",
+      "description": "Nome/per\u00edodo do planejamento"
+    },
+    "costureiro_dia": {
+      "type": "number"
+    },
+    "time_costura": {
+      "type": "number"
+    },
+    "total_pecas": {
+      "type": "number"
+    },
+    "total_valor": {
+      "type": "number"
+    },
+    "projecao_dias": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "company_id",
+    "nome"
+  ]
+}

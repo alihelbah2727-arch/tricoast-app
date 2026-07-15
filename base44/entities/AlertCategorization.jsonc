@@ -1,0 +1,24 @@
+{
+  "name": "AlertCategorization",
+  "type": "object",
+  "properties": {
+    "alert_id": {
+      "type": "string",
+      "description": "Gmail message ID"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "order_confirmation",
+        "order_shipped",
+        "order_canceled",
+        "other"
+      ],
+      "description": "Manual category override"
+    }
+  },
+  "required": [
+    "alert_id",
+    "category"
+  ]
+}

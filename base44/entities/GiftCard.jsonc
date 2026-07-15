@@ -1,0 +1,140 @@
+{
+  "name": "GiftCard",
+  "type": "object",
+  "properties": {
+    "unique_id": {
+      "type": "string",
+      "description": "Unique identifier for this gift card"
+    },
+    "card_number": {
+      "type": "string",
+      "description": "Gift card number"
+    },
+    "pin": {
+      "type": "string",
+      "description": "Gift card PIN"
+    },
+    "supplier_name": {
+      "type": "string",
+      "description": "Gift card supplier (e.g., Walmart, Amazon)"
+    },
+    "face_value": {
+      "type": "number",
+      "description": "Face value of the gift card"
+    },
+    "purchase_price": {
+      "type": "number",
+      "description": "Purchase price paid"
+    },
+    "discount_percentage": {
+      "type": "number",
+      "description": "Calculated discount percentage"
+    },
+    "cash_used": {
+      "type": "number",
+      "default": 0,
+      "description": "Total cash used from the card"
+    },
+    "cash_remaining": {
+      "type": "number",
+      "description": "Remaining balance on the card"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "unused",
+        "partially_used",
+        "used",
+        "canceled_refunded",
+        "canceled_non_refunded",
+        "pending_resolution"
+      ],
+      "default": "unused",
+      "description": "Current status of the gift card"
+    },
+    "marked_as_losses": {
+      "type": "boolean",
+      "default": false,
+      "description": "Visual flag to indicate this card is marked as losses"
+    },
+    "supplier_issued_replacement": {
+      "type": "boolean",
+      "default": false,
+      "description": "Visual flag to indicate this card is marked as supplier issued replacement"
+    },
+    "supplier_replacement_created": {
+      "type": "boolean",
+      "default": false,
+      "description": "Flag indicating if replacement cards have been created for this card"
+    },
+    "purchase_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of purchase"
+    },
+    "order_number": {
+      "type": "string",
+      "description": "Blanket order number"
+    },
+    "distributor": {
+      "type": "string",
+      "description": "Distributor name"
+    },
+    "payment_method": {
+      "type": "string",
+      "description": "Payment method used"
+    },
+    "notes": {
+      "type": "string",
+      "description": "General notes"
+    },
+    "order_used": {
+      "type": "string",
+      "description": "Order(s) the card was used on"
+    },
+    "usage_history": {
+      "type": "array",
+      "description": "History of usage entries",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "order_description": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "history_notes": {
+      "type": "string",
+      "description": "Notes about card history and resolutions"
+    },
+    "original_card_id": {
+      "type": "string",
+      "description": "ID of the original card if this is a duplicate in GC Cancels"
+    },
+    "manually_reconciled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this item was manually marked as reconciled and removed from pending tracking"
+    }
+  },
+  "required": [
+    "card_number",
+    "supplier_name",
+    "face_value",
+    "purchase_price",
+    "purchase_date"
+  ]
+}

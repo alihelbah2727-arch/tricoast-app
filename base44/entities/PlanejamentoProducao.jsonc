@@ -1,0 +1,48 @@
+{
+  "name": "PlanejamentoProducao",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "plano_id": {
+      "type": "string",
+      "description": "ID do plano gravado (null = planejamento ativo)"
+    },
+    "lote": {
+      "type": "string",
+      "description": "Identifica\u00e7\u00e3o do lote / OP"
+    },
+    "fornecedor": {
+      "type": "string",
+      "description": "Nome do fornecedor / cliente"
+    },
+    "quantidade_pecas": {
+      "type": "number",
+      "description": "Quantidade de pe\u00e7as"
+    },
+    "operacoes_por_peca": {
+      "type": "number",
+      "description": "N\u00famero de opera\u00e7\u00f5es por pe\u00e7a"
+    },
+    "preco_unitario": {
+      "type": "number",
+      "description": "Pre\u00e7o por pe\u00e7a (R$)"
+    },
+    "previsao_inicio": {
+      "type": "string",
+      "format": "date"
+    },
+    "previsao_termino": {
+      "type": "string",
+      "format": "date"
+    },
+    "observacoes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "lote"
+  ]
+}

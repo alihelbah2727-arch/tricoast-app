@@ -1,0 +1,59 @@
+{
+  "name": "SupplierQualityScore",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "supplier_id": {
+      "type": "string",
+      "description": "ID do fornecedor (Contractor)"
+    },
+    "quarter": {
+      "type": "string",
+      "description": "Trimestre de refer\u00eancia, ex: 2024-Q1"
+    },
+    "total_lots_received": {
+      "type": "number",
+      "default": 0
+    },
+    "lots_rejected": {
+      "type": "number",
+      "default": 0
+    },
+    "rnc_count": {
+      "type": "number",
+      "description": "Quantidade de RNCs abertas",
+      "default": 0
+    },
+    "rnc_response_avg_hours": {
+      "type": "number",
+      "description": "M\u00e9dia de horas para resposta ao RNC"
+    },
+    "corrective_actions_implemented": {
+      "type": "number",
+      "default": 0
+    },
+    "score": {
+      "type": "number",
+      "description": "Score final 0-100"
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "qualificado",
+        "em_desenvolvimento",
+        "desqualificado"
+      ],
+      "default": "qualificado"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "supplier_id",
+    "quarter"
+  ]
+}

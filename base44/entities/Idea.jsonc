@@ -1,0 +1,23 @@
+{
+  "name": "Idea",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "The feature idea text"
+    },
+    "submitted_by": {
+      "type": "string",
+      "description": "Name of the person who submitted the idea"
+    },
+    "is_resolved": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the idea has been resolved"
+    }
+  },
+  "required": [
+    "text",
+    "submitted_by"
+  ]
+}

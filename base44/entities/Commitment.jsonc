@@ -1,0 +1,99 @@
+{
+  "name": "Commitment",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "commitment_type": {
+      "type": "string",
+      "enum": [
+        "pecas",
+        "frete",
+        "mao_de_obra",
+        "produto"
+      ],
+      "description": "Tipo de empenho"
+    },
+    "characteristic": {
+      "type": "string",
+      "enum": [
+        "producao",
+        "maquina",
+        "manutencao"
+      ],
+      "description": "Caracter\u00edstica do empenho"
+    },
+    "machine_id": {
+      "type": "string",
+      "description": "M\u00e1quina vinculada (quando caracter\u00edstica = maquina)"
+    },
+    "person_type": {
+      "type": "string",
+      "enum": [
+        "juridica",
+        "fisica"
+      ],
+      "description": "Tipo de pessoa que receber\u00e1 o pagamento"
+    },
+    "recipient_name": {
+      "type": "string",
+      "description": "Nome do destinat\u00e1rio"
+    },
+    "document": {
+      "type": "string",
+      "description": "CPF ou CNPJ"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o do empenho"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Valor total"
+    },
+    "balance": {
+      "type": "number",
+      "description": "Saldo em aberto"
+    },
+    "issue_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data de emiss\u00e3o"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data prevista de pagamento"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "parcial",
+        "pago",
+        "reprovado"
+      ],
+      "default": "pendente",
+      "description": "Status do empenho"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es"
+    },
+    "requested_by": {
+      "type": "string",
+      "description": "Solicitado por (email)"
+    }
+  },
+  "required": [
+    "company_id",
+    "commitment_type",
+    "characteristic",
+    "person_type",
+    "recipient_name",
+    "amount",
+    "issue_date"
+  ]
+}

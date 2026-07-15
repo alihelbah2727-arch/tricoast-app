@@ -1,0 +1,17 @@
+{
+  "name": "CommissionUser",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name matching the Google Sheet name column"
+    },
+    "email": {
+      "type": "string",
+      "description": "Login email of the team member \u2014 used to auto-lock their commission view"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "name": "SalesOrder",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "number": {
+      "type": "string",
+      "description": "N\u00famero do pedido (ex: PV-2026-0001)"
+    },
+    "client_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "mto",
+        "mts"
+      ],
+      "default": "mto",
+      "description": "MTO = Make-to-Order, MTS = Make-to-Stock"
+    },
+    "issue_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "delivery_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "aguardando_aprovacao",
+        "aprovado",
+        "em_producao",
+        "faturado",
+        "entregue",
+        "cancelado"
+      ],
+      "default": "rascunho"
+    },
+    "financial_status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "sinal_pago",
+        "aprovado",
+        "cancelado"
+      ],
+      "default": "pendente"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        }
+      },
+      "default": []
+    },
+    "total_amount": {
+      "type": "number"
+    },
+    "discount": {
+      "type": "number",
+      "default": 0
+    },
+    "net_amount": {
+      "type": "number"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "bom_exploded": {
+      "type": "boolean",
+      "default": false
+    },
+    "purchase_orders_generated": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "company_id",
+    "client_id",
+    "issue_date"
+  ]
+}

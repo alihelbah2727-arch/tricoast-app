@@ -1,0 +1,62 @@
+{
+  "name": "DistributorSession",
+  "type": "object",
+  "properties": {
+    "distributor_id": {
+      "type": "string",
+      "description": "ID do colaborador que \u00e9 o distribuidor"
+    },
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa/unidade"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data da sess\u00e3o"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "composing",
+        "active",
+        "finished"
+      ],
+      "default": "composing",
+      "description": "composing = montando equipe, active = em distribui\u00e7\u00e3o, finished = encerrada"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "team_members": {
+      "type": "array",
+      "description": "Costureiros da equipe do distribuidor nesta sess\u00e3o",
+      "items": {
+        "type": "object",
+        "properties": {
+          "employee_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "distributor_id",
+    "company_id",
+    "date"
+  ]
+}

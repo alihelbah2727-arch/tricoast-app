@@ -1,0 +1,88 @@
+{
+  "name": "CardTransaction",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "origin_type": {
+      "type": "string",
+      "enum": [
+        "receivable",
+        "payable",
+        "expense"
+      ],
+      "description": "Origem da transa\u00e7\u00e3o"
+    },
+    "origin_id": {
+      "type": "string",
+      "description": "ID da origem"
+    },
+    "card_type": {
+      "type": "string",
+      "enum": [
+        "cartao_credito",
+        "cartao_debito"
+      ],
+      "description": "Tipo de cart\u00e3o"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "entrada",
+        "saida"
+      ],
+      "description": "Entrada (recebimento) ou Sa\u00edda (pagamento)"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Valor bruto"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "description": {
+      "type": "string"
+    },
+    "contact_name": {
+      "type": "string",
+      "description": "Nome do cliente/fornecedor"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "baixado",
+        "cancelado"
+      ],
+      "default": "pendente"
+    },
+    "bank_account_id": {
+      "type": "string",
+      "description": "Conta onde foi liquidado"
+    },
+    "settlement_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "bank_fee": {
+      "type": "number",
+      "default": 0,
+      "description": "Taxa banc\u00e1ria"
+    },
+    "net_amount": {
+      "type": "number",
+      "description": "Valor l\u00edquido ap\u00f3s taxas"
+    }
+  },
+  "required": [
+    "company_id",
+    "origin_type",
+    "card_type",
+    "direction",
+    "amount",
+    "date",
+    "description"
+  ]
+}

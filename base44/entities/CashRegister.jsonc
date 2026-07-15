@@ -1,0 +1,36 @@
+{
+  "name": "CashRegister",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome do caixa"
+    },
+    "branch": {
+      "type": "string",
+      "description": "Filial/Turno"
+    },
+    "initial_balance": {
+      "type": "number",
+      "default": 0,
+      "description": "Saldo inicial"
+    },
+    "current_balance": {
+      "type": "number",
+      "default": 0,
+      "description": "Saldo atual"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "company_id",
+    "name"
+  ]
+}

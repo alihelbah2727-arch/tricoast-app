@@ -1,0 +1,58 @@
+{
+  "name": "RestockOrderLineItem",
+  "type": "object",
+  "properties": {
+    "amazonOrderId": {
+      "type": "string",
+      "description": "Amazon order ID"
+    },
+    "sellerSku": {
+      "type": "string",
+      "description": "FK to RestockCatalogSKU"
+    },
+    "asin": {
+      "type": "string",
+      "description": "Amazon ASIN"
+    },
+    "purchaseDate": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Order purchase date/time (UTC)"
+    },
+    "quantity": {
+      "type": "integer",
+      "default": 0,
+      "description": "Units ordered"
+    },
+    "itemPrice": {
+      "type": "number",
+      "description": "Price per unit"
+    },
+    "orderStatus": {
+      "type": "string",
+      "description": "Shipped / Cancelled / etc."
+    },
+    "fulfillmentChannel": {
+      "type": "string",
+      "description": "AFN (FBA) or MFN (FBM)"
+    },
+    "salesChannel": {
+      "type": "string",
+      "description": "Marketplace \u2014 Amazon.com / Amazon.ca / Amazon.com.mx"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD",
+      "description": "Currency code"
+    },
+    "syncedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this record was synced"
+    }
+  },
+  "required": [
+    "amazonOrderId",
+    "sellerSku"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "name": "BenefitAgreementAcceptance",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "employee_id": {
+      "type": "string",
+      "description": "ID do colaborador"
+    },
+    "benefit_agreement_id": {
+      "type": "string",
+      "description": "ID do conv\u00eanio"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected"
+      ],
+      "default": "pending",
+      "description": "Status do aceite"
+    },
+    "acceptance_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora do aceite"
+    },
+    "face_biometry_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se a biometria facial foi verificada"
+    },
+    "email_code_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o c\u00f3digo de email foi verificado"
+    },
+    "verification_code": {
+      "type": "string",
+      "description": "C\u00f3digo de verifica\u00e7\u00e3o enviado por email"
+    },
+    "verification_code_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Quando o c\u00f3digo expira"
+    },
+    "document_url": {
+      "type": "string",
+      "description": "URL do termo de aceite assinado em PDF"
+    },
+    "signature_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp da assinatura"
+    }
+  },
+  "required": [
+    "company_id",
+    "employee_id",
+    "benefit_agreement_id"
+  ]
+}

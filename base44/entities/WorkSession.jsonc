@@ -1,0 +1,103 @@
+{
+  "name": "WorkSession",
+  "type": "object",
+  "properties": {
+    "employee_id": {
+      "type": "string",
+      "description": "ID do Colaborador"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "working",
+        "paused",
+        "finished"
+      ],
+      "default": "working"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "total_pause_duration": {
+      "type": "number",
+      "description": "Total em milissegundos",
+      "default": 0
+    },
+    "active_tasks": {
+      "type": "array",
+      "description": "Tarefas sendo executadas simultaneamente",
+      "items": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string"
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "machine_id": {
+            "type": "string",
+            "description": "ID da m\u00e1quina selecionada"
+          },
+          "is_manual": {
+            "type": "boolean",
+            "description": "Se \u00e9 trabalho manual (sem m\u00e1quina registrada)"
+          },
+          "machine_number": {
+            "type": "string",
+            "description": "N\u00famero da m\u00e1quina manual"
+          },
+          "slot_index": {
+            "type": "number",
+            "description": "\u00cdndice do slot (para m\u00e1quinas alternadas)"
+          },
+          "suspended_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp de suspens\u00e3o (standby)"
+          }
+        }
+      },
+      "default": []
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "start",
+              "pause",
+              "resume",
+              "stop"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "employee_id",
+    "date",
+    "start_time"
+  ]
+}

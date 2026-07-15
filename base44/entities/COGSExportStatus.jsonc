@@ -1,0 +1,39 @@
+{
+  "name": "COGSExportStatus",
+  "type": "object",
+  "properties": {
+    "asin": {
+      "type": "string",
+      "description": "Amazon ASIN"
+    },
+    "sku": {
+      "type": "string",
+      "description": "Product SKU"
+    },
+    "week_period": {
+      "type": "string",
+      "description": "Week period in format yyyy-MM-dd_to_yyyy-MM-dd"
+    },
+    "month_year": {
+      "type": "string",
+      "description": "Month-year string, e.g. 2026-04"
+    },
+    "status": {
+      "type": "string",
+      "description": "COGS export status"
+    },
+    "amazon_units": {
+      "type": "number",
+      "description": "Amazon units for this period"
+    },
+    "lfod_units": {
+      "type": "number",
+      "description": "LFOD units for this period"
+    },
+    "urva_units": {
+      "type": "number",
+      "description": "Urva units for this period"
+    }
+  },
+  "required": []
+}

@@ -1,0 +1,37 @@
+{
+  "name": "AfterShipSubmittedTracking",
+  "type": "object",
+  "properties": {
+    "tracking_number": {
+      "type": "string",
+      "description": "Normalized tracking number (uppercase, trimmed)"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this tracking was submitted/imported"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "modal_submission",
+        "csv_import"
+      ],
+      "description": "Where this tracking came from"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "duplicate"
+      ],
+      "description": "Whether it was newly created or already existed in AfterShip"
+    }
+  },
+  "required": [
+    "tracking_number",
+    "submitted_at",
+    "source",
+    "status"
+  ]
+}

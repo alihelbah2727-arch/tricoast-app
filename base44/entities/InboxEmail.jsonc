@@ -1,0 +1,52 @@
+{
+  "name": "InboxEmail",
+  "type": "object",
+  "properties": {
+    "email_id": {
+      "type": "string",
+      "description": "Gmail message ID (empty for not_found records)"
+    },
+    "order_number": {
+      "type": "string",
+      "description": "Matched order number"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "sender": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "snippet": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "order_confirmation",
+        "order_shipped",
+        "order_canceled",
+        "action_required",
+        "needs_review",
+        "other"
+      ]
+    },
+    "review_reason": {
+      "type": "string",
+      "description": "Reason this email was flagged for manual review"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "found",
+        "not_found"
+      ],
+      "default": "found"
+    }
+  },
+  "required": [
+    "status"
+  ]
+}

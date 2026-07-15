@@ -1,0 +1,51 @@
+{
+  "name": "CommitmentPayment",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "commitment_id": {
+      "type": "string",
+      "description": "ID do empenho"
+    },
+    "payment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "amount_paid": {
+      "type": "number"
+    },
+    "category_id": {
+      "type": "string",
+      "description": "Categoria financeira"
+    },
+    "description": {
+      "type": "string"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "dinheiro",
+        "pix",
+        "ted",
+        "boleto",
+        "cartao_credito",
+        "cartao_debito"
+      ]
+    },
+    "bank_account_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "commitment_id",
+    "payment_date",
+    "amount_paid",
+    "payment_method"
+  ]
+}

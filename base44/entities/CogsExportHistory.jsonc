@@ -1,0 +1,50 @@
+{
+  "name": "CogsExportHistory",
+  "type": "object",
+  "properties": {
+    "week_period": {
+      "type": "string",
+      "description": "Week period key, e.g. 2026-04-08_to_2026-04-15"
+    },
+    "month_year": {
+      "type": "string",
+      "description": "Month-year string, e.g. 2026-04"
+    },
+    "week_label": {
+      "type": "string",
+      "description": "Human-readable week label, e.g. Week 2 \u2014 April 8\u201315"
+    },
+    "asin": {
+      "type": "string",
+      "description": "Amazon ASIN"
+    },
+    "sku": {
+      "type": "string",
+      "description": "Product SKU"
+    },
+    "total_qty": {
+      "type": "number",
+      "description": "Total quantity for this ASIN+SKU in the period"
+    },
+    "total_amount": {
+      "type": "number",
+      "description": "Total cost amount for this ASIN+SKU in the period"
+    },
+    "old_batch": {
+      "type": "number",
+      "description": "Old batch value (Amazon + LFOD + Urva units)"
+    },
+    "new_batch": {
+      "type": "number",
+      "description": "New batch value (total_qty)"
+    },
+    "status": {
+      "type": "string",
+      "description": "COGS export status at time of snapshot"
+    }
+  },
+  "required": [
+    "week_period",
+    "month_year"
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "name": "Batch",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "productive_unit_id": {
+      "type": "string",
+      "description": "ID da unidade produtiva (matriz ou filial)"
+    },
+    "code": {
+      "type": "string",
+      "description": "C\u00f3digo do Lote"
+    },
+    "client_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string",
+      "description": "ID do produto cadastrado"
+    },
+    "article_id": {
+      "type": "string",
+      "description": "ID do artigo vinculado (alternativa ao produto)"
+    },
+    "vinculo_type": {
+      "type": "string",
+      "enum": [
+        "produto",
+        "artigo"
+      ],
+      "default": "produto",
+      "description": "Tipo de v\u00ednculo: produto ou artigo"
+    },
+    "product_type": {
+      "type": "string",
+      "description": "Status do produto"
+    },
+    "ordem_producao": {
+      "type": "string",
+      "description": "Ordem de produ\u00e7\u00e3o"
+    },
+    "ordem_servicos": {
+      "type": "string",
+      "description": "Ordem de servi\u00e7os"
+    },
+    "quantity": {
+      "type": "number"
+    },
+    "price_per_piece": {
+      "type": "number",
+      "description": "Pre\u00e7o por pe\u00e7a"
+    },
+    "destination": {
+      "type": "string",
+      "enum": [
+        "producao",
+        "estoque",
+        "entregue"
+      ],
+      "default": "producao",
+      "description": "Destino do lote"
+    },
+    "controlar_pacotes": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se deve controlar pacotes individualmente"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "received",
+        "in_production",
+        "completed"
+      ],
+      "default": "received"
+    },
+    "current_stage": {
+      "type": "string",
+      "enum": [
+        "aguardando",
+        "preparacao",
+        "dianteiro",
+        "traseiro",
+        "acoplamento",
+        "revisao",
+        "concluido"
+      ],
+      "default": "aguardando"
+    },
+    "entry_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "entry_note": {
+      "type": "string",
+      "description": "Nota de entrada / Nota Fiscal"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "delivery_type": {
+      "type": "string",
+      "enum": [
+        "total",
+        "parcial"
+      ],
+      "description": "Tipo de entrega"
+    },
+    "delivered_quantity": {
+      "type": "number",
+      "description": "Quantidade entregue (para entrega parcial)"
+    },
+    "transferred_operations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "IDs das opera\u00e7\u00f5es recebidas via transfer\u00eancia (lote espelho de opera\u00e7\u00f5es)"
+    },
+    "transfers": {
+      "type": "array",
+      "description": "Hist\u00f3rico de transfer\u00eancias de unidade produtiva",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "lote",
+              "grade",
+              "operacoes"
+            ],
+            "description": "Tipo de transfer\u00eancia"
+          },
+          "from_unit_id": {
+            "type": "string"
+          },
+          "to_unit_id": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Quantidade transferida (grade)"
+          },
+          "isReceived": {
+            "type": "boolean",
+            "description": "Se este registro \u00e9 o lado receptor da transfer\u00eancia"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "operation_id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "code",
+    "quantity",
+    "client_id",
+    "entry_date",
+    "company_id"
+  ]
+}

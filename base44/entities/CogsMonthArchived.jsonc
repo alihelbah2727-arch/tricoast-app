@@ -1,0 +1,13 @@
+{
+  "name": "CogsMonthArchived",
+  "type": "object",
+  "properties": {
+    "month_year": {
+      "type": "string",
+      "description": "Month-year that was archived, e.g. 2026-03"
+    }
+  },
+  "required": [
+    "month_year"
+  ]
+}

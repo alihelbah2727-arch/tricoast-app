@@ -1,0 +1,46 @@
+{
+  "name": "ProductionLog",
+  "type": "object",
+  "properties": {
+    "batch_id": {
+      "type": "string"
+    },
+    "operation_id": {
+      "type": "string"
+    },
+    "employee_id": {
+      "type": "string"
+    },
+    "work_session_id": {
+      "type": "string"
+    },
+    "machine_id": {
+      "type": "string",
+      "description": "ID da m\u00e1quina utilizada"
+    },
+    "quantity": {
+      "type": "number"
+    },
+    "duration_minutes": {
+      "type": "number"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es do registro (ex: origem cron\u00f4metro)"
+    }
+  },
+  "required": [
+    "batch_id",
+    "operation_id",
+    "employee_id",
+    "quantity"
+  ]
+}

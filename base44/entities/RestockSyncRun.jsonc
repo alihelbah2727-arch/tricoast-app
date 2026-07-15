@@ -1,0 +1,56 @@
+{
+  "name": "RestockSyncRun",
+  "type": "object",
+  "properties": {
+    "syncType": {
+      "type": "string",
+      "enum": [
+        "catalog",
+        "orders",
+        "inventory",
+        "metrics"
+      ],
+      "description": "Type of sync run"
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the sync started"
+    },
+    "completedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the sync completed"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "RUNNING",
+        "SUCCESS",
+        "FAILED"
+      ],
+      "description": "Current status of this sync run"
+    },
+    "triggeredBy": {
+      "type": "string",
+      "enum": [
+        "schedule",
+        "manual"
+      ],
+      "description": "What triggered this sync run"
+    },
+    "errorMessage": {
+      "type": "string",
+      "description": "Error message if status is FAILED"
+    },
+    "summary": {
+      "type": "string",
+      "description": "JSON string e.g. \"Created 5, Updated 200\""
+    }
+  },
+  "required": [
+    "syncType",
+    "status",
+    "triggeredBy"
+  ]
+}

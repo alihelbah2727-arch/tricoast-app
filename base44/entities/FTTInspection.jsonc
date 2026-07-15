@@ -1,0 +1,87 @@
+{
+  "name": "FTTInspection",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "number": {
+      "type": "string",
+      "description": "N\u00famero FTT (ex: FTT-2026-0001)"
+    },
+    "batch_id": {
+      "type": "string",
+      "description": "ID do lote inspecionado"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "inspector_type": {
+      "type": "string",
+      "enum": [
+        "interno",
+        "externo"
+      ],
+      "default": "interno",
+      "description": "Tipo do inspetor respons\u00e1vel"
+    },
+    "inspector_id": {
+      "type": "string",
+      "description": "ID do inspetor (interno ou externo)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "em_andamento",
+        "concluida"
+      ],
+      "default": "pendente"
+    },
+    "total_evaluated": {
+      "type": "number"
+    },
+    "total_approved_first_pass": {
+      "type": "number"
+    },
+    "total_with_problems": {
+      "type": "number"
+    },
+    "ftt_rate": {
+      "type": "number"
+    },
+    "operation_defects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "operation_name": {
+            "type": "string"
+          },
+          "process_stage": {
+            "type": "string"
+          },
+          "qty_defects": {
+            "type": "number"
+          },
+          "defect_description": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "batch_id",
+    "date"
+  ]
+}

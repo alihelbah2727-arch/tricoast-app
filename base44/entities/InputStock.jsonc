@@ -1,0 +1,57 @@
+{
+  "name": "InputStock",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "tecido",
+        "aviamento",
+        "embalagem",
+        "outros"
+      ],
+      "default": "tecido"
+    },
+    "unit": {
+      "type": "string",
+      "default": "m",
+      "description": "m, kg, un, p\u00e7"
+    },
+    "current_stock": {
+      "type": "number",
+      "default": 0
+    },
+    "reserved_stock": {
+      "type": "number",
+      "default": 0
+    },
+    "min_stock": {
+      "type": "number",
+      "default": 0
+    },
+    "unit_cost": {
+      "type": "number"
+    },
+    "supplier_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "name",
+    "category",
+    "unit"
+  ]
+}

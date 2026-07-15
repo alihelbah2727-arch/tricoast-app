@@ -1,0 +1,31 @@
+{
+  "name": "Package",
+  "type": "object",
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "description": "ID do lote"
+    },
+    "nome": {
+      "type": "string",
+      "description": "Nome/Identifica\u00e7\u00e3o do pacote"
+    },
+    "quantidade": {
+      "type": "number",
+      "description": "Quantidade de pe\u00e7as no pacote"
+    },
+    "cor": {
+      "type": "string",
+      "description": "Cor do pacote"
+    },
+    "tamanho": {
+      "type": "string",
+      "description": "Tamanho do pacote"
+    }
+  },
+  "required": [
+    "batch_id",
+    "nome",
+    "quantidade"
+  ]
+}

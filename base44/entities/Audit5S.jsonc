@@ -1,0 +1,89 @@
+{
+  "name": "Audit5S",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "area_id": {
+      "type": "string",
+      "description": "ID da \u00e1rea auditada"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data da auditoria"
+    },
+    "auditor_id": {
+      "type": "string",
+      "description": "ID do auditor (membro do comit\u00ea)"
+    },
+    "auditor_name": {
+      "type": "string",
+      "description": "Nome do auditor"
+    },
+    "score_seiri": {
+      "type": "number",
+      "description": "Nota Utiliza\u00e7\u00e3o (0-100)"
+    },
+    "score_seiton": {
+      "type": "number",
+      "description": "Nota Organiza\u00e7\u00e3o (0-100)"
+    },
+    "score_seiso": {
+      "type": "number",
+      "description": "Nota Limpeza (0-100)"
+    },
+    "score_seiketsu": {
+      "type": "number",
+      "description": "Nota Padroniza\u00e7\u00e3o (0-100)"
+    },
+    "score_shitsuke": {
+      "type": "number",
+      "description": "Nota Disciplina (0-100)"
+    },
+    "total_score": {
+      "type": "number",
+      "description": "M\u00e9dia geral (0-100)"
+    },
+    "observations": {
+      "type": "object",
+      "properties": {
+        "seiri": {
+          "type": "string"
+        },
+        "seiton": {
+          "type": "string"
+        },
+        "seiso": {
+          "type": "string"
+        },
+        "seiketsu": {
+          "type": "string"
+        },
+        "shitsuke": {
+          "type": "string"
+        }
+      },
+      "description": "Observa\u00e7\u00f5es por senso"
+    },
+    "photo_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Fotos de evid\u00eancia"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es gerais e recomenda\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "company_id",
+    "area_id",
+    "date"
+  ]
+}

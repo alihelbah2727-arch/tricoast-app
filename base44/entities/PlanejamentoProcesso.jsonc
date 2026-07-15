@@ -1,0 +1,88 @@
+{
+  "name": "PlanejamentoProcesso",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "plano_id": {
+      "type": "string",
+      "description": "ID do plano (para agrupar planejamentos)"
+    },
+    "nome": {
+      "type": "string",
+      "description": "Nome do planejamento (ex: Semana 26/jun)"
+    },
+    "data_inicio": {
+      "type": "string",
+      "format": "date"
+    },
+    "data_fim": {
+      "type": "string",
+      "format": "date"
+    },
+    "processos": {
+      "type": "array",
+      "description": "Lista de processos e seus lotes por dia",
+      "items": {
+        "type": "object",
+        "properties": {
+          "processo": {
+            "type": "string",
+            "description": "Nome do processo (ex: PREPARA\u00c7\u00c3O)"
+          },
+          "dias": {
+            "type": "array",
+            "description": "Lotes por dia (na ordem da data_inicio)",
+            "items": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "lotes": {
+                  "type": "string",
+                  "description": "C\u00f3digo(s) do(s) lote(s) separados por /"
+                }
+              }
+            }
+          }
+        }
+      },
+      "default": []
+    },
+    "lotes_resumo": {
+      "type": "array",
+      "description": "Resumo dos lotes com fornecedor, quantidade e pre\u00e7o",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lote": {
+            "type": "string"
+          },
+          "fornecedor": {
+            "type": "string",
+            "description": "Nome do fornecedor/cliente"
+          },
+          "quantidade": {
+            "type": "number"
+          },
+          "preco": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        }
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "company_id",
+    "nome",
+    "data_inicio",
+    "data_fim"
+  ]
+}

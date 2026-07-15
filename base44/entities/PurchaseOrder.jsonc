@@ -1,0 +1,82 @@
+{
+  "name": "PurchaseOrder",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string"
+    },
+    "number": {
+      "type": "string",
+      "description": "N\u00famero do pedido (ex: PC-2026-0001)"
+    },
+    "supplier_id": {
+      "type": "string"
+    },
+    "sales_order_id": {
+      "type": "string",
+      "description": "Pedido de venda origem (MTO)"
+    },
+    "issue_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "expected_delivery": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "enviado",
+        "confirmado",
+        "recebido_parcial",
+        "recebido",
+        "cancelado"
+      ],
+      "default": "rascunho"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "input_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "quantity_received": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      },
+      "default": []
+    },
+    "total_amount": {
+      "type": "number"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "company_id",
+    "supplier_id",
+    "issue_date"
+  ]
+}

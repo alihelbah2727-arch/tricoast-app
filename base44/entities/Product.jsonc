@@ -1,0 +1,102 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "code": {
+      "type": "string",
+      "description": "C\u00f3digo do produto"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome do produto"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "insumo",
+        "imobilizado",
+        "moveis_utensilios",
+        "pecas",
+        "material_producao",
+        "consumo",
+        "limpeza",
+        "manutencao",
+        "epi"
+      ],
+      "description": "Categoria do produto"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unidade de medida (un, kg, m, etc)"
+    },
+    "cost_price": {
+      "type": "number",
+      "description": "Pre\u00e7o de custo"
+    },
+    "sale_price": {
+      "type": "number",
+      "description": "Pre\u00e7o de venda"
+    },
+    "stock_quantity": {
+      "type": "number",
+      "default": 0,
+      "description": "Quantidade em estoque"
+    },
+    "minimum_stock": {
+      "type": "number",
+      "description": "Estoque m\u00ednimo"
+    },
+    "description": {
+      "type": "string",
+      "description": "Descri\u00e7\u00e3o do produto"
+    },
+    "depreciation_rate": {
+      "type": "number",
+      "description": "Taxa de deprecia\u00e7\u00e3o mensal em percentual (%)"
+    },
+    "depreciation_months": {
+      "type": "number",
+      "description": "Tempo de deprecia\u00e7\u00e3o em meses"
+    },
+    "operations_config": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number"
+          },
+          "process_stage": {
+            "type": "string"
+          },
+          "complexity_level": {
+            "type": "string",
+            "enum": [
+              "baixo_complexo",
+              "medio_complexo",
+              "muito_complexo"
+            ]
+          },
+          "custom_hourly_target": {
+            "type": "number"
+          }
+        }
+      },
+      "default": [],
+      "description": "Configura\u00e7\u00e3o das opera\u00e7\u00f5es para Material Produ\u00e7\u00e3o"
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "category",
+    "company_id"
+  ]
+}

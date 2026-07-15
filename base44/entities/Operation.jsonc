@@ -1,0 +1,56 @@
+{
+  "name": "Operation",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "ID da empresa"
+    },
+    "name": {
+      "type": "string"
+    },
+    "process_stage": {
+      "type": "string",
+      "enum": [
+        "preparacao",
+        "dianteiro",
+        "traseiro",
+        "acoplamento",
+        "revisao"
+      ],
+      "description": "Etapa do processo produtivo"
+    },
+    "machine_type": {
+      "type": "string",
+      "enum": [
+        "Reta",
+        "Overlock",
+        "Galoneira",
+        "Travete",
+        "Botoneira",
+        "Manual",
+        "Outros"
+      ],
+      "description": "Tipo de m\u00e1quina necess\u00e1ria"
+    },
+    "hourly_target": {
+      "type": "number",
+      "description": "Quantidade de opera\u00e7\u00f5es por hora (60 min)"
+    },
+    "average_time_per_operation": {
+      "type": "number",
+      "description": "Tempo m\u00e9dio por opera\u00e7\u00e3o em minutos (calculado: 60 / hourly_target)"
+    },
+    "price_per_unit": {
+      "type": "number",
+      "description": "Valor pago por opera\u00e7\u00e3o (se aplic\u00e1vel)"
+    }
+  },
+  "required": [
+    "name",
+    "process_stage",
+    "machine_type",
+    "hourly_target",
+    "company_id"
+  ]
+}
