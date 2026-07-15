@@ -40,6 +40,13 @@ function JobCard({ quote, materialLineItems, quoteReports }) {
     ? Object.values(quote.trade_start_dates).filter(Boolean).sort().pop()
     : null;
 
+  const safeFormat = (dateStr) => {
+    try {
+      const d = new Date(dateStr.includes('T') ? dateStr : dateStr + 'T12:00:00');
+      return isNaN(d.getTime()) ? dateStr : format(d, 'MMM d, yyyy');
+    } catch { return dateStr; }
+  };
+
   const hasIssue = missingEta > 0;
   const isActive = latestStartDate && new Date(latestStartDate) <= new Date();
   const p2Pending = report?.payment_1_verified && !report?.payment_2_verified;
@@ -73,7 +80,7 @@ function JobCard({ quote, materialLineItems, quoteReports }) {
           {latestStartDate && (
             <span className="flex items-center gap-1 text-muted-foreground">
               <CalendarDays className="w-3.5 h-3.5" />
-              Start: {format(new Date(latestStartDate + 'T12:00:00'), 'MMM d, yyyy')}
+              Start: {safeFormat(latestStartDate)}
             </span>
           )}
           {onlineMats.length > 0 && (
@@ -107,7 +114,7 @@ function JobCard({ quote, materialLineItems, quoteReports }) {
               <div className="flex flex-wrap gap-2">
                 {Object.entries(quote.trade_start_dates).filter(([, v]) => v).map(([trade, date]) => (
                   <span key={trade} className="text-xs bg-card border rounded-md px-2 py-1">
-                    <span className="font-medium">{trade}:</span> {format(new Date(date + 'T12:00:00'), 'MMM d')}
+                    <span className="font-medium">{trade}:</span> {safeFormat(date)}
                   </span>
                 ))}
               </div>
