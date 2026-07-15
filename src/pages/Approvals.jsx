@@ -452,14 +452,6 @@ export default function Approvals() {
                       >
                         <ExternalLink className="w-3 h-3" /> Open Quote
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs gap-1 whitespace-nowrap"
-                        onClick={() => window.open(`/quote/${review.quote_id}?tab=services`, '_blank')}
-                      >
-                        <HardHat className="w-3 h-3" /> Open Scopes
-                      </Button>
                       {review.status === 'Pending' && isAdmin && (
                         <div className="flex gap-1.5">
                           <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
