@@ -55,6 +55,8 @@ export default function SalesManagerDashboard() {
   const [endDate, setEndDate] = useState('');
   const [targetMonth, setTargetMonth] = useState(new Date().toISOString().slice(0, 7));
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [storeSearch, setStoreSearch] = useState('');
+  const [storeDropdownOpen, setStoreDropdownOpen] = useState(false);
 
   const { data: leads = [] } = useQuery({
     queryKey: ['sales-mgr-leads'],
@@ -293,15 +295,42 @@ export default function SalesManagerDashboard() {
             </select>
           )}
 
-          {/* Store select */}
-          <select
-            value={selectedStore}
-            onChange={e => setSelectedStore(e.target.value)}
-            className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7"
-          >
-            <option value="">All Stores</option>
-            {stores.map(s => <option key={s.number} value={s.number}>{s.number} — {s.name}</option>)}
-          </select>
+          {/* Store combobox */}
+          <div className="relative">
+            <input
+              type="text"
+              placeholder={selectedStore ? (stores.find(s => s.number === selectedStore) ? `${stores.find(s => s.number === selectedStore).number} — ${stores.find(s => s.number === selectedStore).name}` : selectedStore) : 'All Stores'}
+              value={storeSearch}
+              onChange={e => { setStoreSearch(e.target.value); setStoreDropdownOpen(true); }}
+              onFocus={() => setStoreDropdownOpen(true)}
+              onBlur={() => setTimeout(() => setStoreDropdownOpen(false), 150)}
+              className="text-xs border rounded-lg px-2.5 py-1.5 bg-background h-7 w-40 outline-none focus:ring-1 focus:ring-ring"
+            />
+            {storeDropdownOpen && (
+              <div className="absolute z-50 top-full mt-1 left-0 bg-background border rounded-lg shadow-lg max-h-52 overflow-y-auto min-w-[180px]">
+                <div
+                  className="px-3 py-1.5 text-xs cursor-pointer hover:bg-muted"
+                  onMouseDown={() => { setSelectedStore(''); setStoreSearch(''); setStoreDropdownOpen(false); }}
+                >
+                  All Stores
+                </div>
+                {stores
+                  .filter(s => !storeSearch || s.number.includes(storeSearch) || s.name.toLowerCase().includes(storeSearch.toLowerCase()))
+                  .map(s => (
+                    <div
+                      key={s.number}
+                      className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-muted ${selectedStore === s.number ? 'bg-primary/10 font-semibold' : ''}`}
+                      onMouseDown={() => { setSelectedStore(s.number); setStoreSearch(''); setStoreDropdownOpen(false); }}
+                    >
+                      {s.number} — {s.name}
+                    </div>
+                  ))}
+                {stores.filter(s => !storeSearch || s.number.includes(storeSearch) || s.name.toLowerCase().includes(storeSearch.toLowerCase())).length === 0 && (
+                  <div className="px-3 py-2 text-xs text-muted-foreground">No stores found</div>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Clear filters */}
           {(selectedRep || selectedRegion || selectedDistrict || selectedStore) && (
