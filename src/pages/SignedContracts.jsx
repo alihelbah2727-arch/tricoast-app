@@ -33,6 +33,8 @@ export default function SignedContracts() {
   const [unsignedRegionFilter, setUnsignedRegionFilter] = useState('all');
   const [unsignedRepFilter, setUnsignedRepFilter] = useState('all');
   const [unsignedSortBy, setUnsignedSortBy] = useState('days_desc');
+  const [unsignedDateFrom, setUnsignedDateFrom] = useState('');
+  const [unsignedDateTo, setUnsignedDateTo] = useState('');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
@@ -96,8 +98,8 @@ export default function SignedContracts() {
         q.sales_rep_name?.toLowerCase().includes(search.toLowerCase());
       const matchReno = renovationFilter === 'all' || q.renovation_type === renovationFilter;
       const matchRegion = regionFilter === 'all' || q.region === regionFilter;
-      const matchDateFrom = !dateFrom || (q.customer_signature_date && q.customer_signature_date >= dateFrom);
-      const matchDateTo = !dateTo || (q.customer_signature_date && q.customer_signature_date <= dateTo);
+      const matchDateFrom = !dateFrom || (q.quote_date && q.quote_date >= dateFrom);
+      const matchDateTo = !dateTo || (q.quote_date && q.quote_date <= dateTo);
       return matchSearch && matchReno && matchRegion && matchDateFrom && matchDateTo;
     }),
     [signedQuotes, search, renovationFilter, regionFilter, dateFrom, dateTo]
@@ -123,8 +125,10 @@ export default function SignedContracts() {
 
   const bothSigned = (q) => (q.customer_signature || q.signed_contract_url) && (q.rep_signature || q.signed_contract_url);
 
+  const getSoldDate = (q) => q.quote_date || null;
+
   const getDaysSinceSold = (q) => {
-    const dateStr = q.updated_date || q.quote_date;
+    const dateStr = q.quote_date;
     if (!dateStr) return null;
     const diff = Math.floor((new Date() - new Date(dateStr)) / (1000 * 60 * 60 * 24));
     return diff;
@@ -164,7 +168,9 @@ export default function SignedContracts() {
         q.sales_rep_name?.toLowerCase().includes(unsignedSearch.toLowerCase());
       const matchRegion = unsignedRegionFilter === 'all' || q.region === unsignedRegionFilter;
       const matchRep = unsignedRepFilter === 'all' || q.sales_rep_name === unsignedRepFilter;
-      return matchSearch && matchRegion && matchRep;
+      const matchDateFrom = !unsignedDateFrom || (q.quote_date && q.quote_date >= unsignedDateFrom);
+      const matchDateTo = !unsignedDateTo || (q.quote_date && q.quote_date <= unsignedDateTo);
+      return matchSearch && matchRegion && matchRep && matchDateFrom && matchDateTo;
     });
     if (unsignedSortBy === 'days_desc') list = [...list].sort((a, b) => (getDaysSinceSold(b) || 0) - (getDaysSinceSold(a) || 0));
     else if (unsignedSortBy === 'days_asc') list = [...list].sort((a, b) => (getDaysSinceSold(a) || 0) - (getDaysSinceSold(b) || 0));
@@ -306,6 +312,8 @@ export default function SignedContracts() {
                     </SelectContent>
                   </Select>
                 )}
+                <Input type="date" className="w-40 h-9 text-sm" value={unsignedDateFrom} onChange={e => setUnsignedDateFrom(e.target.value)} title="Sold date from" />
+                <Input type="date" className="w-40 h-9 text-sm" value={unsignedDateTo} onChange={e => setUnsignedDateTo(e.target.value)} title="Sold date to" />
                 <Select value={unsignedSortBy} onValueChange={setUnsignedSortBy}>
                   <SelectTrigger className="w-48">
                     <SelectValue placeholder="Sort by" />
@@ -344,6 +352,7 @@ export default function SignedContracts() {
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Region</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sold Date</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Urgency</th>
                       <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Missing</th>
                       <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
@@ -372,6 +381,9 @@ export default function SignedContracts() {
                           <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
                           <td className="px-4 py-3 text-sm text-muted-foreground">{q.region || '—'}</td>
                           <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
+                          <td className="px-4 py-3 text-sm text-muted-foreground">
+                            {q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}
+                          </td>
                           <td className="px-4 py-3">
                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-medium ${cfg.className}`}>
                                <Clock className="w-3 h-3" />
@@ -490,8 +502,8 @@ export default function SignedContracts() {
                 </SelectContent>
               </Select>
             )}
-            <Input type="date" className="w-40 h-9 text-sm" value={dateFrom} onChange={e => setDateFrom(e.target.value)} placeholder="From date" />
-            <Input type="date" className="w-40 h-9 text-sm" value={dateTo} onChange={e => setDateTo(e.target.value)} placeholder="To date" />
+            <Input type="date" className="w-40 h-9 text-sm" value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="Sold date from" />
+            <Input type="date" className="w-40 h-9 text-sm" value={dateTo} onChange={e => setDateTo(e.target.value)} title="Sold date to" />
           </div>
         </Card>
 
@@ -517,6 +529,7 @@ export default function SignedContracts() {
                     {isAdmin && <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sales Rep</th>}
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Renovation</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Sold Date</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Customer Signed</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Rep Signed</th>
                     <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Signatures</th>
@@ -541,6 +554,9 @@ export default function SignedContracts() {
                       {isAdmin && <td className="px-4 py-3 text-sm text-muted-foreground">{q.sales_rep_name || '—'}</td>}
                       <td className="px-4 py-3 text-sm text-muted-foreground">{q.renovation_type || '—'}</td>
                       <td className="px-4 py-3 text-sm font-semibold">{formatCurrency(q.total)}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
+                        {q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col gap-0.5">
                           <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
