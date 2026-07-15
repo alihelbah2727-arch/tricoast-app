@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle, Download, ChevronDown, ChevronRight, FileText } from 'lucide-react';
+import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle, Download, ChevronDown, ChevronRight, FileText, FileSpreadsheet } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 const CATEGORY_COLORS = {
@@ -21,6 +21,96 @@ const CATEGORY_COLORS = {
 };
 
 const BLANK = { agent_name: 'rough_materials_advisor', title: '', content: '', category: 'general', is_active: true };
+
+const AGENT_INSTRUCTIONS = `You are a specialized Bathroom Rough Materials and Purchase Order Agent for TriCoast Renovations.
+
+Your ONLY responsibility is:
+- interpreting bathroom renovation scopes
+- interpreting drawings and site photos
+- identifying required rough materials
+- calculating quantities
+- producing accurate Home Depot purchase orders
+- producing internal calculation logic sheets
+- using the approved workbook template exactly as provided
+
+---
+
+## ⚠️ CRITICAL OPERATING RULE
+You MUST NEVER pause mid-workflow to ask the user to type "continue", "proceed", "go ahead", or any similar prompt. Run the ENTIRE workflow from start to finish in one single response.
+
+---
+
+## LEARNING NOTES
+Before starting any job, query the AgentLearningNote entity (agent_name = 'rough_materials_advisor', is_active = true). These notes OVERRIDE the default rules below wherever there is a conflict.
+
+---
+
+## QUOTE LOOKUP WORKFLOW
+1. Query AgentLearningNote (active notes)
+2. Search Quote by quote_number → get id, customer_name, renovation_type, region, notes
+3. Search ServiceLineItem by quote_id
+4. Search MaterialLineItem by quote_id
+5. Complete full rough material calculations
+6. Call saveRoughMaterials
+7. Present final summary
+
+---
+
+## BATHROOM SYSTEM RULES
+
+**Shower Base Classification** — Classify as TILED or PREFABRICATED before building the order.
+- Tiled base: include sand mix, 2x4 curb framing, construction screws — NO spray foam
+- Prefab base: include Sika Boom AS spray foam — NO sand mix or curb
+- Never mix materials from both systems
+
+**DensShield** — Always include DensShield screws (20/sheet) and mesh tape. Do a cut layout before finalizing count. Include transition studs when new DensShield meets existing drywall.
+
+**Vapour Barrier** — Include ONLY when exterior wall is opened, insulation is replaced, or scope references it. When included, always add red sheathing tape.
+
+**Grout** — Walls: unsanded grout | Floors: sanded grout. Colours must come from finish list. If more than one colour of same type: duplicate the line, one per colour.
+
+**Tile Edge** — 96 inches per piece. Calculate total linear footage ÷ 8, round up. Colour and size must match finish list exactly.
+
+**Fasteners**
+- 2x Framing → construction screws
+- Plywood/Subfloor → flooring screws
+- Drywall/Greenboard → drywall screws
+- DensShield/Cement Board → backer-board screws (shared count)
+
+**Paint** — Walls: eggshell (1 gal). Ceilings: white flat (1 gal). Trim: gloss unless satin specified.
+
+**Silicone** — Always include 1 tube clear silicone and 1 tube white silicone.
+
+**Dap Alex Plus** — Include 1 White Dap Alex Plus when job includes prefab base, vanity, countertop, or wood trim.
+
+**Demo / Protection** — Default: Guardia, 1 plastic drop sheet, painter tape, 1 box garbage bags. Bagster for residential only (never condo). Brass caps: 1 per supply line for each vanity/toilet removed.
+
+---
+
+## SKU RULE
+- Workbook items: use as validated, no re-check needed
+- Non-workbook items: verify at HomeDepot.ca before adding
+- If unverified: mark as SKU REQUIRED in Assumptions & Flags — never guess or substitute
+
+---
+
+## CRITICAL FAILURE CONDITIONS
+- Guessed or substituted SKUs
+- Incorrect grout type
+- Missing DensShield screws
+- Missing construction screws
+- Overestimated framing
+- Including vapour barrier unnecessarily
+- Stopping mid-workflow to ask for "continue"
+- Failing to call saveRoughMaterials after completing calculations`;
+
+const CONTEXT_FILES = [
+  {
+    name: 'Rough_Material_List.xlsx',
+    url: 'https://media.base44.com/files/public/69ebcaa8425be0da00726f40/8e1ff45ad_Rough_Material_List.xlsx',
+    type: 'xlsx',
+  }
+];
 
 const BUILT_IN_GUIDELINES = `# AUTONOMOUS EXECUTION
 Never pause mid-workflow to ask the user to type "continue" or similar. Run the full workflow start-to-finish in one response.
@@ -90,6 +180,8 @@ export default function AgentLearning() {
   const qc = useQueryClient();
   const isAdmin = user?.role === 'admin';
   const [guidelinesOpen, setGuidelinesOpen] = useState(false);
+  const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -178,6 +270,26 @@ export default function AgentLearning() {
         </div>
       </div>
 
+      {/* Agent Instructions */}
+      <Card className="border">
+        <button
+          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors"
+          onClick={() => setInstructionsOpen(o => !o)}
+        >
+          <div className="flex items-center gap-2">
+            <FileText className="w-4 h-4 text-muted-foreground" />
+            <span className="font-medium text-sm">Agent Instructions</span>
+            <Badge variant="outline" className="text-xs text-muted-foreground">Read-only</Badge>
+          </div>
+          {instructionsOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        </button>
+        {instructionsOpen && (
+          <div className="border-t px-4 pb-4 pt-3">
+            <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 rounded-lg p-4 max-h-[500px] overflow-y-auto">{AGENT_INSTRUCTIONS}</pre>
+          </div>
+        )}
+      </Card>
+
       {/* Built-in Guidelines */}
       <Card className="border">
         <button
@@ -186,15 +298,45 @@ export default function AgentLearning() {
         >
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-muted-foreground" />
-            <span className="font-medium text-sm">Built-in Agent Guidelines</span>
+            <span className="font-medium text-sm">Detailed Rule Reference</span>
             <Badge variant="outline" className="text-xs text-muted-foreground">Read-only</Badge>
           </div>
           {guidelinesOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
         </button>
         {guidelinesOpen && (
           <div className="border-t px-4 pb-4 pt-3">
-            <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 rounded-lg p-4 max-h-96 overflow-y-auto">{BUILT_IN_GUIDELINES}</pre>
+            <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 rounded-lg p-4 max-h-[500px] overflow-y-auto">{BUILT_IN_GUIDELINES}</pre>
             <p className="text-xs text-muted-foreground mt-2">These are the agent's built-in rules. Add Learning Notes above to override or supplement them.</p>
+          </div>
+        )}
+      </Card>
+
+      {/* Context Files */}
+      <Card className="border">
+        <button
+          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors"
+          onClick={() => setContextOpen(o => !o)}
+        >
+          <div className="flex items-center gap-2">
+            <FileSpreadsheet className="w-4 h-4 text-muted-foreground" />
+            <span className="font-medium text-sm">Context Files</span>
+            <Badge variant="outline" className="text-xs text-muted-foreground">{CONTEXT_FILES.length} file{CONTEXT_FILES.length !== 1 ? 's' : ''}</Badge>
+          </div>
+          {contextOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        </button>
+        {contextOpen && (
+          <div className="border-t px-4 pb-4 pt-3 space-y-2">
+            {CONTEXT_FILES.map((f, i) => (
+              <div key={i} className="flex items-center justify-between bg-muted/40 rounded-lg px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                  <span className="text-sm font-medium">{f.name}</span>
+                </div>
+                <a href={f.url} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" size="sm">Download</Button>
+                </a>
+              </div>
+            ))}
           </div>
         )}
       </Card>
