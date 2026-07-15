@@ -38,7 +38,6 @@ export default function SchedulingDataGrid({
   contractors,
   quoteReports = [],
   materialOrders = [],
-  actionFilter,
 }) {
   // Fetch leads to get human-readable lead numbers
   const { data: leads = [] } = useQuery({
@@ -212,7 +211,7 @@ export default function SchedulingDataGrid({
                     {/* Actions */}
                     <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
-                        {(hasScheduled || actionFilter === 'actioned') && (
+                        {hasScheduled && (
                           <Button
                             size="sm"
                             variant="outline"
