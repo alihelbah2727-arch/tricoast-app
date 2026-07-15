@@ -3,7 +3,7 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink, RotateCcw
+  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -55,7 +55,6 @@ export default function SchedulingDataGrid({
     return map;
   }, [leads]);
   const [expandedId, setExpandedId] = useState(null);
-  const [unactioningId, setUnactioningId] = useState(null);
   const [togglingId, setTogglingId] = useState(null); // kept for compat but unused
   const [sortCol, setSortCol] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
@@ -211,27 +210,6 @@ export default function SchedulingDataGrid({
                     {/* Actions */}
                     <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
-                        {hasScheduled && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2.5 text-xs gap-1.5 text-amber-700 border-amber-300 hover:bg-amber-50"
-                            title="Clear all scheduled dates (unaction)"
-                            disabled={unactioningId === q.id}
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              setUnactioningId(q.id);
-                              try {
-                                await base44.entities.Quote.update(q.id, { trade_start_dates: {} });
-                                queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-                              } catch {}
-                              setUnactioningId(null);
-                            }}
-                          >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            Unaction
-                          </Button>
-                        )}
                         {q.scheduling_ready === true ? (
                           <Button
                             size="sm"
