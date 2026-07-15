@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import {
   Search, UserCog, Package, Clock, AlertTriangle,
   ExternalLink, HardHat, CalendarDays, FileText, ChevronDown, ChevronRight,
-  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap
+  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import { format, differenceInDays } from 'date-fns';
@@ -35,6 +35,39 @@ const safeDate = (raw) => {
   } catch { return null; }
 };
 
+// ── bucket definitions (used by banner + filter logic) ────────────────────────
+
+const buildBuckets = (jobs, materialLineItems, quoteReports) => {
+  const missing_contract = jobs.filter(q => !q.customer_signature && !q.signed_contract_url);
+  const unscheduled_trades = jobs.filter(q => !q.trade_start_dates || Object.keys(q.trade_start_dates).length === 0);
+  const missing_materials = jobs.filter(q =>
+    materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && !m.eta).length > 0
+  );
+  const p2_pending = jobs.filter(q => {
+    const r = quoteReports.find(r => r.quote_id === q.id);
+    return r?.payment_1_verified && !r?.payment_2_verified;
+  });
+  const doc_flagged = jobs.filter(q => q.documentation_status === 'flagged');
+  const eta_conflicts = jobs.filter(q => {
+    const tradeDates = Object.values(q.trade_start_dates || {}).map(extractDate).filter(Boolean);
+    if (!tradeDates.length) return false;
+    const earliestTrade = tradeDates.map(d => safeDate(d)).filter(Boolean).sort((a, b) => a - b)[0];
+    if (!earliestTrade) return false;
+    return materialLineItems
+      .filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta)
+      .some(m => { const d = safeDate(m.eta); return d && d > earliestTrade; });
+  });
+
+  return [
+    { key: 'missing_contract', label: 'Missing Signed Contract', ids: new Set(missing_contract.map(q => q.id)), color: 'text-red-600 bg-red-50 border-red-200 hover:bg-red-100', activeColor: 'text-red-700 bg-red-200 border-red-400', icon: XCircle },
+    { key: 'unscheduled', label: 'No Trades Scheduled', ids: new Set(unscheduled_trades.map(q => q.id)), color: 'text-orange-600 bg-orange-50 border-orange-200 hover:bg-orange-100', activeColor: 'text-orange-700 bg-orange-200 border-orange-400', icon: CalendarDays },
+    { key: 'eta_conflict', label: 'Material Arrives After Trade Start', ids: new Set(eta_conflicts.map(q => q.id)), color: 'text-rose-600 bg-rose-50 border-rose-200 hover:bg-rose-100', activeColor: 'text-rose-700 bg-rose-200 border-rose-400', icon: Zap },
+    { key: 'missing_mat_eta', label: 'Missing Material ETA', ids: new Set(missing_materials.map(q => q.id)), color: 'text-amber-600 bg-amber-50 border-amber-200 hover:bg-amber-100', activeColor: 'text-amber-700 bg-amber-200 border-amber-400', icon: Package },
+    { key: 'p2_pending', label: 'P2 Payment Pending', ids: new Set(p2_pending.map(q => q.id)), color: 'text-purple-600 bg-purple-50 border-purple-200 hover:bg-purple-100', activeColor: 'text-purple-700 bg-purple-200 border-purple-400', icon: Clock },
+    { key: 'doc_flagged', label: 'Documentation Flagged', ids: new Set(doc_flagged.map(q => q.id)), color: 'text-slate-600 bg-slate-50 border-slate-200 hover:bg-slate-100', activeColor: 'text-slate-700 bg-slate-200 border-slate-400', icon: AlertTriangle },
+  ];
+};
+
 // ── StatCard ─────────────────────────────────────────────────────────────────
 
 function StatCard({ icon: Icon, label, value, color }) {
@@ -53,42 +86,10 @@ function StatCard({ icon: Icon, label, value, color }) {
 
 // ── Outstanding Actions Banner ────────────────────────────────────────────────
 
-function OutstandingActionsBanner({ jobs, materialLineItems, quoteReports }) {
-  const buckets = useMemo(() => {
-    const missing_contract = jobs.filter(q => !q.customer_signature && !q.signed_contract_url);
-    const unscheduled_trades = jobs.filter(q => !q.trade_start_dates || Object.keys(q.trade_start_dates).length === 0);
-    const missing_materials = jobs.filter(q => {
-      const mats = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && !m.eta);
-      return mats.length > 0;
-    });
-    const p2_pending = jobs.filter(q => {
-      const r = quoteReports.find(r => r.quote_id === q.id);
-      return r?.payment_1_verified && !r?.payment_2_verified;
-    });
-    const doc_flagged = jobs.filter(q => q.documentation_status === 'flagged');
-    const eta_conflicts = jobs.filter(q => {
-      const tradeDates = Object.values(q.trade_start_dates || {}).map(extractDate).filter(Boolean);
-      if (!tradeDates.length) return false;
-      const earliestTrade = tradeDates.map(d => safeDate(d)).filter(Boolean).sort((a, b) => a - b)[0];
-      if (!earliestTrade) return false;
-      const mats = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta);
-      return mats.some(m => {
-        const etaDate = safeDate(m.eta);
-        return etaDate && etaDate > earliestTrade;
-      });
-    });
+function OutstandingActionsBanner({ buckets, activeAction, onActionClick }) {
+  const activeBuckets = buckets.filter(b => b.ids.size > 0);
 
-    return [
-      { key: 'missing_contract', label: 'Missing Signed Contract', count: missing_contract.length, color: 'text-red-600 bg-red-50 border-red-200', icon: XCircle },
-      { key: 'unscheduled', label: 'No Trades Scheduled', count: unscheduled_trades.length, color: 'text-orange-600 bg-orange-50 border-orange-200', icon: CalendarDays },
-      { key: 'eta_conflict', label: 'Material Arrives After Trade Start', count: eta_conflicts.length, color: 'text-rose-600 bg-rose-50 border-rose-200', icon: Zap },
-      { key: 'missing_mat_eta', label: 'Missing Material ETA', count: missing_materials.length, color: 'text-amber-600 bg-amber-50 border-amber-200', icon: Package },
-      { key: 'p2_pending', label: 'P2 Payment Pending', count: p2_pending.length, color: 'text-purple-600 bg-purple-50 border-purple-200', icon: Clock },
-      { key: 'doc_flagged', label: 'Documentation Flagged', count: doc_flagged.length, color: 'text-slate-600 bg-slate-50 border-slate-200', icon: AlertTriangle },
-    ].filter(b => b.count > 0);
-  }, [jobs, materialLineItems, quoteReports]);
-
-  if (!buckets.length) {
+  if (!activeBuckets.length) {
     return (
       <Card className="p-4 flex items-center gap-3 border-emerald-200 bg-emerald-50">
         <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -99,17 +100,37 @@ function OutstandingActionsBanner({ jobs, materialLineItems, quoteReports }) {
 
   return (
     <Card className="p-4">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
-        <AlertTriangle className="w-3.5 h-3.5" /> Outstanding Actions
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {buckets.map(b => (
-          <span key={b.key} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold ${b.color}`}>
-            <b.icon className="w-3.5 h-3.5" />
-            {b.count} · {b.label}
-          </span>
-        ))}
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+          <AlertTriangle className="w-3.5 h-3.5" /> Outstanding Actions
+        </p>
+        {activeAction && (
+          <button onClick={() => onActionClick(null)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+            <X className="w-3 h-3" /> Clear filter
+          </button>
+        )}
       </div>
+      <div className="flex flex-wrap gap-2">
+        {activeBuckets.map(b => {
+          const isActive = activeAction === b.key;
+          return (
+            <button
+              key={b.key}
+              onClick={() => onActionClick(isActive ? null : b.key)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${isActive ? b.activeColor : b.color}`}
+            >
+              <b.icon className="w-3.5 h-3.5" />
+              {b.ids.size} · {b.label}
+              {isActive && <X className="w-3 h-3 ml-0.5" />}
+            </button>
+          );
+        })}
+      </div>
+      {activeAction && (
+        <p className="text-xs text-muted-foreground mt-2 italic">
+          Showing {buckets.find(b => b.key === activeAction)?.ids.size ?? 0} job(s) with this issue ↓
+        </p>
+      )}
     </Card>
   );
 }
@@ -159,15 +180,8 @@ function EtaConflicts({ quote, materialLineItems }) {
 
   const conflicts = materialLineItems
     .filter(m => m.quote_id === quote.id && m.source === 'Online' && m.eta)
-    .filter(m => {
-      const etaDate = safeDate(m.eta);
-      return etaDate && etaDate > earliestTrade;
-    })
-    .map(m => {
-      const etaDate = safeDate(m.eta);
-      const diff = differenceInDays(etaDate, earliestTrade);
-      return { ...m, diff };
-    });
+    .filter(m => { const d = safeDate(m.eta); return d && d > earliestTrade; })
+    .map(m => ({ ...m, diff: differenceInDays(safeDate(m.eta), earliestTrade) }));
 
   if (!conflicts.length) return null;
 
@@ -202,12 +216,12 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
 
   const tradeDateValues = Object.values(quote.trade_start_dates || {}).map(extractDate).filter(Boolean);
   const earliestTrade = tradeDateValues.map(d => safeDate(d)).filter(Boolean).sort((a, b) => a - b)[0];
+  const latestStartDate = [...tradeDateValues].sort().pop();
 
-  const latestStartDate = tradeDateValues.sort().pop();
   const hasEtaConflict = onlineMats.some(m => {
     if (!m.eta || !earliestTrade) return false;
-    const etaDate = safeDate(m.eta);
-    return etaDate && etaDate > earliestTrade;
+    const d = safeDate(m.eta);
+    return d && d > earliestTrade;
   });
 
   const hasIssue = missingEta > 0 || hasEtaConflict;
@@ -282,11 +296,8 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
       {/* Expanded Detail */}
       {expanded && (
         <div className="border-t px-4 py-3 bg-muted/20 space-y-3">
-
-          {/* ETA Conflicts */}
           <EtaConflicts quote={quote} materialLineItems={materialLineItems} />
 
-          {/* Missing ETA */}
           {missingEta > 0 && (
             <div>
               <p className="text-xs font-semibold text-amber-700 mb-1.5 flex items-center gap-1">
@@ -302,7 +313,6 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
             </div>
           )}
 
-          {/* Trade Schedule */}
           {quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0 && (
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Trade Schedule</p>
@@ -321,7 +331,6 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
             </div>
           )}
 
-          {/* Payment Status */}
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Payment Status</p>
             <div className="flex gap-2">
@@ -333,10 +342,9 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
             </div>
           </div>
 
-          {/* Latest Scheduling Note + Quick Note */}
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1"><FileText className="w-3.5 h-3.5" />Scheduling Notes</span>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 flex items-center gap-1">
+              <FileText className="w-3.5 h-3.5" />Scheduling Notes
             </p>
             {quote.scheduling_notes?.length > 0 && (
               <p className="text-xs text-foreground bg-card border rounded-md px-3 py-2 mb-1.5">
@@ -372,6 +380,7 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('my_jobs');
+  const [activeAction, setActiveAction] = useState(null);
 
   const isAdmin = user?.role === 'admin';
 
@@ -391,36 +400,29 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
 
   const sourceJobs = filter === 'my_jobs' ? myJobs : allSoldJobs;
 
+  const buckets = useMemo(() => buildBuckets(myJobs, materialLineItems, quoteReports), [myJobs, materialLineItems, quoteReports]);
+
+  const activeBucket = activeAction ? buckets.find(b => b.key === activeAction) : null;
+
   const filtered = useMemo(() => {
-    if (!search) return sourceJobs;
-    const s = search.toLowerCase();
-    return sourceJobs.filter(q =>
-      q.customer_name?.toLowerCase().includes(s) ||
-      q.quote_number?.toLowerCase().includes(s) ||
-      q.renovation_type?.toLowerCase().includes(s) ||
-      q.customer_address?.toLowerCase().includes(s)
-    );
-  }, [sourceJobs, search]);
+    let jobs = sourceJobs;
+    // Action drilldown filter
+    if (activeBucket) jobs = jobs.filter(q => activeBucket.ids.has(q.id));
+    // Search filter
+    if (search) {
+      const s = search.toLowerCase();
+      jobs = jobs.filter(q =>
+        q.customer_name?.toLowerCase().includes(s) ||
+        q.quote_number?.toLowerCase().includes(s) ||
+        q.renovation_type?.toLowerCase().includes(s) ||
+        q.customer_address?.toLowerCase().includes(s)
+      );
+    }
+    return jobs;
+  }, [sourceJobs, search, activeBucket]);
 
-  const materialIssues = myJobs.filter(q => {
-    const mats = materialLineItems.filter(m => m.quote_id === q.id && m.source === 'Online' && !m.eta);
-    return mats.length > 0;
-  });
-
-  const p2Pending = myJobs.filter(q => {
-    const r = quoteReports.find(r => r.quote_id === q.id);
-    return r?.payment_1_verified && !r?.payment_2_verified;
-  });
-
-  const etaConflicts = myJobs.filter(q => {
-    const tradeDates = Object.values(q.trade_start_dates || {}).map(extractDate).filter(Boolean);
-    if (!tradeDates.length) return false;
-    const earliestTrade = tradeDates.map(d => safeDate(d)).filter(Boolean).sort((a, b) => a - b)[0];
-    if (!earliestTrade) return false;
-    return materialLineItems
-      .filter(m => m.quote_id === q.id && m.source === 'Online' && m.eta)
-      .some(m => { const d = safeDate(m.eta); return d && d > earliestTrade; });
-  });
+  const etaConflicts = useMemo(() => buckets.find(b => b.key === 'eta_conflict')?.ids.size ?? 0, [buckets]);
+  const p2PendingCount = useMemo(() => buckets.find(b => b.key === 'p2_pending')?.ids.size ?? 0, [buckets]);
 
   return (
     <div className="space-y-5">
@@ -442,24 +444,24 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={HardHat} label="My Active Jobs" value={myJobs.length} color="bg-teal-50 text-teal-600" />
-        <StatCard icon={Zap} label="ETA Conflicts" value={etaConflicts.length} color="bg-rose-50 text-rose-600" />
-        <StatCard icon={Clock} label="P2 Payment Pending" value={p2Pending.length} color="bg-purple-50 text-purple-600" />
+        <StatCard icon={Zap} label="ETA Conflicts" value={etaConflicts} color="bg-rose-50 text-rose-600" />
+        <StatCard icon={Clock} label="P2 Payment Pending" value={p2PendingCount} color="bg-purple-50 text-purple-600" />
       </div>
 
-      {/* Outstanding Actions */}
-      <OutstandingActionsBanner jobs={myJobs} materialLineItems={materialLineItems} quoteReports={quoteReports} />
+      {/* Outstanding Actions — clickable to drilldown */}
+      <OutstandingActionsBanner buckets={buckets} activeAction={activeAction} onActionClick={setActiveAction} />
 
       {/* Filter + Search */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-2">
           <button
-            onClick={() => setFilter('my_jobs')}
+            onClick={() => { setFilter('my_jobs'); setActiveAction(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${filter === 'my_jobs' ? 'bg-teal-500 text-white border-teal-500' : 'bg-card border-border text-muted-foreground hover:border-teal-400'}`}
           >
             My Jobs ({myJobs.length})
           </button>
           <button
-            onClick={() => setFilter('all_sold')}
+            onClick={() => { setFilter('all_sold'); setActiveAction(null); }}
             className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${filter === 'all_sold' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-muted-foreground hover:border-primary/40'}`}
           >
             All Sold Jobs ({allSoldJobs.length})
@@ -477,7 +479,9 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
           <UserCog className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
           <p className="text-muted-foreground font-medium">No projects found</p>
           <p className="text-sm text-muted-foreground mt-1">
-            {filter === 'my_jobs' ? 'Ask an admin or scheduling team to assign you as PM on a quote.' : 'No sold jobs match your search.'}
+            {activeAction
+              ? <span>No jobs match this filter. <button onClick={() => setActiveAction(null)} className="underline text-primary">Clear filter</button></span>
+              : filter === 'my_jobs' ? 'Ask an admin or scheduling team to assign you as PM on a quote.' : 'No sold jobs match your search.'}
           </p>
         </Card>
       ) : (
