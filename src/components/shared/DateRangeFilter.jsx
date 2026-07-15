@@ -52,14 +52,16 @@ export default function DateRangeFilter({ dateRange, setDateRange, startDate, se
             type="date"
             value={startDate}
             onChange={e => setStartDate(e.target.value)}
-            className="h-7 text-xs w-32"
+            onClick={e => e.target.showPicker?.()}
+            className="h-7 text-xs w-32 cursor-pointer"
           />
           <span className="text-xs text-muted-foreground">to</span>
           <Input
             type="date"
             value={endDate}
             onChange={e => setEndDate(e.target.value)}
-            className="h-7 text-xs w-32"
+            onClick={e => e.target.showPicker?.()}
+            className="h-7 text-xs w-32 cursor-pointer"
           />
         </div>
       )}
