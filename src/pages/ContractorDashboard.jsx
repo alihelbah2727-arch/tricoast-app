@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText, Download } from 'lucide-react';
+import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
@@ -30,7 +30,7 @@ const STATUS_CONFIG = {
 export default function ContractorDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('work'); // 'work', 'scopes', or 'availability'
+  const [activeTab, setActiveTab] = useState('work'); // 'work' or 'availability'
 
   // Resolve the subcontractor company this user belongs to
   const { data: resolvedSubcontractor } = useQuery({
@@ -91,31 +91,6 @@ export default function ContractorDashboard() {
     enabled: quoteIds.length > 0,
   });
 
-  // Fetch scope emails sent to this subcontractor
-  const subcontractorEmails = resolvedSubcontractor
-    ? [
-        resolvedSubcontractor.email,
-        resolvedSubcontractor.installer_email,
-        ...(resolvedSubcontractor.contacts || []).map(c => c.email),
-      ].filter(Boolean)
-    : user?.email ? [user.email] : [];
-
-  const { data: scopeLogs = [] } = useQuery({
-    queryKey: ['scope-logs-for-contractor', subcontractorEmails.join(',')],
-    queryFn: async () => {
-      const results = await Promise.all(
-        subcontractorEmails.map(email =>
-          base44.entities.EmailLog.filter({ type: 'scope', recipient_email: email }, '-created_date', 50)
-        )
-      );
-      // Deduplicate by id
-      const seen = new Set();
-      return results.flat().filter(l => { if (seen.has(l.id)) return false; seen.add(l.id); return true; })
-        .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
-    },
-    enabled: subcontractorEmails.length > 0,
-  });
-
   const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
 
   const handlePhotoUpload = async (quoteId, files) => {
@@ -168,12 +143,12 @@ export default function ContractorDashboard() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-primary/10">
-            {activeTab === 'work' ? <Wrench className="w-5 h-5 text-primary" /> : activeTab === 'scopes' ? <FileText className="w-5 h-5 text-primary" /> : <BarChart3 className="w-5 h-5 text-primary" />}
+            {activeTab === 'work' ? <Wrench className="w-5 h-5 text-primary" /> : <BarChart3 className="w-5 h-5 text-primary" />}
           </div>
           <div>
-            <h1 className="text-xl font-bold">{activeTab === 'work' ? 'My Assigned Work' : activeTab === 'scopes' ? 'My Scope Documents' : 'Trade Availability'}</h1>
+            <h1 className="text-xl font-bold">{activeTab === 'work' ? 'My Assigned Work' : 'Trade Availability'}</h1>
             <p className="text-sm text-muted-foreground">
-              {user?.trade ? `Trade: ${user.trade}` : ''} · {activeTab === 'work' ? `${groupedByQuote.length} project${groupedByQuote.length !== 1 ? 's' : ''}` : activeTab === 'scopes' ? `${scopeLogs.length} scope document${scopeLogs.length !== 1 ? 's' : ''}` : 'Capacity planning view'}
+              {user?.trade ? `Trade: ${user.trade}` : ''} · {activeTab === 'work' ? `${groupedByQuote.length} project${groupedByQuote.length !== 1 ? 's' : ''}` : 'Capacity planning view'}
             </p>
           </div>
         </div>
@@ -184,17 +159,6 @@ export default function ContractorDashboard() {
             onClick={() => setActiveTab('work')}
           >
             <Wrench className="w-4 h-4 mr-1" /> My Work
-          </Button>
-          <Button
-            variant={activeTab === 'scopes' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setActiveTab('scopes')}
-            className="relative"
-          >
-            <FileText className="w-4 h-4 mr-1" /> Scopes
-            {scopeLogs.length > 0 && (
-              <span className="ml-1 bg-primary text-primary-foreground rounded-full text-[10px] px-1.5 py-0.5">{scopeLogs.length}</span>
-            )}
           </Button>
           <Button
             variant={activeTab === 'availability' ? 'default' : 'outline'}
@@ -208,62 +172,6 @@ export default function ContractorDashboard() {
 
       {activeTab === 'availability' ? (
         <ContractorAvailability />
-      ) : activeTab === 'scopes' ? (
-        <div className="space-y-3">
-          {scopeLogs.length === 0 ? (
-            <Card className="p-12 text-center">
-              <FileText className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-              <p className="font-semibold text-foreground">No scopes received yet</p>
-              <p className="text-sm text-muted-foreground mt-1">Scope documents sent to you will appear here.</p>
-            </Card>
-          ) : (
-            scopeLogs.map(log => (
-              <Card key={log.id} className="px-5 py-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="p-2 rounded-lg bg-primary/10 shrink-0 mt-0.5">
-                      <FileText className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm text-foreground truncate">{log.subject}</p>
-                      <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
-                        {log.customer_name && <span>Customer: <strong className="text-foreground">{log.customer_name}</strong></span>}
-                        {log.quote_number && <span>Quote: <strong className="text-foreground">{log.quote_number}</strong></span>}
-                        {log.details && <span>Trade: <strong className="text-foreground">{log.details}</strong></span>}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy h:mm a') : ''}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${log.status === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
-                      {log.status === 'success' ? 'Delivered' : 'Failed'}
-                    </span>
-                    {log.pdf_url && (
-                      <a href={log.pdf_url} target="_blank" rel="noopener noreferrer">
-                        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs">
-                          <Download className="w-3.5 h-3.5" /> View PDF
-                        </Button>
-                      </a>
-                    )}
-                  </div>
-                </div>
-                {/* PDF Preview */}
-                {log.pdf_url && (
-                  <div className="mt-3 rounded-lg overflow-hidden border border-border">
-                    <iframe
-                      src={log.pdf_url}
-                      className="w-full"
-                      style={{ height: '420px' }}
-                      title={log.subject}
-                    />
-                  </div>
-                )}
-              </Card>
-            ))
-          )}
-        </div>
       ) : groupedByQuote.length === 0 ? (
         <Card className="p-12 text-center">
           <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />

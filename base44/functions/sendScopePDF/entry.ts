@@ -163,20 +163,6 @@ ${scopeGroupsHtml}${materialsHtml}
       });
     }
 
-    // Upload scope PDF to storage so contractors can view it later
-    let pdfUrl = '';
-    try {
-      // Decode base64 to Uint8Array (Deno-compatible, no Buffer)
-      const binaryStr = atob(scopePdfBase64);
-      const pdfBytes = new Uint8Array(binaryStr.length);
-      for (let i = 0; i < binaryStr.length; i++) pdfBytes[i] = binaryStr.charCodeAt(i);
-      const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const uploadResult = await base44.asServiceRole.integrations.Core.UploadFile({ file: pdfBlob });
-      pdfUrl = uploadResult.file_url || '';
-    } catch (e) {
-      console.error('Failed to upload scope PDF to storage:', e.message);
-    }
-
     // Send via Resend
     const emailBody = `
       <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;max-width:600px;margin:0 auto;padding:24px;">
@@ -209,34 +195,28 @@ ${scopeGroupsHtml}${materialsHtml}
       const errorText = await resendRes.text();
       console.error('Resend error:', errorText);
       await base44.asServiceRole.entities.EmailLog.create({
-        type: 'scope',
+        type: 'general',
         quote_id: quoteId,
         quote_number: quote.quote_number || '',
         customer_name: quote.customer_name || '',
-        recipient_email: toEmail,
         recipients: toEmail,
         subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
         sent_by_email: user.email,
         status: 'failed',
         error_details: errorText,
-        details: trade,
-        pdf_url: pdfUrl,
       });
       return Response.json({ error: 'Failed to send email', details: errorText }, { status: 500 });
     }
 
     await base44.asServiceRole.entities.EmailLog.create({
-      type: 'scope',
+      type: 'general',
       quote_id: quoteId,
       quote_number: quote.quote_number || '',
       customer_name: quote.customer_name || '',
-      recipient_email: toEmail,
       recipients: toEmail,
       subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
       sent_by_email: user.email,
       status: 'success',
-      details: trade,
-      pdf_url: pdfUrl,
     });
 
     console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);
