@@ -32,6 +32,7 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - city: customer city
 - postal_code: customer postal code
 - renovation_type: one of ["3PC Bathroom","4 Piece Bathroom","Powder Room","Basement Bath New Build","Full Kitchen Renovation","Miscellaneous Fees","Tub to Shower Conversion","Tile Install"] or null. Map service names like "Bathroom Renovation Services" to "3PC Bathroom", "Tub to Shower Conversion" to "Tub to Shower Conversion", "Basement Renovation Services" to "Basement Bath New Build", etc.
+- service_name: the raw service/project type text exactly as it appears in the email (e.g. "Bathroom Renovation Services", "Supply & Install", "Labour Only") — look for "Service" or "Project Type" fields
 - booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
 - store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
 - notes: any other relevant details from the email including service details and additional information
@@ -52,6 +53,7 @@ If this email does not appear to be a customer lead inquiry (e.g. it's spam, int
         city: { type: 'string' },
         postal_code: { type: 'string' },
         renovation_type: { type: 'string' },
+        service_name: { type: 'string' },
         booking_id: { type: 'string' },
         store_number: { type: 'string' },
         notes: { type: 'string' },
@@ -145,6 +147,7 @@ Deno.serve(async (req) => {
           city: extracted.city || null,
           postal_code: extracted.postal_code || null,
           renovation_type: extracted.renovation_type || null,
+          project_type: extracted.service_name || null,
           booking_id: extracted.booking_id || null,
           store_number: extracted.store_number || null,
           notes: extracted.notes || null,
