@@ -592,7 +592,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     ))}
                   </DropdownMenuContent>
                   </DropdownMenu>
-                  {isScheduling && (
+                  {(isScheduling || user?.role === 'admin') && (
                     <Button
                       size="sm"
                       variant="outline"
