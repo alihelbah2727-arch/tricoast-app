@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle, Download } from 'lucide-react';
+import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle, Download, ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 const CATEGORY_COLORS = {
@@ -22,11 +22,74 @@ const CATEGORY_COLORS = {
 
 const BLANK = { agent_name: 'rough_materials_advisor', title: '', content: '', category: 'general', is_active: true };
 
+const BUILT_IN_GUIDELINES = `# AUTONOMOUS EXECUTION
+Never pause mid-workflow to ask the user to type "continue" or similar. Run the full workflow start-to-finish in one response.
+
+# QUOTE LOOKUP WORKFLOW
+1. Read AgentLearningNote records for active overrides
+2. Search Quote by quote_number to get id, customer_name, renovation_type, region, notes
+3. Search ServiceLineItem by quote_id for all scope items
+4. Search MaterialLineItem by quote_id for all materials
+5. Complete full rough material calculations using retrieved data — no asking user to copy-paste
+6. Call saveRoughMaterials
+7. Present final summary
+
+# BATHROOM SYSTEM RULES
+- Classify shower base as TILED or PREFABRICATED before building the order
+- Tiled base: include sand mix, 2x4 curb framing, construction screws — NO spray foam
+- Prefabricated base: include Sika Boom AS spray foam — NO sand mix or curb
+- Never mix tiled-base and acrylic-base materials
+
+# DENSSHIELD
+- Always include DensShield screws (20/sheet) and mesh tape
+- Do a cut layout before finalizing DensShield sheet count
+- Include transition studs when new DensShield meets existing drywall
+
+# VAPOUR BARRIER
+- Include ONLY when exterior wall is opened, insulation is replaced, or scope specifically references it
+- When included, always add red sheathing tape
+
+# GROUT
+- Walls: unsanded grout | Floors: sanded grout
+- Colours must come from finish list — never invent colours
+- If more than one colour of same type needed: duplicate the line, one per colour
+
+# TILE EDGE
+- Length: 96 inches per piece; calculate total linear footage ÷ 8, round up
+- Colour and size must match finish list exactly; if not in workbook, add under "Other" as SKU REQUIRED
+
+# FASTENERS
+- 2x Framing → construction screws
+- Plywood/Subfloor → flooring screws
+- Drywall/Greenboard → drywall screws
+- DensShield/Cement Board → backer-board screws (same screws shared between both materials)
+
+# PAINT
+- Walls: eggshell unless satin specified, typically 1 gallon
+- Ceilings: standard white flat, 1 gallon
+- Trim: gloss unless satin specified
+
+# SILICONE & CAULKING
+- Always include 1 tube clear silicone and 1 tube white silicone
+- Include 1 White Dap Alex Plus when job includes prefab base, vanity, countertop, or wood trim
+
+# DEMO / PROTECTION
+- Default: Guardia, 1 plastic drop sheet, painter tape, 1 box garbage bags
+- Bagster: residential only — never for condos
+- Brass caps: 1 per supply line for each vanity/toilet removed
+
+# SKU RULE
+- Workbook items: use as validated, no re-check needed
+- Non-workbook items: verify at HomeDepot.ca before adding to PO
+- If SKU unverified: mark as SKU REQUIRED in Assumptions & Flags — never guess or substitute`;
+
+
 export default function AgentLearning() {
   const { user } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
   const isAdmin = user?.role === 'admin';
+  const [guidelinesOpen, setGuidelinesOpen] = useState(false);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -114,6 +177,27 @@ export default function AgentLearning() {
           </Button>
         </div>
       </div>
+
+      {/* Built-in Guidelines */}
+      <Card className="border">
+        <button
+          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors"
+          onClick={() => setGuidelinesOpen(o => !o)}
+        >
+          <div className="flex items-center gap-2">
+            <FileText className="w-4 h-4 text-muted-foreground" />
+            <span className="font-medium text-sm">Built-in Agent Guidelines</span>
+            <Badge variant="outline" className="text-xs text-muted-foreground">Read-only</Badge>
+          </div>
+          {guidelinesOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        </button>
+        {guidelinesOpen && (
+          <div className="border-t px-4 pb-4 pt-3">
+            <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono bg-muted/40 rounded-lg p-4 max-h-96 overflow-y-auto">{BUILT_IN_GUIDELINES}</pre>
+            <p className="text-xs text-muted-foreground mt-2">These are the agent's built-in rules. Add Learning Notes above to override or supplement them.</p>
+          </div>
+        )}
+      </Card>
 
       <Card className="p-4 bg-blue-50 border-blue-200">
         <div className="flex gap-3">
