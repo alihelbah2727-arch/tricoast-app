@@ -118,8 +118,7 @@ export default function TradeCalendarView({ quotes }) {
                   <div
                     key={i}
                     className={`text-[10px] px-1.5 py-0.5 rounded border font-medium truncate leading-tight
-                      ${TRADE_COLORS[ev.trade].pill}
-                      ${ev.type === 'tentative' ? 'opacity-60 border-dashed' : 'border-solid'}
+                      ${ev.type === 'tentative' ? 'bg-orange-50 text-orange-700 border-orange-200 border-dashed' : 'bg-emerald-50 text-emerald-700 border-emerald-200 border-solid'}
                     `}
                     title={`${ev.trade} — ${ev.quote.customer_name} · ${ev.quote.lead_id || ev.quote.quote_number} (${ev.type})`}
                   >
@@ -145,10 +144,10 @@ export default function TradeCalendarView({ quotes }) {
             {selectedEvents.map((ev, i) => (
               <div
                 key={i}
-                className={`flex items-start gap-2.5 p-3 rounded-lg border ${TRADE_COLORS[ev.trade].pill} cursor-pointer hover:opacity-80 transition-opacity`}
+                className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer hover:opacity-80 transition-opacity ${ev.type === 'tentative' ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}
                 onClick={() => navigate(`/quote-preview/${ev.quote.id}`)}
               >
-                <span className={`mt-1 w-2.5 h-2.5 rounded-full shrink-0 ${TRADE_COLORS[ev.trade].dot}`} />
+                <span className={`mt-1 w-2.5 h-2.5 rounded-full shrink-0 ${ev.type === 'tentative' ? 'bg-orange-400' : 'bg-emerald-500'}`} />
                 <div className="min-w-0">
                   <div className="text-xs font-bold flex items-center gap-1">
                     {ev.trade}
