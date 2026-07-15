@@ -45,6 +45,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [scopesSent, setScopesSent] = useState({});
   // Scope version selected per trade (defaults to first version)
   const [scopeVersions, setScopeVersions] = useState({});
+  // Per-trade extras
+  const [includeGeneralLabour, setIncludeGeneralLabour] = useState({});
+  const [hideLineAmounts, setHideLineAmounts] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -176,9 +179,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
     });
 
-    const buildHtml = (v) => buildTradeScopeHtml(quote, tradeItems, trade, {
+    // Merge general labour items if toggled
+    const labourItems = includeGeneralLabour[trade]
+      ? serviceLineItems.filter(s => {
+          const cat = s.service_type || s.category || '';
+          return !['Plumbing', 'Electrical', 'HVAC'].includes(cat) && cat !== trade;
+        })
+      : [];
+    const allItems = [...tradeItems, ...labourItems];
+    const forceHideLineAmounts = hideLineAmounts[trade] || false;
+
+    const buildHtml = (v) => buildTradeScopeHtml(quote, allItems, trade, {
       showPrices: v.showPrices,
-      showLineAmounts: v.showLineAmounts,
+      showLineAmounts: forceHideLineAmounts ? false : v.showLineAmounts,
       showTotals: v.showTotals,
       showMgmtFeeOnly: v.showMgmtFeeOnly,
       hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
@@ -217,6 +230,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setSavedDates(null);
       setScopesSent({});
       setScopeVersions({});
+      setIncludeGeneralLabour({});
+      setHideLineAmounts({});
     }
     onOpenChange(val);
   };
@@ -278,10 +293,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                           </Button>
                         )}
                       </div>
-                      {/* Scope version checkboxes */}
+                      {/* Scope version checkboxes + extra toggles */}
                       {!sent && (
-                        <div className="px-3 py-2 bg-muted/20">
-                          <p className="text-[10px] text-muted-foreground mb-1.5 font-medium uppercase tracking-wide">Scope Version</p>
+                        <div className="px-3 py-2 bg-muted/20 space-y-2">
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
                           <div className="grid grid-cols-2 gap-1">
                             {SCOPE_VERSIONS.map(v => (
                               <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
@@ -297,6 +312,27 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                                 </span>
                               </label>
                             ))}
+                          </div>
+                          {/* Extra toggles */}
+                          <div className="flex flex-wrap gap-3 pt-1 border-t border-border/40">
+                            <label className="flex items-center gap-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={!!includeGeneralLabour[trade]}
+                                onChange={e => setIncludeGeneralLabour(prev => ({ ...prev, [trade]: e.target.checked }))}
+                                className="accent-teal-600 w-3 h-3"
+                              />
+                              <span className="text-[11px] text-muted-foreground">Include General Labour</span>
+                            </label>
+                            <label className="flex items-center gap-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={!!hideLineAmounts[trade]}
+                                onChange={e => setHideLineAmounts(prev => ({ ...prev, [trade]: e.target.checked }))}
+                                className="accent-teal-600 w-3 h-3"
+                              />
+                              <span className="text-[11px] text-muted-foreground">Line Amounts: Hidden</span>
+                            </label>
                           </div>
                         </div>
                       )}
