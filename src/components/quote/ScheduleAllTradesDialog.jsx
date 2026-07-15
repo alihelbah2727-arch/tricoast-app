@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle } from 'lucide-react';
+import { CalendarDays, Loader2, Bell, Package, UserCheck, Trash2, Send, CheckCircle, AlertTriangle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
@@ -173,8 +173,9 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     onOpenChange(val);
   };
 
-  // Trades with assigned contractors (for scope sending prompt)
+  // For the prompt: separate trades into those with/without contractors
   const tradesWithContractors = selectedTrades.filter(t => contractorAssignments[t]);
+  const tradesWithoutContractors = selectedTrades.filter(t => !contractorAssignments[t]);
 
   if (showSendScopesPrompt) {
     return (
@@ -191,28 +192,33 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
           </DialogHeader>
           <div className="py-2 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Confirmed start date set to <strong>{format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')}</strong>. Would you like to send scope documents to the assigned subcontractors?
+              Confirmed start date set to <strong>{format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')}</strong>. Send scope documents to assigned subcontractors:
             </p>
-            {tradesWithContractors.length > 0 ? (
+
+            {/* Trades with contractors — ready to send */}
+            {tradesWithContractors.length > 0 && (
               <div className="space-y-2">
                 {tradesWithContractors.map(trade => {
                   const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
                   const sent = scopesSent[trade];
+                  const contractorObj = contractors.find(c => c.name === contractorAssignments[trade]);
+                  const contractorEmail = contractorObj?.email || contractorObj?.contacts?.[0]?.email || '';
                   return (
-                    <div key={trade} className="flex items-center justify-between rounded-lg border px-3 py-2">
-                      <div>
+                    <div key={trade} className="flex items-center justify-between rounded-lg border px-3 py-2 bg-white">
+                      <div className="min-w-0">
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
-                        <span className="ml-2 text-xs text-muted-foreground">{contractorAssignments[trade]}</span>
+                        <span className="ml-2 text-xs text-muted-foreground truncate">{contractorAssignments[trade]}</span>
+                        {contractorEmail && <div className="text-[10px] text-muted-foreground/70 mt-0.5 pl-0.5">{contractorEmail}</div>}
                       </div>
                       {sent ? (
-                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium">
+                        <span className="flex items-center gap-1 text-xs text-teal-600 font-medium shrink-0 ml-2">
                           <CheckCircle className="w-3.5 h-3.5" /> Sent
                         </span>
                       ) : (
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-7 text-xs gap-1"
+                          className="h-7 text-xs gap-1 shrink-0 ml-2"
                           disabled={sendingScopeFor === trade}
                           onClick={() => handleSendScope(trade)}
                         >
@@ -224,8 +230,30 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                   );
                 })}
               </div>
-            ) : (
-              <p className="text-xs text-muted-foreground italic">No contractors assigned to selected trades.</p>
+            )}
+
+            {/* Trades without contractors — not yet sent warning */}
+            {tradesWithoutContractors.length > 0 && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 space-y-1.5">
+                <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5" /> Scopes not yet sent — no contractor assigned:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {tradesWithoutContractors.map(trade => {
+                    const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700' };
+                    return (
+                      <span key={trade} className={`text-xs font-semibold px-2 py-0.5 rounded border ${c.bg} ${c.text} border-amber-200`}>
+                        {trade}
+                      </span>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-amber-700">Assign a contractor in the scope panel to send these.</p>
+              </div>
+            )}
+
+            {tradesWithContractors.length === 0 && tradesWithoutContractors.length === 0 && (
+              <p className="text-xs text-muted-foreground italic">No trades selected.</p>
             )}
           </div>
           <DialogFooter>
