@@ -455,7 +455,7 @@ export default function Approvals() {
                       {review.status === 'Pending' && isAdmin && (
                         <div className="flex gap-1.5">
                           <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
-                            onClick={() => handleScopeReviewAction(review, 'Approved')}>
+                            onClick={() => navigate(`/quote/${review.quote_id}`)}>
                             <Check className="w-3 h-3" /> Approve
                           </Button>
                           <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
