@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Bot, BookOpen, AlertCircle, Download } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 const CATEGORY_COLORS = {
@@ -67,6 +67,19 @@ export default function AgentLearning() {
   const openNew = () => { setEditing(null); setForm(BLANK); setOpen(true); };
   const openEdit = (n) => { setEditing(n.id); setForm({ agent_name: n.agent_name, title: n.title, content: n.content, category: n.category, is_active: n.is_active }); setOpen(true); };
 
+  const exportNotes = () => {
+    const lines = notes.map(n =>
+      `[${n.category.toUpperCase()}] ${n.title}${n.is_active ? '' : ' (INACTIVE)'}\n${n.content}`
+    ).join('\n\n---\n\n');
+    const blob = new Blob([lines], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'rough-materials-agent-learning-notes.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (!isAdmin) {
     return (
       <div className="flex items-center justify-center py-32">
@@ -90,9 +103,16 @@ export default function AgentLearning() {
             <p className="text-sm text-muted-foreground">Add rules and corrections the Rough Materials Advisor will follow</p>
           </div>
         </div>
-        <Button onClick={openNew} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Note
-        </Button>
+        <div className="flex gap-2">
+          {notes.length > 0 && (
+            <Button variant="outline" onClick={exportNotes} className="gap-2">
+              <Download className="w-4 h-4" /> Export
+            </Button>
+          )}
+          <Button onClick={openNew} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Note
+          </Button>
+        </div>
       </div>
 
       <Card className="p-4 bg-blue-50 border-blue-200">
