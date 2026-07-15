@@ -76,7 +76,7 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="w-4 h-4" />
