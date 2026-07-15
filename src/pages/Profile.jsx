@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award, FileText, ListChecks } from 'lucide-react';
+import { UserCircle, Save, Loader2, Mail, CheckCircle2, RefreshCw, XCircle, Search, Lock, Eye, EyeOff, AlertTriangle, Ticket, TrendingUp, DollarSign, Target, Award, FileText, ListChecks, Inbox, Link2, Link2Off } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -38,6 +38,11 @@ export default function Profile() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
+  const [outlookConnected, setOutlookConnected] = useState(false);
+  const [outlookChecking, setOutlookChecking] = useState(true);
+  const [outlookConnecting, setOutlookConnecting] = useState(false);
+  const OUTLOOK_CONNECTOR_ID = '69fe47d47271a0db3c7ddfda';
+
   useEffect(() => {
     base44.auth.me().then(u => {
       if (u) {
@@ -50,6 +55,56 @@ export default function Profile() {
       }
     });
   }, []);
+
+  useEffect(() => {
+    // Check if Outlook is connected by attempting a lightweight Graph API call
+    const checkOutlook = async () => {
+      try {
+        await base44.functions.invoke('getOutlookCalendarEvents', { maxResults: 1 });
+        setOutlookConnected(true);
+      } catch {
+        setOutlookConnected(false);
+      } finally {
+        setOutlookChecking(false);
+      }
+    };
+    checkOutlook();
+  }, []);
+
+  const handleConnectOutlook = async () => {
+    setOutlookConnecting(true);
+    try {
+      const url = await base44.connectors.connectAppUser(OUTLOOK_CONNECTOR_ID);
+      const popup = window.open(url, '_blank');
+      const timer = setInterval(async () => {
+        if (!popup || popup.closed) {
+          clearInterval(timer);
+          // Re-check connection status
+          try {
+            await base44.functions.invoke('getOutlookCalendarEvents', { maxResults: 1 });
+            setOutlookConnected(true);
+            toast.success('Outlook inbox connected! Lead emails will now be auto-captured.');
+          } catch {
+            setOutlookConnected(false);
+          }
+          setOutlookConnecting(false);
+        }
+      }, 500);
+    } catch (e) {
+      toast.error('Failed to connect Outlook');
+      setOutlookConnecting(false);
+    }
+  };
+
+  const handleDisconnectOutlook = async () => {
+    try {
+      await base44.connectors.disconnectAppUser(OUTLOOK_CONNECTOR_ID);
+      setOutlookConnected(false);
+      toast.success('Outlook disconnected');
+    } catch (e) {
+      toast.error('Failed to disconnect Outlook');
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -294,6 +349,42 @@ export default function Profile() {
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving...' : 'Save Profile'}
             </Button>
+          </Card>
+
+          {/* Outlook Inbox Connection */}
+          <Card className="p-5">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="p-2 rounded-lg bg-blue-50">
+                <Inbox className="w-4 h-4 text-blue-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm">Outlook Inbox — Lead Auto-Capture</h3>
+                <p className="text-xs text-muted-foreground">Connect your Outlook inbox to automatically create leads from incoming customer emails.</p>
+              </div>
+              {outlookChecking ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground ml-auto" />
+              ) : outlookConnected ? (
+                <span className="ml-auto flex items-center gap-1.5 text-xs font-medium text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Connected
+                </span>
+              ) : (
+                <span className="ml-auto flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
+                  <XCircle className="w-3.5 h-3.5" /> Not connected
+                </span>
+              )}
+            </div>
+            {!outlookChecking && (
+              outlookConnected ? (
+                <Button variant="outline" size="sm" onClick={handleDisconnectOutlook} className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/5">
+                  <Link2Off className="w-3.5 h-3.5" /> Disconnect Outlook
+                </Button>
+              ) : (
+                <Button size="sm" onClick={handleConnectOutlook} disabled={outlookConnecting} className="gap-2">
+                  {outlookConnecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
+                  {outlookConnecting ? 'Connecting...' : 'Connect Outlook Inbox'}
+                </Button>
+              )
+            )}
           </Card>
         </TabsContent>
 
