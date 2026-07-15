@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield } from 'lucide-react';
+import { Settings, Plus, Trash2, GripVertical, Save, DollarSign, List, Wrench, RefreshCw, Store, Shield, Bot, GitCompare } from 'lucide-react';
 import { toast } from 'sonner';
 import FinancialSettings from '@/components/settings/FinancialSettings';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
@@ -15,7 +15,6 @@ import NotificationRulesSettings from '@/components/settings/NotificationRulesSe
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
 import SecuritySettings from '@/components/settings/SecuritySettings';
-import { GitCompare } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const TABS = [
@@ -25,7 +24,8 @@ const TABS = [
   { id: 'stores', label: 'Store Catalog', icon: Store },
   { id: 'notifications', label: 'Notifications', icon: Settings },
   { id: 'competing', label: 'Quote Comparison', icon: GitCompare },
-  { id: 'security', label: 'Security', icon: Settings },
+  { id: 'security', label: 'Security', icon: Shield },
+  { id: 'agent', label: 'Agent Learning', icon: Bot },
   { id: 'system', label: 'System', icon: RefreshCw },
 ];
 
@@ -223,6 +223,28 @@ export default function SettingsPage() {
           </Card>
           <SecuritySettings />
         </div>
+      )}
+      {activeTab === 'agent' && (
+        <Card className="p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Bot className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold">Agent Learning Notes</h2>
+              <p className="text-sm text-muted-foreground">Manage rules and corrections for the Rough Materials Advisor agent</p>
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground mb-4">
+            Use the dedicated Agent Learning page to add, edit, or export learning rules.
+          </p>
+          <Link to="/agent-learning">
+            <Button className="gap-2">
+              <Bot className="w-4 h-4" />
+              Open Agent Learning
+            </Button>
+          </Link>
+        </Card>
       )}
       {activeTab === 'system' && (
         <div className="space-y-6">
