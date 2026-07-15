@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Plus, Trash2, AlertCircle, Search, ChevronDown, Check } from 'lucide-react';
@@ -115,6 +117,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [addingFor, setAddingFor] = useState(null);
   const [creatingAddon, setCreatingAddon] = useState(null);
   const [expandedRows, setExpandedRows] = useState(new Set());
+  const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
 
   const { data: materials = [] } = useQuery({
     queryKey: ['materials'],
@@ -238,6 +241,30 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
     next.has(key) ? next.delete(key) : next.add(key);
     return next;
   });
+
+  const handleEtaChange = (idx, newEta) => {
+    const item = materialItems[idx];
+    const oldEta = item.eta;
+    // If there's an existing ETA and it's being changed, require a reason
+    if (oldEta && oldEta !== newEta && newEta) {
+      setEtaChangeDialog({ idx, oldEta, newEta, materialName: item.material || 'this material' });
+    } else {
+      updateRow(idx, 'eta', newEta);
+    }
+  };
+
+  const confirmEtaChange = async ({ reason }) => {
+    if (!etaChangeDialog) return;
+    const { idx, newEta } = etaChangeDialog;
+    updateRow(idx, 'eta', newEta);
+    updateRow(idx, 'eta_change_reason', reason);
+    // If the item already has an id (saved), save the reason immediately for the notification
+    const item = materialItems[idx];
+    if (item.id) {
+      await base44.entities.MaterialLineItem.update(item.id, { eta: newEta, eta_change_reason: reason, reason });
+    }
+    setEtaChangeDialog(null);
+  };
 
   const incompleteCount = materialItems.filter(m => !isMaterialComplete(m)).length;
 
@@ -388,6 +415,43 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                         readOnly={readOnly} disabled={readOnly}
                       />
                     </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Source</label>
+                      <Select
+                        value={item.source || 'N/A'}
+                        onValueChange={v => updateRow(idx, 'source', v)}
+                        disabled={readOnly}
+                      >
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="N/A">N/A</SelectItem>
+                          <SelectItem value="Stock">Stock</SelectItem>
+                          <SelectItem value="Online">Online</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {item.source === 'Online' && (
+                      <div>
+                        <label className="text-xs text-muted-foreground mb-1 block">
+                          ETA Date {item.eta && <span className="text-amber-600">(changing requires a reason)</span>}
+                        </label>
+                        <Input
+                          type="date"
+                          className="h-8 text-xs"
+                          value={item.eta || ''}
+                          onChange={e => handleEtaChange(idx, e.target.value)}
+                          disabled={readOnly}
+                        />
+                      </div>
+                    )}
+                    {item.source === 'Online' && item.eta_change_reason && (
+                      <div>
+                        <label className="text-xs text-muted-foreground mb-1 block">Last ETA Change Reason</label>
+                        <div className="h-8 flex items-center text-xs text-amber-700 bg-amber-50 rounded px-2 border border-amber-200 truncate">
+                          {item.eta_change_reason}
+                        </div>
+                      </div>
+                    )}
                     {!hidePrices && (
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">Store</label>
@@ -497,6 +561,17 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {etaChangeDialog && (
+        <ETAChangeDialog
+          open={!!etaChangeDialog}
+          onOpenChange={(v) => { if (!v) setEtaChangeDialog(null); }}
+          oldEta={etaChangeDialog.oldEta}
+          newEta={etaChangeDialog.newEta}
+          materialName={etaChangeDialog.materialName}
+          onConfirm={confirmEtaChange}
+        />
+      )}
     </div>
   );
 }
