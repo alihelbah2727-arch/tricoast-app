@@ -10,6 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 
 const SCOPE_VERSIONS = [
   { label: 'Totals & Mgmt Fee', showPrices: true, showLineAmounts: true, showTotals: true, showMgmtFeeOnly: false, hideMgmtFeeFromItems: false },
@@ -179,29 +180,26 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
     });
 
-    // Merge general labour items if toggled
-    const labourItems = includeGeneralLabour[trade]
-      ? serviceLineItems.filter(s => {
-          const cat = s.service_type || s.category || '';
-          return !['Plumbing', 'Electrical', 'HVAC'].includes(cat) && cat !== trade;
-        })
-      : [];
-    const allItems = [...tradeItems, ...labourItems];
     const forceHideLineAmounts = hideLineAmounts[trade] || false;
 
-    const buildHtml = (v) => buildTradeScopeHtml(quote, allItems, trade, {
-      showPrices: v.showPrices,
-      showLineAmounts: forceHideLineAmounts ? false : v.showLineAmounts,
-      showTotals: v.showTotals,
-      showMgmtFeeOnly: v.showMgmtFeeOnly,
-      hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
-      mgmtFeeEnabled: quote?.management_fee_enabled || false,
-      contractor: contractorObj || null,
-    });
-
-    const htmlContent = version.all
-      ? SCOPE_VERSIONS.filter(v => !v.all).map(buildHtml).join('<div style="page-break-before:always"></div>')
-      : buildHtml(version);
+    let htmlContent;
+    if (includeGeneralLabour[trade]) {
+      // Use the same general labour scope document as the "General Labour" button in ScopePanel
+      htmlContent = buildGeneralLabourScopeHtml(quote, serviceLineItems, []);
+    } else {
+      const buildHtml = (v) => buildTradeScopeHtml(quote, tradeItems, trade, {
+        showPrices: v.showPrices,
+        showLineAmounts: forceHideLineAmounts ? false : v.showLineAmounts,
+        showTotals: v.showTotals,
+        showMgmtFeeOnly: v.showMgmtFeeOnly,
+        hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
+        mgmtFeeEnabled: quote?.management_fee_enabled || false,
+        contractor: contractorObj || null,
+      });
+      htmlContent = version.all
+        ? SCOPE_VERSIONS.filter(v => !v.all).map(buildHtml).join('<div style="page-break-before:always"></div>')
+        : buildHtml(version);
+    }
 
     setSendingScopeFor(trade);
     try {
