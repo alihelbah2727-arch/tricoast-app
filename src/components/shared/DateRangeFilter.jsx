@@ -48,20 +48,20 @@ export default function DateRangeFilter({ dateRange, setDateRange, startDate, se
       ))}
       {dateRange === 'custom' && (
         <div className="flex items-center gap-2 ml-1">
-          <Input
+          <input
             type="date"
             value={startDate}
             onChange={e => setStartDate(e.target.value)}
             onClick={e => { try { e.target.showPicker?.(); } catch (_) {} }}
-            className="h-7 text-xs w-32 cursor-pointer"
+            className="h-7 text-xs w-36 cursor-pointer rounded-md border border-input bg-transparent px-2 py-1 shadow-sm focus:outline-none focus:ring-1 focus:ring-ring [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
           />
           <span className="text-xs text-muted-foreground">to</span>
-          <Input
+          <input
             type="date"
             value={endDate}
             onChange={e => setEndDate(e.target.value)}
             onClick={e => { try { e.target.showPicker?.(); } catch (_) {} }}
-            className="h-7 text-xs w-32 cursor-pointer"
+            className="h-7 text-xs w-36 cursor-pointer rounded-md border border-input bg-transparent px-2 py-1 shadow-sm focus:outline-none focus:ring-1 focus:ring-ring [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
           />
         </div>
       )}
