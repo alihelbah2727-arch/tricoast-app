@@ -83,6 +83,14 @@
       "type": "string",
       "description": "Sales rep phone number from their profile"
     },
+    "project_manager_name": {
+      "type": "string",
+      "description": "Name of the project manager assigned to this renovation"
+    },
+    "project_manager_email": {
+      "type": "string",
+      "description": "Email of the project manager assigned to this renovation"
+    },
     "quote_date": {
       "type": "string",
       "format": "date"

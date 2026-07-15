@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -55,6 +55,10 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const queryClient = useQueryClient();
   const [newComment, setNewComment] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
+  const [editingPM, setEditingPM] = useState(false);
+  const [pmName, setPmName] = useState(quote?.project_manager_name || '');
+  const [pmEmail, setPmEmail] = useState(quote?.project_manager_email || '');
+  const [savingPM, setSavingPM] = useState(false);
 
   const { data: services = [] } = useQuery({
     queryKey: ['drawer-services', quoteId],
@@ -94,6 +98,23 @@ export default function JobDetailDrawer({ quote, onClose }) {
     queryFn: () => base44.entities.ActionPin.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['all-users-for-pm'],
+    queryFn: () => base44.entities.User.list(),
+    staleTime: 120000,
+  });
+
+  const handleSavePM = async () => {
+    setSavingPM(true);
+    await base44.entities.Quote.update(quoteId, {
+      project_manager_name: pmName,
+      project_manager_email: pmEmail,
+    });
+    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+    setSavingPM(false);
+    setEditingPM(false);
+  };
 
   const handleAddComment = async () => {
     if (!newComment.trim()) return;
@@ -213,6 +234,48 @@ export default function JobDetailDrawer({ quote, onClose }) {
             <InfoRow label="Email" value={quote.customer_email} />
             <InfoRow label="Renovation Type" value={quote.renovation_type} />
             <InfoRow label="Sales Rep" value={quote.sales_rep_name} />
+            <div className="flex justify-between gap-3 py-1.5 border-b items-start">
+              <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1"><UserCog className="w-3 h-3" />Project Manager</span>
+              <div className="text-right">
+                {editingPM ? (
+                  <div className="space-y-1.5 text-left">
+                    <select
+                      className="w-full text-xs border border-input rounded-md px-2 py-1 bg-background"
+                      value={pmEmail}
+                      onChange={e => {
+                        const selected = allUsers.find(u => u.email === e.target.value);
+                        setPmEmail(e.target.value);
+                        setPmName(selected?.full_name || '');
+                      }}
+                    >
+                      <option value="">— Unassigned —</option>
+                      {allUsers.map(u => (
+                        <option key={u.id} value={u.email}>{u.full_name || u.email}</option>
+                      ))}
+                    </select>
+                    <div className="flex gap-1 justify-end">
+                      <button onClick={() => setEditingPM(false)} className="text-xs text-muted-foreground hover:text-foreground px-2 py-0.5 border rounded">Cancel</button>
+                      <button onClick={handleSavePM} disabled={savingPM} className="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded hover:bg-primary/90 flex items-center gap-1 disabled:opacity-50">
+                        <Save className="w-3 h-3" />{savingPM ? 'Saving…' : 'Save'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    {quote.project_manager_name ? (
+                      <span className="text-xs font-medium text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <User className="w-3 h-3" />{quote.project_manager_name}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground italic">Unassigned</span>
+                    )}
+                    {(user?.role === 'admin' || user?.role === 'scheduling') && (
+                      <button onClick={() => { setPmName(quote.project_manager_name || ''); setPmEmail(quote.project_manager_email || ''); setEditingPM(true); }} className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-2">Edit</button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
             <InfoRow label="Store" value={quote.store_name || quote.store_number} />
             <InfoRow label="Region" value={quote.region} />
             <InfoRow label="District" value={quote.district} />

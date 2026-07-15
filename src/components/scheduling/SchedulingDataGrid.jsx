@@ -3,7 +3,7 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink
+  Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -166,6 +166,11 @@ export default function SchedulingDataGrid({
                         {q.sales_rep_name && (
                           <span className="text-xs text-muted-foreground flex items-center gap-1">
                             <User className="w-3 h-3 shrink-0" />{q.sales_rep_name}
+                          </span>
+                        )}
+                        {q.project_manager_name && (
+                          <span className="text-xs text-teal-700 font-medium flex items-center gap-1">
+                            <UserCog className="w-3 h-3 shrink-0" />PM: {q.project_manager_name}
                           </span>
                         )}
                       </div>
