@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent } = await req.json();
+    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel } = await req.json();
 
     if (!quoteId || !trade || !toEmail || !htmlContent) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
@@ -219,7 +219,7 @@ ${scopeGroupsHtml}${materialsHtml}
       subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
       sent_by_email: user.email,
       status: 'success',
-      details: JSON.stringify({ trade, htmlContent }),
+      details: JSON.stringify({ trade, versionLabel, htmlContent }),
     });
 
     console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);

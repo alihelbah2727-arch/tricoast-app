@@ -209,6 +209,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         trade,
         toEmail,
         htmlContent,
+        versionLabel: version.label,
       });
       setScopesSent(prev => ({ ...prev, [trade]: true }));
       toast.success(`Scope sent to ${contractorName} (${trade})`);

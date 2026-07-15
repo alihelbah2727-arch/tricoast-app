@@ -423,7 +423,15 @@ export default function ContractorDashboard() {
                         return (
                           <div key={log.id} className="flex items-center justify-between px-3 py-2 bg-white rounded-lg border border-blue-200">
                             <div>
-                              <p className="text-sm font-medium text-foreground">{log.subject}</p>
+                              <p className="text-sm font-medium text-foreground">
+                                {(() => {
+                                  let trade = null, versionLabel = null;
+                                  try { const d = JSON.parse(log.details); trade = d.trade; versionLabel = d.versionLabel; } catch {}
+                                  const lastName = (log.customer_name || '').split(' ').pop();
+                                  const parts = [versionLabel, trade, lastName].filter(Boolean);
+                                  return parts.length > 0 ? parts.join(' - ') : log.subject;
+                                })()}
+                              </p>
                               <p className="text-xs text-muted-foreground">
                                 Sent {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy') : ''}
                               </p>
