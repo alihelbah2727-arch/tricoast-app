@@ -52,7 +52,7 @@ export default function DateRangeFilter({ dateRange, setDateRange, startDate, se
             type="date"
             value={startDate}
             onChange={e => setStartDate(e.target.value)}
-            onClick={e => e.target.showPicker?.()}
+            onClick={e => { try { e.target.showPicker?.(); } catch (_) {} }}
             className="h-7 text-xs w-32 cursor-pointer"
           />
           <span className="text-xs text-muted-foreground">to</span>
@@ -60,7 +60,7 @@ export default function DateRangeFilter({ dateRange, setDateRange, startDate, se
             type="date"
             value={endDate}
             onChange={e => setEndDate(e.target.value)}
-            onClick={e => e.target.showPicker?.()}
+            onClick={e => { try { e.target.showPicker?.(); } catch (_) {} }}
             className="h-7 text-xs w-32 cursor-pointer"
           />
         </div>
