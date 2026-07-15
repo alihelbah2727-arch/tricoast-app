@@ -31,9 +31,11 @@ Extract the following fields if present. Return ONLY a JSON object with these fi
 - address: customer address
 - city: customer city
 - postal_code: customer postal code
-- renovation_type: one of ["3PC Bathroom","4 Piece Bathroom","Powder Room","Basement Bath New Build","Full Kitchen Renovation","Miscellaneous Fees","Tub to Shower Conversion","Tile Install"] or null
-- notes: any other relevant details from the email
-- source: where the lead came from (e.g. "Outlook Email", "Home Depot", etc.)
+- renovation_type: one of ["3PC Bathroom","4 Piece Bathroom","Powder Room","Basement Bath New Build","Full Kitchen Renovation","Miscellaneous Fees","Tub to Shower Conversion","Tile Install"] or null. Map service names like "Bathroom Renovation Services" to "3PC Bathroom", "Tub to Shower Conversion" to "Tub to Shower Conversion", "Basement Renovation Services" to "Basement Bath New Build", etc.
+- booking_id: the Booking ID number from the email (e.g. "701747282") — look for "Booking ID No" or "Booking ID No:"
+- store_number: the store number from the email (e.g. "7026") — look for "Store" followed by a number
+- notes: any other relevant details from the email including service details and additional information
+- source: always "Home Depot" if the email mentions Home Depot, otherwise "Outlook Email"
 
 If this email does not appear to be a customer lead inquiry (e.g. it's spam, internal, or unrelated), set a field "is_lead": false. Otherwise set "is_lead": true.`;
 
@@ -50,6 +52,8 @@ If this email does not appear to be a customer lead inquiry (e.g. it's spam, int
         city: { type: 'string' },
         postal_code: { type: 'string' },
         renovation_type: { type: 'string' },
+        booking_id: { type: 'string' },
+        store_number: { type: 'string' },
         notes: { type: 'string' },
         source: { type: 'string' },
       },
@@ -141,8 +145,10 @@ Deno.serve(async (req) => {
           city: extracted.city || null,
           postal_code: extracted.postal_code || null,
           renovation_type: extracted.renovation_type || null,
+          booking_id: extracted.booking_id || null,
+          store_number: extracted.store_number || null,
           notes: extracted.notes || null,
-          source: extracted.source || 'Outlook Email',
+          source: extracted.source || 'Home Depot',
           status: 'New',
           date_lead_captured: new Date().toISOString().split('T')[0],
         };
