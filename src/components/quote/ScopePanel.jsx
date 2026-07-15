@@ -95,23 +95,27 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const sendForAdminReview = async (trade) => {
     setSendingReview(trade);
     try {
-      const items = getTradeItems(trade);
-      const scopeHtml = buildTradeScopeHtml(quote, items, trade, {
-        showPrices: true, showLineAmounts: true, showTotals: true,
-        hideMgmtFeeFromItems: false, mgmtFeeEnabled: quote.management_fee_enabled,
-        contractor: selectedContractors[trade] || null,
-        contractorAssignedAt: contractorAssignedAt[trade] || null,
-      });
-
-      // Get all admin users
-      const allUsers = await base44.entities.User.filter({ role: 'admin' });
-      if (!allUsers.length) { toast.error('No admin users found to notify'); return; }
-
       const reviewerName = user?.full_name || user?.email || 'Scheduling';
       const appUrl = window.location.origin;
       const quoteLink = `${appUrl}/quote/${quote.id}`;
 
-      const emailBody = `
+      // Create a ScopeReview entity record so it shows in Approvals dashboard
+      await base44.entities.ScopeReview.create({
+        quote_id: quote.id,
+        quote_number: quote.quote_number || '',
+        customer_name: quote.customer_name,
+        customer_address: quote.customer_address || '',
+        renovation_type: quote.renovation_type || '',
+        trade,
+        requested_by_email: user?.email || '',
+        requested_by_name: reviewerName,
+        status: 'Pending',
+      });
+
+      // Email all admins
+      const allUsers = await base44.entities.User.filter({ role: 'admin' });
+      if (allUsers.length) {
+        const emailBody = `
 <div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;color:#222;">
   <div style="background:#1e3a5f;padding:20px;border-radius:8px 8px 0 0;">
     <h2 style="color:#fff;margin:0;font-size:18px;">📋 Scope Review Request</h2>
@@ -129,21 +133,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     <p style="margin:0 0 12px;">
       <a href="${quoteLink}" style="display:inline-block;background:#e05c20;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:bold;">Open Quote to Review →</a>
     </p>
-    <p style="color:#666;font-size:12px;margin-top:20px;">The scope content is included below for reference.</p>
-    <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;" />
-    ${scopeHtml}
+    <p style="color:#666;font-size:12px;margin-top:20px;">Please go to the Approvals page → Scope Reviews tab to take action.</p>
   </div>
 </div>`;
+        await Promise.all(allUsers.map(admin =>
+          base44.integrations.Core.SendEmail({
+            to: admin.email,
+            subject: `[Scope Review] ${trade} — ${quote.customer_name} (${quote.quote_number || 'Draft'})`,
+            body: emailBody,
+          })
+        ));
+      }
 
-      await Promise.all(allUsers.map(admin =>
-        base44.integrations.Core.SendEmail({
-          to: admin.email,
-          subject: `[Review Request] ${trade} Scope — ${quote.customer_name} (${quote.quote_number || 'Draft'})`,
-          body: emailBody,
-        })
-      ));
-
-      toast.success(`Review request sent to ${allUsers.length} admin${allUsers.length !== 1 ? 's' : ''}`);
+      toast.success('Scope review request submitted to admins');
     } catch (e) {
       toast.error('Failed to send review request');
     } finally {
@@ -588,17 +590,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                         {cfg.label}
                       </DropdownMenuItem>
                     ))}
-                    {isScheduling && (
-                      <DropdownMenuItem
-                        onClick={() => sendForAdminReview(trade)}
-                        disabled={sendingReview === trade}
-                        className="text-amber-700 font-medium border-t mt-1 pt-1"
-                      >
-                        {sendingReview === trade ? '⏳ Sending...' : '📋 Send for Admin Review'}
-                      </DropdownMenuItem>
-                    )}
                   </DropdownMenuContent>
                   </DropdownMenu>
+                  {isScheduling && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1.5 text-xs h-8 border-amber-300 text-amber-700 hover:bg-amber-50"
+                      onClick={() => sendForAdminReview(trade)}
+                      disabled={sendingReview === trade}
+                    >
+                      {sendingReview === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                      Request Review
+                    </Button>
+                  )}
                   {localStartDates[trade] && (
                     <span
                       className="text-xs px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700 cursor-pointer hover:bg-teal-100 transition-colors"

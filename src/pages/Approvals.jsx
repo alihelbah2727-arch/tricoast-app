@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -50,6 +50,23 @@ export default function Approvals() {
     queryKey: ['pendingQuotesCount'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
   });
+
+  const { data: scopeReviews = [], refetch: refetchScopeReviews } = useQuery({
+    queryKey: ['scopeReviews'],
+    queryFn: () => base44.entities.ScopeReview.list('-created_date', 200),
+  });
+
+  const pendingScopeReviews = scopeReviews.filter(r => r.status === 'Pending');
+
+  const handleScopeReviewAction = async (review, status, notes = '') => {
+    await base44.entities.ScopeReview.update(review.id, {
+      status,
+      admin_notes: notes,
+      reviewed_by_email: user?.email || '',
+      reviewed_at: new Date().toISOString(),
+    });
+    refetchScopeReviews();
+  };
 
   const { data: quoteAttachments = [] } = useQuery({
     queryKey: ['approvalAttachments', approveDialog?.quote_id],
@@ -169,7 +186,7 @@ export default function Approvals() {
         <div>
           <h1 className="text-2xl font-bold">Approvals</h1>
           <p className="text-sm text-muted-foreground">
-            {pendingLineCount} custom line items · {pendingQuotes.length} quotes pending
+            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews pending
           </p>
         </div>
       </div>
@@ -193,6 +210,15 @@ export default function Approvals() {
             {pendingLineCount > 0 && (
               <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full px-1.5 py-0.5 font-bold">
                 {pendingLineCount}
+              </span>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="scope-reviews" className="gap-2">
+            <HardHat className="w-4 h-4" />
+            Scope Reviews
+            {pendingScopeReviews.length > 0 && (
+              <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
+                {pendingScopeReviews.length}
               </span>
             )}
           </TabsTrigger>
@@ -381,6 +407,68 @@ export default function Approvals() {
                 })}
               </div>
             </>
+          )}
+        </TabsContent>
+        <TabsContent value="scope-reviews">
+          {scopeReviews.length === 0 ? (
+            <Card className="p-12 text-center">
+              <HardHat className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
+              <p className="text-muted-foreground">No scope reviews submitted yet</p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {scopeReviews.map(review => (
+                <Card key={review.id} className="p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          review.trade === 'Labour' ? 'bg-red-50 text-red-700' :
+                          review.trade === 'Plumbing' ? 'bg-violet-50 text-violet-700' :
+                          review.trade === 'Electrical' ? 'bg-orange-50 text-orange-700' :
+                          'bg-emerald-50 text-emerald-700'
+                        }`}>{review.trade}</span>
+                        <span className="font-semibold text-sm">{review.customer_name}</span>
+                        {review.quote_number && <span className="text-xs text-muted-foreground">{review.quote_number}</span>}
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                          review.status === 'Pending' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                          review.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                          'bg-red-50 text-red-700 border border-red-200'
+                        }`}>{review.status}</span>
+                      </div>
+                      <div className="mt-1 text-xs text-muted-foreground space-y-0.5">
+                        {review.renovation_type && <div>Renovation: {review.renovation_type}</div>}
+                        {review.customer_address && <div>{review.customer_address}</div>}
+                        <div>Requested by: {review.requested_by_name || review.requested_by_email} · {review.created_date ? format(new Date(review.created_date), 'MMM d, yyyy h:mm a') : '—'}</div>
+                        {review.admin_notes && <div className="mt-1 italic text-foreground/70">Notes: {review.admin_notes}</div>}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-2 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs gap-1 whitespace-nowrap"
+                        onClick={() => window.open(`/quote/${review.quote_id}`, '_blank')}
+                      >
+                        <ExternalLink className="w-3 h-3" /> Open Quote
+                      </Button>
+                      {review.status === 'Pending' && isAdmin && (
+                        <div className="flex gap-1.5">
+                          <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
+                            onClick={() => handleScopeReviewAction(review, 'Approved')}>
+                            <Check className="w-3 h-3" /> Approve
+                          </Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-600 border-red-200 hover:bg-red-50"
+                            onClick={() => handleScopeReviewAction(review, 'Rejected')}>
+                            <X className="w-3 h-3" /> Reject
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
           )}
         </TabsContent>
       </Tabs>
