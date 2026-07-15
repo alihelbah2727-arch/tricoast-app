@@ -195,10 +195,11 @@ ${scopeGroupsHtml}${materialsHtml}
       const errorText = await resendRes.text();
       console.error('Resend error:', errorText);
       await base44.asServiceRole.entities.EmailLog.create({
-        type: 'general',
+        type: 'scope',
         quote_id: quoteId,
         quote_number: quote.quote_number || '',
         customer_name: quote.customer_name || '',
+        recipient_email: toEmail,
         recipients: toEmail,
         subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
         sent_by_email: user.email,
@@ -209,14 +210,16 @@ ${scopeGroupsHtml}${materialsHtml}
     }
 
     await base44.asServiceRole.entities.EmailLog.create({
-      type: 'general',
+      type: 'scope',
       quote_id: quoteId,
       quote_number: quote.quote_number || '',
       customer_name: quote.customer_name || '',
+      recipient_email: toEmail,
       recipients: toEmail,
       subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
       sent_by_email: user.email,
       status: 'success',
+      details: JSON.stringify({ trade, htmlContent }),
     });
 
     console.log(`Scope email sent to ${toEmail} for quote ${quote.quote_number}, trade: ${trade}`);

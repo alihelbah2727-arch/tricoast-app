@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3 } from 'lucide-react';
+import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
@@ -92,6 +92,19 @@ export default function ContractorDashboard() {
   });
 
   const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
+  const [previewScope, setPreviewScope] = useState(null); // { html, title }
+
+  // Fetch scope email logs sent to this contractor
+  const contractorEmail = resolvedSubcontractor?.email || resolvedSubcontractor?.contacts?.[0]?.email || user?.email;
+  const { data: scopeLogs = [] } = useQuery({
+    queryKey: ['contractorScopeLogs', contractorEmail, quoteIds.join(',')],
+    queryFn: async () => {
+      if (!contractorEmail || quoteIds.length === 0) return [];
+      const logs = await base44.entities.EmailLog.filter({ type: 'scope', recipient_email: contractorEmail });
+      return logs.filter(l => quoteIds.includes(l.quote_id) && l.status === 'success');
+    },
+    enabled: !!contractorEmail && quoteIds.length > 0,
+  });
 
   const handlePhotoUpload = async (quoteId, files) => {
     if (!files.length) return;
@@ -139,6 +152,24 @@ export default function ContractorDashboard() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Scope Document Preview Modal */}
+      {previewScope && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/70" onClick={() => setPreviewScope(null)}>
+          <div className="flex items-center justify-between px-4 py-2 bg-secondary text-secondary-foreground shrink-0" onClick={e => e.stopPropagation()}>
+            <span className="font-semibold text-sm">{previewScope.title}</span>
+            <Button size="icon" variant="ghost" className="h-8 w-8 text-secondary-foreground hover:bg-white/10" onClick={() => setPreviewScope(null)}>
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+          <div className="flex-1 overflow-hidden" onClick={e => e.stopPropagation()}>
+            <iframe
+              srcDoc={previewScope.html}
+              className="w-full h-full bg-white"
+              title={previewScope.title}
+            />
+          </div>
+        </div>
+      )}
       {/* Header with Tabs */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -370,6 +401,47 @@ export default function ContractorDashboard() {
                         ))}
                       </div>
                     )}
+                  </div>
+                );
+              })()}
+
+              {/* Scope Documents Section */}
+              {(() => {
+                const quoteScopeLogs = scopeLogs.filter(l => l.quote_id === quote.id);
+                if (quoteScopeLogs.length === 0) return null;
+                return (
+                  <div className="px-6 py-4 border-t bg-blue-50/40">
+                    <div className="flex items-center gap-2 mb-3">
+                      <FileText className="w-4 h-4 text-blue-600" />
+                      <span className="text-sm font-semibold text-blue-800">Scope Documents</span>
+                      <span className="text-xs text-blue-600">({quoteScopeLogs.length})</span>
+                    </div>
+                    <div className="space-y-2">
+                      {quoteScopeLogs.map(log => {
+                        let html = null;
+                        try { html = log.details ? JSON.parse(log.details).htmlContent : null; } catch {}
+                        return (
+                          <div key={log.id} className="flex items-center justify-between px-3 py-2 bg-white rounded-lg border border-blue-200">
+                            <div>
+                              <p className="text-sm font-medium text-foreground">{log.subject}</p>
+                              <p className="text-xs text-muted-foreground">
+                                Sent {log.created_date ? format(new Date(log.created_date), 'MMM d, yyyy') : ''}
+                              </p>
+                            </div>
+                            {html && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="gap-1.5 text-xs border-blue-300 text-blue-700 hover:bg-blue-50"
+                                onClick={() => setPreviewScope({ html, title: log.subject })}
+                              >
+                                <FileText className="w-3.5 h-3.5" /> View
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })()}
