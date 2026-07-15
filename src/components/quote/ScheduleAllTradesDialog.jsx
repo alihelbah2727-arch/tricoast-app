@@ -19,7 +19,7 @@ const SCOPE_VERSIONS = [
   { label: 'All Options',       all: true },
 ];
 
-const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Rebuild', 'Plumbing Finish', 'Electrical Finish', 'Garbage Pickup'];
+const TRADES = ['Labour', 'General Labour', 'Plumbing', 'Electrical', 'HVAC', 'Rebuild', 'Plumbing Finish', 'Electrical Finish', 'Garbage Pickup'];
 
 const TRADE_COLORS = {
   Labour:             { bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200' },
@@ -29,6 +29,7 @@ const TRADE_COLORS = {
   Rebuild:            { bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200' },
   'Plumbing Finish':  { bg: 'bg-sky-50',     text: 'text-sky-700',     border: 'border-sky-200' },
   'Electrical Finish':{ bg: 'bg-yellow-50',  text: 'text-yellow-700',  border: 'border-yellow-200' },
+  'General Labour':   { bg: 'bg-pink-50',    text: 'text-pink-700',    border: 'border-pink-200' },
   'Garbage Pickup':   { bg: 'bg-rose-50',    text: 'text-rose-700',    border: 'border-rose-200' },
 };
 
@@ -45,6 +46,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
   const [scopesSent, setScopesSent] = useState({});
   // Scope version selected per trade (defaults to first version)
   const [scopeVersions, setScopeVersions] = useState({});
+  // Per-trade toggle to hide line amounts in the PDF
+  const [hideLineAmounts, setHideLineAmounts] = useState({});
 
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-schedule-dialog'],
@@ -176,9 +179,11 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       return cat === trade || (trade === 'Labour' && !['Plumbing', 'Electrical', 'HVAC'].includes(cat));
     });
 
+    const forceHideLineAmounts = !!hideLineAmounts[trade];
+
     const buildHtml = (v) => buildTradeScopeHtml(quote, tradeItems, trade, {
       showPrices: v.showPrices,
-      showLineAmounts: v.showLineAmounts,
+      showLineAmounts: forceHideLineAmounts ? false : v.showLineAmounts,
       showTotals: v.showTotals,
       showMgmtFeeOnly: v.showMgmtFeeOnly,
       hideMgmtFeeFromItems: v.hideMgmtFeeFromItems,
@@ -217,6 +222,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       setSavedDates(null);
       setScopesSent({});
       setScopeVersions({});
+      setHideLineAmounts({});
     }
     onOpenChange(val);
   };
@@ -280,8 +286,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                       </div>
                       {/* Scope version checkboxes */}
                       {!sent && (
-                        <div className="px-3 py-2 bg-muted/20">
-                          <p className="text-[10px] text-muted-foreground mb-1.5 font-medium uppercase tracking-wide">Scope Version</p>
+                        <div className="px-3 py-2 bg-muted/20 space-y-2">
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Scope Version</p>
                           <div className="grid grid-cols-2 gap-1">
                             {SCOPE_VERSIONS.map(v => (
                               <label key={v.label} className="flex items-center gap-1.5 cursor-pointer">
@@ -298,6 +304,17 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                               </label>
                             ))}
                           </div>
+                          <label className="flex items-center gap-2 cursor-pointer pt-1 border-t border-border/30">
+                            <input
+                              type="checkbox"
+                              checked={!!hideLineAmounts[trade]}
+                              onChange={e => setHideLineAmounts(prev => ({ ...prev, [trade]: e.target.checked }))}
+                              className="accent-teal-600 w-3 h-3"
+                            />
+                            <span className={`text-[11px] ${hideLineAmounts[trade] ? 'text-teal-700 font-semibold' : 'text-muted-foreground'}`}>
+                              Line Amounts: Hidden
+                            </span>
+                          </label>
                         </div>
                       )}
                     </div>
