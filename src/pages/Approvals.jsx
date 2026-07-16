@@ -214,6 +214,19 @@ export default function Approvals() {
 
   const pendingLineCount = allLines.filter(l => l.approval_status === 'Pending').length;
 
+  const filteredScopeReviews = scopeReviews.filter(r => {
+    const matchFilter = filter === 'All' || r.status === filter;
+    if (!search) return matchFilter;
+    const s = search.toLowerCase();
+    return matchFilter && (
+      r.customer_name?.toLowerCase().includes(s) ||
+      r.quote_number?.toLowerCase().includes(s) ||
+      r.requested_by_name?.toLowerCase().includes(s) ||
+      r.requested_by_email?.toLowerCase().includes(s) ||
+      r.trade?.toLowerCase().includes(s)
+    );
+  });
+
   return (
     <div>
       <div className="mb-8">
@@ -230,7 +243,35 @@ export default function Approvals() {
 
       <ApprovalsMetrics lines={allLines} quotes={quotes} />
 
-      <Tabs defaultValue="quotes" className="mt-6">
+      {/* Global filter bar */}
+      <div className="flex flex-col sm:flex-row gap-3 mt-6 mb-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by customer, sales rep, quote #..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="flex gap-1.5">
+          {FILTERS.map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                filter === f
+                  ? 'bg-secondary text-secondary-foreground'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+              }`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Tabs defaultValue="quotes" className="mt-2">
         <TabsList className="mb-6">
           <TabsTrigger value="quotes" className="gap-2">
             <ClipboardList className="w-4 h-4" />
@@ -262,39 +303,10 @@ export default function Approvals() {
         </TabsList>
 
         <TabsContent value="quotes">
-          <QuoteApprovalsTab />
+          <QuoteApprovalsTab search={search} filter={filter} />
         </TabsContent>
 
         <TabsContent value="lines">
-          <Card className="p-4 mb-6">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by creator, sales rep, or customer..."
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-              <div className="flex gap-1.5">
-                {FILTERS.map(f => (
-                  <button
-                    key={f}
-                    onClick={() => setFilter(f)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                      filter === f
-                        ? 'bg-secondary text-secondary-foreground'
-                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                    }`}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </Card>
-
           {isLoading ? (
             <div className="flex justify-center py-20">
               <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -447,14 +459,14 @@ export default function Approvals() {
           )}
         </TabsContent>
         <TabsContent value="scope-reviews">
-          {scopeReviews.length === 0 ? (
+          {filteredScopeReviews.length === 0 ? (
             <Card className="p-12 text-center">
               <HardHat className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
-              <p className="text-muted-foreground">No scope reviews submitted yet</p>
+              <p className="text-muted-foreground">No scope reviews found</p>
             </Card>
           ) : (
             <div className="space-y-3">
-              {scopeReviews.map(review => (
+              {filteredScopeReviews.map(review => (
                 <Card key={review.id} className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">

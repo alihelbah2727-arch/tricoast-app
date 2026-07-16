@@ -1,28 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Check, X, ExternalLink, Search, ClipboardList } from 'lucide-react';
+import { Check, X, ExternalLink, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import ApprovalPill from '@/components/ApprovalPill';
 import { useAuth } from '@/lib/AuthContext';
 
-const STATUS_FILTERS = ['Pending', 'All', 'Approved', 'Rejected'];
-
-export default function QuoteApprovalsTab() {
+export default function QuoteApprovalsTab({ search = '', filter = 'All' }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('Pending');
-  const [rejectDialog, setRejectDialog] = useState(null);
-  const [rejectNote, setRejectNote] = useState('');
+  const [rejectDialog, setRejectDialog] = React.useState(null);
+  const [rejectNote, setRejectNote] = React.useState('');
 
   const { data: allQuotes = [], isLoading } = useQuery({
     queryKey: ['quotesForApproval'],
@@ -81,36 +76,6 @@ export default function QuoteApprovalsTab() {
 
   return (
     <div>
-      {/* Filter + Search */}
-      <Card className="p-4 mb-6">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by quote #, sales rep, or customer..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <div className="flex gap-1.5">
-            {STATUS_FILTERS.map(f => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  filter === f
-                    ? 'bg-secondary text-secondary-foreground'
-                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-      </Card>
-
       {isLoading ? (
         <div className="flex justify-center py-20">
           <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
