@@ -68,7 +68,7 @@ function getJobStage(quote, report) {
     if (calledTentative) {
       return { label: 'Tentative Start Called', color: 'bg-indigo-400', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 50 };
     }
-    return { label: 'Trade Dates Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 45 };
+    return { label: 'Tentative Dates Scheduled', color: 'bg-indigo-500', textColor: 'text-indigo-700', bg: 'bg-indigo-50', pct: 45 };
   }
 
   // ── P1 verified — pre-scheduling steps ──────────────────────────────
@@ -120,7 +120,7 @@ const TIMELINE_STEPS = [
   },
   {
     key: 'trade_scheduled',
-    label: 'Trade Dates Scheduled',
+    label: 'Tentative Dates Scheduled',
     check: (q, r, od) => !!(q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)),
     date:  (q, r, od) => {
       if (!q.trade_start_dates) return null;
@@ -314,7 +314,7 @@ const FILTER_GROUPS = [
   { key: 'all',          label: 'All',               stageLabels: null },
   { key: 'pre_contract', label: 'Awaiting Contract',  stageLabels: ['Awaiting Contract', 'Awaiting Customer Signature'] },
   { key: 'p1_pending',   label: 'Awaiting P1',        stageLabels: ['Contract Signed'] },
-  { key: 'scheduling',   label: 'Scheduling',         stageLabels: ['Payment 1 Verified', 'Trade Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
+  { key: 'scheduling',   label: 'Scheduling',         stageLabels: ['Payment 1 Verified', 'Tentative Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
   { key: 'in_progress',  label: 'In Progress',        stageLabels: ['Awaiting 2nd Payment', 'In Progress', 'Awaiting Final Payment'] },
   { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
 ];
