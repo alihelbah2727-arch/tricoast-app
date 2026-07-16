@@ -75,7 +75,19 @@ export default function Reporting() {
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['allQuotes', filterDateFrom, filterDateTo, filterRegion],
-    queryFn: () => base44.entities.Quote.filter(quoteQuery, '-quote_date', 1000),
+    queryFn: async () => {
+      // Fetch sold quotes and non-sold quotes separately to avoid the 1000-record cap
+      // cutting off sold quotes when there are many non-sold quotes in the date range
+      const soldQuery = { ...quoteQuery, status: { $in: ['Sold', 'Sold Paid in Full'] } };
+      const [soldQuotesData, otherQuotesData] = await Promise.all([
+        base44.entities.Quote.filter(soldQuery, '-quote_date', 500),
+        base44.entities.Quote.filter(quoteQuery, '-quote_date', 500),
+      ]);
+      // Merge, deduplicating by id (sold quotes take priority)
+      const soldIds = new Set(soldQuotesData.map(q => q.id));
+      const merged = [...soldQuotesData, ...otherQuotesData.filter(q => !soldIds.has(q.id))];
+      return merged;
+    },
     enabled: isAuthorized,
     staleTime: 60000,
   });
