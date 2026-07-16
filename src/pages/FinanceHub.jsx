@@ -143,7 +143,7 @@ function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
           <div className="flex flex-wrap gap-3">
             {unsignedCount > 0 && (
               <button
-                onClick={() => navigate('/signed-contracts')}
+                onClick={() => navigate('/signed-contracts?tab=unsigned')}
                 className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200 hover:border-rose-400 hover:shadow-sm transition-all text-left"
               >
                 <FileSignature className="w-4 h-4 text-rose-600 shrink-0" />
@@ -466,7 +466,7 @@ function ContractsTab({ unsignedCount }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card
           className="p-5 border-amber-200 bg-amber-50/50 cursor-pointer hover:shadow-md transition-shadow"
-          onClick={() => navigate('/signed-contracts')}
+          onClick={() => navigate('/signed-contracts?tab=unsigned')}
         >
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center">
