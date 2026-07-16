@@ -9,7 +9,10 @@ export const buildContractHTML = (quote, services, materials, signatureData = nu
   const computedServiceTotal = validServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
   const computedMaterialTotal = validMaterials.reduce((sum, m) => sum + ((m.quantity || 1) * (m.unit_price || m.material_allowance || 0)), 0);
   const taxRate = quote.tax_rate ?? 13;
-  const computedSubtotal = computedServiceTotal + computedMaterialTotal;
+  const computedCondoCharge = quote.condo_charge_enabled
+    ? (quote.condo_charge > 0 ? quote.condo_charge : computedServiceTotal * 0.10)
+    : 0;
+  const computedSubtotal = computedServiceTotal + computedMaterialTotal + computedCondoCharge;
   const computedTax = Math.round(computedSubtotal * taxRate) / 100;
   const computedTotal = computedSubtotal + computedTax;
 
