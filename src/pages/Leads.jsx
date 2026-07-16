@@ -451,7 +451,7 @@ export default function Leads() {
 
       {/* Analytics View */}
       {activeView === 'analytics' && (
-        <LeadsAnalytics leads={leads} salesReps={salesReps} isAdmin={isAdmin || isDataAdmin} quotes={allQuotes} />
+        <LeadsAnalytics leads={leads} salesReps={salesReps} isAdmin={isAdmin || isDataAdmin} />
       )}
 
       {/* Calendar View */}

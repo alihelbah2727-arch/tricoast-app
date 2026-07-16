@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend } from 'recharts';
 import { TrendingUp, Users, Target, AlertCircle } from 'lucide-react';
@@ -16,7 +18,18 @@ const STATUS_COLORS = {
   'No Opportunity': '#64748b',
 };
 
-export default function LeadsAnalytics({ leads, salesReps, isAdmin, quotes = [] }) {
+export default function LeadsAnalytics({ leads, salesReps, isAdmin }) {
+  // Fetch ALL sold quotes directly to avoid pagination gaps in the parent's allQuotes list
+  const { data: soldQuotes = [] } = useQuery({
+    queryKey: ['sold-quotes-analytics'],
+    queryFn: async () => {
+      const page1 = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000);
+      const page2 = await base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 1000, 1000);
+      return [...page1, ...page2];
+    },
+    enabled: isAdmin,
+  });
+
   const stats = useMemo(() => {
     const total = leads.length;
     const sold = leads.filter(l => l.status === 'Sold').length;
@@ -85,12 +98,11 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, quotes = [] 
       repMap[email].total++;
       if (l.status === 'Lost') repMap[email].lost++;
     });
-    // Count sold from quotes, keyed by email for accuracy
-    quotes.filter(q => q.status === 'Sold').forEach(q => {
+    // Count sold from ALL sold quotes, keyed by email for accuracy
+    soldQuotes.forEach(q => {
       const email = (q.sales_rep_email || '').toLowerCase();
       if (!email) return;
       if (!repMap[email]) repMap[email] = { name: q.sales_rep_name || email, email, total: 0, sold: 0, lost: 0 };
-      // Use proper display name from quote if the lead only had a username
       else if (q.sales_rep_name && !repMap[email].name.includes(' ')) {
         repMap[email].name = q.sales_rep_name;
       }
@@ -99,7 +111,7 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, quotes = [] 
     return Object.values(repMap)
       .map(r => ({ ...r, rate: r.total > 0 ? ((r.sold / r.total) * 100).toFixed(0) : 0 }))
       .sort((a, b) => b.sold - a.sold);
-  }, [leads, quotes, isAdmin]);
+  }, [leads, soldQuotes, isAdmin]);
 
   // Region breakdown
   const regionData = useMemo(() => {
