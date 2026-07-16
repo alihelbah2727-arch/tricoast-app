@@ -12,7 +12,7 @@ import {
   Zap, Droplets, Wind, X, CheckCircle2, Clock,
   CalendarDays, Filter, LayoutList, Calendar,
   Package, ShoppingCart, TrendingUp, ArrowRight, Boxes, ExternalLink, Eye, AlertTriangle,
-  HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare, BadgeCheck
+  HardHat, Pencil, Save, Wrench, User, MapPin, MessageSquare, BadgeCheck, Building2
 } from 'lucide-react';
 import { useCommentSidebar } from '@/lib/CommentSidebarContext';
 import TradeCalendarView from '@/components/scheduling/TradeCalendarView';
@@ -371,6 +371,7 @@ export default function SchedulingDashboard() {
   const [actionFilter, setActionFilter] = useState('needs_action');
   const [viewTab, setViewTab] = useState('list');
   const [capacityExpanded, setCapacityExpanded] = useState(false);
+  const [condoFilter, setCondoFilter] = useState(false);
   const [generalLabourSendQuote, setGeneralLabourSendQuote] = useState(null);
   const [detailQuote, setDetailQuote] = useState(null);
   const [scopePanelQuote, setScopePanelQuote] = useState(null);
@@ -420,6 +421,7 @@ export default function SchedulingDashboard() {
     return !!(r?.payment_2_verified || r?.payment_3_verified || q.status === 'Sold Paid in Full');
   };
 
+  const condoCount = statusQuotes.filter(q => !!q.condo_charge_enabled).length;
   const needsActionCount = statusQuotes.filter(q => !isActioned(q)).length;
   const actionedCount = statusQuotes.filter(q => isActioned(q) && !isCompleted(q)).length;
   const completedCount = statusQuotes.filter(q => isCompleted(q)).length;
@@ -445,7 +447,8 @@ export default function SchedulingDashboard() {
     const matchAssigned = !activeDistricts || activeDistricts.size === 0 || activeDistricts.has(q.district);
     const matchAllSold = viewMode !== 'all_sold' || q.status === 'Sold' || q.status === 'Sold Paid in Full';
     const matchP1 = viewMode !== 'p1_verified' || payment1VerifiedByQuote[q.id] === true;
-    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1;
+    const matchCondo = !condoFilter || !!q.condo_charge_enabled;
+    return matchSearch && matchRegion && matchStore && matchDistrict && matchAction && matchAssigned && matchAllSold && matchP1 && matchCondo;
   });
 
   const staleQuoteIds = useMemo(() => {
@@ -679,6 +682,10 @@ export default function SchedulingDashboard() {
                       <button onClick={() => setViewMode('all_sold')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${viewMode === 'all_sold' ? 'bg-blue-50 border-blue-300 text-blue-800' : 'bg-card border-border text-muted-foreground hover:border-blue-300'}`}>
                         <Eye className="w-4 h-4" />All Sold Jobs
                         <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${viewMode === 'all_sold' ? 'bg-blue-200 text-blue-800' : 'bg-muted text-muted-foreground'}`}>{statusQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').length}</span>
+                      </button>
+                      <button onClick={() => setCondoFilter(f => !f)} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-all ${condoFilter ? 'bg-purple-50 border-purple-300 text-purple-800' : 'bg-card border-border text-muted-foreground hover:border-purple-300'}`}>
+                        <Building2 className="w-4 h-4" />Condo Jobs
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${condoFilter ? 'bg-purple-200 text-purple-800' : 'bg-muted text-muted-foreground'}`}>{condoCount}</span>
                       </button>
                     </div>
                     
