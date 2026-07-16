@@ -87,9 +87,10 @@ export default function UsersPage() {
   };
 
   const ROLE_KEYS = {
-    'Admin': 'admin', 'User': 'user', 'Sales Manager': 'sales_manager',
+    'Admin': 'admin', 'User': 'user', 'Consultant': 'user', 'Sales Manager': 'sales_manager',
     'Finance': 'finance', 'Scheduling': 'scheduling', 'PO Orderer': 'po_orderer',
     'Contract Admin': 'contract_admin', 'Data Admin': 'data_admin',
+    'Project Manager': 'project_manager', 'Contractor': 'contractor', 'Subcontractor': 'subcontractor',
   };
 
   const filtered = users.filter(user => {
