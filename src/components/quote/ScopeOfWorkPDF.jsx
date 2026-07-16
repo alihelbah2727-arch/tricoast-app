@@ -26,7 +26,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
   const generatePDF = () => {
     // Valid services grouped by service_type (exclude optional items and dependent services)
     const validServices = services
-      .filter(s => (s.service_type || s.category) && s.line_item_name && !s.is_optional &&
+      .filter(s => s.service_type && s.line_item_name && !s.is_optional &&
         !(s.service_number && dependentServiceNumbers.has(String(s.service_number))))
       .sort((a, b) => {
         const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
