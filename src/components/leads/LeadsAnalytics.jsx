@@ -74,32 +74,24 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, quotes = [] 
     return months.map(m => ({ name: m.label, Leads: m.total, Sold: m.sold }));
   }, [leads]);
 
-  // Rep performance — group by email (normalized lowercase) to avoid duplicates from name variations
+  // Rep performance — leads count from leads, sold from quotes (since lead status isn't updated to Sold)
   const repData = useMemo(() => {
     if (!isAdmin) return [];
     const repMap = {};
-
-    // Count leads by assigned_to_email
     leads.forEach(l => {
-      const emailKey = (l.assigned_to_email || '').toLowerCase();
-      if (!emailKey) return;
-      if (!repMap[emailKey]) repMap[emailKey] = { name: l.assigned_to_name || l.assigned_to_email, total: 0, sold: 0, lost: 0 };
-      repMap[emailKey].total++;
-      if (l.status === 'Lost') repMap[emailKey].lost++;
+      const key = l.assigned_to_name || l.assigned_to_email;
+      if (!key) return;
+      if (!repMap[key]) repMap[key] = { name: l.assigned_to_name || l.assigned_to_email, total: 0, sold: 0, lost: 0 };
+      repMap[key].total++;
+      if (l.status === 'Lost') repMap[key].lost++;
     });
-
-    // Count sold quotes by sales_rep_email (normalized)
+    // Count sold from quotes by sales rep
     quotes.filter(q => q.status === 'Sold').forEach(q => {
-      const emailKey = (q.sales_rep_email || '').toLowerCase();
-      if (!emailKey) return;
-      if (!repMap[emailKey]) repMap[emailKey] = { name: q.sales_rep_name || q.sales_rep_email, total: 0, sold: 0, lost: 0 };
-      // Use the proper display name from quotes if the lead record had a raw email as name
-      if (q.sales_rep_name && q.sales_rep_name !== q.sales_rep_email) {
-        repMap[emailKey].name = q.sales_rep_name;
-      }
-      repMap[emailKey].sold++;
+      const key = q.sales_rep_name || q.sales_rep_email;
+      if (!key) return;
+      if (!repMap[key]) repMap[key] = { name: q.sales_rep_name || q.sales_rep_email, total: 0, sold: 0, lost: 0 };
+      repMap[key].sold++;
     });
-
     return Object.values(repMap)
       .map(r => ({ ...r, rate: r.total > 0 ? ((r.sold / r.total) * 100).toFixed(0) : 0 }))
       .sort((a, b) => b.sold - a.sold);
