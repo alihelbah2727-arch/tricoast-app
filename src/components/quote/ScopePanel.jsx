@@ -543,8 +543,24 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                 if (onQuoteUpdate) await onQuoteUpdate({ condo_charge_enabled: !!checked });
               }}
             />
-            Condo Surcharge (10%)
+            Condo Surcharge
           </label>
+          {quote.condo_charge_enabled && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">Amount: $</span>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={quote.condo_charge || 0}
+                className="h-6 text-xs w-24 px-2"
+                onBlur={async (e) => {
+                  const val = parseFloat(e.target.value) || 0;
+                  if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: val });
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -816,7 +832,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                           return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
                         }, 0);
                     const hstRate = quote.tax_rate || 13;
-                    const condoCharge = quote.condo_charge_enabled ? (baseTotal + mgmtTotal) * 0.10 : 0;
+                    const condoCharge = quote.condo_charge_enabled
+                      ? (quote.condo_charge > 0 ? quote.condo_charge : (baseTotal + mgmtTotal) * 0.10)
+                      : 0;
                     const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
                     const grandTotal = baseTotal + mgmtTotal + condoCharge + hstAmount;
                     return (
@@ -833,7 +851,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                         )}
                         {condoCharge > 0 && (
                           <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>Condo Surcharge (10%)</span>
+                            <span>Condo Surcharge{quote.condo_charge > 0 ? ` ($${quote.condo_charge.toFixed(2)})` : ' (10%)'}</span>
                             <span>{formatCurrency(condoCharge)}</span>
                           </div>
                         )}
