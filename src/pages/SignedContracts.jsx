@@ -21,8 +21,10 @@ export default function SignedContracts() {
   const isAdmin = user?.role === 'admin' || user?.role === 'finance';
   const isSalesRep = user?.role === 'user';
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const [activeTab, setActiveTab] = useState(urlParams.get('tab') === 'unsigned' ? 'unsigned' : 'signed');
+  const [activeTab, setActiveTab] = useState(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('tab') === 'unsigned' ? 'unsigned' : 'signed';
+  });
   const [search, setSearch] = useState('');
   const [renovationFilter, setRenovationFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');

@@ -650,7 +650,7 @@ export default function FinanceHub() {
           return (
             <button
               key={id}
-              onClick={() => id === 'contracts' ? navigate('/signed-contracts') : id === 'quotes' ? navigate('/quotes') : setActiveTab(id)}
+              onClick={() => id === 'quotes' ? navigate('/quotes') : setActiveTab(id)}
               className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                 activeTab === id 
                   ? 'bg-background shadow text-foreground' 
