@@ -66,6 +66,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [scheduleTrade, setScheduleTrade] = useState(null);
   const [scheduleAllOpen, setScheduleAllOpen] = useState(autoOpenSchedule);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
+  const [condoChargeInput, setCondoChargeInput] = useState(quote?.condo_charge || 0);
 
   const getScheduleLabel = (trade) => {
     const entry = localStartDates[trade];
@@ -552,11 +553,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                 type="number"
                 min="0"
                 step="0.01"
-                defaultValue={quote.condo_charge || 0}
+                value={condoChargeInput}
                 className="h-6 text-xs w-24 px-2"
-                onBlur={async (e) => {
-                  const val = parseFloat(e.target.value) || 0;
-                  if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: val });
+                onChange={e => setCondoChargeInput(parseFloat(e.target.value) || 0)}
+                onBlur={async () => {
+                  if (onQuoteUpdate) await onQuoteUpdate({ condo_charge: condoChargeInput });
                 }}
               />
             </div>
