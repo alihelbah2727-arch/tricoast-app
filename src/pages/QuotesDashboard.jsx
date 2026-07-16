@@ -37,6 +37,7 @@ export default function QuotesDashboard() {
   const [inactiveWarningQuote, setInactiveWarningQuote] = useState(null);
   const [groupByCustomer, setGroupByCustomer] = useState(false);
   const [expandedCustomers, setExpandedCustomers] = useState({});
+  const [contractTypeFilter, setContractTypeFilter] = useState('All');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -241,7 +242,10 @@ export default function QuotesDashboard() {
       q.region?.toLowerCase().includes(searchLower) ||
       q.quote_label?.toLowerCase().includes(searchLower);
     const matchFlagged = statusFilter !== 'Flagged' || q.documentation_status === 'flagged';
-    return matchSearch && matchFlagged;
+    const matchContractType = contractTypeFilter === 'All' ||
+      (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
+      (contractTypeFilter === 'Regular' && !q.parent_quote_id);
+    return matchSearch && matchFlagged && matchContractType;
   }).sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
 
   const groupedByCustomer = useMemo(() => {
@@ -389,10 +393,16 @@ export default function QuotesDashboard() {
               </Select>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 items-center">
             {STATUSES.map(s => (
               <button key={s} onClick={() => setStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${statusFilter === s ? 'bg-secondary text-secondary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
                 {s}
+              </button>
+            ))}
+            <div className="w-px h-5 bg-border mx-1" />
+            {['All', 'Regular', 'Add-On'].map(t => (
+              <button key={t} onClick={() => setContractTypeFilter(t)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
+                {t === 'All' ? 'All Types' : t}
               </button>
             ))}
           </div>
