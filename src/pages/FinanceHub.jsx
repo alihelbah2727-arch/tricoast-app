@@ -24,6 +24,7 @@ const FINANCE_HUB_TABS = [
   { id: 'compliance', label: 'Compliance', icon: ShieldAlert },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
   { id: 'payroll', label: 'Payroll', icon: Users },
+  { id: 'quotes', label: 'Quotes', icon: FileText },
 ];
 
 const QUICK_ACTIONS = [
@@ -74,6 +75,14 @@ const QUICK_ACTIONS = [
     path: '/reporting',
     color: 'text-purple-600',
     bg: 'bg-purple-50',
+  },
+  {
+    label: 'All Quotes',
+    description: 'Browse and manage all quotes',
+    icon: FileText,
+    path: '/quotes',
+    color: 'text-indigo-600',
+    bg: 'bg-indigo-50',
   },
 ];
 
@@ -178,7 +187,7 @@ function OverviewTab({ unsignedCount, nonCompliantCount, overdueCount }) {
       {/* Quick Access */}
       <div>
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Quick Access</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
           {QUICK_ACTIONS.map((card, idx) => {
             let badge;
             if (card.label === 'Signed Contracts' && unsignedCount > 0) badge = `${unsignedCount} unsigned`;
@@ -641,7 +650,7 @@ export default function FinanceHub() {
           return (
             <button
               key={id}
-              onClick={() => id === 'contracts' ? navigate('/signed-contracts') : setActiveTab(id)}
+              onClick={() => id === 'contracts' ? navigate('/signed-contracts') : id === 'quotes' ? navigate('/quotes') : setActiveTab(id)}
               className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                 activeTab === id 
                   ? 'bg-background shadow text-foreground' 
