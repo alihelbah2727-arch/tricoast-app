@@ -336,8 +336,8 @@ export default function QuotePreview() {
       .filter(s => {
         if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
         if (!s.category && !s.service_type && !s.is_custom) return false;
-        const svcNum = s.service_number ? String(s.service_number) : lineItemNameToServiceNumber[s.line_item_name];
-        if (svcNum && dependentServiceNumbers.has(svcNum)) return false;
+        // Only suppress via dependency if the item has an explicit service_number stored on it
+        if (s.service_number && dependentServiceNumbers.has(String(s.service_number))) return false;
         return true;
       })
       .sort((a, b) => {
@@ -622,11 +622,11 @@ export default function QuotePreview() {
     .filter(s => {
       if (!s.line_item_name || s.line_item_name === 'Plumbing Minimum Labour Fee' || s.is_optional) return false;
       if (!s.category && !s.service_type && !s.is_custom) return false;
-      const svcNum = s.service_number ? String(s.service_number) : lineItemNameToServiceNumber[s.line_item_name];
-      if (svcNum && dependentServiceNumbers.has(svcNum)) return false;
+      // Only suppress via dependency if the item has an explicit service_number stored on it
+      if (s.service_number && dependentServiceNumbers.has(String(s.service_number))) return false;
       return true;
-    })
-    .sort((a, b) => {
+      })
+      .sort((a, b) => {
       const aKey = a.service_type || a.category;
       const bKey = b.service_type || b.category;
       // Ensure 'Permits' appears after standard trades
