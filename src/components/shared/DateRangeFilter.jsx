@@ -1,29 +1,30 @@
 import React from 'react';
 import { Input } from '@/components/ui/input';
-import { startOfMonth, startOfQuarter, startOfYear, subDays, format } from 'date-fns';
+import { startOfMonth, startOfQuarter, startOfYear, subDays, subYears, format } from 'date-fns';
 
 export const DATE_RANGE_OPTIONS = [
   { key: '7d',      label: 'Last 7 Days' },
   { key: 'mtd',     label: 'MTD' },
   { key: 'qtd',     label: 'QTD' },
   { key: 'ytd',     label: 'YTD' },
-  { key: 'month',   label: 'This Month' },
-  { key: 'quarter', label: 'This Quarter' },
-  { key: 'year',    label: 'This Year' },
+  { key: 'ly_mtd',  label: 'LY-MTD' },
+  { key: 'ly_qtd',  label: 'LY-QTD' },
+  { key: 'ly_ytd',  label: 'LY-YTD' },
   { key: 'all',     label: 'All Time' },
   { key: 'custom',  label: 'Custom' },
 ];
 
 export function getDateBounds(dateRange, startDate, endDate) {
   const now = new Date();
+  const lastYear = subYears(now, 1);
   switch (dateRange) {
     case '7d':      return { start: subDays(now, 7), end: now };
     case 'mtd':     return { start: startOfMonth(now), end: now };
     case 'qtd':     return { start: startOfQuarter(now), end: now };
     case 'ytd':     return { start: startOfYear(now), end: now };
-    case 'month':   return { start: startOfMonth(now), end: now };
-    case 'quarter': return { start: startOfQuarter(now), end: now };
-    case 'year':    return { start: startOfYear(now), end: now };
+    case 'ly_mtd':  return { start: startOfMonth(lastYear), end: lastYear };
+    case 'ly_qtd':  return { start: startOfQuarter(lastYear), end: lastYear };
+    case 'ly_ytd':  return { start: startOfYear(lastYear), end: lastYear };
     case 'all':     return { start: new Date(2000, 0, 1), end: now };
     case 'custom':  return { start: startDate ? new Date(startDate) : new Date(2000, 0, 1), end: endDate ? new Date(endDate) : now };
     default:        return { start: startOfMonth(now), end: now };
