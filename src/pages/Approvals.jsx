@@ -59,34 +59,40 @@ export default function Approvals() {
 
   const [scopeReviewDrawer, setScopeReviewDrawer] = useState(null); // { review, quote }
   const [loadingReviewQuote, setLoadingReviewQuote] = useState(null); // review.id being loaded
+  const [savingReview, setSavingReview] = useState(false);
 
   const pendingScopeReviews = scopeReviews.filter(r => r.status === 'Pending');
 
   const handleScopeReviewAction = async (review, status, notes = '') => {
-    await base44.entities.ScopeReview.update(review.id, {
-      status,
-      admin_notes: notes,
-      reviewed_by_email: user?.email || '',
-      reviewed_at: new Date().toISOString(),
-    });
-    if (status === 'Approved') {
-      try {
-        await base44.functions.invoke('notifyScopeReviewApproved', {
-          quote_id: review.quote_id,
-          quote_number: review.quote_number,
-          customer_name: review.customer_name,
-          customer_address: review.customer_address,
-          trade: review.trade,
-          renovation_type: review.renovation_type,
-          reviewed_by_email: user?.email || '',
-          requested_by_email: review.requested_by_email,
-        });
-      } catch (e) {
-        console.error('Failed to notify scheduling of scope approval:', e);
+    setSavingReview(true);
+    try {
+      await base44.entities.ScopeReview.update(review.id, {
+        status,
+        admin_notes: notes,
+        reviewed_by_email: user?.email || '',
+        reviewed_at: new Date().toISOString(),
+      });
+      if (status === 'Approved') {
+        try {
+          await base44.functions.invoke('notifyScopeReviewApproved', {
+            quote_id: review.quote_id,
+            quote_number: review.quote_number,
+            customer_name: review.customer_name,
+            customer_address: review.customer_address,
+            trade: review.trade,
+            renovation_type: review.renovation_type,
+            reviewed_by_email: user?.email || '',
+            requested_by_email: review.requested_by_email,
+          });
+        } catch (e) {
+          console.error('Failed to notify scheduling of scope approval:', e);
+        }
       }
+      refetchScopeReviews();
+      if (scopeReviewDrawer?.review?.id === review.id) setScopeReviewDrawer(null);
+    } finally {
+      setSavingReview(false);
     }
-    refetchScopeReviews();
-    if (scopeReviewDrawer?.review?.id === review.id) setScopeReviewDrawer(null);
   };
 
   const openScopeReviewDrawer = async (review) => {
@@ -523,12 +529,14 @@ export default function Approvals() {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
+                disabled={savingReview}
                 onClick={() => handleScopeReviewAction(scopeReviewDrawer.review, 'Rejected')}>
                 <X className="w-4 h-4" /> Reject
               </Button>
               <Button size="sm" className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                disabled={savingReview}
                 onClick={() => handleScopeReviewAction(scopeReviewDrawer.review, 'Approved')}>
-                <Check className="w-4 h-4" /> Approve
+                <Check className="w-4 h-4" /> {savingReview ? 'Approving...' : 'Approve'}
               </Button>
             </div>
           </div>
