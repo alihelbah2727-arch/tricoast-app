@@ -229,12 +229,21 @@ export default function JobDetailDrawer({ quote, onClose }) {
           {/* Quote Details */}
           <Section title="Lead Details" icon={FileText}>
             {lead?.lead_number && <InfoRow label="Lead #" value={lead.lead_number} />}
-            {quote.lead_id && <InfoRow label="Lead ID" value={quote.lead_id} />}
+            {lead?.booking_id && <InfoRow label="Booking ID" value={lead.booking_id} />}
             <InfoRow label="Customer" value={quote.customer_name} />
             <InfoRow label="Address" value={quote.customer_address} />
+            {lead?.city && <InfoRow label="City" value={lead.city} />}
+            {lead?.postal_code && <InfoRow label="Postal Code" value={lead.postal_code} />}
             <InfoRow label="Phone" value={quote.customer_phone} />
             <InfoRow label="Email" value={quote.customer_email} />
             <InfoRow label="Renovation Type" value={quote.renovation_type} />
+            {lead?.project_type && <InfoRow label="Project Type" value={lead.project_type} />}
+            {lead?.source && <InfoRow label="Lead Source" value={lead.source} />}
+            {lead?.status && <InfoRow label="Lead Status" value={lead.status} />}
+            {lead?.date_lead_captured && <InfoRow label="Lead Captured" value={format(new Date(lead.date_lead_captured), 'MMM d, yyyy')} />}
+            {lead?.closing_reason_category && <InfoRow label="Closing Reason" value={lead.closing_reason_category} />}
+            {lead?.closing_reason_notes && <InfoRow label="Closing Notes" value={lead.closing_reason_notes} />}
+            {lead?.notes && <InfoRow label="Lead Notes" value={lead.notes} />}
             <InfoRow label="Sales Rep" value={quote.sales_rep_name} />
             <div className="flex justify-between gap-3 py-1.5 border-b items-start">
               <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1"><UserCog className="w-3 h-3" />Project Manager</span>
