@@ -79,13 +79,11 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin }) {
     if (!isAdmin) return [];
     const repMap = {};
     leads.forEach(l => {
-      const key = l.assigned_to_email || l.assigned_to_name;
-      if (!key) return;
-      const displayName = l.assigned_to_name || l.assigned_to_email;
-      if (!repMap[key]) repMap[key] = { name: displayName, total: 0, sold: 0, lost: 0 };
-      repMap[key].total++;
-      if (l.status === 'Sold') repMap[key].sold++;
-      if (l.status === 'Lost') repMap[key].lost++;
+      if (!l.assigned_to_name) return;
+      if (!repMap[l.assigned_to_name]) repMap[l.assigned_to_name] = { name: l.assigned_to_name, total: 0, sold: 0, lost: 0 };
+      repMap[l.assigned_to_name].total++;
+      if (l.status === 'Sold') repMap[l.assigned_to_name].sold++;
+      if (l.status === 'Lost') repMap[l.assigned_to_name].lost++;
     });
     return Object.values(repMap)
       .map(r => ({ ...r, rate: r.total > 0 ? ((r.sold / r.total) * 100).toFixed(0) : 0 }))
