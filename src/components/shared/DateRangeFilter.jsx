@@ -10,7 +10,6 @@ export const DATE_RANGE_OPTIONS = [
   { key: 'ly_mtd',  label: 'LY-MTD' },
   { key: 'ly_qtd',  label: 'LY-QTD' },
   { key: 'ly_ytd',  label: 'LY-YTD' },
-  { key: 'all',     label: 'All Time' },
   { key: 'custom',  label: 'Custom' },
 ];
 
