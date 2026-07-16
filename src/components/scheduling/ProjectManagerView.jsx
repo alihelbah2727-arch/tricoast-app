@@ -135,6 +135,70 @@ function OutstandingActionsBanner({ buckets, activeAction, onActionClick }) {
   );
 }
 
+// ── PM Checklist ──────────────────────────────────────────────────────────────
+
+const RENOVATION_STEPS = [
+  { key: 'scope_reviewed', label: 'Scope of work reviewed with customer' },
+  { key: 'permits_confirmed', label: 'Permits confirmed / applied for' },
+  { key: 'installers_confirmed', label: 'Installers confirmed & scheduled' },
+  { key: 'materials_ordered', label: 'All materials ordered' },
+  { key: 'site_access_confirmed', label: 'Site access & building logistics confirmed' },
+  { key: 'demo_complete', label: 'Demolition complete' },
+  { key: 'rough_in_complete', label: 'Rough-in work complete (plumbing / electrical / HVAC)' },
+  { key: 'inspections_passed', label: 'Inspections passed' },
+  { key: 'finishes_installed', label: 'Finishes installed (tile, fixtures, cabinets, etc.)' },
+  { key: 'final_walkthrough', label: 'Final walkthrough done with customer' },
+  { key: 'deficiencies_resolved', label: 'All deficiencies resolved' },
+  { key: 'final_payment_requested', label: 'Final payment requested from customer' },
+];
+
+function PMChecklist({ quoteId, checklist, onUpdate }) {
+  const [saving, setSaving] = useState(null);
+
+  const toggle = async (key) => {
+    setSaving(key);
+    const updated = { ...checklist, [key]: !checklist[key] };
+    await base44.entities.Quote.update(quoteId, { pm_checklist: updated });
+    onUpdate(updated);
+    setSaving(null);
+  };
+
+  const doneCount = RENOVATION_STEPS.filter(s => checklist[s.key]).length;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+          <CheckCircle2 className="w-3.5 h-3.5" /> Renovation Checklist
+        </p>
+        <span className="text-xs font-medium text-muted-foreground">{doneCount}/{RENOVATION_STEPS.length} complete</span>
+      </div>
+      <div className="space-y-1.5">
+        {RENOVATION_STEPS.map(step => {
+          const done = !!checklist[step.key];
+          return (
+            <button
+              key={step.key}
+              onClick={() => toggle(step.key)}
+              disabled={saving === step.key}
+              className={`w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-lg border transition-all text-xs
+                ${done ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-card border-border text-foreground hover:bg-muted/50'}`}
+            >
+              {saving === step.key
+                ? <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin text-muted-foreground" />
+                : done
+                  ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                  : <XCircle className="w-3.5 h-3.5 shrink-0 text-muted-foreground/40" />
+              }
+              <span className={done ? 'line-through text-emerald-700' : ''}>{step.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ── Quick Note Input ──────────────────────────────────────────────────────────
 
 function QuickNote({ quoteId, currentNotes, onSaved }) {
@@ -403,6 +467,12 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
               ))}
             </div>
           </div>
+
+          <PMChecklist
+            quoteId={quote.id}
+            checklist={quote.pm_checklist || {}}
+            onUpdate={(updated) => setQuote(q => ({ ...q, pm_checklist: updated }))}
+          />
 
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 flex items-center gap-1">

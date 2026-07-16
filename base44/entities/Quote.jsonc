@@ -321,6 +321,14 @@
           }
         }
       }
+    },
+    "pm_checklist": {
+      "type": "object",
+      "default": {},
+      "description": "Map of checklist step keys to boolean completion status, managed by Project Manager",
+      "additionalProperties": {
+        "type": "boolean"
+      }
     }
   },
   "required": [
