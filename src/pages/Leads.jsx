@@ -19,6 +19,8 @@ import BulkImportDialog from '@/components/leads/BulkImportDialog';
 import UpcomingActivities from '@/components/leads/UpcomingActivities';
 import LeadsSummaryCard from '@/components/leads/LeadsSummaryCard';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
+import LeadsAnalytics from '@/components/leads/LeadsAnalytics';
+import { BarChart2 } from 'lucide-react';
 
 const DEFAULT_RENOVATION_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
 const SOURCES = ['Walk-in', 'Phone', 'Online', 'Home Depot', 'Referral', 'Other'];
@@ -424,6 +426,14 @@ export default function Leads() {
             >
               <Calendar className="w-3.5 h-3.5" /> Calendar
             </button>
+            <button
+              onClick={() => setActiveView('analytics')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                activeView === 'analytics' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <BarChart2 className="w-3.5 h-3.5" /> Analytics
+            </button>
           </div>
           {isAdmin && (
             <Button variant="outline" onClick={() => setShowImport(true)} className="gap-2">
@@ -438,6 +448,11 @@ export default function Leads() {
           </Button>
         </div>
       </div>
+
+      {/* Analytics View */}
+      {activeView === 'analytics' && (
+        <LeadsAnalytics leads={leads} salesReps={salesReps} isAdmin={isAdmin || isDataAdmin} />
+      )}
 
       {/* Calendar View */}
       {activeView === 'calendar' && (
