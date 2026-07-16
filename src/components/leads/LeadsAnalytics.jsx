@@ -74,23 +74,27 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin, quotes = [] 
     return months.map(m => ({ name: m.label, Leads: m.total, Sold: m.sold }));
   }, [leads]);
 
-  // Rep performance — leads count from leads, sold from quotes (since lead status isn't updated to Sold)
+  // Rep performance — keyed by email to avoid name inconsistencies (display names vs usernames)
   const repData = useMemo(() => {
     if (!isAdmin) return [];
     const repMap = {};
     leads.forEach(l => {
-      const key = l.assigned_to_name || l.assigned_to_email;
-      if (!key) return;
-      if (!repMap[key]) repMap[key] = { name: l.assigned_to_name || l.assigned_to_email, total: 0, sold: 0, lost: 0 };
-      repMap[key].total++;
-      if (l.status === 'Lost') repMap[key].lost++;
+      const email = (l.assigned_to_email || '').toLowerCase();
+      if (!email) return;
+      if (!repMap[email]) repMap[email] = { name: l.assigned_to_name || email, email, total: 0, sold: 0, lost: 0 };
+      repMap[email].total++;
+      if (l.status === 'Lost') repMap[email].lost++;
     });
-    // Count sold from quotes by sales rep
+    // Count sold from quotes, keyed by email for accuracy
     quotes.filter(q => q.status === 'Sold').forEach(q => {
-      const key = q.sales_rep_name || q.sales_rep_email;
-      if (!key) return;
-      if (!repMap[key]) repMap[key] = { name: q.sales_rep_name || q.sales_rep_email, total: 0, sold: 0, lost: 0 };
-      repMap[key].sold++;
+      const email = (q.sales_rep_email || '').toLowerCase();
+      if (!email) return;
+      if (!repMap[email]) repMap[email] = { name: q.sales_rep_name || email, email, total: 0, sold: 0, lost: 0 };
+      // Use proper display name from quote if the lead only had a username
+      else if (q.sales_rep_name && !repMap[email].name.includes(' ')) {
+        repMap[email].name = q.sales_rep_name;
+      }
+      repMap[email].sold++;
     });
     return Object.values(repMap)
       .map(r => ({ ...r, rate: r.total > 0 ? ((r.sold / r.total) * 100).toFixed(0) : 0 }))
