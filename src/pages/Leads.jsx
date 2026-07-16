@@ -464,11 +464,6 @@ export default function Leads() {
       )}
 
       {activeView === 'leads' && <>
-      {/* Admin: Leads by Rep Chart */}
-      {(isAdmin || isDataAdmin) && salesReps.length > 0 && leads.length > 0 && (
-        <LeadsByRepChart leads={leads} salesReps={salesReps} />
-      )}
-
       {/* Upcoming Activities with Smart Summary */}
       {!isDataAdmin && (
         <UpcomingActivities 
