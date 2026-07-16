@@ -201,6 +201,65 @@ function EtaConflicts({ quote, materialLineItems }) {
   );
 }
 
+// ── Job Progress Bar ──────────────────────────────────────────────────────────
+
+const STAGES = [
+  { key: 'contract', label: 'Contract' },
+  { key: 'materials', label: 'Materials' },
+  { key: 'scheduled', label: 'Scheduled' },
+  { key: 'p2', label: 'P2 Paid' },
+  { key: 'complete', label: 'Complete' },
+];
+
+function getJobProgress(quote, materialLineItems, report) {
+  const hasContract = !!(quote.customer_signature || quote.signed_contract_url);
+  const onlineMats = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online');
+  const materialsReady = onlineMats.length === 0
+    ? hasContract
+    : onlineMats.every(m => m.online_order_status === 'Delivered' || m.received_on_site);
+  const hasSchedule = quote.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
+  const p2Paid = !!report?.payment_2_verified;
+  const isComplete = quote.status === 'Sold Paid in Full' || !!report?.payment_3_verified;
+
+  return { contract: hasContract, materials: materialsReady, scheduled: hasSchedule, p2: p2Paid, complete: isComplete };
+}
+
+function JobProgressBar({ quote, materialLineItems, report }) {
+  const progress = getJobProgress(quote, materialLineItems, report);
+  const completedCount = Object.values(progress).filter(Boolean).length;
+  const pct = Math.round((completedCount / STAGES.length) * 100);
+
+  const barColor = pct === 100 ? 'bg-emerald-500' : pct >= 60 ? 'bg-teal-500' : pct >= 40 ? 'bg-amber-400' : 'bg-red-400';
+
+  return (
+    <div className="mt-3">
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Project Progress</span>
+        <span className="text-[10px] font-bold text-muted-foreground">{pct}%</span>
+      </div>
+      {/* Segmented bar */}
+      <div className="flex gap-0.5 h-1.5 mb-2">
+        {STAGES.map((stage) => (
+          <div
+            key={stage.key}
+            className={`flex-1 rounded-full transition-colors ${progress[stage.key] ? barColor : 'bg-muted'}`}
+          />
+        ))}
+      </div>
+      {/* Stage labels */}
+      <div className="flex">
+        {STAGES.map((stage) => (
+          <div key={stage.key} className="flex-1 flex flex-col items-center gap-0.5">
+            <span className={`text-[10px] font-medium ${progress[stage.key] ? 'text-foreground' : 'text-muted-foreground/60'}`}>
+              {progress[stage.key] ? '✓' : '○'} {stage.label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ── JobCard ───────────────────────────────────────────────────────────────────
 
 function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
@@ -263,6 +322,9 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
             </button>
           </div>
         </div>
+
+        {/* Progress Bar */}
+        <JobProgressBar quote={quote} materialLineItems={jobMaterials} report={report} />
 
         {/* Quick Stats Row */}
         <div className="flex flex-wrap gap-3 mt-3 text-xs">
