@@ -59,6 +59,8 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const [pmName, setPmName] = useState(quote?.project_manager_name || '');
   const [pmEmail, setPmEmail] = useState(quote?.project_manager_email || '');
   const [savingPM, setSavingPM] = useState(false);
+  const [jobStartDate, setJobStartDate] = useState(quote?.job_start_date || '');
+  const [savingJobStart, setSavingJobStart] = useState(false);
 
   const { data: services = [] } = useQuery({
     queryKey: ['drawer-services', quoteId],
@@ -410,6 +412,27 @@ export default function JobDetailDrawer({ quote, onClose }) {
 
           {/* Scheduling */}
           <Section title="Scheduling" icon={CalendarDays}>
+            {/* Job Start Date */}
+            <div className="flex items-center justify-between gap-3 py-1.5 border-b mb-2">
+              <span className="text-xs text-muted-foreground shrink-0">Job Start Date</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  className="text-xs border border-input rounded px-2 py-1 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  value={jobStartDate}
+                  disabled={user?.role !== 'admin' && user?.role !== 'scheduling'}
+                  onChange={e => setJobStartDate(e.target.value)}
+                  onBlur={async () => {
+                    if (jobStartDate === (quote?.job_start_date || '')) return;
+                    setSavingJobStart(true);
+                    await base44.entities.Quote.update(quoteId, { job_start_date: jobStartDate || null });
+                    queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+                    setSavingJobStart(false);
+                  }}
+                />
+                {savingJobStart && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+              </div>
+            </div>
             {scheduledTrades.length === 0 ? (
               <p className="text-xs text-muted-foreground italic">No trades scheduled yet.</p>
             ) : (

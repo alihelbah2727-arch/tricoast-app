@@ -99,6 +99,11 @@
       "type": "string",
       "format": "date"
     },
+    "job_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Actual job start date set by scheduling"
+    },
     "status": {
       "type": "string",
       "enum": [
