@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { format } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save } from 'lucide-react';
+import { format, formatDistanceToNow } from 'date-fns';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -137,6 +137,18 @@ export default function JobDetailDrawer({ quote, onClose }) {
     queryKey: ['drawer-lead', leadId],
     queryFn: () => base44.entities.Lead.get(leadId),
     enabled: !!leadId,
+  });
+
+  const { data: leadActivities = [] } = useQuery({
+    queryKey: ['drawer-lead-activities', leadId],
+    queryFn: () => base44.entities.LeadActivity.filter({ lead_id: leadId }, '-created_date', 50),
+    enabled: !!leadId,
+  });
+
+  const { data: customerQuotes = [] } = useQuery({
+    queryKey: ['drawer-customer-quotes', quote?.customer_id],
+    queryFn: () => base44.entities.Quote.filter({ customer_id: quote.customer_id }, '-created_date', 20),
+    enabled: !!quote?.customer_id,
   });
 
   const { data: materialOrder } = useQuery({
@@ -718,6 +730,71 @@ export default function JobDetailDrawer({ quote, onClose }) {
               </Section>
             );
           })()}
+
+          {/* Lead Project Overview */}
+          {customerQuotes.length > 0 && (
+            <Section title={`Project Overview (${customerQuotes.length} quotes)`} icon={FileText} defaultOpen={false}>
+              <div className="space-y-2">
+                {customerQuotes.map(q => (
+                  <div key={q.id} className={`text-xs rounded-lg p-2.5 border ${q.id === quoteId ? 'bg-primary/5 border-primary/30' : 'bg-muted/30 border-border/50'}`}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-mono font-semibold text-primary">{q.quote_number}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${
+                          q.status === 'Sold' || q.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' :
+                          q.status === 'Cancelled' || q.status === 'Merged' ? 'bg-slate-100 text-slate-600' :
+                          'bg-amber-100 text-amber-700'
+                        }`}>{q.status}</span>
+                        {q.id === quoteId && <span className="text-[10px] text-primary font-medium">Current</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-muted-foreground">
+                      <span>{q.renovation_type || '—'}</span>
+                      <span className="font-medium text-foreground">{formatCurrency(q.total)}</span>
+                    </div>
+                    {q.quote_date && <p className="text-muted-foreground/70 mt-0.5">{format(new Date(q.quote_date), 'MMM d, yyyy')}</p>}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Lead Activity Log */}
+          {leadActivities.length > 0 && (
+            <Section title={`Lead Activity (${leadActivities.length})`} icon={Clock} defaultOpen={false}>
+              <div className="relative">
+                <div className="absolute left-3 top-0 bottom-0 w-px bg-border" />
+                <div className="space-y-3">
+                  {leadActivities.map(a => {
+                    const icons = {
+                      phone_call: <PhoneCall className="w-3.5 h-3.5 text-blue-500" />,
+                      follow_up: <CalendarClock className="w-3.5 h-3.5 text-amber-500" />,
+                      email: <Mail className="w-3.5 h-3.5 text-purple-500" />,
+                      status_change: <ArrowRight className="w-3.5 h-3.5 text-emerald-500" />,
+                      note: <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />,
+                    };
+                    return (
+                      <div key={a.id} className="flex gap-3 pl-1">
+                        <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center shrink-0 relative z-10 border-2 border-background">
+                          {icons[a.type] || <MessageSquare className="w-3 h-3" />}
+                        </div>
+                        <div className="flex-1 bg-muted/30 rounded-lg px-3 py-2 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-medium">{a.title || a.type}</p>
+                            <span className="text-[10px] text-muted-foreground shrink-0">
+                              {a.created_date ? formatDistanceToNow(new Date(a.created_date), { addSuffix: true }) : ''}
+                            </span>
+                          </div>
+                          {a.notes && <p className="text-xs text-muted-foreground mt-0.5">{a.notes}</p>}
+                          <p className="text-[10px] text-muted-foreground/60 mt-0.5">by {a.actor_name || a.actor_email}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </Section>
+          )}
 
           {/* Notes */}
           {(quote.notes || quote.after_sold_notes) && (
