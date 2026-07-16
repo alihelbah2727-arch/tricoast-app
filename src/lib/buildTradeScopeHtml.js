@@ -57,7 +57,11 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     return sum + base * 0.25;
   }, 0);
 
-  const condoCharge = condoEnabled ? (baseTotal + mgmtFeeTotal) * 0.10 : 0;
+  // Use custom condo charge amount if set, otherwise fall back to 10% of trade subtotal
+  const condoChargeFixed = quote.condo_charge > 0 ? quote.condo_charge : 0;
+  const condoCharge = condoEnabled
+    ? (condoChargeFixed > 0 ? condoChargeFixed : (baseTotal + mgmtFeeTotal) * 0.10)
+    : 0;
   const hstAmount = (baseTotal + mgmtFeeTotal + condoCharge) * (hstRate / 100);
   const grandTotal = baseTotal + mgmtFeeTotal + condoCharge + hstAmount;
 
