@@ -107,6 +107,12 @@ const TIMELINE_STEPS = [
     date:  (q, r, od) => r?.payment_1_date || null,
   },
   {
+    key: 'tentative_called',
+    label: 'Tentative Start Called',
+    check: (q, r, od) => !!q.called_tentative_start,
+    date:  (q, r, od) => null,
+  },
+  {
     key: 'online_materials_ordered',
     label: 'Online Materials Ordered',
     check: (q, r, od) => !!(od && od[q.id]),
@@ -121,12 +127,6 @@ const TIMELINE_STEPS = [
       const dates = Object.values(q.trade_start_dates).filter(Boolean).sort();
       return dates[0] || null;
     },
-  },
-  {
-    key: 'tentative_called',
-    label: 'Tentative Start Called',
-    check: (q, r, od) => !!q.called_tentative_start,
-    date:  (q, r, od) => null,
   },
   {
     key: 'confirmed_called',
