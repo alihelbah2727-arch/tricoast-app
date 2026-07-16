@@ -374,6 +374,28 @@ function ContractAdminActionItems() {
 
 function ContractsTab({ unsignedCount }) {
   const navigate = useNavigate();
+  const [contractTypeFilter, setContractTypeFilter] = useState('All');
+
+  const { data: soldQuotes = [] } = useQuery({
+    queryKey: ['finance-contracts-list'],
+    queryFn: async () => {
+      const [sold, soldPif] = await Promise.all([
+        base44.entities.Quote.filter({ status: 'Sold', is_active: true }, '-created_date', 500),
+        base44.entities.Quote.filter({ status: 'Sold Paid in Full', is_active: true }, '-created_date', 200),
+      ]);
+      return [...sold, ...soldPif];
+    },
+    staleTime: 60000,
+  });
+
+  const filteredContracts = soldQuotes.filter(q => {
+    if (contractTypeFilter === 'Add-On') return !!q.parent_quote_id;
+    if (contractTypeFilter === 'Regular') return !q.parent_quote_id;
+    return true;
+  });
+
+  const addOnCount = soldQuotes.filter(q => !!q.parent_quote_id).length;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -388,19 +410,52 @@ function ContractsTab({ unsignedCount }) {
 
       <ContractAdminActionItems />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card className="p-5 border-emerald-200 bg-emerald-50/50">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-emerald-700">Signed</p>
-              <p className="text-xs text-emerald-600">Ready for scheduling</p>
-            </div>
+      {/* Contract Type Filter */}
+      <Card className="p-4">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-sm font-semibold">Sold Contracts</p>
+          <div className="flex gap-1.5">
+            {['All', 'Regular', 'Add-On'].map(t => (
+              <button
+                key={t}
+                onClick={() => setContractTypeFilter(t)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${contractTypeFilter === t ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+              >
+                {t === 'All' ? `All (${soldQuotes.length})` : t === 'Add-On' ? `Add-On (${addOnCount})` : `Regular (${soldQuotes.length - addOnCount})`}
+              </button>
+            ))}
           </div>
-        </Card>
-        <Card 
+        </div>
+        <div className="space-y-1 max-h-64 overflow-y-auto">
+          {filteredContracts.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-6">No contracts match this filter.</p>
+          ) : filteredContracts.slice(0, 20).map(q => (
+            <div key={q.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted/40 transition-colors">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-xs font-medium truncate">{q.customer_name}</p>
+                  {q.parent_quote_id && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold shrink-0">Add-On</span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">{q.quote_number} · {q.renovation_type}</p>
+              </div>
+              <span className={`text-xs font-medium shrink-0 ${q.customer_signature ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {q.customer_signature ? '✓ Signed' : '○ Unsigned'}
+              </span>
+              <button onClick={() => navigate(`/quote/${q.id}`)} className="text-muted-foreground hover:text-foreground transition-colors shrink-0">
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+          {filteredContracts.length > 20 && (
+            <p className="text-xs text-muted-foreground text-center py-2">+ {filteredContracts.length - 20} more — <button onClick={() => navigate('/signed-contracts')} className="text-primary hover:underline">View all</button></p>
+          )}
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card
           className="p-5 border-amber-200 bg-amber-50/50 cursor-pointer hover:shadow-md transition-shadow"
           onClick={() => navigate('/signed-contracts')}
         >
