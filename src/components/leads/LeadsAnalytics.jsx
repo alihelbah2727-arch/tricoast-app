@@ -16,7 +16,7 @@ const STATUS_COLORS = {
   'No Opportunity': '#64748b',
 };
 
-export default function LeadsAnalytics({ leads, salesReps, isAdmin }) {
+export default function LeadsAnalytics({ leads, salesReps, isAdmin, quotes = [] }) {
   const stats = useMemo(() => {
     const total = leads.length;
     const sold = leads.filter(l => l.status === 'Sold').length;
@@ -74,21 +74,28 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin }) {
     return months.map(m => ({ name: m.label, Leads: m.total, Sold: m.sold }));
   }, [leads]);
 
-  // Rep performance
+  // Rep performance — leads count from leads, sold from quotes (since lead status isn't updated to Sold)
   const repData = useMemo(() => {
     if (!isAdmin) return [];
     const repMap = {};
     leads.forEach(l => {
-      if (!l.assigned_to_name) return;
-      if (!repMap[l.assigned_to_name]) repMap[l.assigned_to_name] = { name: l.assigned_to_name, total: 0, sold: 0, lost: 0 };
-      repMap[l.assigned_to_name].total++;
-      if (l.status === 'Sold') repMap[l.assigned_to_name].sold++;
-      if (l.status === 'Lost') repMap[l.assigned_to_name].lost++;
+      const key = l.assigned_to_name || l.assigned_to_email;
+      if (!key) return;
+      if (!repMap[key]) repMap[key] = { name: l.assigned_to_name || l.assigned_to_email, total: 0, sold: 0, lost: 0 };
+      repMap[key].total++;
+      if (l.status === 'Lost') repMap[key].lost++;
+    });
+    // Count sold from quotes by sales rep
+    quotes.filter(q => q.status === 'Sold').forEach(q => {
+      const key = q.sales_rep_name || q.sales_rep_email;
+      if (!key) return;
+      if (!repMap[key]) repMap[key] = { name: q.sales_rep_name || q.sales_rep_email, total: 0, sold: 0, lost: 0 };
+      repMap[key].sold++;
     });
     return Object.values(repMap)
       .map(r => ({ ...r, rate: r.total > 0 ? ((r.sold / r.total) * 100).toFixed(0) : 0 }))
       .sort((a, b) => b.sold - a.sold);
-  }, [leads, isAdmin]);
+  }, [leads, quotes, isAdmin]);
 
   // Region breakdown
   const regionData = useMemo(() => {
