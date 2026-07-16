@@ -5,10 +5,17 @@ const getTaxLabel = (region) => region === 'British Columbia' ? 'GST' : 'HST';
 export const buildContractHTML = (quote, services, materials, signatureData = null, sourceQuotes = []) => {
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name && !s.is_optional);
-  // Use stored values but ensure they include contingency (quote should be up-to-date from backend)
-  const total = quote.total || 0;
-  const subtotal = quote.subtotal || 0;
-  const taxAmount = quote.tax_amount || 0;
+  // Use stored values; fall back to computing from line items when quote totals weren't saved
+  const computedServiceTotal = validServices.reduce((sum, s) => sum + (s.total_price || 0), 0);
+  const computedMaterialTotal = validMaterials.reduce((sum, m) => sum + ((m.quantity || 1) * (m.unit_price || m.material_allowance || 0)), 0);
+  const taxRate = quote.tax_rate ?? 13;
+  const computedSubtotal = computedServiceTotal + computedMaterialTotal;
+  const computedTax = Math.round(computedSubtotal * taxRate) / 100;
+  const computedTotal = computedSubtotal + computedTax;
+
+  const subtotal = quote.subtotal || computedSubtotal;
+  const taxAmount = quote.tax_amount || computedTax;
+  const total = quote.total || computedTotal;
   const taxLabel = getTaxLabel(quote.region);
   const isAddOn = !!quote.parent_quote_id;
   const payment1 = total * 0.40;
