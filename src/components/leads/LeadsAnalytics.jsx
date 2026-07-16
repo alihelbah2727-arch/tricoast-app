@@ -231,37 +231,42 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin }) {
         </Card>
       )}
 
-      {/* Rep Performance (admin only) */}
+      {/* Rep Performance Table (admin only) */}
       {isAdmin && repData.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold">Rep Performance</CardTitle>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={Math.max(200, repData.length * 48)}>
-              <BarChart data={repData} layout="vertical" margin={{ left: 8, right: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
-                <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(value, name) => [value, name === 'total' ? 'Total' : name === 'sold' ? 'Sold' : 'Lost']} />
-                <Legend formatter={name => name === 'total' ? 'Total' : name === 'sold' ? 'Sold' : 'Lost'} />
-                <Bar dataKey="total" fill="#1e3a5f" radius={[0, 4, 4, 0]} />
-                <Bar dataKey="sold" fill="#10b981" radius={[0, 4, 4, 0]} />
-                <Bar dataKey="lost" fill="#ef4444" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-            {/* Conversion rate summary */}
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {repData.map((rep, i) => (
-                <div key={i} className="flex items-center justify-between px-3 py-2 bg-muted/40 rounded-lg text-xs">
-                  <span className="font-medium truncate mr-2">{rep.name.split(' ')[0]}</span>
-                  <span className={`px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${
-                    Number(rep.rate) >= 30 ? 'bg-emerald-50 text-emerald-700' :
-                    Number(rep.rate) >= 15 ? 'bg-amber-50 text-amber-700' :
-                    'bg-red-50 text-red-600'
-                  }`}>{rep.rate}% conv.</span>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-xs text-muted-foreground">
+                    <th className="text-left py-2 font-medium">Rep</th>
+                    <th className="text-right py-2 font-medium">Total</th>
+                    <th className="text-right py-2 font-medium">Sold</th>
+                    <th className="text-right py-2 font-medium">Lost</th>
+                    <th className="text-right py-2 font-medium">Conv. Rate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {repData.map((rep, i) => (
+                    <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
+                      <td className="py-2 font-medium">{rep.name}</td>
+                      <td className="py-2 text-right">{rep.total}</td>
+                      <td className="py-2 text-right text-emerald-600 font-medium">{rep.sold}</td>
+                      <td className="py-2 text-right text-red-500">{rep.lost}</td>
+                      <td className="py-2 text-right">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          Number(rep.rate) >= 30 ? 'bg-emerald-50 text-emerald-700' :
+                          Number(rep.rate) >= 15 ? 'bg-amber-50 text-amber-700' :
+                          'bg-red-50 text-red-600'
+                        }`}>{rep.rate}%</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </CardContent>
         </Card>
