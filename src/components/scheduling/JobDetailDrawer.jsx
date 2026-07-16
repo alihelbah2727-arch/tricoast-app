@@ -227,7 +227,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
 
           {/* Quote Details */}
-          <Section title="Quote Details" icon={FileText}>
+          <Section title="Lead Details" icon={FileText}>
             {lead?.lead_number && <InfoRow label="Lead #" value={lead.lead_number} />}
             {quote.lead_id && <InfoRow label="Lead ID" value={quote.lead_id} />}
             <InfoRow label="Customer" value={quote.customer_name} />
