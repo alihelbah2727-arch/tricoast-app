@@ -67,6 +67,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const [scheduleAllOpen, setScheduleAllOpen] = useState(autoOpenSchedule);
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
   const [condoChargeInput, setCondoChargeInput] = useState(quote?.condo_charge || 0);
+  const [condoEnabled, setCondoEnabled] = useState(!!quote?.condo_charge_enabled);
 
   const getScheduleLabel = (trade) => {
     const entry = localStartDates[trade];
@@ -539,14 +540,15 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
           </label>
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
             <Checkbox
-              checked={!!quote.condo_charge_enabled}
+              checked={condoEnabled}
               onCheckedChange={async (checked) => {
+                setCondoEnabled(!!checked);
                 if (onQuoteUpdate) await onQuoteUpdate({ condo_charge_enabled: !!checked });
               }}
             />
             Condo Surcharge
           </label>
-          {quote.condo_charge_enabled && (
+          {condoEnabled && (
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-muted-foreground">Amount: $</span>
               <Input
@@ -833,7 +835,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                           return sum + (item.include_management_fee ? p * qty * 0.25 : 0);
                         }, 0);
                     const hstRate = quote.tax_rate || 13;
-                    const condoCharge = quote.condo_charge_enabled
+                    const condoCharge = condoEnabled
                       ? (quote.condo_charge > 0 ? quote.condo_charge : (baseTotal + mgmtTotal) * 0.10)
                       : 0;
                     const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
