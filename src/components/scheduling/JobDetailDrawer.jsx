@@ -151,6 +151,12 @@ export default function JobDetailDrawer({ quote, onClose }) {
     enabled: !!quote?.customer_id,
   });
 
+  const { data: emailLogs = [] } = useQuery({
+    queryKey: ['drawer-email-logs', quoteId],
+    queryFn: () => base44.entities.EmailLog.filter({ quote_id: quoteId }, '-created_date', 50),
+    enabled: !!quoteId,
+  });
+
   const { data: materialOrder } = useQuery({
     queryKey: ['drawer-material-order', quoteId],
     queryFn: async () => {
@@ -795,6 +801,49 @@ export default function JobDetailDrawer({ quote, onClose }) {
               </div>
             </Section>
           )}
+
+          {/* Email Logs */}
+          <Section title={`Email Logs (${emailLogs.length})`} icon={Mail} defaultOpen={false}>
+            {emailLogs.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">No emails sent for this quote.</p>
+            ) : (
+              <div className="space-y-2">
+                {emailLogs.map(log => {
+                  const typeColors = {
+                    quote: 'bg-blue-50 text-blue-700',
+                    contract: 'bg-emerald-50 text-emerald-700',
+                    scope: 'bg-purple-50 text-purple-700',
+                    purchase_order: 'bg-amber-50 text-amber-700',
+                    onboarding: 'bg-teal-50 text-teal-700',
+                    payment_verification: 'bg-orange-50 text-orange-700',
+                    general: 'bg-slate-50 text-slate-600',
+                  };
+                  const colorClass = typeColors[log.type] || typeColors.general;
+                  return (
+                    <div key={log.id} className="flex gap-2.5 p-2.5 bg-muted/30 rounded-lg border text-xs">
+                      <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                        <Mail className="w-3.5 h-3.5 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2 mb-0.5">
+                          <p className="font-medium truncate">{log.subject || '(No subject)'}</p>
+                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${colorClass}`}>
+                            {log.type?.replace('_', ' ')}
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground truncate">To: {log.recipients || log.recipient_email || '—'}</p>
+                        <div className="flex items-center gap-2 mt-0.5 text-muted-foreground/70">
+                          {log.sent_by_email && <span>by {log.sent_by_email}</span>}
+                          {log.created_date && <span>{formatDistanceToNow(new Date(log.created_date), { addSuffix: true })}</span>}
+                          {log.status === 'failed' && <span className="text-red-500 font-medium">Failed</span>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Section>
 
           {/* Notes */}
           {(quote.notes || quote.after_sold_notes) && (
