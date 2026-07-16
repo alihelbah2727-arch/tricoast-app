@@ -20,7 +20,6 @@ const TIMELINE_STEPS = [
   { key: 'quote_sent',    label: 'Quote Sent',          check: (l, q, r, mo) => !!q && (q.status === 'Sent' || q.status === 'Sold' || q.status === 'Sold Paid in Full') },
   { key: 'sold',          label: 'Sold',                check: (l, q, r, mo) => !!q && (q.status === 'Sold' || q.status === 'Sold Paid in Full') },
   { key: 'p1_verified',   label: 'Payment 1 Verified',  check: (l, q, r, mo) => !!r?.payment_1_verified },
-  { key: 'tent_call',     label: 'Tentative Start Call', check: (l, q, r, mo) => !!q?.called_tentative_start },
   { key: 'mat_ordered',   label: 'Materials Ordered',   check: (l, q, r, mo) => !!mo },
   { key: 'scheduled',     label: 'Scheduled',           check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.keys(q.trade_start_dates).length > 0) },
   { key: 'p2_verified',   label: 'Payment 2 Verified',  check: (l, q, r, mo) => !!r?.payment_2_verified },
