@@ -72,6 +72,7 @@ export default function SignedContracts() {
     quotes.filter(q =>
       (q.status === 'Sold' || q.status === 'Sold Paid in Full') &&
       q.is_active !== false &&
+      !q.signed_contract_url &&
       (!q.customer_signature || !q.rep_signature)
     ),
     [quotes]
