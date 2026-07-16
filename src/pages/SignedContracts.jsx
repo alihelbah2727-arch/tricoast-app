@@ -92,8 +92,14 @@ export default function SignedContracts() {
     [signedQuotes]
   );
 
-  const filtered = useMemo(() =>
-    signedQuotes.filter(q => {
+  const getLatestSignedDate = (q) => {
+    const dates = [q.customer_signature_date, q.rep_signature_date, q.signed_contract_uploaded_date, q.updated_date].filter(Boolean);
+    if (!dates.length) return '';
+    return dates.reduce((a, b) => (a > b ? a : b));
+  };
+
+  const filtered = useMemo(() => {
+    const list = signedQuotes.filter(q => {
       const matchSearch = !search ||
         q.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
         q.quote_number?.toLowerCase().includes(search.toLowerCase()) ||
@@ -104,7 +110,9 @@ export default function SignedContracts() {
       const matchDateTo = !dateTo || (q.quote_date && q.quote_date <= dateTo);
       const matchType = contractTypeFilter === 'all' || (contractTypeFilter === 'addon' ? !!q.parent_quote_id : !q.parent_quote_id);
       return matchSearch && matchReno && matchRegion && matchDateFrom && matchDateTo && matchType;
-    }),
+    });
+    return [...list].sort((a, b) => getLatestSignedDate(b).localeCompare(getLatestSignedDate(a)));
+  },
     [signedQuotes, search, renovationFilter, regionFilter, dateFrom, dateTo, contractTypeFilter]
   );
 
@@ -179,6 +187,7 @@ export default function SignedContracts() {
     if (unsignedSortBy === 'days_desc') list = [...list].sort((a, b) => (getDaysSinceSold(b) || 0) - (getDaysSinceSold(a) || 0));
     else if (unsignedSortBy === 'days_asc') list = [...list].sort((a, b) => (getDaysSinceSold(a) || 0) - (getDaysSinceSold(b) || 0));
     else if (unsignedSortBy === 'total_desc') list = [...list].sort((a, b) => (b.total || 0) - (a.total || 0));
+    else if (unsignedSortBy === 'signed_desc') list = [...list].sort((a, b) => (b.updated_date || '').localeCompare(a.updated_date || ''));
     return list;
   },     [unsignedSoldQuotes, unsignedSearch, unsignedRegionFilter, unsignedRepFilter, unsignedSortBy, unsignedContractTypeFilter]);
 
