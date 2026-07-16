@@ -141,6 +141,7 @@ const RENOVATION_STEPS = [
   { key: 'scope_reviewed', label: 'Scope of work reviewed with customer' },
   { key: 'permits_confirmed', label: 'Permits confirmed / applied for' },
   { key: 'installers_confirmed', label: 'Installers confirmed & scheduled' },
+  { key: 'tentative_call', label: 'Tentative call made to customer' },
   { key: 'materials_ordered', label: 'All materials ordered' },
   { key: 'site_access_confirmed', label: 'Site access & building logistics confirmed' },
   { key: 'demo_complete', label: 'Demolition complete' },
