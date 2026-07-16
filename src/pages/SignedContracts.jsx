@@ -35,6 +35,8 @@ export default function SignedContracts() {
   const [unsignedSortBy, setUnsignedSortBy] = useState('days_desc');
   const [unsignedDateFrom, setUnsignedDateFrom] = useState('');
   const [unsignedDateTo, setUnsignedDateTo] = useState('');
+  const [contractTypeFilter, setContractTypeFilter] = useState('all');
+  const [unsignedContractTypeFilter, setUnsignedContractTypeFilter] = useState('all');
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['signed-contracts-quotes', user?.email],
@@ -100,9 +102,10 @@ export default function SignedContracts() {
       const matchRegion = regionFilter === 'all' || q.region === regionFilter;
       const matchDateFrom = !dateFrom || (q.quote_date && q.quote_date >= dateFrom);
       const matchDateTo = !dateTo || (q.quote_date && q.quote_date <= dateTo);
-      return matchSearch && matchReno && matchRegion && matchDateFrom && matchDateTo;
+      const matchType = contractTypeFilter === 'all' || (contractTypeFilter === 'addon' ? !!q.parent_quote_id : !q.parent_quote_id);
+      return matchSearch && matchReno && matchRegion && matchDateFrom && matchDateTo && matchType;
     }),
-    [signedQuotes, search, renovationFilter, regionFilter, dateFrom, dateTo]
+    [signedQuotes, search, renovationFilter, regionFilter, dateFrom, dateTo, contractTypeFilter]
   );
 
   const downloadContract = async (quote) => {
@@ -170,13 +173,14 @@ export default function SignedContracts() {
       const matchRep = unsignedRepFilter === 'all' || q.sales_rep_name === unsignedRepFilter;
       const matchDateFrom = !unsignedDateFrom || (q.quote_date && q.quote_date >= unsignedDateFrom);
       const matchDateTo = !unsignedDateTo || (q.quote_date && q.quote_date <= unsignedDateTo);
-      return matchSearch && matchRegion && matchRep && matchDateFrom && matchDateTo;
+      const matchType = unsignedContractTypeFilter === 'all' || (unsignedContractTypeFilter === 'addon' ? !!q.parent_quote_id : !q.parent_quote_id);
+      return matchSearch && matchRegion && matchRep && matchDateFrom && matchDateTo && matchType;
     });
     if (unsignedSortBy === 'days_desc') list = [...list].sort((a, b) => (getDaysSinceSold(b) || 0) - (getDaysSinceSold(a) || 0));
     else if (unsignedSortBy === 'days_asc') list = [...list].sort((a, b) => (getDaysSinceSold(a) || 0) - (getDaysSinceSold(b) || 0));
     else if (unsignedSortBy === 'total_desc') list = [...list].sort((a, b) => (b.total || 0) - (a.total || 0));
     return list;
-  }, [unsignedSoldQuotes, unsignedSearch, unsignedRegionFilter, unsignedRepFilter, unsignedSortBy]);
+  },     [unsignedSoldQuotes, unsignedSearch, unsignedRegionFilter, unsignedRepFilter, unsignedSortBy, unsignedContractTypeFilter]);
 
   const unsignedTotalValue = useMemo(() =>
     unsignedSoldQuotes.reduce((sum, q) => sum + (q.total || 0), 0),
@@ -314,6 +318,11 @@ export default function SignedContracts() {
                 )}
                 <Input type="date" className="w-40 h-9 text-sm" value={unsignedDateFrom} onChange={e => setUnsignedDateFrom(e.target.value)} title="Sold date from" />
                 <Input type="date" className="w-40 h-9 text-sm" value={unsignedDateTo} onChange={e => setUnsignedDateTo(e.target.value)} title="Sold date to" />
+                <div className="flex gap-1 bg-muted rounded-lg p-1">
+                  {[['all','All'], ['regular','Regular'], ['addon','Add-On']].map(([val, label]) => (
+                    <button key={val} onClick={() => setUnsignedContractTypeFilter(val)} className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${unsignedContractTypeFilter === val ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{label}</button>
+                  ))}
+                </div>
                 <Select value={unsignedSortBy} onValueChange={setUnsignedSortBy}>
                   <SelectTrigger className="w-48">
                     <SelectValue placeholder="Sort by" />
@@ -504,6 +513,11 @@ export default function SignedContracts() {
             )}
             <Input type="date" className="w-40 h-9 text-sm" value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="Sold date from" />
             <Input type="date" className="w-40 h-9 text-sm" value={dateTo} onChange={e => setDateTo(e.target.value)} title="Sold date to" />
+            <div className="flex gap-1 bg-muted rounded-lg p-1">
+              {[['all','All'], ['regular','Regular'], ['addon','Add-On']].map(([val, label]) => (
+                <button key={val} onClick={() => setContractTypeFilter(val)} className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${contractTypeFilter === val ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{label}</button>
+              ))}
+            </div>
           </div>
         </Card>
 
