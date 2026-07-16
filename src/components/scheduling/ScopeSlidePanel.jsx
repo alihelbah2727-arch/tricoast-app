@@ -1,14 +1,68 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { X, HardHat, ExternalLink } from 'lucide-react';
+import { X, HardHat, ExternalLink, DollarSign, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ScopePanel from '@/components/quote/ScopePanel';
 import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { Link } from 'react-router-dom';
+import { formatCurrency } from '@/lib/quoteUtils';
 
-function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onClose, autoOpenSchedule, isScheduling }) {
+function CostBreakdown({ quote }) {
+  const [open, setOpen] = useState(false);
+  const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
+    : quote.region === 'British Columbia' ? 'PST+GST' : 'HST';
+
+  const rows = [
+    { label: 'Services Total', value: quote.service_total },
+    { label: 'Materials Total', value: quote.material_total },
+    quote.management_fee_enabled && { label: '25% Management Fee', value: quote.management_fee },
+    quote.condo_charge_enabled && { label: 'Condo Surcharge', value: quote.condo_charge || 0 },
+    quote.contingency_enabled && quote.contingency_amount > 0 && { label: 'Contingency', value: quote.contingency_amount },
+    { label: 'Subtotal', value: quote.subtotal, bold: true, border: true },
+    { label: `${taxLabel} (${quote.tax_rate || 0}%)`, value: quote.tax_amount },
+    { label: 'Total', value: quote.total, bold: true, large: true, border: true },
+  ].filter(Boolean);
+
+  return (
+    <div className="border rounded-xl bg-white shadow-sm overflow-hidden mb-4">
+      <button
+        className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/20 transition-colors"
+        onClick={() => setOpen(o => !o)}
+      >
+        <div className="flex items-center gap-2">
+          <DollarSign className="w-4 h-4 text-emerald-600" />
+          <span className="text-sm font-bold text-foreground">Cost Breakdown</span>
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            {formatCurrency(quote.total || 0)}
+          </span>
+        </div>
+        {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+      </button>
+      {open && (
+        <div className="border-t px-4 py-3 space-y-1.5">
+          {rows.map((row, i) => (
+            <div key={i} className={`flex justify-between text-sm ${row.border ? 'border-t pt-2 mt-1' : ''}`}>
+              <span className={row.bold ? 'font-semibold' : 'text-muted-foreground'}>{row.label}</span>
+              <span className={row.large ? 'text-base font-bold text-primary' : row.bold ? 'font-semibold' : 'font-medium'}>
+                {formatCurrency(row.value || 0)}
+              </span>
+            </div>
+          ))}
+          {quote.monthly_loan_estimate > 0 && (
+            <div className="bg-muted/40 rounded-md px-3 py-2 flex justify-between text-xs mt-2">
+              <span className="text-muted-foreground">Monthly Loan (2.33%)</span>
+              <span className="font-medium">{formatCurrency(quote.monthly_loan_estimate)}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, autoOpenSchedule, isScheduling }) {
   const queryClient = useQueryClient();
 
   const { data: services = [] } = useQuery({
@@ -24,19 +78,22 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, onCl
   })();
 
   return (
-    <ScopePanel
-      quote={quote}
-      services={services}
-      buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, [])}
-      onSendGeneralLabour={() => onSendGeneralLabour(quote)}
-      onQuoteUpdate={async (data) => {
-        await base44.entities.Quote.update(quote.id, data);
-        queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      }}
-      suggestedScheduleDate={suggestedScheduleDate}
-      autoOpenSchedule={autoOpenSchedule}
-      isScheduling={isScheduling}
-    />
+    <>
+      <CostBreakdown quote={quote} />
+      <ScopePanel
+        quote={quote}
+        services={services}
+        buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, [])}
+        onSendGeneralLabour={() => onSendGeneralLabour(quote)}
+        onQuoteUpdate={async (data) => {
+          await base44.entities.Quote.update(quote.id, data);
+          queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+        }}
+        suggestedScheduleDate={suggestedScheduleDate}
+        autoOpenSchedule={autoOpenSchedule}
+        isScheduling={isScheduling}
+      />
+    </>
   );
 }
 
@@ -86,7 +143,6 @@ export default function ScopeSlidePanel({ quote, materialLineItems, onSendGenera
             quote={quote}
             materialLineItems={materialLineItems}
             onSendGeneralLabour={onSendGeneralLabour}
-            onClose={onClose}
             autoOpenSchedule={autoOpenSchedule}
             isScheduling={isScheduling}
           />
