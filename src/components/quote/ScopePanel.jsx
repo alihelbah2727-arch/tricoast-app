@@ -531,10 +531,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
       </div>
 
       {!isSalesRep && (
-        <div className="mb-4 flex items-center gap-2">
+        <div className="mb-4 flex items-center gap-4">
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
             <Checkbox checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
             Include MGMT fee
+          </label>
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+            <Checkbox
+              checked={!!quote.condo_charge_enabled}
+              onCheckedChange={async (checked) => {
+                if (onQuoteUpdate) await onQuoteUpdate({ condo_charge_enabled: !!checked });
+              }}
+            />
+            Condo Surcharge (10%)
           </label>
         </div>
       )}
