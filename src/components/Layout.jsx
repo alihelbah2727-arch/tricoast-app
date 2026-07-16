@@ -145,10 +145,7 @@ export default function Layout() {
       if (u?.role === 'po_orderer' && window.location.pathname === '/') {
         navigate('/purchasing');
       }
-      // Redirect finance role to Finance Hub if landing on dashboard
-      if (u?.role === 'finance' && window.location.pathname === '/') {
-        navigate('/finance');
-      }
+
       // Redirect subcontractor role to Contractor Dashboard if landing on dashboard
       if (u?.role === 'subcontractor' && window.location.pathname === '/') {
         navigate('/contractor-dashboard');
