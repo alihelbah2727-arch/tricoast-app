@@ -461,7 +461,7 @@ export default function PaymentSummary() {
                 <span className="font-mono font-semibold text-primary text-sm">{row.quoteNumber}</span>
                 {row.addonQuotes.length === 1 && (
                   <button
-                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${row.addonQuotes[0].id}`); }}
+                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${row.addonQuotes[0].id}?contract=true`); }}
                     title={`Add-on: ${row.addonQuotes[0].quote_number}`}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
                   >
@@ -472,7 +472,7 @@ export default function PaymentSummary() {
                 {row.addonQuotes.length > 1 && row.addonQuotes.map(addon => (
                   <button
                     key={addon.id}
-                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}`); }}
+                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}?contract=true`); }}
                     title={`Add-on: ${addon.quote_number}`}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
                   >

@@ -33,6 +33,7 @@ export default function QuotePreview() {
   const { id } = useParams();
   const navigate = useNavigate();
   const approveMode = new URLSearchParams(window.location.search).get('approve') === 'true';
+  const autoContract = new URLSearchParams(window.location.search).get('contract') === 'true';
   const { user } = useAuth();
   const { toast } = useToast();
   const isSalesRep = user?.role === 'user';
@@ -186,6 +187,20 @@ export default function QuotePreview() {
   useEffect(() => {
     if (quote) setMgmtFeeEnabled(quote.management_fee_enabled ?? false);
   }, [quote?.id]);
+
+  const autoContractOpened = useRef(false);
+  useEffect(() => {
+    if (autoContract && quote && !autoContractOpened.current) {
+      autoContractOpened.current = true;
+      const html = buildContractHTML(quote, services, materials, null, sourceQuotes.filter(Boolean));
+      const w = window.open('', '_blank');
+      w.document.write(html);
+      w.document.close();
+      setTimeout(() => w.print(), 250);
+    }
+  }, [autoContract, quote?.id]);
+
+
 
   const handleSaveRepSignature = async (dataUrl, date) => {
     await base44.entities.Quote.update(id, { rep_signature: dataUrl, rep_signature_date: date });
