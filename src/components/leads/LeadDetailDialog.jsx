@@ -350,10 +350,10 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
           </div>
 
           {/* Win / Loss Reason — shown only when Sold or Lost */}
-          {(lead.status === 'Sold' || lead.status === 'Lost') && (
-            <div className={`mt-3 rounded-lg border p-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
-              <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700' : 'text-red-700'}`}>
-                {lead.status === 'Sold' ? '🏆 Reason for Win' : '📋 Reason for Loss'}
+          {(lead.status === 'Sold' || lead.status === 'Lost' || lead.status === 'No Opportunity') && (
+            <div className={`mt-3 rounded-lg border p-3 ${lead.status === 'Sold' ? 'bg-emerald-50 border-emerald-200' : lead.status === 'No Opportunity' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'}`}>
+              <p className={`text-xs font-semibold mb-2 ${lead.status === 'Sold' ? 'text-emerald-700' : lead.status === 'No Opportunity' ? 'text-slate-600' : 'text-red-700'}`}>
+                {lead.status === 'Sold' ? '🏆 Reason for Win' : lead.status === 'No Opportunity' ? '🚫 Reason — No Opportunity' : '📋 Reason for Loss'}
               </p>
               <div className="flex flex-col gap-2">
                 <Select
