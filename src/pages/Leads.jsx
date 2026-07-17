@@ -67,7 +67,8 @@ export default function Leads() {
   const [showForm, setShowForm] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
-  const [selectedLead, setSelectedLead] = useState(null);
+  const [selectedLeadId, setSelectedLeadId] = useState(null);
+  const selectedLead = selectedLeadId ? (leads.find(l => l.id === selectedLeadId) || null) : null;
   const [activeView, setActiveView] = useState('leads');
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const [showImport, setShowImport] = useState(false);
@@ -459,7 +460,7 @@ export default function Leads() {
         <FollowUpCalendar
           currentUser={currentUser}
           leads={leads}
-          onLeadClick={setSelectedLead}
+          onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
         />
       )}
 
@@ -470,7 +471,7 @@ export default function Leads() {
           currentUser={currentUser} 
           leads={leads} 
           isAdmin={isAdmin} 
-          onLeadClick={setSelectedLead}
+          onLeadClick={lead => setSelectedLeadId(lead?.id || null)}
           showSummary
         />
       )}
@@ -572,7 +573,7 @@ export default function Leads() {
           allReports={allReports}
           allMaterialOrders={allMaterialOrders}
           isAdmin={isAdmin}
-          onOpen={setSelectedLead}
+          onOpen={lead => setSelectedLeadId(lead?.id || null)}
           onEdit={openEdit}
           onDelete={id => deleteMutation.mutate(id)}
         />
@@ -596,7 +597,7 @@ export default function Leads() {
       <LeadDetailDialog
         lead={selectedLead}
         open={!!selectedLead}
-        onClose={() => setSelectedLead(null)}
+        onClose={() => setSelectedLeadId(null)}
         currentUser={currentUser}
         onLeadUpdate={() => queryClient.invalidateQueries({ queryKey: ['leads'] })}
         allLeads={leads}
