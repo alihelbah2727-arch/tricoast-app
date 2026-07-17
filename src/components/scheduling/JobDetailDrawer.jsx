@@ -302,6 +302,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
             <InfoRow label="Quote Date" value={quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : null} />
             <InfoRow label="Site Visit" value={quote.site_visit_date ? format(new Date(quote.site_visit_date), 'MMM d, yyyy') : null} />
             <InfoRow label="Lead Created" value={lead?.created_date ? format(new Date(lead.created_date), 'MMM d, yyyy') : null} />
+            <InfoRow label="Sold Date" value={quote.updated_date && (quote.status === 'Sold' || quote.status === 'Sold Paid in Full') ? format(new Date(quote.updated_date), 'MMM d, yyyy') : null} />
           </Section>
 
           {/* Financials */}
