@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
@@ -58,11 +58,11 @@ export default function PaymentSummary() {
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
   });
 
-  // Add-on quotes (renovation_type === 'AFS Add-on') keyed by parent_quote_id
+  // Child add-on contracts keyed by parent_quote_id
   const addonQuoteMap = useMemo(() => {
     const map = {};
     quotes.forEach(q => {
-      if (q.renovation_type === 'AFS Add-on' && q.parent_quote_id) {
+      if (q.parent_quote_id) {
         if (!map[q.parent_quote_id]) map[q.parent_quote_id] = [];
         map[q.parent_quote_id].push(q);
       }
@@ -459,6 +459,16 @@ export default function PaymentSummary() {
                 onClick={() => navigate(`/quote-preview/${row.id}`)}
               >
                 <span className="font-mono font-semibold text-primary text-sm">{row.quoteNumber}</span>
+                {row.addonQuotes.length > 0 && (
+                  <button
+                    onClick={e => { e.stopPropagation(); navigate(`/quote/${row.id}`); }}
+                    title={`${row.addonQuotes.length} add-on contract(s): ${row.addonQuotes.map(a => a.quote_number).join(', ')}`}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
+                  >
+                    <GitBranch className="w-3 h-3" />
+                    {row.addonQuotes.length} Add-On{row.addonQuotes.length > 1 ? 's' : ''}
+                  </button>
+                )}
                 <span className="font-semibold text-sm">{row.customerName}</span>
                 <span className="text-xs text-muted-foreground">{row.salesRepName}</span>
                 <span className="text-xs text-muted-foreground">{row.renovationType}</span>
