@@ -204,12 +204,11 @@ export default function Dashboard() {
   }, [allLeadsForConversion]);
 
   const avgMarginPct = useMemo(() => {
-    const withMargin = filteredSold.filter(q => q.subtotal > 0 && q.service_total > 0);
+    const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
     if (!withMargin.length) return 0;
     const avg = withMargin.reduce((s, q) => {
       const cost = (q.service_total || 0) + (q.material_total || 0);
-      const subtotal = q.subtotal || 0;
-      const margin = subtotal > 0 ? ((subtotal - cost) / subtotal) * 100 : 0;
+      const margin = q.total > 0 ? ((q.total - cost) / q.total) * 100 : 0;
       return s + margin;
     }, 0) / withMargin.length;
     return Math.round(avg);
