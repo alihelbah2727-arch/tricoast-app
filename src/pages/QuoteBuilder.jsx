@@ -318,6 +318,18 @@ export default function QuoteBuilder() {
     delete quoteData.updated_date;
     delete quoteData.created_by;
 
+    // Never overwrite signature fields from the QuoteBuilder save — signatures are
+    // written exclusively by submitCustomerSignature, RepSignatureDialog, and handleUploadSignedContract.
+    // Removing them here prevents a race-condition wipe when the quote is saved after signing.
+    delete quoteData.customer_signature;
+    delete quoteData.customer_signature_date;
+    delete quoteData.customer_printed_name;
+    delete quoteData.rep_signature;
+    delete quoteData.rep_signature_date;
+    delete quoteData.signed_contract_url;
+    delete quoteData.signed_contract_uploaded_by;
+    delete quoteData.signed_contract_uploaded_date;
+
     let quoteId = id;
 
     if (isNew) {
