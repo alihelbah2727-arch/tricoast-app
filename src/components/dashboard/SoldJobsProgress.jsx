@@ -317,6 +317,7 @@ const FILTER_GROUPS = [
   { key: 'scheduling',   label: 'P1 Collected',       stageLabels: ['Payment 1 Verified', 'Tentative Dates Scheduled', 'Tentative Start Called', 'Start Date Confirmed'] },
   { key: 'confirmed',    label: 'Confirmed Start',    stageLabels: ['Start Date Confirmed'] },
   { key: 'in_progress',  label: 'Scheduling',         stageLabels: ['Awaiting 2nd Payment', 'In Progress', 'Awaiting Final Payment'] },
+  { key: 'p3_collected', label: 'P3 Collected',        stageLabels: ['Awaiting Final Payment'] },
   { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
 ];
 
