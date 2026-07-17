@@ -49,23 +49,34 @@ Deno.serve(async (req) => {
     // 1. Email to Customer
     if (customerEmail) {
       try {
+        const signedContractUrl = data.signed_contract_url || null;
+        const signedContractButtonHtml = signedContractUrl
+          ? `<div style="text-align: center; margin: 24px 0;">
+               <a href="${signedContractUrl}" style="display:inline-block; padding:12px 28px; background:#1B2A4A; color:white; text-decoration:none; border-radius:6px; font-weight:700; font-size:14px;">
+                 📄 View Your Signed Contract
+               </a>
+             </div>`
+          : '';
+
         await base44.integrations.Core.SendEmail({
           from_name: 'Tri Coast Renovations',
           to: customerEmail,
-          subject: `Your Renovation Quote ${quoteNumber} Has Been Confirmed`,
+          subject: `Contract Signed – ${quoteNumber}`,
           body: `
             <html>
             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
               <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="background: #F26522; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
-                  <h1 style="margin: 0; font-size: 24px;">Quote Confirmed</h1>
+                  <h1 style="margin: 0; font-size: 24px;">Contract Signed</h1>
                   <p style="margin: 5px 0 0 0; opacity: 0.9;">${quoteNumber}</p>
                 </div>
                 
                 <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
                   <p>Dear ${customerName},</p>
                   
-                  <p>Thank you for choosing Tri Coast Renovations! We're excited to confirm that your renovation quote has been approved and we're ready to move forward with your project.</p>
+                  <p>Thank you for choosing Tri Coast Renovations! Your contract has been signed and we're ready to move forward with your project.</p>
+
+                  ${signedContractButtonHtml}
                   
                   <div style="background: white; padding: 20px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #F26522;">
                     <h2 style="margin: 0 0 15px 0; color: #1B2A4A; font-size: 18px;">Project Summary</h2>
