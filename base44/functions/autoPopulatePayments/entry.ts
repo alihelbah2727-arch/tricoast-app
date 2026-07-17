@@ -35,6 +35,15 @@ Deno.serve(async (req) => {
         payment_3_amount: payment3,
       });
     }
+  } else {
+    // No QuoteReport exists yet — create one with default payment split
+    await base44.asServiceRole.entities.QuoteReport.create({
+      quote_id: quoteId,
+      lead_id: quote.lead_id || '',
+      payment_1_amount: payment1,
+      payment_2_amount: payment2,
+      payment_3_amount: payment3,
+    });
   }
 
   return Response.json({ success: true, payment1, payment2, payment3 });
