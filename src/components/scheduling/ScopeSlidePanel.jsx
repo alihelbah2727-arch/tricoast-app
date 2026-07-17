@@ -9,15 +9,27 @@ import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 
-function CostBreakdown({ quote }) {
+function CostBreakdown({ quote, services = [] }) {
   const [open, setOpen] = useState(false);
   const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
     : quote.region === 'British Columbia' ? 'PST+GST' : 'HST';
 
+  // Compute management fee from line items if the stored value is 0 but toggle is on
+  const computedManagementFee = React.useMemo(() => {
+    if (!quote.management_fee_enabled) return 0;
+    if ((quote.management_fee || 0) > 0) return quote.management_fee;
+    return services.reduce((sum, s) => {
+      if (!s.include_management_fee) return sum;
+      const scopeTotal = Object.values(s.scope_labour_prices || {}).reduce((a, v) => a + (v || 0), 0);
+      const base = scopeTotal > 0 ? scopeTotal : (s.unit_price || 0);
+      return sum + base * 0.25 * (s.quantity || 1);
+    }, 0);
+  }, [quote, services]);
+
   const rows = [
     { label: 'Services Total', value: quote.service_total },
     { label: 'Materials Total', value: quote.material_total },
-    quote.management_fee_enabled && { label: '25% Management Fee', value: quote.management_fee },
+    quote.management_fee_enabled && { label: '25% Management Fee', value: computedManagementFee },
     quote.condo_charge_enabled && { label: 'Condo Surcharge', value: quote.condo_charge || 0 },
     quote.contingency_enabled && quote.contingency_amount > 0 && { label: 'Contingency', value: quote.contingency_amount },
     { label: 'Subtotal', value: quote.subtotal, bold: true, border: true },
@@ -81,7 +93,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
 
   return (
     <>
-      <CostBreakdown quote={quote} />
+      <CostBreakdown quote={quote} services={services} />
       <ScopePanel
         quote={quote}
         services={services}

@@ -305,17 +305,33 @@ export default function JobDetailDrawer({ quote, onClose }) {
 
           {/* Financials */}
           <Section title="Financials" icon={DollarSign} defaultOpen={false}>
-            <InfoRow label="Service Total" value={formatCurrency(quote.service_total)} />
-            <InfoRow label="Material Total" value={formatCurrency(quote.material_total)} />
-            {quote.management_fee_enabled && <InfoRow label="Management Fee" value={formatCurrency(quote.management_fee)} />}
-            {quote.condo_charge_enabled && <InfoRow label="Condo Charge" value={formatCurrency(quote.condo_charge)} />}
-            {quote.permit_enabled && <InfoRow label="Permit" value={formatCurrency(quote.permit_amount)} />}
-            <InfoRow label="Subtotal" value={formatCurrency(quote.subtotal)} />
-            <InfoRow label={`Tax (${quote.tax_rate || 13}%)`} value={formatCurrency(quote.tax_amount)} />
-            <div className="flex justify-between gap-3 pt-2 mt-1 border-t">
-              <span className="text-sm font-bold">Total</span>
-              <span className="text-sm font-bold text-primary">{formatCurrency(quote.total)}</span>
-            </div>
+            {(() => {
+              const computedMgmtFee = quote.management_fee_enabled
+                ? ((quote.management_fee || 0) > 0
+                  ? quote.management_fee
+                  : services.reduce((sum, s) => {
+                      if (!s.include_management_fee) return sum;
+                      const scopeTotal = Object.values(s.scope_labour_prices || {}).reduce((a, v) => a + (v || 0), 0);
+                      const base = scopeTotal > 0 ? scopeTotal : (s.unit_price || 0);
+                      return sum + base * 0.25 * (s.quantity || 1);
+                    }, 0))
+                : 0;
+              return (
+                <>
+                  <InfoRow label="Service Total" value={formatCurrency(quote.service_total)} />
+                  <InfoRow label="Material Total" value={formatCurrency(quote.material_total)} />
+                  {quote.management_fee_enabled && <InfoRow label="Management Fee" value={formatCurrency(computedMgmtFee)} />}
+                  {quote.condo_charge_enabled && <InfoRow label="Condo Charge" value={formatCurrency(quote.condo_charge)} />}
+                  {quote.permit_enabled && <InfoRow label="Permit" value={formatCurrency(quote.permit_amount)} />}
+                  <InfoRow label="Subtotal" value={formatCurrency(quote.subtotal)} />
+                  <InfoRow label={`Tax (${quote.tax_rate || 13}%)`} value={formatCurrency(quote.tax_amount)} />
+                  <div className="flex justify-between gap-3 pt-2 mt-1 border-t">
+                    <span className="text-sm font-bold">Total</span>
+                    <span className="text-sm font-bold text-primary">{formatCurrency(quote.total)}</span>
+                  </div>
+                </>
+              );
+            })()}
             {/* Margin Calculation */}
             {(() => {
               const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
