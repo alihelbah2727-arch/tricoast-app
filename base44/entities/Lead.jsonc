@@ -92,16 +92,19 @@
     "closing_reason_category": {
       "type": "string",
       "enum": [
-        "Price",
-        "Timeline",
-        "Scope / Design",
-        "Went with Competitor",
-        "No Response",
-        "Budget Cut",
-        "Project Cancelled",
+        "Quoted - Over CX budget",
+        "Quoted Virtually - Over CX budget",
+        "Quoted - Unrealistic Timeline for Completion",
+        "Quoted - Not approved for HD finance",
+        "Quoted - No response after",
+        "Quoted - Work already completed",
+        "Quoted - Hired another contractor",
+        "Quoted - Reno on hold for now",
         "Strong Relationship",
         "Best Value",
         "Referral",
+        "Price",
+        "Timeline",
         "Other"
       ],
       "description": "Category reason for winning or losing this lead"

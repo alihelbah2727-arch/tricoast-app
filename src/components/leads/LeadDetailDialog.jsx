@@ -368,7 +368,17 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       ? ['Strong Relationship', 'Best Value', 'Referral', 'Price', 'Timeline', 'Other'].map(r => (
                           <SelectItem key={r} value={r}>{r}</SelectItem>
                         ))
-                      : ['Price', 'Timeline', 'Scope / Design', 'Went with Competitor', 'No Response', 'Budget Cut', 'Project Cancelled', 'Other'].map(r => (
+                      : [
+                          'Quoted - Over CX budget',
+                          'Quoted Virtually - Over CX budget',
+                          'Quoted - Unrealistic Timeline for Completion',
+                          'Quoted - Not approved for HD finance',
+                          'Quoted - No response after',
+                          'Quoted - Work already completed',
+                          'Quoted - Hired another contractor',
+                          'Quoted - Reno on hold for now',
+                          'Other',
+                        ].map(r => (
                           <SelectItem key={r} value={r}>{r}</SelectItem>
                         ))
                     }
@@ -377,9 +387,9 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                 <textarea
                   defaultValue={lead.closing_reason_notes || ''}
                   onBlur={e => handleClosingReasonSave('closing_reason_notes', e.target.value)}
-                  placeholder="Add notes (optional)..."
+                  placeholder={lead.closing_reason_category === 'Other' ? 'Please specify the reason...' : 'Add notes (optional)...'}
                   rows={2}
-                  className="w-full text-xs rounded-md border border-input bg-white px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+                  className={`w-full text-xs rounded-md border px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-ring bg-white ${lead.closing_reason_category === 'Other' && !lead.closing_reason_notes ? 'border-amber-400' : 'border-input'}`}
                 />
               </div>
             </div>
