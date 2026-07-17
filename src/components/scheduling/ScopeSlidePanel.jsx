@@ -64,6 +64,62 @@ function CostBreakdown({ quote, services = [] }) {
               </span>
             </div>
           ))}
+          {/* Margin section */}
+          {(() => {
+            const TRADE_SCOPES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+            const TRADE_MINIMUM = 750;
+            let totalScopeCosts = 0;
+            TRADE_SCOPES.forEach(trade => {
+              const tradeItems = services.filter(s => {
+                if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+                if ((s.scope_labour_prices?.[trade] || 0) > 0) return true;
+                const cat = s.service_type || s.category || '';
+                if (cat === trade) return true;
+                if (trade === 'Labour') {
+                  const hasAnyPrice = TRADE_SCOPES.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+                  const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+                  return !hasAnyPrice && !isOtherTrade;
+                }
+                return false;
+              });
+              if (tradeItems.length === 0) return;
+              let subtotal = tradeItems.reduce((sum, s) => {
+                const base = (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1);
+                return sum + base + (s.include_management_fee ? base * 0.25 : 0);
+              }, 0);
+              if (['Plumbing', 'Electrical', 'HVAC'].includes(trade) && subtotal > 0 && subtotal < TRADE_MINIMUM) {
+                subtotal = TRADE_MINIMUM;
+              }
+              if (quote.condo_charge_enabled) subtotal *= 1.10;
+              totalScopeCosts += subtotal;
+            });
+            const hdFee = (quote.subtotal || 0) * 0.12;
+            const additionalHdFee = (quote.subtotal || 0) * 0.0125;
+            const material = quote.material_total || 0;
+            const profit = (quote.subtotal || 0) - totalScopeCosts - material - hdFee - additionalHdFee;
+            const margin = quote.subtotal > 0 ? (profit / quote.subtotal) * 100 : null;
+            const marginColor = margin === null ? 'text-muted-foreground' : margin >= 30 ? 'text-emerald-600' : margin >= 15 ? 'text-amber-600' : 'text-red-500';
+            return (
+              <div className="mt-3 pt-2 border-t space-y-1.5">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">HD Fees (13.25%)</span>
+                  <span className="font-medium text-muted-foreground">−{formatCurrency(hdFee + additionalHdFee)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Trade Costs</span>
+                  <span className="font-medium text-muted-foreground">−{formatCurrency(totalScopeCosts)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Est. Net Profit</span>
+                  <span className="font-medium">{formatCurrency(profit)}</span>
+                </div>
+                <div className="flex justify-between text-sm border-t pt-2 mt-1">
+                  <span className="font-semibold">Margin</span>
+                  <span className={`font-bold ${marginColor}`}>{margin !== null ? `${margin.toFixed(1)}%` : '—'}</span>
+                </div>
+              </div>
+            );
+          })()}
           {quote.monthly_loan_estimate > 0 && (
             <div className="bg-muted/40 rounded-md px-3 py-2 flex justify-between text-xs mt-2">
               <span className="text-muted-foreground">Monthly Loan (2.33%)</span>
