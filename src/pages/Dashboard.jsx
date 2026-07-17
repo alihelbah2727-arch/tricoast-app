@@ -6,7 +6,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
-  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye
+  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye,
+  Target, Percent, Timer, BadgeCheck
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -180,6 +181,60 @@ export default function Dashboard() {
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
   const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
 
+  // Executive KPIs
+  const { data: allLeadsForConversion = [] } = useQuery({
+    queryKey: ['kpi-all-leads-conversion'],
+    queryFn: () => base44.entities.Lead.filter({}, '-created_date', 500),
+    enabled: !!user && isAdmin,
+    staleTime: 300000,
+  });
+
+  const { data: subcontractors = [] } = useQuery({
+    queryKey: ['kpi-subcontractors-compliance'],
+    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, '-created_date', 200),
+    enabled: !!user && isAdmin,
+    staleTime: 300000,
+  });
+
+  const conversionRate = useMemo(() => {
+    const total = allLeadsForConversion.length;
+    if (!total) return 0;
+    const sold = allLeadsForConversion.filter(l => l.status === 'Sold').length;
+    return Math.round((sold / total) * 100);
+  }, [allLeadsForConversion]);
+
+  const avgMarginPct = useMemo(() => {
+    const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
+    if (!withMargin.length) return 0;
+    const avg = withMargin.reduce((s, q) => {
+      const cost = (q.service_total || 0) + (q.material_total || 0);
+      const margin = q.total > 0 ? ((q.total - cost) / q.total) * 100 : 0;
+      return s + margin;
+    }, 0) / withMargin.length;
+    return Math.round(avg);
+  }, [filteredSold]);
+
+  const avgCycleTimeDays = useMemo(() => {
+    const valid = filteredSold.filter(q => q.site_visit_date && q.customer_signature_date);
+    if (!valid.length) return null;
+    const avg = valid.reduce((s, q) => {
+      const diff = (new Date(q.customer_signature_date) - new Date(q.site_visit_date)) / (1000 * 60 * 60 * 24);
+      return s + Math.max(0, diff);
+    }, 0) / valid.length;
+    return Math.round(avg);
+  }, [filteredSold]);
+
+  const complianceRate = useMemo(() => {
+    if (!subcontractors.length) return null;
+    const today = new Date();
+    const compliant = subcontractors.filter(s => {
+      const liabOk = !s.liability_insurance_expiry || new Date(s.liability_insurance_expiry) > today;
+      const wsibOk = !s.wsib_expiry || new Date(s.wsib_expiry) > today;
+      return liabOk && wsibOk;
+    }).length;
+    return Math.round((compliant / subcontractors.length) * 100);
+  }, [subcontractors]);
+
   const kpis = useMemo(() => ({
     soldQuotes: filteredSold,
     recentSold: regionFilter(recentSold),
@@ -221,6 +276,47 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* Executive KPIs — Admin only */}
+      {isAdmin && (
+        <section>
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Executive Pulse</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              label="Lead Conversion"
+              value={`${conversionRate}%`}
+              sub={`${allLeadsForConversion.filter(l => l.status === 'Sold').length} of ${allLeadsForConversion.length} leads`}
+              icon={Target}
+              color="bg-emerald-100 text-emerald-700"
+              to="/leads"
+            />
+            <StatCard
+              label="Avg Margin"
+              value={`${avgMarginPct}%`}
+              sub="Across sold quotes"
+              icon={Percent}
+              color="bg-blue-100 text-blue-700"
+              to="/reporting"
+            />
+            <StatCard
+              label="Avg Cycle Time"
+              value={avgCycleTimeDays !== null ? `${avgCycleTimeDays}d` : 'N/A'}
+              sub="Site visit → signed"
+              icon={Timer}
+              color={avgCycleTimeDays !== null && avgCycleTimeDays > 14 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}
+              to="/sales"
+            />
+            <StatCard
+              label="Contractor Compliance"
+              value={complianceRate !== null ? `${complianceRate}%` : 'N/A'}
+              sub={`${subcontractors.length} active subs`}
+              icon={BadgeCheck}
+              color={complianceRate !== null && complianceRate < 80 ? 'bg-red-100 text-red-700' : 'bg-teal-100 text-teal-600'}
+              to="/subcontractors"
+            />
+          </div>
+        </section>
+      )}
 
       {/* KPI Cards — Admin / Sales Manager / Data Admin */}
       {(isAdmin || isSalesManager || isDataAdmin) && (
