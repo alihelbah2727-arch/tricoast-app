@@ -68,7 +68,6 @@ export default function Leads() {
   const [editingLead, setEditingLead] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedLeadId, setSelectedLeadId] = useState(null);
-  const selectedLead = selectedLeadId ? (leads.find(l => l.id === selectedLeadId) || null) : null;
   const [activeView, setActiveView] = useState('leads');
   const [duplicateWarning, setDuplicateWarning] = useState(null);
   const [showImport, setShowImport] = useState(false);
@@ -152,6 +151,8 @@ export default function Leads() {
   });
 
   const salesReps = allUsers.filter(u => u.role !== 'admin');
+
+  const selectedLead = selectedLeadId ? (leads.find(l => l.id === selectedLeadId) || null) : null;
 
   // Auto-assign: match by store number first, then region, then all reps (fewest leads wins)
   const autoAssign = (region, storeNumber) => {
