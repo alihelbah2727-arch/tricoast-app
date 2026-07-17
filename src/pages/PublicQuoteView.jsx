@@ -258,7 +258,7 @@ export default function PublicQuoteView() {
           <div style={{ maxWidth: '300px', marginLeft: 'auto', marginTop: '16px' }}>
             <div style={{ background: '#F26522', color: 'white', padding: '12px 16px', borderRadius: '8px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '16px', fontWeight: '700' }}>
               <span>TOTAL</span>
-              <span>{formatCurrency(freshSubtotal)} <span style={{ fontSize: '13px', fontWeight: '400', opacity: 0.9 }}>(+ HST)</span></span>
+              <span>{formatCurrency(freshSubtotal)} <span style={{ fontSize: '13px', fontWeight: '400', opacity: 0.9 }}>(+ {['British Columbia'].includes(quote.region) ? 'PST+GST' : ['Calgary', 'Edmonton', 'Alberta'].includes(quote.region) ? 'GST' : 'HST'})</span></span>
             </div>
           </div>
 
