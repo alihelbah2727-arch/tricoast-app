@@ -40,7 +40,61 @@ function formatDate(dateStr) {
   }
 }
 
-export default function SchedulingEmailActions({ quote, compact = false }) {
+function getWeekRange(dateStr) {
+  // Returns [weekStart (Mon), weekEnd (Sun)] for the given date string
+  const d = new Date(dateStr + 'T12:00:00');
+  const day = d.getDay(); // 0=Sun
+  const diffToMon = (day === 0 ? -6 : 1 - day);
+  const mon = new Date(d);
+  mon.setDate(d.getDate() + diffToMon);
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+  return [mon, sun];
+}
+
+function buildIsmEmailBody(weekQuotes, weekLabel) {
+  const rows = weekQuotes.map(q => {
+    const dates = q.trade_start_dates || {};
+    const allDates = Object.values(dates).filter(v => v).map(v => (typeof v === 'object' && v.date ? v.date : v)).sort();
+    const installDate = allDates[0] ? format(new Date(allDates[0] + 'T12:00:00'), 'MMM d, yyyy') : 'TBD';
+    const leadId = q.booking_id || q.lead_id || '—';
+    const district = q.district || '—';
+    const installer = q.project_manager_name || '—';
+    return `<tr>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${district}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;font-family:monospace;">${leadId}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:600;">${q.customer_name || '—'}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;color:#e05c20;font-weight:600;">${installDate}</td>
+      <td style="padding:8px 10px;border:1px solid #e2e8f0;">${installer}</td>
+    </tr>`;
+  }).join('');
+
+  return `<div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;color:#222;line-height:1.6;">
+<h2 style="color:#333;margin-bottom:4px;">Weekly Job Starts — ${weekLabel}</h2>
+<p style="color:#666;font-size:14px;margin-top:0;">The following jobs are scheduled to start this week. Please review and ensure all ISM preparations are in place.</p>
+
+<table style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;">
+  <thead>
+    <tr style="background:#f8fafc;">
+      <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;color:#666;font-weight:600;">District</th>
+      <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;color:#666;font-weight:600;">Lead ID</th>
+      <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;color:#666;font-weight:600;">Customer Name</th>
+      <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;color:#666;font-weight:600;">Installation Date</th>
+      <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;color:#666;font-weight:600;">Installer Name</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${rows}
+  </tbody>
+</table>
+
+<p style="color:#666;font-size:13px;">Total jobs this week: <strong>${weekQuotes.length}</strong></p>
+<br/>
+<p style="color:#666;">Operations Scheduling Team<br/>Tri Coast Renovations</p>
+</div>`;
+}
+
+export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [sending, setSending] = useState(null);
@@ -374,10 +428,13 @@ Email: admin@tricoastrenos.com<br/>
       sent: confirmationEmailSent || confirmedDone,
       disabled: !customerEmail,
       tooltip: !customerEmail ? 'No customer email on file' : null,
-      send: () => sendEmail('confirmation', {
-        to: customerEmail,
-        subject: `Confirmed Start Date — Your ${renovationType} Project (${quoteNumber})`,
-        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222;line-height:1.6;">
+      send: async () => {
+        setSending('confirmation');
+        try {
+          await base44.integrations.Core.SendEmail({
+            to: customerEmail,
+            subject: `Confirmed Start Date — Your ${renovationType} Project (${quoteNumber})`,
+            body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222;line-height:1.6;">
 <p>Hello ${customerName},</p>
 
 <p>We have you as a confirmed start for <strong>${startDateStr}</strong>.</p>
@@ -436,7 +493,35 @@ olivia@tricoastrenos.com<br/>
 PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are intended for the named addressee only. It contains information which may be confidential and legally privileged and protected by copyright. Unless you are authorized by the addressee, you may not copy this email or any attached files, use them or disclose them to anyone else. If you received this in error, please notify the sender by replying to this email immediately and delete this message.
 </p>
 </div>`,
-      }),
+          });
+          setConfirmationEmailSent(true);
+          toast.success('Confirmation email sent to customer');
+
+          // Auto-send ISM email with weekly job starts table
+          if (repEmail && startDate) {
+            const [weekStart, weekEnd] = getWeekRange(startDate);
+            const weekQuotes = allQuotes.filter(q => {
+              const qDates = q.trade_start_dates || {};
+              const qAllDates = Object.values(qDates).filter(v => v).map(v => (typeof v === 'object' && v.date ? v.date : v));
+              return qAllDates.some(d => {
+                const dt = new Date(d + 'T12:00:00');
+                return dt >= weekStart && dt <= weekEnd;
+              });
+            });
+            const weekLabel = `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d, yyyy')}`;
+            await base44.integrations.Core.SendEmail({
+              to: repEmail,
+              subject: `Weekly Job Starts — ${weekLabel}`,
+              body: buildIsmEmailBody(weekQuotes.length > 0 ? weekQuotes : [quote], weekLabel),
+            });
+            toast.success('ISM weekly job starts email also sent');
+          }
+        } catch (err) {
+          toast.error('Email failed: ' + (err?.message || 'Unknown error'));
+        } finally {
+          setSending(null);
+        }
+      },
     },
     {
       key: 'notes',
@@ -451,26 +536,32 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
       icon: Mail,
       disabled: !repEmail,
       tooltip: !repEmail ? 'No sales rep email on file' : null,
-      send: () => sendEmail('ism', {
-        to: repEmail,
-        subject: `Job Scheduled — ${customerName} (${quoteNumber})`,
-        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
-<h2 style="color:#333;">Job Scheduled — Action Required</h2>
-<p>Hello ${repName},</p>
-<p>This is to inform you that the following job has been scheduled by the operations team.</p>
-<table style="width:100%;border-collapse:collapse;margin:16px 0;">
-  <tr><td style="padding:8px;border:1px solid #eee;color:#666;">Customer</td><td style="padding:8px;border:1px solid #eee;font-weight:bold;">${customerName}</td></tr>
-  <tr><td style="padding:8px;border:1px solid #eee;color:#666;">Quote Number</td><td style="padding:8px;border:1px solid #eee;">${quoteNumber}</td></tr>
-  <tr><td style="padding:8px;border:1px solid #eee;color:#666;">Project Type</td><td style="padding:8px;border:1px solid #eee;">${renovationType}</td></tr>
-  <tr><td style="padding:8px;border:1px solid #eee;color:#666;">Start Date</td><td style="padding:8px;border:1px solid #eee;font-weight:bold;color:#e05c20;">${startDateStr}</td></tr>
-  ${quote.customer_address ? `<tr><td style="padding:8px;border:1px solid #eee;color:#666;">Address</td><td style="padding:8px;border:1px solid #eee;">${quote.customer_address}</td></tr>` : ''}
-  ${quote.district ? `<tr><td style="padding:8px;border:1px solid #eee;color:#666;">District</td><td style="padding:8px;border:1px solid #eee;">${quote.district}</td></tr>` : ''}
-</table>
-<p>Please ensure the customer has been contacted and all preparations are in place.</p>
-<br/>
-<p style="color:#666;">Operations Scheduling Team<br/>Tri Coast Renovations</p>
-</div>`,
-      }),
+      send: async () => {
+        if (!repEmail) { toast.error('No sales rep email on file.'); return; }
+        setSending('ism');
+        try {
+          const [weekStart, weekEnd] = startDate ? getWeekRange(startDate) : [new Date(), new Date()];
+          const weekQuotes = allQuotes.filter(q => {
+            const qDates = q.trade_start_dates || {};
+            const qAllDates = Object.values(qDates).filter(v => v).map(v => (typeof v === 'object' && v.date ? v.date : v));
+            return qAllDates.some(d => {
+              const dt = new Date(d + 'T12:00:00');
+              return dt >= weekStart && dt <= weekEnd;
+            });
+          });
+          const weekLabel = `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d, yyyy')}`;
+          await base44.integrations.Core.SendEmail({
+            to: repEmail,
+            subject: `Weekly Job Starts — ${weekLabel}`,
+            body: buildIsmEmailBody(weekQuotes.length > 0 ? weekQuotes : [quote], weekLabel),
+          });
+          toast.success('ISM weekly job starts email sent');
+        } catch (err) {
+          toast.error('Failed to send ISM email: ' + (err?.message || 'Unknown error'));
+        } finally {
+          setSending(null);
+        }
+      },
     },
   ];
 

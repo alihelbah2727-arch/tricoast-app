@@ -766,6 +766,7 @@ export default function SchedulingDashboard() {
               ) : (
                 <SchedulingDataGrid
                   rows={filtered}
+                  allQuotes={quotes}
                   paymentUrgencyByQuote={paymentUrgencyByQuote}
                   payment1VerifiedByQuote={payment1VerifiedByQuote}
                   materialEtaByQuote={materialEtaByQuote}

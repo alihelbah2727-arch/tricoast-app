@@ -23,6 +23,7 @@ const URGENCY_ROW_CLASS = {
 
 export default function SchedulingDataGrid({
   rows,
+  allQuotes = [],
   paymentUrgencyByQuote,
   payment1VerifiedByQuote,
   materialEtaByQuote,
@@ -234,7 +235,7 @@ export default function SchedulingDataGrid({
                             <HardHat className="w-3.5 h-3.5" />
                           </Button>
                         )}
-                        <SchedulingEmailActions quote={q} compact />
+                        <SchedulingEmailActions quote={q} allQuotes={allQuotes} compact />
                         <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Comments" onClick={() => onCommentOpen(q.id, q.quote_number)}>
                           <MessageSquare className="w-3.5 h-3.5" />
                         </Button>
