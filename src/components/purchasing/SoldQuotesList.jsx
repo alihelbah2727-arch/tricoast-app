@@ -30,6 +30,7 @@ export default function SoldQuotesList() {
     queryKey: ['purchasing-quote-reports'],
     queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
     enabled: !!user,
+    staleTime: 30000,
   });
 
   const reportMap = useMemo(() => {
@@ -41,10 +42,13 @@ export default function SoldQuotesList() {
   const filtered = useMemo(() => {
     let result = quotes;
 
-    if (filter === 'P1 Verified') {
-      result = result.filter(q => reportMap[q.id]?.payment_1_verified === true);
-    } else if (filter === 'Sold') {
-      result = result.filter(q => !reportMap[q.id]?.payment_1_verified);
+    // Don't apply P1 filter until reports are loaded to avoid false negatives
+    if (!reportsLoading) {
+      if (filter === 'P1 Verified') {
+        result = result.filter(q => reportMap[q.id]?.payment_1_verified === true);
+      } else if (filter === 'Sold') {
+        result = result.filter(q => !reportMap[q.id]?.payment_1_verified);
+      }
     }
 
     if (search) {
@@ -62,8 +66,8 @@ export default function SoldQuotesList() {
 
   const isLoading = quotesLoading || reportsLoading;
 
-  const p1VerifiedCount = useMemo(() => quotes.filter(q => reportMap[q.id]?.payment_1_verified).length, [quotes, reportMap]);
-  const soldCount = useMemo(() => quotes.filter(q => !reportMap[q.id]?.payment_1_verified).length, [quotes, reportMap]);
+  const p1VerifiedCount = useMemo(() => reportsLoading ? null : quotes.filter(q => reportMap[q.id]?.payment_1_verified).length, [quotes, reportMap, reportsLoading]);
+  const soldCount = useMemo(() => reportsLoading ? null : quotes.filter(q => !reportMap[q.id]?.payment_1_verified).length, [quotes, reportMap, reportsLoading]);
 
   return (
     <div className="space-y-4">
@@ -74,11 +78,11 @@ export default function SoldQuotesList() {
           <span className="text-blue-600 ml-1">Total Sold</span>
         </div>
         <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-sm">
-          <span className="font-semibold text-amber-800">{soldCount}</span>
+          <span className="font-semibold text-amber-800">{soldCount ?? '…'}</span>
           <span className="text-amber-600 ml-1">Awaiting P1</span>
         </div>
         <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2 text-sm">
-          <span className="font-semibold text-emerald-800">{p1VerifiedCount}</span>
+          <span className="font-semibold text-emerald-800">{p1VerifiedCount ?? '…'}</span>
           <span className="text-emerald-600 ml-1">P1 Verified</span>
         </div>
       </div>
