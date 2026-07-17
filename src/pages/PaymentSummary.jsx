@@ -459,16 +459,27 @@ export default function PaymentSummary() {
                 onClick={() => navigate(`/quote-preview/${row.id}`)}
               >
                 <span className="font-mono font-semibold text-primary text-sm">{row.quoteNumber}</span>
-                {row.addonQuotes.length > 0 && (
+                {row.addonQuotes.length === 1 && (
                   <button
-                    onClick={e => { e.stopPropagation(); navigate(`/quote/${row.id}`); }}
-                    title={`${row.addonQuotes.length} add-on contract(s): ${row.addonQuotes.map(a => a.quote_number).join(', ')}`}
+                    onClick={e => { e.stopPropagation(); navigate(`/quote/${row.addonQuotes[0].id}`); }}
+                    title={`Add-on: ${row.addonQuotes[0].quote_number}`}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
                   >
                     <GitBranch className="w-3 h-3" />
-                    {row.addonQuotes.length} Add-On{row.addonQuotes.length > 1 ? 's' : ''}
+                    Add-On: {row.addonQuotes[0].quote_number}
                   </button>
                 )}
+                {row.addonQuotes.length > 1 && row.addonQuotes.map(addon => (
+                  <button
+                    key={addon.id}
+                    onClick={e => { e.stopPropagation(); navigate(`/quote/${addon.id}`); }}
+                    title={`Add-on: ${addon.quote_number}`}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
+                  >
+                    <GitBranch className="w-3 h-3" />
+                    Add-On: {addon.quote_number}
+                  </button>
+                ))}
                 <span className="font-semibold text-sm">{row.customerName}</span>
                 <span className="text-xs text-muted-foreground">{row.salesRepName}</span>
                 <span className="text-xs text-muted-foreground">{row.renovationType}</span>
