@@ -46,11 +46,7 @@ function CostBreakdown({ quote, services = [] }) {
         <div className="flex items-center gap-2">
           <DollarSign className="w-4 h-4 text-emerald-600" />
           <span className="text-sm font-bold text-foreground">Cost Breakdown</span>
-          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-            {quote.total > 0 && quote.subtotal > 0
-              ? `${(((quote.total - (quote.service_total || 0) - (quote.material_total || 0)) / quote.total) * 100).toFixed(1)}% margin`
-              : '—'}
-          </span>
+
         </div>
         {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
       </button>
