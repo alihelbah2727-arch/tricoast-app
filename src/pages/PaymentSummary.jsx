@@ -40,14 +40,22 @@ export default function PaymentSummary() {
     enabled: activeTab === 'cards',
   });
 
-  const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
-    queryKey: ['payment-summary-quotes'],
-    queryFn: () => base44.entities.Quote.list('-created_date', 1000),
+  const { data: soldQuotes = [], isLoading: loadingSold } = useQuery({
+    queryKey: ['payment-summary-sold'],
+    queryFn: () => base44.entities.Quote.filter({ status: 'Sold' }, '-created_date', 2000),
   });
+
+  const { data: paidQuotes = [], isLoading: loadingPaid } = useQuery({
+    queryKey: ['payment-summary-paid'],
+    queryFn: () => base44.entities.Quote.filter({ status: 'Sold Paid in Full' }, '-created_date', 2000),
+  });
+
+  const quotes = useMemo(() => [...soldQuotes, ...paidQuotes], [soldQuotes, paidQuotes]);
+  const loadingQuotes = loadingSold || loadingPaid;
 
   const { data: reports = [], isLoading: loadingReports } = useQuery({
     queryKey: ['payment-summary-reports'],
-    queryFn: () => base44.entities.QuoteReport.list('-created_date', 1000),
+    queryFn: () => base44.entities.QuoteReport.list('-created_date', 2000),
   });
 
   // Add-on quotes (renovation_type === 'AFS Add-on') keyed by parent_quote_id
@@ -134,8 +142,7 @@ export default function PaymentSummary() {
   };
 
   const rows = useMemo(() => {
-    const soldQuotes = quotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full');
-    return soldQuotes.map(q => {
+    return quotes.map(q => {
       const r = reportMap[q.id] || {};
       const p1 = r.payment_1_amount || 0;
       const p2 = r.payment_2_amount || 0;
