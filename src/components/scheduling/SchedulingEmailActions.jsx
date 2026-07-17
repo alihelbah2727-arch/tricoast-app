@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
@@ -94,9 +94,17 @@ function buildIsmEmailBody(weekQuotes, weekLabel) {
 </div>`;
 }
 
+const ISM_SETTING_KEY = 'ism_email_recipients';
+
 export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+
+  const { data: ismSettings = [] } = useQuery({
+    queryKey: ['appSettings', ISM_SETTING_KEY],
+    queryFn: () => base44.entities.AppSettings.filter({ key: ISM_SETTING_KEY }),
+  });
+  const ismRecipients = ismSettings.length > 0 ? (() => { try { return JSON.parse(ismSettings[0].value); } catch { return []; } })() : [];
   const [sending, setSending] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -498,7 +506,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           toast.success('Confirmation email sent to customer');
 
           // Auto-send ISM email with weekly job starts table
-          if (repEmail && startDate) {
+          if (ismRecipients.length > 0 && startDate) {
             const [weekStart, weekEnd] = getWeekRange(startDate);
             const weekQuotes = allQuotes.filter(q => {
               const qDates = q.trade_start_dates || {};
@@ -509,11 +517,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
               });
             });
             const weekLabel = `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d, yyyy')}`;
-            await base44.integrations.Core.SendEmail({
-              to: repEmail,
-              subject: `Weekly Job Starts — ${weekLabel}`,
-              body: buildIsmEmailBody(weekQuotes.length > 0 ? weekQuotes : [quote], weekLabel),
-            });
+            for (const recipient of ismRecipients) {
+              await base44.integrations.Core.SendEmail({
+                to: recipient,
+                subject: `Weekly Job Starts — ${weekLabel}`,
+                body: buildIsmEmailBody(weekQuotes.length > 0 ? weekQuotes : [quote], weekLabel),
+              });
+            }
             toast.success('ISM weekly job starts email also sent');
           }
         } catch (err) {
@@ -534,10 +544,10 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
       key: 'ism',
       label: 'Send Email to ISM',
       icon: Mail,
-      disabled: !repEmail,
-      tooltip: !repEmail ? 'No sales rep email on file' : null,
+      disabled: ismRecipients.length === 0,
+      tooltip: ismRecipients.length === 0 ? 'No ISM recipients configured in Settings' : null,
       send: async () => {
-        if (!repEmail) { toast.error('No sales rep email on file.'); return; }
+        if (ismRecipients.length === 0) { toast.error('No ISM recipients configured. Add them in Settings → Notifications.'); return; }
         setSending('ism');
         try {
           const [weekStart, weekEnd] = startDate ? getWeekRange(startDate) : [new Date(), new Date()];
@@ -550,12 +560,14 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
             });
           });
           const weekLabel = `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d, yyyy')}`;
-          await base44.integrations.Core.SendEmail({
-            to: repEmail,
-            subject: `Weekly Job Starts — ${weekLabel}`,
-            body: buildIsmEmailBody(weekQuotes.length > 0 ? weekQuotes : [quote], weekLabel),
-          });
-          toast.success('ISM weekly job starts email sent');
+          for (const recipient of ismRecipients) {
+            await base44.integrations.Core.SendEmail({
+              to: recipient,
+              subject: `Weekly Job Starts — ${weekLabel}`,
+              body: buildIsmEmailBody(weekQuotes.length > 0 ? weekQuotes : [quote], weekLabel),
+            });
+          }
+          toast.success(`ISM weekly job starts email sent to ${ismRecipients.length} recipient(s)`);
         } catch (err) {
           toast.error('Failed to send ISM email: ' + (err?.message || 'Unknown error'));
         } finally {

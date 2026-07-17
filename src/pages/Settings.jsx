@@ -15,6 +15,7 @@ import NotificationRulesSettings from '@/components/settings/NotificationRulesSe
 import StoreCatalogSettings from '@/components/settings/StoreCatalogSettings';
 import CompetingQuoteStandardsSettings from '@/components/settings/CompetingQuoteStandardsSettings';
 import SecuritySettings from '@/components/settings/SecuritySettings';
+import IsmRecipientsSettings from '@/components/settings/IsmRecipientsSettings';
 import { Link } from 'react-router-dom';
 
 const TABS = [
@@ -194,6 +195,7 @@ export default function SettingsPage() {
         <div className="space-y-8">
           <NotificationRulesSettings />
           <PaymentNotificationSettings />
+          <IsmRecipientsSettings />
         </div>
       )}
       {activeTab === 'competing' && <CompetingQuoteStandardsSettings />}
