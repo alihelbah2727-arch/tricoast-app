@@ -123,20 +123,17 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
       });
     }
 
-    // P1 verified, actioned, but no trade dates yet
-    if (p1 && q.scheduling_notified) {
-      const hasStart = q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v);
-      if (!hasStart) {
-        pending.push({
-          id: `schedule-${q.id}`,
-          icon: CalendarDays,
-          color: 'text-blue-600',
-          bg: 'bg-blue-50',
-          label: `No trade dates set — ${q.customer_name}`,
-          sub: `Lead #${leadIdDisplay}`,
-          linkTo: `/quote/${q.id}`,
-        });
-      }
+    // P1 verified, actioned, but tentative start not yet called
+    if (p1 && q.scheduling_notified && !q.called_tentative_start) {
+      pending.push({
+        id: `schedule-${q.id}`,
+        icon: CalendarDays,
+        color: 'text-blue-600',
+        bg: 'bg-blue-50',
+        label: `Tentative start call needed — ${q.customer_name}`,
+        sub: `Lead #${leadIdDisplay}`,
+        linkTo: `/quote/${q.id}`,
+      });
     }
 
     // Online materials missing ETAs
@@ -242,7 +239,16 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
       const quoteId = item.id.replace('schedule-', '');
       const q = quotes.find(q => q.id === quoteId);
       return { ...item, actions: [
-        { label: 'Schedule Trades', icon: CalendarDays, onClick: () => onScheduleOpen?.(q), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        { label: 'Mark Called', icon: CheckCircle2, loading: markingActioned === quoteId, onClick: async () => {
+          setMarkingActioned(quoteId);
+          try {
+            await base44.entities.Quote.update(quoteId, { called_tentative_start: true });
+            queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+            toast.success('Marked tentative start called');
+          } catch { toast.error('Failed to update'); }
+          setMarkingActioned(null);
+        }, className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        { label: 'Open', icon: ArrowRight, onClick: () => onScopeOpen?.(q), className: 'bg-muted hover:bg-muted/80 text-foreground' },
       ]};
     }
     if (item.id.startsWith('eta-')) {
