@@ -17,7 +17,7 @@ import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFil
 
 function StatCard({ label, value, sub, icon: Icon, color, to, onClick }) {
   const strVal = String(value);
-  const valueSizeClass = strVal.length > 10 ? 'text-base' : strVal.length > 7 ? 'text-lg' : 'text-2xl';
+  const valueSizeClass = strVal.length > 12 ? 'text-xs' : strVal.length > 10 ? 'text-sm' : strVal.length > 7 ? 'text-base' : 'text-2xl';
   const content = (
     <Card className={`p-4 flex items-center gap-3 hover:shadow-md transition-shadow ${to || onClick ? 'cursor-pointer' : ''}`}>
       <div className={`p-2 rounded-lg ${color} shrink-0`}>
