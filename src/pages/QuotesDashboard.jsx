@@ -246,7 +246,12 @@ export default function QuotesDashboard() {
       (contractTypeFilter === 'Add-On' && !!q.parent_quote_id) ||
       (contractTypeFilter === 'Regular' && !q.parent_quote_id);
     return matchSearch && matchFlagged && matchContractType;
-  }).sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+  }).sort((a, b) => {
+    const isSoldStatus = a.status === 'Sold' || a.status === 'Sold Paid in Full';
+    const dateA = isSoldStatus ? (a.updated_date || a.created_date) : a.created_date;
+    const dateB = isSoldStatus ? (b.updated_date || b.created_date) : b.created_date;
+    return new Date(dateB) - new Date(dateA);
+  });
 
   const groupedByCustomer = useMemo(() => {
     if (!groupByCustomer) return null;
