@@ -79,9 +79,10 @@ Deno.serve(async (req) => {
       }
 
       // Save rough materials as MaterialLineItem records
+      // NOTE: do NOT set quote_id here — that would cause them to appear in the finished materials tab.
+      // They are linked only via material_order_id (the rough materials section).
       const lineItems = materials.map((m, idx) => ({
         material_order_id: materialOrder.id,
-        quote_id,
         material: m.description || '',
         description: `[Rough] ${m.notes || ''}`.trim(),
         sku: m.sku || '',
