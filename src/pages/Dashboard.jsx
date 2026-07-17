@@ -204,10 +204,11 @@ export default function Dashboard() {
   }, [allLeadsForConversion]);
 
   const avgMarginPct = useMemo(() => {
-    const withMargin = filteredSold.filter(q => q.total > 0);
+    const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
     if (!withMargin.length) return 0;
     const avg = withMargin.reduce((s, q) => {
-      const margin = ((q.total - (q.material_total || 0)) / q.total) * 100;
+      const cost = (q.service_total || 0) + (q.material_total || 0);
+      const margin = q.total > 0 ? ((q.total - cost) / q.total) * 100 : 0;
       return s + margin;
     }, 0) / withMargin.length;
     return Math.round(avg);
@@ -292,7 +293,7 @@ export default function Dashboard() {
             <StatCard
               label="Avg Margin"
               value={`${avgMarginPct}%`}
-              sub="After materials cost"
+              sub="Across sold quotes"
               icon={Percent}
               color="bg-blue-100 text-blue-700"
               to="/reporting"
