@@ -418,7 +418,7 @@ export default function SchedulingDashboard() {
 
   const isCompleted = (q) => {
     const r = quoteReports.find(r => r.quote_id === q.id);
-    return !!(r?.payment_2_verified || r?.payment_3_verified || q.status === 'Sold Paid in Full');
+    return !!(r?.payment_3_verified);
   };
 
   const condoCount = statusQuotes.filter(q => !!q.condo_charge_enabled).length;
