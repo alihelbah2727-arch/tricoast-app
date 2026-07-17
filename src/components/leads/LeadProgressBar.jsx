@@ -1,36 +1,20 @@
 import React, { useState, useRef } from 'react';
 import { CheckCircle2, Clock, Circle } from 'lucide-react';
 
-const JOB_STAGES = [
-  { label: 'Quote Sent', value: 'quote_sent', percent: 15, color: 'bg-blue-500' },
-  { label: 'Sold', value: 'sold', percent: 25, color: 'bg-emerald-500' },
-  { label: 'Payment 1 Verified', value: 'payment_1_verified', percent: 35, color: 'bg-emerald-600' },
-  { label: 'Materials Ordered', value: 'materials_ordered', percent: 45, color: 'bg-blue-600' },
-  { label: 'Scheduled', value: 'scheduled', percent: 55, color: 'bg-purple-500' },
-  { label: 'Payment 2 Verified', value: 'payment_2_verified', percent: 65, color: 'bg-emerald-600' },
-  { label: 'PM Reviewed', value: 'pm_reviewed', percent: 72, color: 'bg-amber-500' },
-  { label: 'Materials Delivered', value: 'materials_delivered', percent: 80, color: 'bg-blue-700' },
-  { label: 'Job Started', value: 'job_started', percent: 88, color: 'bg-amber-600' },
-  { label: 'Payment 3 Verified', value: 'payment_3_verified', percent: 95, color: 'bg-emerald-600' },
-  { label: 'Job Completed', value: 'completed', percent: 100, color: 'bg-emerald-700' },
-];
-
 const TIMELINE_STEPS = [
-  { key: 'new_lead',      label: 'New Lead',            check: (l, q, r, mo) => true },
-  { key: 'quote_sent',    label: 'Quote Sent',          check: (l, q, r, mo) => !!q && (q.status === 'Sent' || q.status === 'Sold' || q.status === 'Sold Paid in Full') },
-  { key: 'sold',          label: 'Sold',                check: (l, q, r, mo) => !!q && (q.status === 'Sold' || q.status === 'Sold Paid in Full') },
-  { key: 'p1_verified',   label: 'Payment 1 Verified',  check: (l, q, r, mo) => !!r?.payment_1_verified },
-  { key: 'mat_ordered',   label: 'Materials Ordered',   check: (l, q, r, mo) => !!mo },
-  { key: 'scheduled',     label: 'Scheduled',           check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.keys(q.trade_start_dates).length > 0) },
-  { key: 'p2_verified',   label: 'Payment 2 Verified',  check: (l, q, r, mo) => !!r?.payment_2_verified },
-  { key: 'pm_reviewed',   label: 'PM Reviewed',         check: (l, q, r, mo) => q?.documentation_status === 'complete' },
-  { key: 'mat_delivered', label: 'Materials Delivered', check: (l, q, r, mo) => !!mo?.materials_arrived_date },
-  { key: 'job_started',   label: 'Job Started',         check: (l, q, r, mo) => {
-    if (!q?.trade_start_dates) return false;
-    return Object.values(q.trade_start_dates).some(d => d && new Date(d) < new Date());
-  }},
-  { key: 'p3_verified',   label: 'Payment 3 Verified',  check: (l, q, r, mo) => !!r?.payment_3_verified },
-  { key: 'completed',     label: 'Job Completed',       check: (l, q, r, mo) => q?.status === 'Sold Paid in Full' },
+  { key: 'in_progress',       label: 'In Progress',            check: (l, q, r, mo) => true },
+  { key: 'site_visit',        label: 'Site Visit Date',         check: (l, q, r, mo) => !!(l?.site_visit_date) },
+  { key: 'quote_created',     label: 'Quote Created',           check: (l, q, r, mo) => !!q },
+  { key: 'contract_signed',   label: 'Contract Signed',         check: (l, q, r, mo) => !!(q?.customer_signature_date || q?.customer_signature) },
+  { key: 'p1_verified',       label: 'Payment 1 Verified',      check: (l, q, r, mo) => !!r?.payment_1_verified },
+  { key: 'tentative_called',  label: 'Tentative Start Called',  check: (l, q, r, mo) => !!q?.called_tentative_start },
+  { key: 'trade_scheduled',   label: 'Tentative Dates Scheduled', check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)) },
+  { key: 'confirmed_called',  label: 'Start Date Confirmed',    check: (l, q, r, mo) => !!q?.called_confirmed_start },
+  { key: 'materials_onsite',  label: 'Materials On-Site',       check: (l, q, r, mo) => !!q?.materials_completion_notified },
+  { key: 'actioned',          label: 'Actioned / In Progress',  check: (l, q, r, mo) => !!q?.scheduling_notified },
+  { key: 'p2_verified',       label: 'Payment 2 Verified',      check: (l, q, r, mo) => !!r?.payment_2_verified },
+  { key: 'p3_verified',       label: 'Payment 3 Verified',      check: (l, q, r, mo) => !!r?.payment_3_verified },
+  { key: 'paid_in_full',      label: 'Paid in Full',            check: (l, q, r, mo) => q?.status === 'Sold Paid in Full' },
 ];
 
 const LOST_STATUSES = ['Lost', 'No Opportunity', 'Cancelled'];
@@ -40,64 +24,29 @@ function getProgress(lead, quote, report, materialOrder) {
     return { percent: 0, stage: 'Lost', color: 'bg-slate-400' };
   }
 
-  if (!quote) {
-    switch (lead?.status) {
-      case 'New':        return { percent: 5,  stage: 'New Lead',   color: 'bg-blue-400' };
-      case 'In Progress':return { percent: 10, stage: 'In Progress',color: 'bg-amber-400' };
-      case 'Pending':    return { percent: 12, stage: 'Pending',    color: 'bg-purple-400' };
-      default:           return { percent: 5,  stage: 'New Lead',   color: 'bg-blue-400' };
-    }
+  // Walk through steps in order and find the furthest completed one
+  const steps = [
+    { pct: 8,   stage: 'In Progress',              color: 'bg-blue-400',    check: () => true },
+    { pct: 16,  stage: 'Site Visit Date',           color: 'bg-blue-500',    check: () => !!lead?.site_visit_date },
+    { pct: 24,  stage: 'Quote Created',             color: 'bg-purple-400',  check: () => !!quote },
+    { pct: 32,  stage: 'Contract Signed',           color: 'bg-cyan-500',    check: () => !!(quote?.customer_signature_date || quote?.customer_signature) },
+    { pct: 40,  stage: 'Payment 1 Verified',        color: 'bg-teal-500',    check: () => !!report?.payment_1_verified },
+    { pct: 50,  stage: 'Tentative Start Called',    color: 'bg-indigo-400',  check: () => !!quote?.called_tentative_start },
+    { pct: 58,  stage: 'Tentative Dates Scheduled', color: 'bg-indigo-500',  check: () => !!(quote?.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v)) },
+    { pct: 65,  stage: 'Start Date Confirmed',      color: 'bg-indigo-600',  check: () => !!quote?.called_confirmed_start },
+    { pct: 73,  stage: 'Materials On-Site',         color: 'bg-blue-600',    check: () => !!quote?.materials_completion_notified },
+    { pct: 80,  stage: 'Actioned / In Progress',    color: 'bg-violet-400',  check: () => !!quote?.scheduling_notified },
+    { pct: 88,  stage: 'Payment 2 Verified',        color: 'bg-purple-500',  check: () => !!report?.payment_2_verified },
+    { pct: 95,  stage: 'Payment 3 Verified',        color: 'bg-emerald-500', check: () => !!report?.payment_3_verified },
+    { pct: 100, stage: 'Paid in Full',              color: 'bg-emerald-600', check: () => quote?.status === 'Sold Paid in Full' },
+  ];
+
+  let result = steps[0];
+  for (const step of steps) {
+    if (step.check()) result = step;
+    else break;
   }
-
-  const quoteStatus = quote.status;
-
-  if (quoteStatus === 'New' || quoteStatus === 'Pending') {
-    return { percent: 12, stage: 'Quote Pending', color: 'bg-purple-400' };
-  }
-  if (quoteStatus === 'Sent') {
-    return { percent: 15, stage: 'Quote Sent', color: 'bg-blue-500' };
-  }
-  if (quoteStatus === 'Sold Paid in Full') {
-    return { percent: 100, stage: 'Job Completed', color: 'bg-emerald-700' };
-  }
-  if (quoteStatus === 'Sold' && !report?.payment_1_verified) {
-    return { percent: 25, stage: 'Sold', color: 'bg-emerald-500' };
-  }
-
-  if (report?.payment_1_verified) {
-    if (!materialOrder) return { percent: 35, stage: 'Payment 1 Verified', color: 'bg-emerald-600' };
-
-    if (materialOrder.status === 'Incomplete' || !materialOrder.rough_vendor_order_date) {
-      return { percent: 45, stage: 'Materials Ordered', color: 'bg-blue-600' };
-    }
-
-    const hasTradeSchedule = quote?.trade_start_dates && Object.keys(quote.trade_start_dates).length > 0;
-    const isScheduled = hasTradeSchedule || quote?.scheduling_notified;
-
-    if (!isScheduled) return { percent: 55, stage: 'Scheduled', color: 'bg-purple-500' };
-
-    if (report?.payment_2_verified) {
-      const pmReviewed = quote?.documentation_status === 'complete' ||
-        (quote?.after_sold_notes && quote.after_sold_notes.toLowerCase().includes('reviewed'));
-
-      if (!pmReviewed) return { percent: 72, stage: 'PM Reviewed', color: 'bg-amber-500' };
-
-      if (!materialOrder?.materials_arrived_date) {
-        return { percent: 80, stage: 'Materials Delivered', color: 'bg-blue-700' };
-      }
-
-      const jobStarted = hasTradeSchedule && Object.values(quote.trade_start_dates).some(date => new Date(date) < new Date());
-      if (!jobStarted) return { percent: 88, stage: 'Job Started', color: 'bg-amber-600' };
-
-      if (report?.payment_3_verified) return { percent: 95, stage: 'Payment 3 Verified', color: 'bg-emerald-600' };
-
-      return { percent: 100, stage: 'Job Completed', color: 'bg-emerald-700' };
-    }
-
-    return { percent: 65, stage: 'Payment 2 Verified', color: 'bg-emerald-600' };
-  }
-
-  return { percent: 25, stage: 'Sold', color: 'bg-emerald-500' };
+  return result;
 }
 
 function StepsTooltip({ lead, quote, report, materialOrder, anchorRect }) {
