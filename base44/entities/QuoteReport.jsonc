@@ -1,6 +1,12 @@
 {
   "name": "QuoteReport",
   "type": "object",
+  "rls": {
+    "read": true,
+    "create": true,
+    "update": true,
+    "delete": true
+  },
   "properties": {
     "quote_id": {
       "type": "string",
