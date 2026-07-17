@@ -368,6 +368,19 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
                       ? ['Strong Relationship', 'Best Value', 'Referral', 'Price', 'Timeline', 'Other'].map(r => (
                           <SelectItem key={r} value={r}>{r}</SelectItem>
                         ))
+                      : lead.status === 'No Opportunity'
+                      ? [
+                          'Duplicate lead',
+                          'Outside of service area',
+                          'Customer information missing',
+                          'Customer unreachable',
+                          'Service not offered',
+                          'Wrong program',
+                          'Test lead',
+                          'Other',
+                        ].map(r => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))
                       : [
                           'Quoted - Over CX budget',
                           'Quoted Virtually - Over CX budget',
