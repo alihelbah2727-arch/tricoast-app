@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   UserCheck, CalendarClock, PackageSearch, DollarSign, Users,
   FileText, TrendingUp, AlertTriangle, CheckCircle2, Clock,
-  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye, Percent
+  BarChart2, Wrench, ShieldCheck, Activity, ArrowRight, X, Eye
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -180,27 +180,6 @@ export default function Dashboard() {
   const revenue30d = useMemo(() => recentSold.reduce((s, q) => s + (q.total || 0), 0), [recentSold]);
   const totalRevenue = useMemo(() => filteredSold.reduce((s, q) => s + (q.total || 0), 0), [filteredSold]);
 
-  // Executive KPIs
-  const conversionRate = useMemo(() => {
-    const totalLeads = activeLeads.length + filteredSold.length;
-    if (totalLeads === 0) return 0;
-    return Math.round((filteredSold.length / totalLeads) * 100);
-  }, [activeLeads, filteredSold]);
-
-  const avgMargin = useMemo(() => {
-    const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
-    if (withMargin.length === 0) return 0;
-    const totalMargin = withMargin.reduce((s, q) => {
-      const cost = (q.service_total || 0) + (q.material_total || 0);
-      return s + ((q.total - cost) / q.total) * 100;
-    }, 0);
-    return Math.round(totalMargin / withMargin.length);
-  }, [filteredSold]);
-
-  const pipelineValue = useMemo(() =>
-    regionFilter(pendingQuotes).reduce((s, q) => s + (q.total || 0), 0),
-  [pendingQuotes, managerRegion, isSalesManager]);
-
   const kpis = useMemo(() => ({
     soldQuotes: filteredSold,
     recentSold: regionFilter(recentSold),
@@ -294,39 +273,6 @@ export default function Dashboard() {
                 to="/purchasing"
               />
             )}
-          </div>
-        </section>
-      )}
-
-      {/* Executive KPIs */}
-      {(isAdmin || isSalesManager) && (
-        <section>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Executive Insights</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            <StatCard
-              label="Conversion Rate"
-              value={`${conversionRate}%`}
-              sub="Leads → Sold"
-              icon={TrendingUp}
-              color="bg-emerald-100 text-emerald-700"
-              to="/leads"
-            />
-            <StatCard
-              label="Avg. Margin"
-              value={`${avgMargin}%`}
-              sub="Across sold jobs"
-              icon={BarChart2}
-              color="bg-indigo-100 text-indigo-700"
-              to="/reporting"
-            />
-            <StatCard
-              label="Pipeline Value"
-              value={formatCurrency(pipelineValue)}
-              sub={`${regionFilter(pendingQuotes).length} open quotes`}
-              icon={Activity}
-              color="bg-amber-100 text-amber-700"
-              to="/quotes"
-            />
           </div>
         </section>
       )}
