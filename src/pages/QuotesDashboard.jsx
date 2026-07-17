@@ -155,6 +155,11 @@ export default function QuotesDashboard() {
         const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
         await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
       }
+      const attachments = await base44.entities.QuoteAttachment.filter({ quote_id: id });
+      for (const a of attachments) {
+        const { id: aid, created_date: acd, updated_date: aud, created_by_id: acbi, ...aRest } = a;
+        await base44.entities.QuoteAttachment.create({ ...aRest, quote_id: newQuote.id });
+      }
       return newQuote;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
