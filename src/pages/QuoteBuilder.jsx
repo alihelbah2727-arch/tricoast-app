@@ -494,6 +494,13 @@ export default function QuoteBuilder() {
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;
 
+  // Fetch child add-on contracts linked to this parent
+  const { data: childAddOnQuotes = [] } = useQuery({
+    queryKey: ['childAddOnQuotes', id],
+    queryFn: () => base44.entities.Quote.filter({ parent_quote_id: id }),
+    enabled: !isNew,
+  });
+
   // Fetch source quotes for merged quotes
   const mergedFromIds = (existingQuote?.[0]?.merged_from_quote_ids) || [];
   const { data: sourceQuotes = [] } = useQuery({
@@ -1317,6 +1324,25 @@ export default function QuoteBuilder() {
               );
             });
           })()}
+        </div>
+      )}
+
+      {/* Child Add-On Contracts Banner */}
+      {childAddOnQuotes.length > 0 && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Add-On Contracts:</span>
+          {childAddOnQuotes.map(child => (
+            <a
+              key={child.id}
+              href={`/quote/${child.id}`}
+              onClick={e => { e.preventDefault(); safeNavigate(`/quote/${child.id}`); }}
+              className="inline-flex items-center gap-1.5 bg-white border border-blue-200 rounded-full px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer"
+            >
+              <span className="font-mono text-primary">{child.quote_number}</span>
+              {child.renovation_type && <><span className="text-blue-400">·</span><span>{child.renovation_type}</span></>}
+              {child.status && <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${child.status === 'Sold' || child.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>{child.status}</span>}
+            </a>
+          ))}
         </div>
       )}
 
