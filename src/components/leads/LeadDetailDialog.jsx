@@ -334,6 +334,14 @@ export default function LeadDetailDialog({ lead, open, onClose, currentUser, onL
             )}
           </div>
 
+          {/* Lead Created Date */}
+          {lead.created_date && (
+            <div className="flex items-center gap-1.5 mt-2">
+              <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">Lead Created: <strong>{format(new Date(lead.created_date), 'MMM d, yyyy')}</strong></span>
+            </div>
+          )}
+
           {/* Site Visit Date */}
           <div className="flex items-center gap-2 mt-3">
             <CalendarClock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
