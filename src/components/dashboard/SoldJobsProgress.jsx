@@ -251,7 +251,7 @@ function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails
 
   const vocStatus = quote.voc_review_status || 'none';
   const vocCfg = VOC_CONFIG[vocStatus] || VOC_CONFIG.none;
-  const canRequestVoc = vocStatus === 'none' && !!quote.project_manager_email;
+  const canRequestVoc = (vocStatus === 'none' || vocStatus === 'requested') && !!quote.project_manager_email;
 
   const handleMouseEnter = () => {
     if (progressRef.current) {
