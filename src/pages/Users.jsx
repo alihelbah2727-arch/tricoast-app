@@ -331,10 +331,11 @@ export default function UsersPage() {
                          <SelectItem value="po_orderer">PO Orderer</SelectItem>
                          <SelectItem value="contract_admin">Contract Admin</SelectItem>
                           <SelectItem value="data_admin">Data Admin</SelectItem>
-                          <SelectItem value="subcontractor">Subcontractor</SelectItem>
-                         </SelectContent>
-                         </Select>
-                         </td>
+                            <SelectItem value="project_manager">Project Manager</SelectItem>
+                            <SelectItem value="subcontractor">Subcontractor</SelectItem>
+                           </SelectContent>
+                           </Select>
+                           </td>
                     <td className="px-4 py-3">
                       <Select value={user.language || 'en'} onValueChange={v => updateMutation.mutate({ id: user.id, data: { language: v } })}>
                         <SelectTrigger className="w-24 h-8 text-xs">
@@ -584,6 +585,7 @@ export default function UsersPage() {
                    <SelectItem value="po_orderer">PO Orderer</SelectItem>
                    <SelectItem value="contract_admin">Contract Admin</SelectItem>
                    <SelectItem value="data_admin">Data Admin</SelectItem>
+                   <SelectItem value="project_manager">Project Manager</SelectItem>
                    <SelectItem value="subcontractor">Subcontractor</SelectItem>
                  </SelectContent>
               </Select>

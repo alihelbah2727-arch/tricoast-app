@@ -13,7 +13,8 @@
         "contractor",
         "subcontractor",
         "finance",
-        "data_admin"
+        "data_admin",
+        "project_manager"
       ],
       "default": "user"
     },
