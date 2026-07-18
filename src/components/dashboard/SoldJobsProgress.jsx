@@ -174,6 +174,14 @@ const TIMELINE_STEPS = [
   },
 ];
 
+// VOC status badge config — defined before JobProgressRow uses it
+const VOC_CONFIG = {
+  none:      { label: 'VOC',        color: 'bg-slate-100 text-slate-500' },
+  requested: { label: 'VOC Sent',   color: 'bg-amber-100 text-amber-700' },
+  approved:  { label: 'VOC ✓',      color: 'bg-emerald-100 text-emerald-700' },
+  declined:  { label: 'VOC ✗',      color: 'bg-red-100 text-red-700' },
+};
+
 function fmt(dateStr) {
   if (!dateStr) return null;
   try { return new Date(dateStr).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }); }
@@ -350,14 +358,6 @@ function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails
   );
 }
 
-// VOC status badge config
-const VOC_CONFIG = {
-  none:      { label: 'VOC',        color: 'bg-slate-100 text-slate-500' },
-  requested: { label: 'VOC Sent',   color: 'bg-amber-100 text-amber-700' },
-  approved:  { label: 'VOC ✓',      color: 'bg-emerald-100 text-emerald-700' },
-  declined:  { label: 'VOC ✗',      color: 'bg-red-100 text-red-700' },
-};
-
 // Grouped filters: label → array of stage labels they match
 const FILTER_GROUPS = [
   { key: 'all',          label: 'All',               stageLabels: null },
@@ -392,14 +392,15 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
     }
     try {
       const res = await base44.functions.invoke('requestVocReview', { quote_id: quote.id });
-      if (res.data?.success) {
+      const data = res.data;
+      if (data?.success) {
         toast({ title: 'VOC Request Sent', description: `Review request emailed to ${quote.project_manager_name || quote.project_manager_email}.` });
         if (onQuoteUpdated) onQuoteUpdated();
       } else {
-        toast({ title: 'Failed to send VOC request', description: res.data?.error || 'Unknown error', variant: 'destructive' });
+        toast({ title: 'Failed to send VOC request', description: data?.error || 'Unknown error', variant: 'destructive' });
       }
     } catch (err) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      toast({ title: 'Error', description: err?.response?.data?.error || err?.message || 'Something went wrong', variant: 'destructive' });
     }
   };
 
