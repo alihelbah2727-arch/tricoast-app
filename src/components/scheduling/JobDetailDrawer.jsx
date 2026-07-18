@@ -103,7 +103,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
 
   const { data: allUsers = [] } = useQuery({
     queryKey: ['all-users-for-pm'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => base44.entities.User.filter({ role: 'project_manager' }),
     staleTime: 120000,
   });
 
