@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import {
   Search, UserCog, Package, Clock, AlertTriangle,
   ExternalLink, HardHat, CalendarDays, FileText, ChevronDown, ChevronRight,
-  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X
+  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X, Star
 } from 'lucide-react';
 import StatusPill from '@/components/StatusPill';
 import { format, differenceInDays } from 'date-fns';
@@ -367,6 +367,15 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
               {!hasEtaConflict && missingEta > 0 && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium">⚠️ Missing ETA</span>}
               {p2Pending && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">💰 P2 Pending</span>}
               {missingContract && <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium">📋 No Contract</span>}
+              {/* VOC status badge */}
+              {(() => {
+                const voc = quote.voc_review_status || 'none';
+                if (voc === 'none') return <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Pending</span>;
+                if (voc === 'requested') return <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Sent</span>;
+                if (voc === 'approved') return <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Approved ✓</span>;
+                if (voc === 'declined') return <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Declined</span>;
+                return null;
+              })()}
             </div>
             <p className="text-xs text-muted-foreground">{quote.quote_number} · {quote.renovation_type} · {quote.customer_address}</p>
           </div>
