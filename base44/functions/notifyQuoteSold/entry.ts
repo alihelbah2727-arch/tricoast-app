@@ -1,5 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
+async function sendResendEmail(to: string[], subject: string, html: string) {
+  const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+  if (!RESEND_API_KEY || to.length === 0) return;
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'Tri Coast Renovations <noreply@tricoast-os.com>', to, subject, html }),
+  });
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -389,64 +399,40 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 5. Email to Admins
+    // 5. Email to Admins (via Resend for reliability)
     if (adminEmails.length > 0) {
       try {
-        await base44.integrations.Core.SendEmail({
-          from_name: 'Tri Coast Renovations',
-          to: adminEmails,
-          subject: `🏆 Quote Sold: ${quoteNumber} — ${customerName} ($${totalAmount})`,
-          body: `
-            <html>
-            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-              <div style="max-width: 700px; margin: 0 auto; padding: 20px;">
-                <div style="background: #F26522; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
-                  <h1 style="margin: 0; font-size: 24px;">🏆 New Sale Closed!</h1>
-                  <p style="margin: 5px 0 0 0; opacity: 0.9;">Quote ${quoteNumber} has been sold</p>
-                </div>
-                <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
-                  <div style="background: white; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
-                    <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 18px;">Sale Summary</h2>
-                    <table style="width: 100%; border-collapse: collapse;">
-                      <tr>
-                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote #:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-family: monospace;">${quoteNumber}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Customer:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${customerName}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sales Rep:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${salesRepName} (${salesRepEmail || 'N/A'})</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Renovation Type:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td>
-                        <td style="padding: 10px 0; text-align: right; font-weight: bold; font-size: 20px; color: #F26522;">$${totalAmount}</td>
-                      </tr>
-                    </table>
-                  </div>
-                </div>
-                <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
-                  <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
-                </div>
+        await sendResendEmail(
+          adminEmails,
+          `🏆 Quote Sold: ${quoteNumber} — ${customerName} ($${totalAmount})`,
+          `<html><body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+            <div style="max-width: 700px; margin: 0 auto; padding: 20px;">
+              <div style="background: #F26522; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
+                <h1 style="margin: 0; font-size: 24px;">🏆 New Sale Closed!</h1>
+                <p style="margin: 5px 0 0 0; opacity: 0.9;">Quote ${quoteNumber} has been sold</p>
               </div>
-            </body>
-            </html>
-          `,
-        });
+              <div style="background: #f8f9fa; padding: 30px; border: 1px solid #e9ecef; border-top: none;">
+                <div style="background: white; padding: 20px; border-radius: 6px; margin-bottom: 20px;">
+                  <h2 style="margin: 0 0 20px 0; color: #1B2A4A; font-size: 18px;">Sale Summary</h2>
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Quote #:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; font-family: monospace;">${quoteNumber}</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Customer:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${customerName}</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Sales Rep:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${salesRepName} (${salesRepEmail || 'N/A'})</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Renovation Type:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Region:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.region || 'N/A'}</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Store:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.store_name || data.store_number || 'N/A'}</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Commission:</strong></td><td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${data.commission_slab || 'N/A'} ($${(data.commission_amount || 0).toFixed(2)})</td></tr>
+                    <tr><td style="padding: 10px 0; color: #666;"><strong>Project Total:</strong></td><td style="padding: 10px 0; text-align: right; font-weight: bold; font-size: 20px; color: #F26522;">$${totalAmount}</td></tr>
+                  </table>
+                </div>
+                ${data.notes ? `<div style="background: #fff3cd; padding: 15px; border-radius: 6px; border-left: 4px solid #ffc107;"><strong style="color: #856404;">📝 Notes:</strong><p style="margin: 5px 0 0 0; white-space: pre-wrap;">${data.notes}</p></div>` : ''}
+              </div>
+              <div style="background: #1B2A4A; color: white; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px;">
+                <p style="margin: 0;">Auto-generated notification from Tri Coast Renovations CRM</p>
+              </div>
+            </div>
+          </body></html>`
+        );
       } catch (error) {
         console.error('Failed to send admin email:', error.message);
       }
