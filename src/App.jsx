@@ -84,6 +84,7 @@ import HDLeadIntakeDashboard from '@/pages/HDLeadIntakeDashboard';
 import SystemOverview from '@/pages/SystemOverview';
 import Payroll from '@/pages/Payroll';
 import AgentLearning from '@/pages/AgentLearning';
+import VocResponse from '@/pages/VocResponse';
 
 const AuthenticatedApp = () => {
   return (
@@ -179,6 +180,7 @@ function App() {
         <Routes>
           <Route path="/sign-contract/:id" element={<SignContract />} />
           <Route path="/public-quote/:id" element={<PublicQuoteView />} />
+          <Route path="/voc-response/:id" element={<VocResponse />} />
           <Route path="/passcode-gate" element={
             <AuthProvider>
               <PasscodeGate />

@@ -334,6 +334,37 @@
       "additionalProperties": {
         "type": "boolean"
       }
+    },
+    "voc_review_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "requested",
+        "approved",
+        "declined"
+      ],
+      "default": "none",
+      "description": "Status of the Voice of Customer (VOC) review request"
+    },
+    "voc_review_requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the VOC review was requested"
+    },
+    "voc_review_responded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the PM responded to the VOC review request"
+    },
+    "voc_customer_email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the VOC survey email has been sent to the customer"
+    },
+    "voc_customer_email_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the VOC survey email was sent to the customer"
     }
   },
   "required": [

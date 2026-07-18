@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, AlertTriangle, Package, CalendarClock, FileCheck, Circle, PanelRightOpen, Search, Filter, Star, Loader2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import JobDetailDrawer from '@/components/scheduling/JobDetailDrawer';
+import { base44 } from '@/api/base44Client';
+import { useToast } from '@/components/ui/use-toast';
 
 /**
  * Job progress stages aligned with ActionItemsPanel steps:
@@ -229,14 +231,19 @@ function StepsTooltip({ quote, report, onlineOrderDate, anchorRect }) {
   );
 }
 
-function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails }) {
+function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails, onVocRequest }) {
   const stage = getJobStage(quote, report);
   const [anchorRect, setAnchorRect] = useState(null);
+  const [vocLoading, setVocLoading] = useState(false);
   const progressRef = useRef(null);
   const hasTradeDates = quote.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v);
   const nextDate = hasTradeDates
     ? Object.values(quote.trade_start_dates).filter(Boolean).sort()[0]
     : null;
+
+  const vocStatus = quote.voc_review_status || 'none';
+  const vocCfg = VOC_CONFIG[vocStatus] || VOC_CONFIG.none;
+  const canRequestVoc = vocStatus === 'none' && !!quote.project_manager_email;
 
   const handleMouseEnter = () => {
     if (progressRef.current) {
@@ -244,6 +251,14 @@ function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails
     }
   };
   const handleMouseLeave = () => setAnchorRect(null);
+
+  const handleVocClick = async (e) => {
+    e.stopPropagation();
+    if (!canRequestVoc || vocLoading) return;
+    setVocLoading(true);
+    await onVocRequest(quote);
+    setVocLoading(false);
+  };
 
   return (
     <div
@@ -296,6 +311,32 @@ function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
+        {/* VOC Button */}
+        <button
+          onClick={handleVocClick}
+          disabled={!canRequestVoc || vocLoading}
+          title={
+            vocStatus === 'none' && !quote.project_manager_email
+              ? 'Assign a PM first to request VOC review'
+              : vocStatus === 'none'
+              ? 'Request VOC review from PM'
+              : vocCfg.label
+          }
+          className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
+            vocStatus === 'none' && canRequestVoc
+              ? 'border border-dashed border-slate-300 text-slate-400 hover:border-primary hover:text-primary'
+              : `${vocCfg.color} cursor-default`
+          } disabled:opacity-50`}
+        >
+          {vocLoading ? (
+            <Loader2 className="w-3 h-3 animate-spin" />
+          ) : (
+            <Star className="w-3 h-3" />
+          )}
+          <span className="hidden sm:inline">
+            {vocLoading ? 'Sending…' : vocStatus === 'none' ? 'VOC' : vocCfg.label}
+          </span>
+        </button>
         <button
           onClick={e => { e.stopPropagation(); onViewDetails(quote); }}
           className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
@@ -309,6 +350,14 @@ function JobProgressRow({ quote, report, onlineOrderDate, onClick, onViewDetails
   );
 }
 
+// VOC status badge config
+const VOC_CONFIG = {
+  none:      { label: 'VOC',        color: 'bg-slate-100 text-slate-500' },
+  requested: { label: 'VOC Sent',   color: 'bg-amber-100 text-amber-700' },
+  approved:  { label: 'VOC ✓',      color: 'bg-emerald-100 text-emerald-700' },
+  declined:  { label: 'VOC ✗',      color: 'bg-red-100 text-red-700' },
+};
+
 // Grouped filters: label → array of stage labels they match
 const FILTER_GROUPS = [
   { key: 'all',          label: 'All',               stageLabels: null },
@@ -319,8 +368,9 @@ const FILTER_GROUPS = [
   { key: 'finalizing',   label: 'Finalizing',         stageLabels: ['Paid in Full', 'Completed'] },
 ];
 
-export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], onlineOrderDateByQuote = {} }) {
+export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], onlineOrderDateByQuote = {}, onQuoteUpdated }) {
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const reportsByQuoteId = useMemo(() => {
     const map = {};
@@ -334,6 +384,24 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
   const [repFilter, setRepFilter] = useState('all');
   const [regionFilter, setRegionFilter] = useState('all');
   const [drawerQuote, setDrawerQuote] = useState(null);
+
+  const handleVocRequest = async (quote) => {
+    if (!quote.project_manager_email) {
+      toast({ title: 'No PM assigned', description: 'Please assign a project manager before requesting a VOC review.', variant: 'destructive' });
+      return;
+    }
+    try {
+      const res = await base44.functions.invoke('requestVocReview', { quote_id: quote.id });
+      if (res.data?.success) {
+        toast({ title: 'VOC Request Sent', description: `Review request emailed to ${quote.project_manager_name || quote.project_manager_email}.` });
+        if (onQuoteUpdated) onQuoteUpdated();
+      } else {
+        toast({ title: 'Failed to send VOC request', description: res.data?.error || 'Unknown error', variant: 'destructive' });
+      }
+    } catch (err) {
+      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+    }
+  };
 
   // Derive unique reps and regions from the quotes
   const repOptions = useMemo(() => {
@@ -462,7 +530,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
               </div>
               <div className="p-2 space-y-1">
                 {activeJobs.map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
                 ))}
               </div>
             </div>
@@ -474,7 +542,7 @@ export default function SoldJobsProgress({ soldQuotes = [], quoteReports = [], o
               </div>
               <div className="p-2 space-y-1">
                 {completedJobs.slice(0, 5).map(q => (
-                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} />
+                  <JobProgressRow key={q.id} quote={q} report={getReport(q)} onlineOrderDate={onlineOrderDateByQuote} onClick={() => navigate(`/quote/${q.id}`)} onViewDetails={setDrawerQuote} onVocRequest={handleVocRequest} />
                 ))}
                 {completedJobs.length > 5 && (
                   <p className="text-xs text-muted-foreground text-center py-2">+{completedJobs.length - 5} more</p>
