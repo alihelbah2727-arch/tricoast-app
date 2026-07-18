@@ -12,6 +12,7 @@ import {
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import SoldJobsProgress from '@/components/dashboard/SoldJobsProgress';
+import VocPerformanceCard from '@/components/dashboard/VocPerformanceCard';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format, subDays } from 'date-fns';
 import DateRangeFilter, { getDateBounds } from '@/components/shared/DateRangeFilter';
@@ -316,6 +317,11 @@ export default function Dashboard() {
             />
           </div>
         </section>
+      )}
+
+      {/* VOC Performance — Admin only */}
+      {isAdmin && soldQuotes.length > 0 && (
+        <VocPerformanceCard soldQuotes={soldQuotes} />
       )}
 
       {/* KPI Cards — Admin / Sales Manager / Data Admin */}
