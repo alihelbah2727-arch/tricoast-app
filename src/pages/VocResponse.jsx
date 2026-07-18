@@ -21,27 +21,23 @@ export default function VocResponse() {
 
     (async () => {
       try {
-        // Check if already responded
-        const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
-        if (quote && quote.voc_review_status !== 'requested') {
-          setStatus('already_done');
-          return;
-        }
-
         const res = await base44.functions.invoke('processVocResponse', {
           quote_id: quoteId,
           response,
         });
 
-        if (res.data?.success) {
-          setCustomerEmailSent(res.data.customer_email_sent);
+        const data = res.data;
+        if (data?.success) {
+          setCustomerEmailSent(data.customer_email_sent);
           setStatus('success');
+        } else if (data?.error === 'already_responded') {
+          setStatus('already_done');
         } else {
-          setErrorMsg(res.data?.error || 'Something went wrong.');
+          setErrorMsg(data?.error || 'Something went wrong.');
           setStatus('error');
         }
       } catch (err) {
-        setErrorMsg(err.message || 'Something went wrong.');
+        setErrorMsg(err?.response?.data?.error || err.message || 'Something went wrong.');
         setStatus('error');
       }
     })();

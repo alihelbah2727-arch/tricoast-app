@@ -16,6 +16,11 @@ Deno.serve(async (req) => {
     const quote = await base44.asServiceRole.entities.Quote.get(quote_id);
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
+    // Idempotency: if already responded, return special signal
+    if (quote.voc_review_status && quote.voc_review_status !== 'requested') {
+      return Response.json({ error: 'already_responded' }, { status: 200 });
+    }
+
     const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
     if (!RESEND_API_KEY) return Response.json({ error: 'RESEND_API_KEY not configured' }, { status: 500 });
 
