@@ -156,7 +156,7 @@ const TIMELINE_STEPS = [
   },
   {
     key: 'online_materials_ordered',
-    label: 'Material Online Orders ETA',
+    label: 'Online Materials Ordered',
     check: (q, r, od) => !!(od && od[q.id]),
     date:  (q, r, od) => (od && od[q.id]) || null,
   },
