@@ -22,7 +22,7 @@ function SortIcon({ column, sortCol, sortDir }) {
     : <ChevronDown className="w-3.5 h-3.5 text-primary" />;
 }
 
-function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onOpen, onEdit, onDelete, children, expanded, onToggleExpand }) {
+function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrders, onlineOrderDateByQuote, onOpen, onEdit, onDelete, children, expanded, onToggleExpand }) {
   const quotes = allQuotes.filter(q => q.lead_id === lead.id);
   const latestQuote = quotes[0];
   const report = allReports.find(r => r.quote_id === latestQuote?.id);
@@ -102,7 +102,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
           {lead.assigned_to_name || '—'}
         </td>
         <td className="px-2 py-3">
-          <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} />
+          <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} onlineOrderDateByQuote={onlineOrderDateByQuote} />
         </td>
         <td className="px-2 py-3 text-xs text-muted-foreground">
           {latestQuote ? (
@@ -135,7 +135,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
   );
 }
 
-export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], isAdmin, onOpen, onEdit, onDelete, autoExpandIds }) {
+export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], onlineOrderDateByQuote = {}, isAdmin, onOpen, onEdit, onDelete, autoExpandIds }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
   const [expandedRows, setExpandedRows] = useState({});
@@ -226,7 +226,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   <span className={`ml-1 ${latestQuote.status === 'Sold' ? 'text-emerald-600' : 'text-muted-foreground'}`}>{latestQuote.status}</span>
                 </div>
               )}
-              <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} />
+              <LeadProgressBar lead={lead} quote={latestQuote} report={report} materialOrder={materialOrder} onlineOrderDateByQuote={onlineOrderDateByQuote} />
               {leadChildren.length > 0 && (
                 <div className="text-xs text-muted-foreground flex items-center gap-1">
                   <GitBranch className="w-3 h-3" /> {leadChildren.length} related lead{leadChildren.length !== 1 ? 's' : ''}
@@ -266,6 +266,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                   allQuotes={allQuotes}
                   allReports={allReports}
                   allMaterialOrders={allMaterialOrders}
+                  onlineOrderDateByQuote={onlineOrderDateByQuote}
                   onOpen={onOpen}
                   onEdit={onEdit}
                   onDelete={onDelete}
@@ -280,6 +281,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
                       allQuotes={allQuotes}
                       allReports={allReports}
                       allMaterialOrders={allMaterialOrders}
+                      onlineOrderDateByQuote={onlineOrderDateByQuote}
                       onOpen={onOpen}
                       onEdit={onEdit}
                       onDelete={onDelete}

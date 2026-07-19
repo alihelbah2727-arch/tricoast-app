@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, X } from 'lucide-react';
@@ -129,6 +129,25 @@ export default function Leads() {
     queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
     enabled: !!currentUser,
   });
+
+  // Fetch online material line items with ETAs (for "Online Materials Ordered" step)
+  const { data: onlineMaterialItems = [] } = useQuery({
+    queryKey: ['online-material-items-leads'],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', eta: { $exists: true } }, '-created_date', 2000),
+    enabled: !!currentUser,
+  });
+
+  // Map quote_id → earliest ETA for any online item (triggers "Online Materials Ordered")
+  const onlineOrderDateByQuote = useMemo(() => {
+    const map = {};
+    onlineMaterialItems.forEach(item => {
+      if (!item.quote_id || !item.eta) return;
+      if (!map[item.quote_id] || item.eta < map[item.quote_id]) {
+        map[item.quote_id] = item.eta;
+      }
+    });
+    return map;
+  }, [onlineMaterialItems]);
 
   // Fetch all activity logs (to display on lead cards)
   const { data: allActivityLogs = [] } = useQuery({
@@ -598,6 +617,7 @@ export default function Leads() {
           allQuotes={allQuotes}
           allReports={allReports}
           allMaterialOrders={allMaterialOrders}
+          onlineOrderDateByQuote={onlineOrderDateByQuote}
           isAdmin={isAdmin}
           onOpen={lead => setSelectedLeadId(lead?.id || null)}
           onEdit={openEdit}

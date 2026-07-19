@@ -141,18 +141,18 @@ export default function Dashboard() {
 
   const { data: onlineMaterialItems = [] } = useQuery({
     queryKey: ['kpi-online-material-items'],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', po_sent_date: { $exists: true } }, '-po_sent_date', 2000),
+    queryFn: () => base44.entities.MaterialLineItem.filter({ source: 'Online', eta: { $exists: true } }, '-created_date', 2000),
     enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
     staleTime: 120000,
   });
 
-  // Map quote_id → earliest po_sent_date for online items
+  // Map quote_id → earliest eta for online items (triggers "Online Materials Ordered")
   const onlineOrderDateByQuote = useMemo(() => {
     const map = {};
     onlineMaterialItems.forEach(item => {
-      if (!item.quote_id || !item.po_sent_date) return;
-      if (!map[item.quote_id] || item.po_sent_date < map[item.quote_id]) {
-        map[item.quote_id] = item.po_sent_date;
+      if (!item.quote_id || !item.eta) return;
+      if (!map[item.quote_id] || item.eta < map[item.quote_id]) {
+        map[item.quote_id] = item.eta;
       }
     });
     return map;

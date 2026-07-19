@@ -11,7 +11,7 @@ const TIMELINE_STEPS = [
   { key: 'rough_materials_sent',      label: 'Sent to PM for Approval',    check: (l, q, r, mo) => !!r?.payment_1_verified && !!q?.project_manager_email },
   { key: 'tentative_called',          label: 'Tentative Start Called',     check: (l, q, r, mo) => !!q?.called_tentative_start },
   { key: 'trade_scheduled',   label: 'Tentative Dates Scheduled', check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)) },
-  { key: 'online_materials_ordered', label: 'Online Materials Ordered', check: (l, q, r, mo) => !!(mo) },
+  { key: 'online_materials_ordered', label: 'Online Materials Ordered', check: (l, q, r, mo, od) => !!(q && od && od[q.id]) },
   { key: 'confirmed_called',  label: 'Start Date Confirmed',    check: (l, q, r, mo) => !!q?.called_confirmed_start },
   { key: 'materials_onsite',  label: 'Materials On-Site',       check: (l, q, r, mo) => !!q?.materials_completion_notified },
   { key: 'actioned',          label: 'Actioned / In Progress',  check: (l, q, r, mo) => !!q?.scheduling_notified },
@@ -54,7 +54,7 @@ function getProgress(lead, quote, report, materialOrder) {
   return result;
 }
 
-function StepsTooltip({ lead, quote, report, materialOrder, anchorRect }) {
+function StepsTooltip({ lead, quote, report, materialOrder, onlineOrderDateByQuote, anchorRect }) {
   if (!anchorRect) return null;
 
   const tooltipWidth = 220;
@@ -70,8 +70,8 @@ function StepsTooltip({ lead, quote, report, materialOrder, anchorRect }) {
       <p className="text-xs font-semibold text-foreground mb-2.5 uppercase tracking-wide">Job Timeline</p>
       <ul className="space-y-1.5">
         {TIMELINE_STEPS.map((step, idx) => {
-          const done = step.check(lead, quote, report, materialOrder);
-          const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(lead, quote, report, materialOrder));
+          const done = step.check(lead, quote, report, materialOrder, onlineOrderDateByQuote);
+          const isCurrentStage = !done && TIMELINE_STEPS.slice(0, idx).every(s => s.check(lead, quote, report, materialOrder, onlineOrderDateByQuote));
           return (
             <li key={step.key} className="flex items-start gap-2 text-xs">
               <span className="mt-0.5 shrink-0">
@@ -97,7 +97,7 @@ function StepsTooltip({ lead, quote, report, materialOrder, anchorRect }) {
   );
 }
 
-export default function LeadProgressBar({ lead, quote, report, materialOrder, schedulingData }) {
+export default function LeadProgressBar({ lead, quote, report, materialOrder, onlineOrderDateByQuote = {}, schedulingData }) {
   const { percent, stage, color } = getProgress(lead, quote, report, materialOrder);
   const [anchorRect, setAnchorRect] = useState(null);
   const ref = useRef(null);
@@ -132,6 +132,7 @@ export default function LeadProgressBar({ lead, quote, report, materialOrder, sc
           quote={quote}
           report={report}
           materialOrder={materialOrder}
+          onlineOrderDateByQuote={onlineOrderDateByQuote}
           anchorRect={anchorRect}
         />
       )}
