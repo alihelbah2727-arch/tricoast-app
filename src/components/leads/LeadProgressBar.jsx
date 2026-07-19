@@ -15,6 +15,7 @@ const TIMELINE_STEPS = [
   { key: 'p2_verified',       label: 'Payment 2 Verified',      check: (l, q, r, mo) => !!r?.payment_2_verified },
   { key: 'p3_verified',       label: 'Payment 3 Verified',      check: (l, q, r, mo) => !!r?.payment_3_verified },
   { key: 'paid_in_full',      label: 'Paid in Full',            check: (l, q, r, mo) => q?.status === 'Sold Paid in Full' },
+  { key: 'voc',               label: 'VOC',                     check: (l, q, r, mo) => q?.voc_review_status === 'approved' || q?.voc_review_status === 'declined' },
 ];
 
 const LOST_STATUSES = ['Lost', 'No Opportunity', 'Cancelled'];
@@ -37,8 +38,9 @@ function getProgress(lead, quote, report, materialOrder) {
     { pct: 73,  stage: 'Materials On-Site',         color: 'bg-blue-600',    check: () => !!quote?.materials_completion_notified },
     { pct: 80,  stage: 'Actioned / In Progress',    color: 'bg-violet-400',  check: () => !!quote?.scheduling_notified },
     { pct: 88,  stage: 'Payment 2 Verified',        color: 'bg-purple-500',  check: () => !!report?.payment_2_verified },
-    { pct: 95,  stage: 'Payment 3 Verified',        color: 'bg-emerald-500', check: () => !!report?.payment_3_verified },
-    { pct: 100, stage: 'Paid in Full',              color: 'bg-emerald-600', check: () => quote?.status === 'Sold Paid in Full' },
+    { pct: 92,  stage: 'Payment 3 Verified',        color: 'bg-emerald-500', check: () => !!report?.payment_3_verified },
+    { pct: 96,  stage: 'Paid in Full',              color: 'bg-emerald-600', check: () => quote?.status === 'Sold Paid in Full' },
+    { pct: 100, stage: 'VOC',                       color: 'bg-teal-600',    check: () => quote?.voc_review_status === 'approved' || quote?.voc_review_status === 'declined' },
   ];
 
   let result = steps[0];
