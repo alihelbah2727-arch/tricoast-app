@@ -168,6 +168,38 @@
       "default": [],
       "description": "Project photos uploaded by sales reps"
     },
+    "lead_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "file",
+              "note"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "uploaded_at": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "default": [],
+      "description": "Documents attached or created for this lead"
+    },
     "email_attachments": {
       "type": "array",
       "items": {
