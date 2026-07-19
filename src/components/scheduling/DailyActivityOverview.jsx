@@ -117,7 +117,7 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
         icon: CalendarDays,
         color: 'text-blue-600',
         bg: 'bg-blue-50',
-        label: `Tentative start call needed — ${q.customer_name}`,
+        label: `Tentative Start Call needed — ${q.customer_name}`,
         sub: `Lead #${leadIdDisplay}`,
         linkTo: `/quote/${q.id}`,
       });
@@ -226,7 +226,7 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
       const quoteId = item.id.replace('schedule-', '');
       const q = quotes.find(q => q.id === quoteId);
       return { ...item, actions: [
-        { label: 'Mark Called', icon: CheckCircle2, onClick: () => onScheduleOpen?.(q), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        { label: 'Tentative Start Call', icon: CalendarDays, onClick: () => onScheduleOpen?.(q), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
       ]};
     }
     if (item.id.startsWith('eta-')) {
