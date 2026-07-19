@@ -230,6 +230,9 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
           setMarkingActioned(quoteId);
           try {
             await base44.entities.Quote.update(quoteId, { called_tentative_start: true, scheduling_notified: true });
+            queryClient.setQueryData(['scheduling-quotes'], (old) =>
+              old ? old.map(q => q.id === quoteId ? { ...q, called_tentative_start: true, scheduling_notified: true } : q) : old
+            );
             queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
             toast.success('Marked tentative start called');
           } catch { toast.error('Failed to update'); }
