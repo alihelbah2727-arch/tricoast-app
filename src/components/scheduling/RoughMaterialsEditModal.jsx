@@ -1,0 +1,271 @@
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink } from 'lucide-react';
+import { formatCurrency } from '@/lib/quoteUtils';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+
+export default function RoughMaterialsEditModal({ quote, open, onClose }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [saving, setSaving] = useState(null); // item id being saved
+  const [deleting, setDeleting] = useState(null);
+  const [localItems, setLocalItems] = useState(null); // null = use query data
+
+  const { data: roughLists = [], isLoading: loadingLists } = useQuery({
+    queryKey: ['roughMaterialLists', quote?.quote_number],
+    queryFn: () => base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number }),
+    enabled: open && !!quote?.quote_number,
+  });
+
+  const latestList = [...roughLists].sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
+
+  const { data: fetchedItems = [], isLoading: loadingItems } = useQuery({
+    queryKey: ['roughMaterialItems', latestList?.id],
+    queryFn: async () => {
+      const items = await base44.entities.RoughMaterialItem.filter({ list_id: latestList.id });
+      setLocalItems(items);
+      return items;
+    },
+    enabled: !!latestList?.id,
+  });
+
+  const items = localItems ?? fetchedItems;
+
+  const updateLocal = (id, field, value) => {
+    setLocalItems(prev => (prev ?? fetchedItems).map(item =>
+      item.id === id ? { ...item, [field]: value } : item
+    ));
+  };
+
+  const saveItem = async (item) => {
+    setSaving(item.id);
+    try {
+      await base44.entities.RoughMaterialItem.update(item.id, {
+        description: item.description,
+        sku: item.sku,
+        store_qty: Number(item.store_qty) || 0,
+        shop_qty: Number(item.shop_qty) || 0,
+        unit: item.unit,
+        unit_price: Number(item.unit_price) || 0,
+        colour: item.colour,
+        notes: item.notes,
+      });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestList?.id] });
+      toast.success('Item saved');
+    } catch {
+      toast.error('Failed to save item');
+    }
+    setSaving(null);
+  };
+
+  const deleteItem = async (item) => {
+    setDeleting(item.id);
+    try {
+      await base44.entities.RoughMaterialItem.delete(item.id);
+      setLocalItems(prev => (prev ?? fetchedItems).filter(i => i.id !== item.id));
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestList?.id] });
+    } catch {
+      toast.error('Failed to delete item');
+    }
+    setDeleting(null);
+  };
+
+  const addItem = async () => {
+    if (!latestList?.id) return;
+    const newItem = { list_id: latestList.id, description: 'New Item', store_qty: 0, shop_qty: 0, unit_price: 0 };
+    const created = await base44.entities.RoughMaterialItem.create(newItem);
+    setLocalItems(prev => [...(prev ?? fetchedItems), created]);
+  };
+
+  const totalAmount = items.reduce((sum, item) => {
+    const qty = (Number(item.store_qty) || 0) + (Number(item.shop_qty) || 0);
+    return sum + qty * (Number(item.unit_price) || 0);
+  }, 0);
+
+  const isLoading = loadingLists || loadingItems;
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Hammer className="w-5 h-5 text-amber-600" />
+            Rough Materials — {quote?.customer_name}
+            <span className="text-sm font-normal text-muted-foreground ml-1">{quote?.quote_number}</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-y-auto">
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <div className="w-7 h-7 border-2 border-muted border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : !latestList ? (
+            <div className="text-center py-12 space-y-3">
+              <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center mx-auto">
+                <Hammer className="w-6 h-6 text-amber-600" />
+              </div>
+              <p className="text-sm font-medium text-muted-foreground">No rough materials generated yet for this job.</p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                onClick={() => { onClose(); navigate(`/rough-materials-advisor?quote=${encodeURIComponent(quote.quote_number)}`); }}
+              >
+                <Hammer className="w-4 h-4" /> Generate Rough Materials
+              </Button>
+            </div>
+          ) : (
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-xs text-muted-foreground">
+                  {items.length} items · Generated {new Date(latestList.created_date).toLocaleDateString()}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
+                  onClick={() => { onClose(); navigate(`/rough-materials-advisor`); }}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Open in Advisor
+                </Button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/40">
+                      <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium min-w-[180px]">Description</th>
+                      <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-28">SKU</th>
+                      <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Store Qty</th>
+                      <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-20">Shop Qty</th>
+                      <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium w-20">Unit</th>
+                      <th className="text-right py-2 px-2 text-xs text-muted-foreground font-medium w-24">Unit Price</th>
+                      <th className="text-right py-2 px-2 text-xs text-muted-foreground font-medium w-24">Total</th>
+                      <th className="w-20"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, i) => {
+                      const qty = (Number(item.store_qty) || 0) + (Number(item.shop_qty) || 0);
+                      const rowTotal = qty * (Number(item.unit_price) || 0);
+                      return (
+                        <tr key={item.id || i} className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/10'}`}>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              value={item.description || ''}
+                              onChange={e => updateLocal(item.id, 'description', e.target.value)}
+                              className="h-7 text-xs"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              value={item.sku || ''}
+                              onChange={e => updateLocal(item.id, 'sku', e.target.value)}
+                              className="h-7 text-xs font-mono"
+                              placeholder="SKU"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              type="number"
+                              value={item.store_qty ?? 0}
+                              onChange={e => updateLocal(item.id, 'store_qty', e.target.value)}
+                              className="h-7 text-xs text-center"
+                              min="0"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              type="number"
+                              value={item.shop_qty ?? 0}
+                              onChange={e => updateLocal(item.id, 'shop_qty', e.target.value)}
+                              className="h-7 text-xs text-center"
+                              min="0"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              value={item.unit || ''}
+                              onChange={e => updateLocal(item.id, 'unit', e.target.value)}
+                              className="h-7 text-xs"
+                              placeholder="ea"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              type="number"
+                              value={item.unit_price ?? 0}
+                              onChange={e => updateLocal(item.id, 'unit_price', e.target.value)}
+                              className="h-7 text-xs text-right"
+                              min="0"
+                              step="0.01"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2 text-right text-xs font-semibold text-muted-foreground">
+                            {rowTotal > 0 ? formatCurrency(rowTotal) : '—'}
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <div className="flex items-center gap-1 justify-end">
+                              <button
+                                onClick={() => saveItem(item)}
+                                disabled={saving === item.id}
+                                className="p-1 rounded hover:bg-emerald-50 text-emerald-600 hover:text-emerald-700 disabled:opacity-40"
+                                title="Save"
+                              >
+                                {saving === item.id
+                                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  : <Save className="w-3.5 h-3.5" />}
+                              </button>
+                              <button
+                                onClick={() => deleteItem(item)}
+                                disabled={deleting === item.id}
+                                className="p-1 rounded hover:bg-red-50 text-red-500 hover:text-red-700 disabled:opacity-40"
+                                title="Delete"
+                              >
+                                {deleting === item.id
+                                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  : <Trash2 className="w-3.5 h-3.5" />}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  {totalAmount > 0 && (
+                    <tfoot>
+                      <tr className="border-t border-border bg-muted/30">
+                        <td colSpan={6} className="py-2 px-2 text-sm font-semibold text-right">Total</td>
+                        <td className="py-2 px-2 text-right font-bold">{formatCurrency(totalAmount)}</td>
+                        <td />
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 gap-2 text-xs"
+                onClick={addItem}
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Item
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t pt-3 flex justify-end">
+          <Button variant="outline" onClick={onClose}>Done</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

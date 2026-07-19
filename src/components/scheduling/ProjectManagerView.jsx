@@ -8,8 +8,9 @@ import { Link } from 'react-router-dom';
 import {
   Search, UserCog, Package, Clock, AlertTriangle,
   ExternalLink, HardHat, CalendarDays, FileText, ChevronDown, ChevronRight,
-  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X, Star
+  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X, Star, Hammer
 } from 'lucide-react';
+import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
 import StatusPill from '@/components/StatusPill';
 import { format, differenceInDays } from 'date-fns';
 
@@ -330,6 +331,7 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
   const [expanded, setExpanded] = useState(false);
   const [showNote, setShowNote] = useState(false);
   const [quote, setQuote] = useState(initialQuote);
+  const [showRoughMaterials, setShowRoughMaterials] = useState(false);
 
   const report = quoteReports.find(r => r.quote_id === quote.id);
   const jobMaterials = materialLineItems.filter(m => m.quote_id === quote.id);
@@ -387,6 +389,14 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-xs gap-1 text-amber-700 border-amber-200 hover:bg-amber-50"
+              onClick={() => setShowRoughMaterials(true)}
+            >
+              <Hammer className="w-3 h-3" />Rough Materials
+            </Button>
             <Link to={`/quote/${quote.id}`}>
               <Button size="sm" variant="outline" className="h-7 text-xs gap-1"><ExternalLink className="w-3 h-3" />Open</Button>
             </Link>
@@ -427,6 +437,14 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
           )}
         </div>
       </div>
+
+      {showRoughMaterials && (
+        <RoughMaterialsEditModal
+          quote={quote}
+          open={showRoughMaterials}
+          onClose={() => setShowRoughMaterials(false)}
+        />
+      )}
 
       {/* Expanded Detail */}
       {expanded && (
