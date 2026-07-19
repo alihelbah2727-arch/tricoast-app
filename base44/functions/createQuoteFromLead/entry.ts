@@ -1,12 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
-function generateQuoteNumber() {
+function generateQuoteNumber(bookingId?: string) {
+  if (bookingId) return `TC-${bookingId}`;
+  // Fallback if no booking ID
   const now = new Date();
   const y = now.getFullYear().toString().slice(-2);
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
   const rand = Math.floor(1000 + Math.random() * 9000);
-  return `Q${y}${m}${d}-${rand}`;
+  return `TC-${y}${m}${d}-${rand}`;
 }
 
 Deno.serve(async (req) => {
@@ -61,7 +63,7 @@ Deno.serve(async (req) => {
     // Create the quote
     const quote = await base44.asServiceRole.entities.Quote.create({
       customer_id: customerId,
-      quote_number: generateQuoteNumber(),
+      quote_number: generateQuoteNumber(lead.booking_id),
       lead_id: lead.booking_id || lead_id,
       customer_name: lead.customer_name || '',
       customer_email: lead.email || '',
