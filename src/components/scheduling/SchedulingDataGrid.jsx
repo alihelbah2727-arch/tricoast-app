@@ -3,7 +3,8 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
-  Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink
+  Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
+  Package, CalendarClock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -110,6 +111,7 @@ export default function SchedulingDataGrid({
               <SortTh col="customer_name" label="Customer" />
               <SortTh col="urgency" label="Priority" />
               <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+              <th className="px-3 py-2.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Materials</th>
               <th className="px-3 py-2.5 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
@@ -213,8 +215,34 @@ export default function SchedulingDataGrid({
                       </div>
                     </td>
 
+                    {/* Materials ETA */}
+                    <td className="px-3 py-3">
+                      {!hasOnlineMaterials ? (
+                        <span className="text-xs text-muted-foreground/40">—</span>
+                      ) : allEtaEntered ? (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="inline-flex items-center gap-1 text-xs text-emerald-700 font-medium">
+                            <CheckCircle2 className="w-3 h-3" />All ETAs set
+                          </span>
+                          {latestEta && (
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                              <CalendarClock className="w-3 h-3" />
+                              {new Date(latestEta + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-0.5">
+                          <span className="inline-flex items-center gap-1 text-xs text-amber-700 font-medium">
+                            <AlertTriangle className="w-3 h-3" />{matEta.withEta}/{matEta.total} ETAs
+                          </span>
+                          <span className="text-xs text-amber-600/70">Missing {matEta.total - matEta.withEta}</span>
+                        </div>
+                      )}
+                    </td>
+
                     {/* Actions */}
-                    <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
+                     <td className="px-2 py-2 text-right" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
                         {q.scheduling_ready === true ? (
                           <Button
@@ -254,7 +282,7 @@ export default function SchedulingDataGrid({
                   {/* ── Expanded Row ── */}
                   {isExpanded && (
                     <tr>
-                      <td colSpan={6} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
+                      <td colSpan={7} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
                         <div className="px-6 py-4">
                           {/* Action Items */}
                           <div className="mb-4">
