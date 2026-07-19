@@ -127,6 +127,18 @@ const TIMELINE_STEPS = [
     date:  (q, r, od) => r?.payment_1_date || null,
   },
   {
+    key: 'rough_materials_generated',
+    label: 'Rough Materials Generated',
+    check: (q, r, od) => !!r?.payment_1_verified,
+    date:  (q, r, od) => null,
+  },
+  {
+    key: 'rough_materials_sent',
+    label: 'Sent to PM for Approval',
+    check: (q, r, od) => !!r?.payment_1_verified && !!q.project_manager_email,
+    date:  (q, r, od) => null,
+  },
+  {
     key: 'tentative_called',
     label: 'Tentative Start Called',
     check: (q, r, od) => !!q.called_tentative_start,
