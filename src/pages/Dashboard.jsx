@@ -110,8 +110,8 @@ export default function Dashboard() {
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
-    queryFn: () => base44.entities.MaterialOrder.filter({ status: 'Incomplete' }, '-created_date', 200),
-    enabled: !!user && (isAdmin || isFinance || isDataAdmin),
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 500),
+    enabled: !!user && (isAdmin || isFinance || isDataAdmin || isSalesManager || isEstimator),
     staleTime: 120000,
   });
 
@@ -145,6 +145,17 @@ export default function Dashboard() {
     enabled: !!user && (isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin),
     staleTime: 120000,
   });
+
+  // Map quote_id → materials_arrived_date (triggers "Materials On-Site")
+  const materialsArrivedByQuote = useMemo(() => {
+    const map = {};
+    materialOrders.forEach(mo => {
+      if (mo.quote_id && mo.materials_arrived_date) {
+        map[mo.quote_id] = mo.materials_arrived_date;
+      }
+    });
+    return map;
+  }, [materialOrders]);
 
   // Map quote_id → earliest eta for online items (triggers "Online Materials Ordered")
   const onlineOrderDateByQuote = useMemo(() => {
@@ -450,7 +461,7 @@ export default function Dashboard() {
 
       {/* Sold Jobs Progress */}
       {(isAdmin || isSalesManager || isEstimator || isFinance || isDataAdmin) && soldQuotes.length > 0 && (
-        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} />
+        <SoldJobsProgress soldQuotes={regionFilter(soldQuotes)} quoteReports={quoteReports} onlineOrderDateByQuote={onlineOrderDateByQuote} materialsArrivedByQuote={materialsArrivedByQuote} />
       )}
 
       {/* Pending Approvals Drilldown */}
