@@ -180,17 +180,7 @@ export default function QuoteBuilder() {
   // Stable temp key for new quotes so uploads show before save
   const [tempKey] = useState(() => isNew ? `tmp-${Date.now()}` : null);
 
-  const setQuote = useCallback((updater) => {
-    setQuote_raw(prev => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      // Auto-update quote number when lead_id changes on new quotes
-      if (isNew && next.lead_id !== prev.lead_id) {
-        return { ...next, quote_number: next.lead_id ? generateQuoteNumber(next.lead_id) : generateQuoteNumber() };
-      }
-      return next;
-    });
-    setHasUnsavedChanges(true);
-  }, [isNew]);
+  const setQuote = useCallback((v) => { setQuote_raw(v); setHasUnsavedChanges(true); }, []);
   const [report, setReport_raw] = useState({
     lead_id: '', labour_cost: 0, plumbing_cost: 0, electrical_cost: 0, hvac_cost: 0,
     payment_1_amount: 0, payment_1_date: '', payment_2_amount: 0, payment_2_date: '',
@@ -657,23 +647,24 @@ export default function QuoteBuilder() {
     if (isNew && leadId) {
       base44.entities.Lead.get(leadId).then(lead => {
         if (lead) {
-        const leadIdValue = lead.booking_id || lead.lead_number || lead.id;
-        setQuote_raw(prev => ({
-          ...prev,
-          quote_number: leadIdValue ? generateQuoteNumber(leadIdValue) : generateQuoteNumber(),
-          customer_name: lead.customer_name || '',
-          customer_email: lead.email || '',
-          customer_phone: lead.phone || '',
-          customer_address: lead.address || '',
-          store_number: lead.store_number || '',
-          store_name: lead.store_name || '',
-          district: lead.district || '',
-          region: lead.region || '',
-          renovation_type: lead.renovation_type || '',
-          sales_rep_name: lead.assigned_to_name || '',
-          sales_rep_email: lead.assigned_to_email || '',
-          lead_id: leadIdValue,
-        }));
+          const leadIdValue = lead.booking_id || lead.lead_number || lead.id;
+          const quoteNum = leadIdValue ? generateQuoteNumber(leadIdValue) : generateQuoteNumber();
+          setQuote_raw(prev => ({
+            ...prev,
+            quote_number: quoteNum,
+            customer_name: lead.customer_name || '',
+            customer_email: lead.email || '',
+            customer_phone: lead.phone || '',
+            customer_address: lead.address || '',
+            store_number: lead.store_number || '',
+            store_name: lead.store_name || '',
+            district: lead.district || '',
+            region: lead.region || '',
+            renovation_type: lead.renovation_type || '',
+            sales_rep_name: lead.assigned_to_name || '',
+            sales_rep_email: lead.assigned_to_email || '',
+            lead_id: lead.booking_id || lead.lead_number || lead.id,
+          }));
           setReport(prev => ({ ...prev, site_visit_date: lead.site_visit_date || '' }));
           toast.success(`Loaded lead: ${lead.customer_name}`);
         }
