@@ -37,8 +37,8 @@ Deno.serve(async (req) => {
         { label: '3rd Payment (20%)', amount: r.payment_3_amount, dueDate: r.payment_3_date, received: !!r.payment_3_date },
       ];
 
-      // Get the confirmed labour start date from trade_start_dates
-      const labourStartDate = q.trade_start_dates?.Labour;
+      // Get the confirmed job start date (job_start_date is set only once confirmed)
+      const labourStartDate = q.job_start_date;
 
       // We flag a milestone if it has an amount set but no received date
       // Since payment dates are recorded when received, we check: amount set but date not filled = pending

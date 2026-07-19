@@ -14,11 +14,16 @@ Deno.serve(async (req) => {
             return Response.json({ status: 'skipped', message: 'No quote_id on material line item.' });
         }
 
-        // Fetch quote — only act on sold quotes
+        // Fetch quote — only act on sold quotes with a confirmed start date
         const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
         const soldStatuses = ['Sold', 'Sold Paid in Full', 'Ready for Scheduling'];
         if (!quote || !soldStatuses.includes(quote.status)) {
             return Response.json({ status: 'skipped', message: `Quote status is "${quote?.status}" — not a sold quote.` });
+        }
+
+        // Only notify PO orderers once a confirmed start date has been set
+        if (!quote.called_confirmed_start && !quote.job_start_date) {
+            return Response.json({ status: 'skipped', message: 'No confirmed start date yet — skipping PO notification.' });
         }
 
         const materialName = data.material || 'Unknown material';
