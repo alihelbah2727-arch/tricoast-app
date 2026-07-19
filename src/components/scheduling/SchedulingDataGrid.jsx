@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock
+  Package, CalendarClock, Truck, FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -297,6 +297,44 @@ export default function SchedulingDataGrid({
                               onScopeOpen={() => onScopeOpen?.(q)}
                             />
                           </div>
+
+                          {/* Material Order Notes */}
+                          {(() => {
+                            const mo = materialOrders.find(o => o.quote_id === q.id);
+                            if (!mo) return null;
+                            const latestComment = mo.comments?.length > 0
+                              ? mo.comments[mo.comments.length - 1]
+                              : null;
+                            const hasOrderInfo = mo.finished_vendor_order_number || mo.rough_vendor_order_number || mo.delivery_date || mo.materials_arrived_date;
+                            if (!latestComment && !hasOrderInfo) return null;
+                            return (
+                              <div className="mb-4 p-3 rounded-lg bg-blue-50/50 border border-blue-100">
+                                <p className="text-xs font-semibold text-blue-700 mb-2 flex items-center gap-1.5">
+                                  <Truck className="w-3.5 h-3.5" />Material Order Status
+                                </p>
+                                <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
+                                  {mo.finished_vendor_order_number && (
+                                    <span className="text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" />Finished PO: <span className="font-medium text-foreground ml-0.5">{mo.finished_vendor_order_number}</span></span>
+                                  )}
+                                  {mo.rough_vendor_order_number && (
+                                    <span className="text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" />Rough PO: <span className="font-medium text-foreground ml-0.5">{mo.rough_vendor_order_number}</span></span>
+                                  )}
+                                  {mo.delivery_date && (
+                                    <span className="text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3 h-3" />Expected: <span className="font-medium text-foreground ml-0.5">{new Date(mo.delivery_date + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</span></span>
+                                  )}
+                                  {mo.materials_arrived_date && (
+                                    <span className="text-emerald-700 flex items-center gap-1 font-medium"><CheckCircle2 className="w-3 h-3" />Arrived: {new Date(mo.materials_arrived_date + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                                  )}
+                                </div>
+                                {latestComment && (
+                                  <p className="mt-2 text-xs text-muted-foreground italic border-t border-blue-100 pt-2">
+                                    <span className="font-medium not-italic text-foreground">{latestComment.author}: </span>
+                                    {latestComment.text}
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           {/* Inline scope summary + send */}
                           <div className="mb-3 flex items-start gap-4">
