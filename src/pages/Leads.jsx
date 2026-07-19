@@ -367,22 +367,43 @@ export default function Leads() {
     return { primaryLeads, allChildren: virtualChildren };
   })();
 
-  const filtered = deduplicatedLeads.primaryLeads.filter(l => {
-    const matchSearch = !search ||
-      l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
-      l.email?.toLowerCase().includes(search.toLowerCase()) ||
-      l.phone?.includes(search) ||
-      l.assigned_to_name?.toLowerCase().includes(search.toLowerCase()) ||
-      l.lead_number?.includes(search) ||
-      l.booking_id?.includes(search);
+  const matchesSearch = (l) => !search ||
+    l.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
+    l.email?.toLowerCase().includes(search.toLowerCase()) ||
+    l.phone?.includes(search) ||
+    l.assigned_to_name?.toLowerCase().includes(search.toLowerCase()) ||
+    l.lead_number?.includes(search) ||
+    l.booking_id?.includes(search);
+
+  const matchesOtherFilters = (l) => {
     const matchStatus = statusFilter === 'All' || l.status === statusFilter;
     const matchReno = renoFilter === 'all' || l.renovation_type === renoFilter;
     const matchRep = repFilter === 'all' || l.assigned_to_email === repFilter;
     const matchRegion = regionFilter === 'all' || l.region === regionFilter;
-    return matchSearch && matchStatus && matchReno && matchRep && matchRegion;
+    return matchStatus && matchReno && matchRep && matchRegion;
+  };
+
+  // Find child leads that match the search (so we can surface their parents)
+  const matchingChildIds = new Set(
+    deduplicatedLeads.allChildren
+      .filter(c => matchesSearch(c))
+      .map(c => c.parent_lead_id)
+      .filter(Boolean)
+  );
+
+  const filtered = deduplicatedLeads.primaryLeads.filter(l => {
+    const parentMatchesSearch = matchesSearch(l);
+    const childMatches = matchingChildIds.has(l.id);
+    return (parentMatchesSearch || childMatches) && matchesOtherFilters(l);
   });
 
-  const filteredChildren = deduplicatedLeads.allChildren;
+  // When searching, show all children of visible parents (and filter children too if search active)
+  const filteredChildren = search
+    ? deduplicatedLeads.allChildren.filter(c => {
+        const parentVisible = filtered.some(p => p.id === c.parent_lead_id);
+        return parentVisible && (matchesSearch(c) || matchingChildIds.has(c.parent_lead_id));
+      })
+    : deduplicatedLeads.allChildren;
 
   // Stats for admin
   const repStats = (isAdmin || isDataAdmin) ? salesReps.map(rep => ({
@@ -581,6 +602,7 @@ export default function Leads() {
           onOpen={lead => setSelectedLeadId(lead?.id || null)}
           onEdit={openEdit}
           onDelete={id => deleteMutation.mutate(id)}
+          autoExpandIds={matchingChildIds}
         />
       )}
 

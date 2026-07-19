@@ -135,7 +135,7 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
   );
 }
 
-export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], isAdmin, onOpen, onEdit, onDelete }) {
+export default function LeadsTable({ leads, allChildren = [], allQuotes, allReports = [], allMaterialOrders = [], isAdmin, onOpen, onEdit, onDelete, autoExpandIds }) {
   const [sortCol, setSortCol] = useState('created_date');
   const [sortDir, setSortDir] = useState('desc');
   const [expandedRows, setExpandedRows] = useState({});
@@ -257,7 +257,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
           <tbody>
             {sorted.map(lead => {
               const leadChildren = children.filter(c => c.parent_lead_id === lead.id);
-              const isExpanded = expandedRows[lead.id] ?? false;
+              const isExpanded = expandedRows[lead.id] ?? (autoExpandIds?.has(lead.id) ?? false);
               return (
                 <LeadRow
                   key={lead.id}
