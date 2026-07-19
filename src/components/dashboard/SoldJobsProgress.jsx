@@ -91,6 +91,24 @@ function getJobStage(quote, report) {
 
 const TIMELINE_STEPS = [
   {
+    key: 'in_progress',
+    label: 'In Progress',
+    check: (q, r, od) => true,
+    date:  (q, r, od) => null,
+  },
+  {
+    key: 'site_visit',
+    label: 'Site Visit Date',
+    check: (q, r, od) => !!q.site_visit_date,
+    date:  (q, r, od) => q.site_visit_date || null,
+  },
+  {
+    key: 'quote_created',
+    label: 'Quote Created',
+    check: (q, r, od) => true,
+    date:  (q, r, od) => q.quote_date || null,
+  },
+  {
     key: 'rep_signed',
     label: 'Rep Signature',
     check: (q, r, od) => !!q.rep_signature,
