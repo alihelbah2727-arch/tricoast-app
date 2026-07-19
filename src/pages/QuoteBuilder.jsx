@@ -1572,7 +1572,18 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6">
-              <ReportingPanel report={report} setReport={setReport} readOnly={isSold && !isAdmin} />
+              <ReportingPanel
+                report={report}
+                setReport={setReport}
+                readOnly={isSold && !isAdmin}
+                onLeadIdChange={(leadId) => {
+                  setQuote_raw(prev => ({
+                    ...prev,
+                    lead_id: leadId,
+                    quote_number: generateQuoteNumber(leadId || undefined),
+                  }));
+                }}
+              />
             </div>
           </CollapsibleContent>
         </Collapsible>
