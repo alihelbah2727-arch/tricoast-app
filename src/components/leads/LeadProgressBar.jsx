@@ -23,7 +23,7 @@ const TIMELINE_STEPS = [
 
 const LOST_STATUSES = ['Lost', 'No Opportunity', 'Cancelled'];
 
-function getProgress(lead, quote, report, materialOrder) {
+function getProgress(lead, quote, report, materialOrder, onlineOrderDateByQuote = {}) {
   if (LOST_STATUSES.includes(lead?.status)) {
     return { percent: 0, stage: 'Lost', color: 'bg-slate-400' };
   }
@@ -35,6 +35,7 @@ function getProgress(lead, quote, report, materialOrder) {
     { pct: 24,  stage: 'Quote Created',             color: 'bg-purple-400',  check: () => !!quote },
     { pct: 32,  stage: 'Contract Signed',           color: 'bg-cyan-500',    check: () => !!(quote?.customer_signature_date || quote?.customer_signature) },
     { pct: 40,  stage: 'Payment 1 Verified',        color: 'bg-teal-500',    check: () => !!report?.payment_1_verified },
+    { pct: 45,  stage: 'Materials Ordered',         color: 'bg-cyan-400',    check: () => !!(onlineOrderDateByQuote?.[quote?.id]) },
     { pct: 50,  stage: 'Tentative Start Called',    color: 'bg-indigo-400',  check: () => !!quote?.called_tentative_start },
     { pct: 58,  stage: 'Tentative Dates Scheduled', color: 'bg-indigo-500',  check: () => !!(quote?.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v)) },
     { pct: 65,  stage: 'Start Date Confirmed',      color: 'bg-indigo-600',  check: () => !!quote?.called_confirmed_start },
@@ -98,7 +99,7 @@ function StepsTooltip({ lead, quote, report, materialOrder, onlineOrderDateByQuo
 }
 
 export default function LeadProgressBar({ lead, quote, report, materialOrder, onlineOrderDateByQuote = {}, schedulingData }) {
-  const { percent, stage, color } = getProgress(lead, quote, report, materialOrder);
+  const { percent, stage, color } = getProgress(lead, quote, report, materialOrder, onlineOrderDateByQuote);
   const [anchorRect, setAnchorRect] = useState(null);
   const ref = useRef(null);
 

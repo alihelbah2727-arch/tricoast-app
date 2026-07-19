@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock
+  Package, CalendarClock, FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -280,10 +280,28 @@ export default function SchedulingDataGrid({
                   </tr>
 
                   {/* ── Expanded Row ── */}
-                  {isExpanded && (
+                  {isExpanded && (() => {
+                    const relatedOrders = materialOrders.filter(mo => mo.quote_id === q.id);
+                    const latestOrderWithNote = relatedOrders.find(mo => mo.notes || mo.comments?.length > 0);
+                    const latestComment = latestOrderWithNote?.comments?.slice(-1)[0];
+                    const noteText = latestComment?.text || latestOrderWithNote?.notes;
+                    return (
                     <tr>
                       <td colSpan={7} className="bg-muted/20 border-t border-b border-muted px-0 py-0">
                         <div className="px-6 py-4">
+                          {/* Material Order Notes */}
+                          {noteText && (
+                            <div className="mb-3 flex items-start gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg text-xs">
+                              <FileText className="w-3.5 h-3.5 text-blue-500 mt-0.5 shrink-0" />
+                              <div>
+                                <span className="font-semibold text-blue-700 mr-1.5">Material Order Note:</span>
+                                <span className="text-blue-800">{noteText}</span>
+                                {latestComment?.author && (
+                                  <span className="text-blue-500 ml-1.5">— {latestComment.author}</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
                           {/* Action Items */}
                           <div className="mb-4">
                             <ActionItemsPanel
@@ -321,7 +339,8 @@ export default function SchedulingDataGrid({
                         </div>
                       </td>
                     </tr>
-                  )}
+                    );
+                  })()}
                 </React.Fragment>
               );
             })}
