@@ -173,8 +173,14 @@ const TIMELINE_STEPS = [
     date:  (q, r, od) => null,
   },
   {
+    key: 'voc_sent',
+    label: 'VOC Sent',
+    check: (q, r, od) => !!(q.voc_review_status && q.voc_review_status !== 'none'),
+    date:  (q, r, od) => q.voc_review_requested_at || null,
+  },
+  {
     key: 'voc',
-    label: 'VOC',
+    label: 'VOC Complete',
     check: (q, r, od) => q.voc_review_status === 'approved' || q.voc_review_status === 'declined',
     date:  (q, r, od) => q.voc_review_responded_at || null,
   },

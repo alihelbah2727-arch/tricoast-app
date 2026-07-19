@@ -2,20 +2,21 @@ import React, { useState, useRef } from 'react';
 import { CheckCircle2, Clock, Circle } from 'lucide-react';
 
 const TIMELINE_STEPS = [
-  { key: 'in_progress',       label: 'In Progress',            check: (l, q, r, mo) => true },
-  { key: 'site_visit',        label: 'Site Visit Date',         check: (l, q, r, mo) => !!(l?.site_visit_date) },
-  { key: 'quote_created',     label: 'Quote Created',           check: (l, q, r, mo) => !!q },
-  { key: 'contract_signed',   label: 'Contract Signed',         check: (l, q, r, mo) => !!(q?.customer_signature_date || q?.customer_signature) },
-  { key: 'p1_verified',       label: 'Payment 1 Verified',      check: (l, q, r, mo) => !!r?.payment_1_verified },
-  { key: 'tentative_called',  label: 'Tentative Start Called',  check: (l, q, r, mo) => !!q?.called_tentative_start },
+  { key: 'rep_signed',        label: 'Rep Signature',             check: (l, q, r, mo) => !!q?.rep_signature },
+  { key: 'contract_signed',   label: 'Contract Signed',           check: (l, q, r, mo) => !!(q?.customer_signature_date || q?.customer_signature) },
+  { key: 'p1_verified',       label: 'Payment 1 Verified',        check: (l, q, r, mo) => !!r?.payment_1_verified },
+  { key: 'tentative_called',  label: 'Tentative Start Called',    check: (l, q, r, mo) => !!q?.called_tentative_start },
+  { key: 'online_materials',  label: 'Online Materials Ordered',  check: (l, q, r, mo) => !!(mo) },
   { key: 'trade_scheduled',   label: 'Tentative Dates Scheduled', check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)) },
-  { key: 'confirmed_called',  label: 'Start Date Confirmed',    check: (l, q, r, mo) => !!q?.called_confirmed_start },
-  { key: 'materials_onsite',  label: 'Materials On-Site',       check: (l, q, r, mo) => !!q?.materials_completion_notified },
-  { key: 'actioned',          label: 'Actioned / In Progress',  check: (l, q, r, mo) => !!q?.scheduling_notified },
-  { key: 'p2_verified',       label: 'Payment 2 Verified',      check: (l, q, r, mo) => !!r?.payment_2_verified },
-  { key: 'p3_verified',       label: 'Payment 3 Verified',      check: (l, q, r, mo) => !!r?.payment_3_verified },
-  { key: 'paid_in_full',      label: 'Paid in Full',            check: (l, q, r, mo) => q?.status === 'Sold Paid in Full' },
-  { key: 'voc',               label: 'VOC',                     check: (l, q, r, mo) => q?.voc_review_status === 'approved' || q?.voc_review_status === 'declined' },
+  { key: 'confirmed_called',  label: 'Start Date Confirmed',      check: (l, q, r, mo) => !!q?.called_confirmed_start },
+  { key: 'materials_onsite',  label: 'Materials On-Site',         check: (l, q, r, mo) => !!q?.materials_completion_notified },
+  { key: 'actioned',          label: 'Actioned / In Progress',    check: (l, q, r, mo) => !!q?.scheduling_notified },
+  { key: 'p2_verified',       label: 'Payment 2 Verified',        check: (l, q, r, mo) => !!r?.payment_2_verified },
+  { key: 'p3_verified',       label: 'Payment 3 Verified',        check: (l, q, r, mo) => !!r?.payment_3_verified },
+  { key: 'paid_in_full',      label: 'Paid in Full',              check: (l, q, r, mo) => q?.status === 'Sold Paid in Full' },
+  { key: 'completed',         label: 'Completed',                 check: (l, q, r, mo) => q?.status === 'Sold Paid in Full' && q?.documentation_status === 'complete' },
+  { key: 'voc_sent',          label: 'VOC Sent',                  check: (l, q, r, mo) => !!(q?.voc_review_status && q?.voc_review_status !== 'none') },
+  { key: 'voc',               label: 'VOC Complete',              check: (l, q, r, mo) => q?.voc_review_status === 'approved' || q?.voc_review_status === 'declined' },
 ];
 
 const LOST_STATUSES = ['Lost', 'No Opportunity', 'Cancelled'];
