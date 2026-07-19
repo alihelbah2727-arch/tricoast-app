@@ -1,0 +1,151 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
+
+Deno.serve(async (req) => {
+  try {
+    const base44 = createClientFromRequest(req);
+    const { event, data, old_data } = await req.json();
+
+    // Only trigger when payment_1_verified changes to true
+    if (event.type !== 'update' || event.entity_name !== 'QuoteReport') {
+      return Response.json({ skipped: 'Not a QuoteReport update' });
+    }
+
+    const p1JustVerified = data?.payment_1_verified === true && old_data?.payment_1_verified !== true;
+    if (!p1JustVerified) {
+      return Response.json({ skipped: 'P1 not newly verified' });
+    }
+
+    const quoteReportId = data?.id || event?.entity_id;
+    if (!quoteReportId) {
+      return Response.json({ error: 'Missing quoteReportId' }, { status: 400 });
+    }
+
+    // Fetch the quote report
+    const reports = await base44.asServiceRole.entities.QuoteReport.filter({ id: quoteReportId });
+    const report = reports[0];
+    if (!report?.quote_id) {
+      return Response.json({ error: 'QuoteReport not found or missing quote_id' }, { status: 404 });
+    }
+
+    // Fetch the associated quote
+    const quote = await base44.asServiceRole.entities.Quote.get(report.quote_id);
+    if (!quote) {
+      return Response.json({ error: 'Quote not found' }, { status: 404 });
+    }
+
+    const quoteNumber = quote.quote_number || '';
+    const customerName = quote.customer_name || 'Customer';
+    const pmEmail = quote.project_manager_email;
+    const pmName = quote.project_manager_name || 'Project Manager';
+    const renovationType = quote.renovation_type || '';
+
+    if (!quoteNumber) {
+      return Response.json({ error: 'Quote has no quote_number, cannot trigger rough materials generation' }, { status: 400 });
+    }
+
+    // Start an agent conversation with the Rough Materials Advisor
+    const conversationName = `${customerName} Rough Materials List`;
+    const conversation = await base44.asServiceRole.agents.createConversation({
+      agent_name: 'rough_materials_advisor',
+      metadata: { name: conversationName, description: `Auto-generated for quote ${quoteNumber} on P1 verification` }
+    });
+
+    // Send the quote number as the first message to kick off the autonomous workflow
+    await base44.asServiceRole.agents.addMessage(conversation, {
+      role: 'user',
+      content: `Quote number: ${quoteNumber}`,
+    });
+
+    console.log(`Started rough materials advisor conversation ${conversation.id} for quote ${quoteNumber}`);
+
+    // Send email to PM if assigned
+    if (pmEmail) {
+      const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+      if (RESEND_API_KEY) {
+        const appUrl = `https://tricoast-os.com`;
+        const roughMaterialsUrl = `${appUrl}/rough-materials-advisor`;
+
+        const html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: #1B2A4A; padding: 20px; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0; font-size: 20px;">Rough Materials List — Action Required</h1>
+              <p style="color: #93c5fd; margin: 5px 0 0 0; font-size: 14px;">Payment 1 Verified · ${quoteNumber}</p>
+            </div>
+            <div style="background: #f8fafc; padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
+              <p style="color: #374151; font-size: 15px;">Hi ${pmName},</p>
+              <p style="color: #374151; font-size: 15px;">
+                Payment 1 has been verified for <strong>${customerName}</strong> (${quoteNumber} — ${renovationType}).
+                The Rough Materials Advisor has automatically generated a rough materials list for this job and it is ready for your review.
+              </p>
+              <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                <table style="width: 100%; border-collapse: collapse;">
+                  <tr><td style="padding: 6px 0; color: #6b7280; font-size: 14px;"><strong>Customer:</strong></td><td style="padding: 6px 0; font-size: 14px;">${customerName}</td></tr>
+                  <tr><td style="padding: 6px 0; color: #6b7280; font-size: 14px;"><strong>Quote #:</strong></td><td style="padding: 6px 0; font-size: 14px; font-family: monospace;">${quoteNumber}</td></tr>
+                  <tr><td style="padding: 6px 0; color: #6b7280; font-size: 14px;"><strong>Renovation Type:</strong></td><td style="padding: 6px 0; font-size: 14px;">${renovationType}</td></tr>
+                </table>
+              </div>
+              <p style="color: #374151; font-size: 15px;">Please review the generated list, verify quantities and SKUs, and confirm it is ready for purchasing.</p>
+              <div style="text-align: center; margin: 24px 0;">
+                <a href="${roughMaterialsUrl}" style="display: inline-block; padding: 12px 28px; background: #F26522; color: white; text-decoration: none; border-radius: 6px; font-weight: 700; font-size: 14px;">
+                  Review Rough Materials List
+                </a>
+              </div>
+              <p style="color: #6b7280; font-size: 13px; margin-top: 20px;">
+                This was automatically triggered when Payment 1 was verified in the Tri Coast OS.
+              </p>
+            </div>
+          </div>
+        `;
+
+        const resendRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${RESEND_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
+            to: [pmEmail],
+            subject: `Action Required: Rough Materials Ready for Review — ${quoteNumber} (${customerName})`,
+            html,
+          }),
+        });
+
+        if (!resendRes.ok) {
+          const errText = await resendRes.text();
+          console.error('Failed to send PM rough materials email:', errText);
+        } else {
+          console.log(`Rough materials PM notification sent to ${pmEmail}`);
+
+          // Log the email
+          await base44.asServiceRole.entities.EmailLog.create({
+            type: 'general',
+            quote_id: quote.id,
+            quote_number: quoteNumber,
+            customer_name: customerName,
+            recipient_email: pmEmail,
+            recipients: pmEmail,
+            subject: `Action Required: Rough Materials Ready for Review — ${quoteNumber} (${customerName})`,
+            sent_by_email: 'system',
+            status: 'success',
+            details: 'Rough materials list auto-generated on P1 verification and sent to PM for review',
+          });
+        }
+      } else {
+        console.warn('RESEND_API_KEY not set — skipping PM email');
+      }
+    } else {
+      console.warn(`No PM assigned to quote ${quoteNumber} — skipping PM email`);
+    }
+
+    return Response.json({
+      success: true,
+      conversation_id: conversation.id,
+      quote_number: quoteNumber,
+      pm_notified: !!pmEmail,
+    });
+  } catch (error) {
+    console.error('generateRoughMaterialsOnP1 error:', error);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+});
