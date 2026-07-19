@@ -33,6 +33,7 @@ export default function PaymentSummary() {
   const [filterRep, setFilterRep] = useState('all');
   const [filterAging, setFilterAging] = useState(null);
   const [filterConsultantPaid, setFilterConsultantPaid] = useState('all');
+  const [filterConfirmedStart, setFilterConfirmedStart] = useState('all');
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -213,6 +214,8 @@ export default function PaymentSummary() {
       if (filterAging && r.agingBucket !== filterAging) return false;
       if (filterConsultantPaid === 'unpaid' && r.consultantPaid) return false;
       if (filterConsultantPaid === 'paid' && !r.consultantPaid) return false;
+      if (filterConfirmedStart === 'confirmed' && !r.confirmedStartBooked) return false;
+      if (filterConfirmedStart === 'not_confirmed' && r.confirmedStartBooked) return false;
       if (search) {
         const s = search.toLowerCase();
         if (!r.customerName?.toLowerCase().includes(s) && !r.quoteNumber?.toLowerCase().includes(s) && !r.salesRepName?.toLowerCase().includes(s)) return false;
@@ -224,7 +227,7 @@ export default function PaymentSummary() {
       if (!b.quoteDateSold) return -1;
       return new Date(b.quoteDateSold) - new Date(a.quoteDateSold);
     });
-  }, [rows, filterStatus, filterRep, filterAging, filterConsultantPaid, search]);
+  }, [rows, filterStatus, filterRep, filterAging, filterConsultantPaid, filterConfirmedStart, search]);
 
   const kpis = useMemo(() => {
     const totalProjected = filtered.reduce((s, r) => s + r.total, 0);
@@ -426,6 +429,14 @@ export default function PaymentSummary() {
               <SelectItem value="all">All Consultant Payouts</SelectItem>
               <SelectItem value="unpaid">Consultant Unpaid</SelectItem>
               <SelectItem value="paid">Consultant Paid</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterConfirmedStart} onValueChange={setFilterConfirmedStart}>
+            <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Start Status</SelectItem>
+              <SelectItem value="confirmed">Confirmed Start ✓</SelectItem>
+              <SelectItem value="not_confirmed">Not Confirmed</SelectItem>
             </SelectContent>
           </Select>
         </div>
