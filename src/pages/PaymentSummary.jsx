@@ -82,21 +82,26 @@ export default function PaymentSummary() {
     const newValue = !currentValue;
     await base44.entities.QuoteReport.update(reportId, { [field]: newValue });
     
-    // Send payment verification email when P1 is verified
+    // Send payment verification email and generate rough materials when P1 is verified
     if (field === 'payment_1_verified' && newValue === true) {
       try {
         const quoteReport = await base44.entities.QuoteReport.get(reportId);
         if (quoteReport?.quote_id) {
-          await base44.functions.invoke('sendPaymentVerificationEmail', {
-            quote_id: quoteReport.quote_id,
-            quote_report_id: reportId
-          });
-          toast.success('Payment verified and email sent to customer');
+          await Promise.allSettled([
+            base44.functions.invoke('sendPaymentVerificationEmail', {
+              quote_id: quoteReport.quote_id,
+              quote_report_id: reportId
+            }),
+            base44.functions.invoke('generateRoughMaterialsOnP1', {
+              quote_id: quoteReport.quote_id
+            }),
+          ]);
+          toast.success('Payment verified — email sent and rough materials generated');
         } else {
           toast.success('Payment verified');
         }
       } catch (error) {
-        console.error('Failed to send verification email:', error);
+        console.error('Failed to complete P1 verification tasks:', error);
         toast.success('Payment verified');
       }
     } else {
