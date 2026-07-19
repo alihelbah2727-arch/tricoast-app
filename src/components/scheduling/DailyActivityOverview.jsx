@@ -110,21 +110,8 @@ function buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote
     const lead = q.lead_id ? leadByQuoteId[q.lead_id] : null;
     const leadIdDisplay = lead?.lead_number || q.lead_id?.slice(-6) || q.quote_number;
 
-    // P1 verified but not yet actioned
-    if (p1 && !q.scheduling_notified) {
-      pending.push({
-        id: `action-${q.id}`,
-        icon: Clock,
-        color: 'text-amber-600',
-        bg: 'bg-amber-50',
-        label: `Needs action — ${q.customer_name}`,
-        sub: `Lead #${leadIdDisplay}`,
-        linkTo: `/quote/${q.id}`,
-      });
-    }
-
-    // P1 verified, actioned, but tentative start not yet called
-    if (p1 && q.scheduling_notified && !q.called_tentative_start) {
+    // P1 verified but tentative start not yet called
+    if (p1 && !q.called_tentative_start) {
       pending.push({
         id: `schedule-${q.id}`,
         icon: CalendarDays,
