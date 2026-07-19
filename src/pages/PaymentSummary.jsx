@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
@@ -161,6 +161,7 @@ export default function PaymentSummary() {
         salesRepName: q.sales_rep_name || '—',
         renovationType: q.renovation_type || '—',
         quoteDateSold: q.quote_date || null,
+        jobStartDate: q.job_start_date || null,
         status: q.status,
         total: q.total || 0,
         consultantPaid: q.consultant_paid || false,
@@ -485,6 +486,17 @@ export default function PaymentSummary() {
                 <span className="text-xs text-muted-foreground">{row.renovationType}</span>
                 {row.quoteDateSold && (
                   <span className="text-xs text-muted-foreground">Sold: {new Date(row.quoteDateSold + 'T00:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                )}
+                {row.jobStartDate ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+                    <CalendarCheck className="w-3 h-3" />
+                    Job Start: {new Date(row.jobStartDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border">
+                    <CalendarCheck className="w-3 h-3 opacity-50" />
+                    No Start Date
+                  </span>
                 )}
                 <div className="ml-auto flex items-center gap-3 flex-wrap">
                   <div className="text-right">
