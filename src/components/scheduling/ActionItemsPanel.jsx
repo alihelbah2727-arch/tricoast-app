@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
  * Derives a list of contextual action items for a quote in the scheduling grid.
  * Each item: { id, icon, label, done, critical, action? }
  */
-function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
+function getActionItems({ quote, p1Verified, matEta, materialLineItems, onScheduleOpen, onScopeOpen }) {
   const items = [];
 
   // 1. P1 verified?
@@ -40,6 +40,7 @@ function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
         : `Enter material ETAs (${matEta.withEta}/${matEta.total} done)`,
       done: allEta,
       critical: !allEta,
+      action: 'scope',
       linkTo: `/quote/${quote.id}`,
     });
   }
@@ -52,7 +53,8 @@ function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
     label: hasStart ? 'Trade dates scheduled' : 'Schedule trade start dates',
     done: !!hasStart,
     critical: !hasStart && !!p1Verified,
-    linkTo: !hasStart ? `/quote/${quote.id}` : undefined,
+    action: hasStart ? undefined : 'schedule',
+    linkTo: !hasStart && !onScheduleOpen ? `/quote/${quote.id}` : undefined,
   });
 
   // 5. Scheduling notified / actioned?
@@ -67,8 +69,8 @@ function getActionItems({ quote, p1Verified, matEta, materialLineItems }) {
   return items;
 }
 
-export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLineItems, onToggleActioned, toggling }) {
-  const items = getActionItems({ quote, p1Verified, matEta, materialLineItems });
+export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLineItems, onToggleActioned, toggling, onScheduleOpen, onScopeOpen }) {
+  const items = getActionItems({ quote, p1Verified, matEta, materialLineItems, onScheduleOpen, onScopeOpen });
   const doneCount = items.filter(i => i.done).length;
   const total = items.length;
   const pct = Math.round((doneCount / total) * 100);
@@ -93,19 +95,35 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
       <ul className="space-y-1.5">
         {items.map((item) => {
           const Icon = item.icon;
+
+          const handleClick = (e) => {
+            if (item.id === 'notified') { onToggleActioned?.(); return; }
+            if (!item.done) {
+              if (item.action === 'schedule' && onScheduleOpen) { e.stopPropagation(); onScheduleOpen(); return; }
+              if (item.action === 'scope' && onScopeOpen) { e.stopPropagation(); onScopeOpen(); return; }
+            }
+          };
+
+          const isClickable = item.id === 'notified' ||
+            (!item.done && item.action === 'schedule' && onScheduleOpen) ||
+            (!item.done && item.action === 'scope' && onScopeOpen) ||
+            (!item.done && item.linkTo);
+
+          const showExternalLink = !item.done && item.linkTo && !(item.action === 'schedule' && onScheduleOpen) && !(item.action === 'scope' && onScopeOpen);
+          const showInlineAction = !item.done && (
+            (item.action === 'schedule' && onScheduleOpen) ||
+            (item.action === 'scope' && onScopeOpen)
+          );
+
           const content = (
             <li
               key={item.id}
               className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors
-                ${item.done
-                  ? 'text-muted-foreground'
-                  : item.critical
-                    ? 'bg-red-50 text-red-700'
-                    : 'bg-muted/50 text-foreground'}
-                ${item.id === 'notified' ? 'cursor-pointer hover:bg-amber-50 hover:text-amber-800' : ''}
-                ${item.linkTo && !item.done ? 'cursor-pointer hover:bg-blue-50 hover:text-blue-800' : ''}
+                ${item.done ? 'text-muted-foreground' : item.critical ? 'bg-red-50 text-red-700' : 'bg-muted/50 text-foreground'}
+                ${isClickable ? 'cursor-pointer hover:bg-blue-50 hover:text-blue-800' : ''}
+                ${item.id === 'notified' ? 'hover:bg-amber-50 hover:text-amber-800' : ''}
               `}
-              onClick={item.id === 'notified' ? onToggleActioned : undefined}
+              onClick={handleClick}
             >
               {item.done
                 ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
@@ -114,7 +132,10 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
                   : <Circle className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               }
               <span className={`flex-1 ${item.done ? 'line-through opacity-60' : 'font-medium'}`}>{item.label}</span>
-              {item.linkTo && !item.done && (
+              {showInlineAction && (
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 shrink-0">Open →</span>
+              )}
+              {showExternalLink && (
                 <ExternalLink className="w-3 h-3 shrink-0 opacity-50" />
               )}
               {item.id === 'notified' && toggling && (
@@ -123,7 +144,7 @@ export default function ActionItemsPanel({ quote, p1Verified, matEta, materialLi
             </li>
           );
 
-          if (item.linkTo && !item.done) {
+          if (showExternalLink) {
             return (
               <Link key={item.id} to={item.linkTo} onClick={e => e.stopPropagation()}>
                 {content}

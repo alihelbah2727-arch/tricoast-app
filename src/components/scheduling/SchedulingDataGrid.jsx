@@ -293,6 +293,8 @@ export default function SchedulingDataGrid({
                               materialLineItems={materialLineItems}
                               onToggleActioned={() => {}}
                               toggling={false}
+                              onScheduleOpen={() => onScheduleOpen?.(q)}
+                              onScopeOpen={() => onScopeOpen?.(q)}
                             />
                           </div>
 
