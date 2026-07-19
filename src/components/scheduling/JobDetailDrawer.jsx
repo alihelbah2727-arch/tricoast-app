@@ -305,7 +305,8 @@ export default function JobDetailDrawer({ quote, onClose }) {
             <InfoRow label="Sold Date" value={quote.updated_date && (quote.status === 'Sold' || quote.status === 'Sold Paid in Full') ? format(new Date(quote.updated_date), 'MMM d, yyyy') : null} />
           </Section>
 
-          {/* Financials */}
+          {/* Financials — hidden from data_admin */}
+          {user?.role !== 'data_admin' && (
           <Section title="Financials" icon={DollarSign} defaultOpen={false}>
             {(() => {
               const computedMgmtFee = quote.management_fee_enabled
@@ -406,6 +407,7 @@ export default function JobDetailDrawer({ quote, onClose }) {
               </div>
             )}
           </Section>
+          )}
 
           {/* Contract Details */}
           <Section title="Contract" icon={PenLine} defaultOpen={false}>
