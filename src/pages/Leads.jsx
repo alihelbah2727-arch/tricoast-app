@@ -339,7 +339,9 @@ export default function Leads() {
     const seen = new Map(); // key -> earliest lead
     const extras = []; // leads that are duplicates of an already-seen lead
     for (const lead of topLevel) {
-      const key = lead.email?.toLowerCase().trim() || `${lead.customer_name?.toLowerCase().trim()}|${lead.phone?.trim()}`;
+      const key = lead.email?.toLowerCase().trim()
+        ? `${lead.email.toLowerCase().trim()}|${lead.customer_name?.toLowerCase().trim()}`
+        : `${lead.customer_name?.toLowerCase().trim()}|${lead.phone?.trim()}`;
       if (!key) { seen.set(lead.id, lead); continue; }
       if (!seen.has(key)) {
         seen.set(key, lead);
@@ -352,7 +354,9 @@ export default function Leads() {
     // Build a map: for each extra, find the primary by same key and attach
     const virtualChildren = [...children];
     for (const extra of extras) {
-      const key = extra.email?.toLowerCase().trim() || `${extra.customer_name?.toLowerCase().trim()}|${extra.phone?.trim()}`;
+      const key = extra.email?.toLowerCase().trim()
+        ? `${extra.email.toLowerCase().trim()}|${extra.customer_name?.toLowerCase().trim()}`
+        : `${extra.customer_name?.toLowerCase().trim()}|${extra.phone?.trim()}`;
       const primary = seen.get(key);
       if (primary) {
         virtualChildren.push({ ...extra, parent_lead_id: primary.id });
