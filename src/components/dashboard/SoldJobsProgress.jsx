@@ -145,12 +145,6 @@ const TIMELINE_STEPS = [
     date:  (q, r, od) => null,
   },
   {
-    key: 'online_materials_ordered',
-    label: 'Online Materials Ordered',
-    check: (q, r, od) => !!(od && od[q.id]),
-    date:  (q, r, od) => (od && od[q.id]) || null,
-  },
-  {
     key: 'trade_scheduled',
     label: 'Tentative Dates Scheduled',
     check: (q, r, od) => !!(q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)),
@@ -159,6 +153,12 @@ const TIMELINE_STEPS = [
       const dates = Object.values(q.trade_start_dates).filter(Boolean).sort();
       return dates[0] || null;
     },
+  },
+  {
+    key: 'online_materials_ordered',
+    label: 'Online Materials Ordered',
+    check: (q, r, od) => !!(od && od[q.id]),
+    date:  (q, r, od) => (od && od[q.id]) || null,
   },
   {
     key: 'confirmed_called',

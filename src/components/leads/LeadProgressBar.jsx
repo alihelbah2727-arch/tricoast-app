@@ -11,6 +11,7 @@ const TIMELINE_STEPS = [
   { key: 'rough_materials_sent',      label: 'Sent to PM for Approval',    check: (l, q, r, mo) => !!r?.payment_1_verified && !!q?.project_manager_email },
   { key: 'tentative_called',          label: 'Tentative Start Called',     check: (l, q, r, mo) => !!q?.called_tentative_start },
   { key: 'trade_scheduled',   label: 'Tentative Dates Scheduled', check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)) },
+  { key: 'online_materials_ordered', label: 'Online Materials Ordered', check: (l, q, r, mo) => !!(mo) },
   { key: 'confirmed_called',  label: 'Start Date Confirmed',    check: (l, q, r, mo) => !!q?.called_confirmed_start },
   { key: 'materials_onsite',  label: 'Materials On-Site',       check: (l, q, r, mo) => !!q?.materials_completion_notified },
   { key: 'actioned',          label: 'Actioned / In Progress',  check: (l, q, r, mo) => !!q?.scheduling_notified },
