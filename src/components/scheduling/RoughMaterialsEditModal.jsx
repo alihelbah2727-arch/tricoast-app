@@ -1,20 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink } from 'lucide-react';
+import { Hammer, Loader2, Plus, Trash2, Save, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function RoughMaterialsEditModal({ quote, open, onClose }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [saving, setSaving] = useState(null); // item id being saved
   const [deleting, setDeleting] = useState(null);
   const [localItems, setLocalItems] = useState(null); // null = use query data
+  const [approving, setApproving] = useState(false);
+  const [approved, setApproved] = useState(false);
 
   const { data: roughLists = [], isLoading: loadingLists } = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
@@ -73,6 +78,24 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
       toast.error('Failed to delete item');
     }
     setDeleting(null);
+  };
+
+  const approveList = async () => {
+    if (!latestList?.id) return;
+    setApproving(true);
+    try {
+      await base44.entities.RoughMaterialList.update(latestList.id, {
+        status: 'approved',
+        approved_by: user?.full_name || user?.email || 'PM',
+        approved_at: new Date().toISOString(),
+      });
+      setApproved(true);
+      toast.success('Rough materials approved');
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+    } catch {
+      toast.error('Failed to approve');
+    }
+    setApproving(false);
   };
 
   const addItem = async () => {
@@ -262,7 +285,25 @@ export default function RoughMaterialsEditModal({ quote, open, onClose }) {
           )}
         </div>
 
-        <div className="border-t pt-3 flex justify-end">
+        <div className="border-t pt-3 flex items-center justify-between">
+          <div>
+            {latestList && (
+              approved || latestList.status === 'approved' ? (
+                <span className="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+                  <CheckCircle2 className="w-4 h-4" /> Approved
+                </span>
+              ) : (
+                <Button
+                  onClick={approveList}
+                  disabled={approving}
+                  className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  {approving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                  Approve Rough Materials
+                </Button>
+              )
+            )}
+          </div>
           <Button variant="outline" onClick={onClose}>Done</Button>
         </div>
       </DialogContent>

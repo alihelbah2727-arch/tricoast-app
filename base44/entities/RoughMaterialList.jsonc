@@ -27,10 +27,20 @@
       "type": "string",
       "enum": [
         "draft",
-        "final"
+        "final",
+        "approved"
       ],
       "default": "final",
-      "description": "List status"
+      "description": "List status \u2014 approved means PM has reviewed and signed off"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "Name or email of PM who approved this list"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the list was approved"
     },
     "item_count": {
       "type": "number",
