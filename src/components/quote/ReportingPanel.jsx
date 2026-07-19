@@ -4,7 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
 
-export default function ReportingPanel({ report, setReport, readOnly = false, onLeadIdChange }) {
+export default function ReportingPanel({ report, setReport, readOnly = false }) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const isFinance = user?.role === 'finance';
@@ -42,16 +42,7 @@ export default function ReportingPanel({ report, setReport, readOnly = false, on
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <Label className="text-xs text-muted-foreground mb-1.5 block">Lead ID</Label>
-          <Input
-            value={report.lead_id || ''}
-            onChange={e => {
-              set('lead_id', e.target.value);
-              if (onLeadIdChange) onLeadIdChange(e.target.value);
-            }}
-            placeholder="Lead reference ID"
-            readOnly={readOnly}
-            disabled={readOnly}
-          />
+          <Input value={report.lead_id || ''} onChange={e => set('lead_id', e.target.value)} placeholder="Lead reference ID" readOnly={readOnly} disabled={readOnly} />
         </div>
       </div>
 
