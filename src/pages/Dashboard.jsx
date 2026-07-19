@@ -345,10 +345,10 @@ export default function Dashboard() {
             <StatCard
               label="Sold Quotes"
               value={kpis.soldQuotes.length}
-              sub={`${formatCurrency(totalRevenue)} total`}
+              sub={isDataAdmin ? undefined : `${formatCurrency(totalRevenue)} total`}
               icon={CheckCircle2}
               color="bg-amber-100 text-amber-700"
-              onClick={() => setSoldDrilldownOpen(true)}
+              onClick={isDataAdmin ? undefined : () => setSoldDrilldownOpen(true)}
             />
             {isAdmin && (
               <StatCard
