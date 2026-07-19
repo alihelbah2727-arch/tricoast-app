@@ -392,18 +392,18 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
                 const voc = quote.voc_review_status || 'none';
                 if (voc === 'approved') return <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Approved ✓</span>;
                 if (voc === 'declined') return <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Declined</span>;
-                if (voc === 'requested') return (
+                // 'none' or 'requested' — PM can send VOC directly or approve/decline
+                return (
                   <span className="inline-flex items-center gap-1">
-                    <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Review</span>
+                    {voc === 'requested' && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1"><Star className="w-3 h-3" />VOC Sent</span>}
                     {vocLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" /> : (
                       <>
-                        <button onClick={() => handleVocAction('approved')} title="Approve — send survey to customer" className="text-xs bg-emerald-100 text-emerald-700 hover:bg-emerald-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 transition-colors"><CheckCircle2 className="w-3 h-3" />Approve</button>
-                        <button onClick={() => handleVocAction('declined')} title="Decline — customer not ready" className="text-xs bg-red-100 text-red-700 hover:bg-red-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 transition-colors"><XCircle className="w-3 h-3" />Decline</button>
+                        <button onClick={() => handleVocAction('approved')} title="Send VOC survey to customer now" className="text-xs bg-emerald-100 text-emerald-700 hover:bg-emerald-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 transition-colors"><CheckCircle2 className="w-3 h-3" />{voc === 'none' ? 'Send VOC' : 'Approve & Send'}</button>
+                        <button onClick={() => handleVocAction('declined')} title="Mark customer not ready for VOC" className="text-xs bg-red-100 text-red-700 hover:bg-red-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 transition-colors"><XCircle className="w-3 h-3" />Not Ready</button>
                       </>
                     )}
                   </span>
                 );
-                return null;
               })()}
             </div>
             <p className="text-xs text-muted-foreground">{quote.quote_number} · {quote.renovation_type} · {quote.customer_address}</p>
