@@ -172,6 +172,12 @@ const TIMELINE_STEPS = [
     check: (q, r, od) => q.status === 'Sold Paid in Full' && q.documentation_status === 'complete',
     date:  (q, r, od) => null,
   },
+  {
+    key: 'voc',
+    label: 'VOC',
+    check: (q, r, od) => q.voc_review_status === 'approved' || q.voc_review_status === 'declined',
+    date:  (q, r, od) => q.voc_review_responded_at || null,
+  },
 ];
 
 // VOC status badge config — defined before JobProgressRow uses it
