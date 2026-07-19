@@ -391,7 +391,7 @@ export default function SchedulingDashboard() {
 
   const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
     queryKey: ['scheduling-quotes'],
-    queryFn: () => base44.entities.Quote.list('-updated_date', 1000),
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'] } }, '-updated_date', 2000),
   });
 
   const servicesByQuote = {};
