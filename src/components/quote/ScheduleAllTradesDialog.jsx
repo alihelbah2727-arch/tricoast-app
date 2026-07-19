@@ -553,7 +553,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             />
           </div>
 
-          {materialOrderDate && (
+          {materialOrderDate && dateType === 'confirmed' && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5 text-xs">
               <div className="font-semibold text-amber-800 flex items-center gap-1.5">
                 <Bell className="w-3.5 h-3.5" /> Notifications that will be sent:
@@ -566,9 +566,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                    <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
                  )}
                </ul>
-              {dateType === 'tentative' && (
-                <p className="text-amber-600 italic pt-0.5">Note: date is tentative — notifications will indicate this.</p>
-              )}
             </div>
           )}
         </div>
