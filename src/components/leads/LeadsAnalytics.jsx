@@ -18,7 +18,7 @@ const STATUS_COLORS = {
   'No Opportunity': '#64748b',
 };
 
-export default function LeadsAnalytics({ leads, salesReps, isAdmin }) {
+export default function LeadsAnalytics({ leads, salesReps, isAdmin, showRepPerformance = true }) {
   // Fetch ALL sold quotes directly to avoid pagination gaps in the parent's allQuotes list
   const { data: soldQuotes = [] } = useQuery({
     queryKey: ['sold-quotes-analytics'],
@@ -254,8 +254,8 @@ export default function LeadsAnalytics({ leads, salesReps, isAdmin }) {
         </Card>
       )}
 
-      {/* Rep Performance Table (admin only) */}
-      {isAdmin && repData.length > 0 && (
+      {/* Rep Performance Table (admin only, not shown to data_admin) */}
+      {isAdmin && showRepPerformance && repData.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold">Rep Performance</CardTitle>
