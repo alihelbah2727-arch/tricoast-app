@@ -90,21 +90,94 @@ function getJobStage(quote, report) {
 }
 
 const TIMELINE_STEPS = [
-  { key: 'rep_signed',       label: 'Rep Signature',             check: (q, r, od) => !!q.rep_signature,                                                                      date: (q, r, od) => q.rep_signature_date || null },
-  { key: 'contract_signed',  label: 'Contract Signed',           check: (q, r, od) => !!(q.customer_signature_date || q.customer_signature),                                  date: (q, r, od) => q.customer_signature_date || null },
-  { key: 'p1_verified',      label: 'Payment 1 Verified',        check: (q, r, od) => !!r?.payment_1_verified,                                                                date: (q, r, od) => r?.payment_1_date || null },
-  { key: 'tentative_called', label: 'Tentative Start Called',    check: (q, r, od) => !!q.called_tentative_start,                                                             date: (q, r, od) => null },
-  { key: 'online_materials', label: 'Online Materials Ordered',  check: (q, r, od) => !!(od && od[q.id]),                                                                     date: (q, r, od) => (od && od[q.id]) || null },
-  { key: 'trade_scheduled',  label: 'Tentative Dates Scheduled', check: (q, r, od) => !!(q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)),            date: (q, r, od) => { if (!q.trade_start_dates) return null; const d = Object.values(q.trade_start_dates).filter(Boolean).sort(); return d[0] || null; } },
-  { key: 'confirmed_called', label: 'Start Date Confirmed',      check: (q, r, od) => !!q.called_confirmed_start,                                                             date: (q, r, od) => null },
-  { key: 'materials_onsite', label: 'Materials On-Site',         check: (q, r, od) => !!q.materials_completion_notified,                                                      date: (q, r, od) => null },
-  { key: 'actioned',         label: 'Actioned / In Progress',    check: (q, r, od) => !!q.scheduling_notified,                                                                date: (q, r, od) => null },
-  { key: 'p2_verified',      label: 'Payment 2 Verified',        check: (q, r, od) => !!r?.payment_2_verified,                                                                date: (q, r, od) => r?.payment_2_date || null },
-  { key: 'p3_verified',      label: 'Payment 3 Verified',        check: (q, r, od) => !!r?.payment_3_verified,                                                                date: (q, r, od) => r?.payment_3_date || null },
-  { key: 'paid_in_full',     label: 'Paid in Full',              check: (q, r, od) => q.status === 'Sold Paid in Full',                                                       date: (q, r, od) => r?.payment_3_date || r?.payment_2_date || null },
-  { key: 'completed',        label: 'Completed',                 check: (q, r, od) => q.status === 'Sold Paid in Full' && q.documentation_status === 'complete',             date: (q, r, od) => null },
-  { key: 'voc_sent',         label: 'VOC Sent',                  check: (q, r, od) => !!(q.voc_review_status && q.voc_review_status !== 'none'),                             date: (q, r, od) => q.voc_review_requested_at || null },
-  { key: 'voc',              label: 'VOC Complete',              check: (q, r, od) => q.voc_review_status === 'approved' || q.voc_review_status === 'declined',              date: (q, r, od) => q.voc_review_responded_at || null },
+  {
+    key: 'rep_signed',
+    label: 'Rep Signature',
+    check: (q, r, od) => !!q.rep_signature,
+    date:  (q, r, od) => q.rep_signature_date || null,
+  },
+  {
+    key: 'contract_signed',
+    label: 'Contract Signed',
+    check: (q, r, od) => !!(q.customer_signature_date || q.customer_signature),
+    date:  (q, r, od) => q.customer_signature_date || null,
+  },
+  {
+    key: 'p1_verified',
+    label: 'Payment 1 Verified',
+    check: (q, r, od) => !!r?.payment_1_verified,
+    date:  (q, r, od) => r?.payment_1_date || null,
+  },
+  {
+    key: 'tentative_called',
+    label: 'Tentative Start Called',
+    check: (q, r, od) => !!q.called_tentative_start,
+    date:  (q, r, od) => null,
+  },
+  {
+    key: 'online_materials_ordered',
+    label: 'Online Materials Ordered',
+    check: (q, r, od) => !!(od && od[q.id]),
+    date:  (q, r, od) => (od && od[q.id]) || null,
+  },
+  {
+    key: 'trade_scheduled',
+    label: 'Tentative Dates Scheduled',
+    check: (q, r, od) => !!(q.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)),
+    date:  (q, r, od) => {
+      if (!q.trade_start_dates) return null;
+      const dates = Object.values(q.trade_start_dates).filter(Boolean).sort();
+      return dates[0] || null;
+    },
+  },
+  {
+    key: 'confirmed_called',
+    label: 'Start Date Confirmed',
+    check: (q, r, od) => !!q.called_confirmed_start,
+    date:  (q, r, od) => null,
+  },
+  {
+    key: 'materials_onsite',
+    label: 'Materials On-Site',
+    check: (q, r, od) => !!q.materials_completion_notified,
+    date:  (q, r, od) => null,
+  },
+  {
+    key: 'actioned',
+    label: 'Actioned / In Progress',
+    check: (q, r, od) => !!q.scheduling_notified,
+    date:  (q, r, od) => null,
+  },
+  {
+    key: 'p2_verified',
+    label: 'Payment 2 Verified',
+    check: (q, r, od) => !!r?.payment_2_verified,
+    date:  (q, r, od) => r?.payment_2_date || null,
+  },
+  {
+    key: 'p3_verified',
+    label: 'Payment 3 Verified',
+    check: (q, r, od) => !!r?.payment_3_verified,
+    date:  (q, r, od) => r?.payment_3_date || null,
+  },
+  {
+    key: 'paid_in_full',
+    label: 'Paid in Full',
+    check: (q, r, od) => q.status === 'Sold Paid in Full',
+    date:  (q, r, od) => r?.payment_3_date || r?.payment_2_date || null,
+  },
+  {
+    key: 'completed',
+    label: 'Completed',
+    check: (q, r, od) => q.status === 'Sold Paid in Full' && q.documentation_status === 'complete',
+    date:  (q, r, od) => null,
+  },
+  {
+    key: 'voc',
+    label: 'VOC',
+    check: (q, r, od) => q.voc_review_status === 'approved' || q.voc_review_status === 'declined',
+    date:  (q, r, od) => q.voc_review_responded_at || null,
+  },
 ];
 
 // VOC status badge config — defined before JobProgressRow uses it
