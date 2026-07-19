@@ -11,8 +11,8 @@ const TIMELINE_STEPS = [
   { key: 'rough_materials_sent',      label: 'Sent to PM for Approval',    check: (l, q, r, mo) => !!r?.payment_1_verified && !!q?.project_manager_email },
   { key: 'tentative_called',          label: 'Tentative Start Called',     check: (l, q, r, mo) => !!q?.called_tentative_start },
   { key: 'trade_scheduled',   label: 'Tentative Dates Scheduled', check: (l, q, r, mo) => !!(q?.trade_start_dates && Object.values(q.trade_start_dates).some(v => v)) },
-  { key: 'confirmed_called',  label: 'Start Date Confirmed',    check: (l, q, r, mo) => !!q?.called_confirmed_start },
   { key: 'online_materials_ordered', label: 'Online Materials Ordered', check: (l, q, r, mo, od) => !!(q && od && od[q.id]) },
+  { key: 'confirmed_called',  label: 'Start Date Confirmed',    check: (l, q, r, mo) => !!q?.called_confirmed_start },
   { key: 'materials_onsite',  label: 'Materials On-Site',       check: (l, q, r, mo) => !!q?.materials_completion_notified || !!mo?.materials_arrived_date },
   { key: 'actioned',          label: 'Actioned / In Progress',  check: (l, q, r, mo) => !!q?.scheduling_notified },
   { key: 'p2_verified',       label: 'Payment 2 Verified',      check: (l, q, r, mo) => !!r?.payment_2_verified },
@@ -23,7 +23,7 @@ const TIMELINE_STEPS = [
 
 const LOST_STATUSES = ['Lost', 'No Opportunity', 'Cancelled'];
 
-function getProgress(lead, quote, report, materialOrder, onlineOrderDateByQuote = {}) {
+function getProgress(lead, quote, report, materialOrder) {
   if (LOST_STATUSES.includes(lead?.status)) {
     return { percent: 0, stage: 'Lost', color: 'bg-slate-400' };
   }
@@ -35,11 +35,10 @@ function getProgress(lead, quote, report, materialOrder, onlineOrderDateByQuote 
     { pct: 24,  stage: 'Quote Created',             color: 'bg-purple-400',  check: () => !!quote },
     { pct: 32,  stage: 'Contract Signed',           color: 'bg-cyan-500',    check: () => !!(quote?.customer_signature_date || quote?.customer_signature) },
     { pct: 40,  stage: 'Payment 1 Verified',        color: 'bg-teal-500',    check: () => !!report?.payment_1_verified },
-    { pct: 48,  stage: 'Tentative Start Called',    color: 'bg-indigo-400',  check: () => !!quote?.called_tentative_start },
-    { pct: 56,  stage: 'Tentative Dates Scheduled', color: 'bg-indigo-500',  check: () => !!(quote?.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v)) },
-    { pct: 63,  stage: 'Start Date Confirmed',      color: 'bg-indigo-600',  check: () => !!quote?.called_confirmed_start },
-    { pct: 70,  stage: 'Materials Ordered',         color: 'bg-cyan-500',    check: () => !!(onlineOrderDateByQuote?.[quote?.id]) },
-    { pct: 77,  stage: 'Materials On-Site',         color: 'bg-blue-600',    check: () => !!quote?.materials_completion_notified || !!materialOrder?.materials_arrived_date },
+    { pct: 50,  stage: 'Tentative Start Called',    color: 'bg-indigo-400',  check: () => !!quote?.called_tentative_start },
+    { pct: 58,  stage: 'Tentative Dates Scheduled', color: 'bg-indigo-500',  check: () => !!(quote?.trade_start_dates && Object.values(quote.trade_start_dates).some(v => v)) },
+    { pct: 65,  stage: 'Start Date Confirmed',      color: 'bg-indigo-600',  check: () => !!quote?.called_confirmed_start },
+    { pct: 73,  stage: 'Materials On-Site',         color: 'bg-blue-600',    check: () => !!quote?.materials_completion_notified || !!materialOrder?.materials_arrived_date },
     { pct: 80,  stage: 'Actioned / In Progress',    color: 'bg-violet-400',  check: () => !!quote?.scheduling_notified },
     { pct: 88,  stage: 'Payment 2 Verified',        color: 'bg-purple-500',  check: () => !!report?.payment_2_verified },
     { pct: 92,  stage: 'Payment 3 Verified',        color: 'bg-emerald-500', check: () => !!report?.payment_3_verified },
@@ -99,7 +98,7 @@ function StepsTooltip({ lead, quote, report, materialOrder, onlineOrderDateByQuo
 }
 
 export default function LeadProgressBar({ lead, quote, report, materialOrder, onlineOrderDateByQuote = {}, schedulingData }) {
-  const { percent, stage, color } = getProgress(lead, quote, report, materialOrder, onlineOrderDateByQuote);
+  const { percent, stage, color } = getProgress(lead, quote, report, materialOrder);
   const [anchorRect, setAnchorRect] = useState(null);
   const ref = useRef(null);
 
