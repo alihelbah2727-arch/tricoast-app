@@ -234,7 +234,58 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
               old ? old.map(q => q.id === quoteId ? { ...q, called_tentative_start: true, scheduling_notified: true } : q) : old
             );
             queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-            toast.success('Marked tentative start called');
+            // Send tentative start email to customer
+            if (q?.customer_email) {
+              const startDates = Object.values(q.trade_start_dates || {}).filter(Boolean).sort();
+              const startDateStr = startDates[0]
+                ? (() => { try { return new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(startDates[0] + 'T12:00:00')); } catch { return startDates[0]; } })()
+                : 'TBD';
+              try {
+                await base44.integrations.Core.SendEmail({
+                  to: q.customer_email,
+                  subject: `Tentative Start Date — Your ${q.renovation_type || 'Renovation'} Project (${q.quote_number || ''})`,
+                  body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222;line-height:1.6;">
+<p>Hello ${q.customer_name},</p>
+<p>We have you as a tentative start for the week of <strong>${startDateStr}</strong>.</p>
+<p>TriCoast Renovations will confirm your start date the week before your tentative start date. We will be contacting you Thursday <strong>${startDateStr}</strong>, to confirm exactly which day the week we will be starting.</p>
+<p>Your salesperson will email you the below renovation package with all details and selected materials for your project — please review and share your feedback and/or approval in a timely manner.</p>
+<p><strong>Package includes:</strong></p>
+<ol style="padding-left:20px;"><li>Final Project Scope</li><li>Material List</li><li>Drawings</li></ol>
+<p><em>If you have already reviewed and approved the above listed items with your salesperson, please disregard this portion of the email.</em></p>
+<h3 style="color:#333;margin-top:20px;">Customer Home Guideline:</h3>
+<ul style="padding-left:20px;">
+  <li>If possible, please empty the room being renovated of its contents prior to the start date of your project.</li>
+  <li>Please remove any paintings/mirrors/pictures from any opposite walls as well as hallways prior to your start date and for the duration of your project.</li>
+  <li>Animals must be kept in a separate room or a blocked off area away from contractors.</li>
+</ul>
+<h3 style="color:#333;margin-top:20px;">Installation Service:</h3>
+<ul style="padding-left:20px;">
+  <li>A project manager along with our installer will arrive between <strong>9:00 AM – 10:00 AM</strong>.</li>
+  <li>On the first day of your project, a TriCoast project manager will provide you with their contact information and review the scope of work with you.</li>
+  <li>Day 1–2 will be the loudest due to demolition. Please notify other parties as necessary.</li>
+  <li>Installers will work from around <strong>9:00 AM – 4:00 PM, Monday – Friday</strong>.</li>
+  <li>Please note that your project manager will be installing a lockbox on start date. Kindly ensure that you have an extra key available at that time.</li>
+</ul>
+<p><em>NOTE: If you are in a condominium, not all the above may apply.</em></p>
+<h3 style="color:#333;margin-top:20px;">Washroom Access</h3>
+<p>During the period of work on your home, we will require a functional bathroom for our contractors to access and use.</p>
+<ul style="padding-left:20px;">
+  <li><strong>No Fee:</strong> If you live in a condo, you can contact your property management to ensure that our contractors have access to the public washroom on your condo property.</li>
+  <li><strong>Fee: $395.00.</strong> If you live in either a condo or a home and do not offer access to a bathroom, we will charge a fee of $395.00 to cover the cost of either a porta potty rental or travel to the closest public washroom.</li>
+</ul>
+<p>Please contact your sales representative or project manager with any issues or concerns.</p>
+<p>Thank you once again for the opportunity to work in your home.</p>
+<br/>
+<p style="color:#444;"><strong>TRICOAST RENOVATIONS LTD.</strong><br/>10 – 4 Abacus Road<br/>Brampton, ON L6T 5J6<br/>Tel: (905) 669-7298<br/>Email: admin@tricoastrenos.com<br/><a href="http://www.tricoastrenos.com" style="color:#e05c20;">www.tricoastrenos.com</a></p>
+</div>`,
+                });
+                toast.success('Marked called & tentative start email sent');
+              } catch {
+                toast.warning('Marked called, but email failed to send');
+              }
+            } else {
+              toast.success('Marked tentative start called');
+            }
           } catch { toast.error('Failed to update'); }
           setMarkingActioned(null);
         }, className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
