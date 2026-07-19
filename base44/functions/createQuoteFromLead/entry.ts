@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     const quote = await base44.asServiceRole.entities.Quote.create({
       customer_id: customerId,
       quote_number: generateQuoteNumber(lead.booking_id),
-      lead_id: lead.booking_id || lead_id,
+      lead_id: lead_id,
       customer_name: lead.customer_name || '',
       customer_email: lead.email || '',
       customer_phone: lead.phone || '',
@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
     await base44.asServiceRole.entities.QuoteReport.create({
       quote_id: quote.id,
       site_visit_date: lead.site_visit_date || '',
-      lead_id: lead.booking_id || lead_id,
+      lead_id: lead_id,
     });
 
     // Mark the lead so we don't create duplicates
