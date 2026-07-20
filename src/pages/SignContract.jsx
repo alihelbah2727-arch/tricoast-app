@@ -18,8 +18,11 @@ const HD_LOGO = (
 export default function SignContract() {
   const { id } = useParams();
   const canvasRef = useRef(null);
+  const fileInputRef = useRef(null);
   const [drawing, setDrawing] = useState(false);
   const [hasSig, setHasSig] = useState(false);
+  const [sigMode, setSigMode] = useState('draw'); // 'draw' | 'type' | 'upload'
+  const [uploadedDataUrl, setUploadedDataUrl] = useState(null);
   const [quote, setQuote] = useState(null);
   const [services, setServices] = useState([]);
   const [materials, setMaterials] = useState([]);
@@ -102,16 +105,32 @@ export default function SignContract() {
     const canvas = canvasRef.current;
     if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
     setHasSig(false);
+    setUploadedDataUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setUploadedDataUrl(ev.target.result);
+      setHasSig(true);
+      setPrintedName('');
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = async () => {
-    if (!hasSig && !printedName.trim()) { setError('Please draw your signature or type your full name before submitting.'); return; }
+    if (!hasSig && !printedName.trim()) { setError('Please provide a signature before submitting.'); return; }
     setError('');
     setSubmitting(true);
 
     try {
       let signatureData = null;
-      if (hasSig) {
+      if (sigMode === 'upload' && uploadedDataUrl) {
+        signatureData = uploadedDataUrl;
+      } else if (hasSig) {
         signatureData = canvasRef.current.toDataURL('image/png');
       } else if (printedName.trim()) {
         const offscreen = document.createElement('canvas');
@@ -454,7 +473,7 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
             <p className="text-center text-sm text-amber-700 font-medium mb-3">Please confirm you have read the contract above before signing.</p>
           )}
           <div className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-4 border-b pb-2">Your Signature</div>
-          <div className="mb-3">
+          <div className="mb-4">
             <label className="text-xs text-gray-500 block mb-1">Date Signed</label>
             <input
               type="date"
@@ -463,43 +482,69 @@ ${validMats.length > 0 ? `<div class="section">Material Allowances</div>
               className="border border-gray-300 rounded px-3 py-1.5 text-sm"
             />
           </div>
-          <div className="mb-4">
-            <label className="text-xs text-gray-500 block mb-1">Full Name (typed signature)</label>
-            <input
-              type="text"
-              value={printedName}
-              onChange={e => { setPrintedName(e.target.value); if (hasSig) clearSig(); }}
-              placeholder="Type your full name here..."
-              className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full max-w-xs"
-            />
+          {/* Signature mode tabs */}
+          <div className="flex gap-2 mb-4">
+            {[{ key: 'draw', label: '✏️ Draw' }, { key: 'type', label: '⌨️ Type' }, { key: 'upload', label: '📎 Upload' }].map(({ key, label }) => (
+              <button key={key} onClick={() => { setSigMode(key); clearSig(); setPrintedName(''); }}
+                className={`px-3 py-1.5 text-xs rounded-md font-medium border transition-colors ${sigMode === key ? 'bg-orange-500 text-white border-orange-500' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}`}>
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="text-xs text-gray-400 mb-2 text-center">— or draw your signature below —</div>
-          <div className="border-2 border-dashed border-gray-300 rounded-lg bg-gray-50 relative mb-3">
-            <canvas
-              ref={canvasRef}
-              width={700}
-              height={160}
-              className="w-full cursor-crosshair rounded-lg touch-none"
-              onMouseDown={startDraw}
-              onMouseMove={draw}
-              onMouseUp={stopDraw}
-              onMouseLeave={stopDraw}
-              onTouchStart={startDraw}
-              onTouchMove={draw}
-              onTouchEnd={stopDraw}
-            />
-            {!hasSig && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-gray-400 text-sm">
-                Sign here with your mouse or finger
-              </div>
-            )}
-          </div>
+
+          {sigMode === 'type' && (
+            <div className="mb-4">
+              <label className="text-xs text-gray-500 block mb-1">Full Name (typed signature)</label>
+              <input
+                type="text"
+                value={printedName}
+                onChange={e => setPrintedName(e.target.value)}
+                placeholder="Type your full name here..."
+                className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full max-w-xs"
+              />
+            </div>
+          )}
+
+          {sigMode === 'draw' && (
+            <div className="border-2 border-dashed border-gray-300 rounded-lg bg-gray-50 relative mb-3">
+              <canvas
+                ref={canvasRef}
+                width={700}
+                height={160}
+                className="w-full cursor-crosshair rounded-lg touch-none"
+                onMouseDown={startDraw}
+                onMouseMove={draw}
+                onMouseUp={stopDraw}
+                onMouseLeave={stopDraw}
+                onTouchStart={startDraw}
+                onTouchMove={draw}
+                onTouchEnd={stopDraw}
+              />
+              {!hasSig && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-gray-400 text-sm">
+                  Sign here with your mouse or finger
+                </div>
+              )}
+            </div>
+          )}
+
+          {sigMode === 'upload' && (
+            <div className="mb-4 space-y-3">
+              <label className="text-xs text-gray-500 block">Upload a photo or scan of your signature (PNG, JPG)</label>
+              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="text-sm" />
+              {uploadedDataUrl && (
+                <div className="border border-gray-200 rounded-lg p-3 bg-gray-50 inline-block">
+                  <img src={uploadedDataUrl} alt="Uploaded signature" className="max-h-20" />
+                </div>
+              )}
+            </div>
+          )}
           {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
           <div className="flex gap-3">
             <button onClick={clearSig} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Clear</button>
             <button
               onClick={handleSubmit}
-              disabled={submitting || (!hasSig && !printedName.trim())}
+              disabled={submitting || (sigMode === 'draw' && !hasSig) || (sigMode === 'type' && !printedName.trim()) || (sigMode === 'upload' && !uploadedDataUrl)}
               className="px-6 py-2 text-sm bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 disabled:opacity-50 flex items-center gap-2"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
