@@ -672,7 +672,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 </span>
                 {action.isCall && (
                   <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
-                    {action.done ? 'Done ✓' : 'Mark done'}
+                    {action.done ? 'Done ✓' : 'Action'}
                   </span>
                 )}
                 {action.sent && !action.isCall && (
