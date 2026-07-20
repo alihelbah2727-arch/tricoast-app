@@ -136,6 +136,8 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       const body = `
         <p>Please find the Purchase Order details for quote <strong>${quote.quote_number}</strong>.</p>
         <p><strong>Customer:</strong> ${quote.customer_name}<br/>
+        ${quote.store_number ? `<strong>Store:</strong> #${quote.store_number}${quote.store_name ? ` — ${quote.store_name}` : ''}<br/>` : ''}
+        ${quote.district ? `<strong>District:</strong> ${quote.district}<br/>` : ''}
         <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
         <table style="width:100%;border-collapse:collapse;margin:20px 0">
           <thead>
