@@ -96,7 +96,7 @@ function buildIsmEmailBody(weekQuotes, weekLabel) {
 
 const ISM_SETTING_KEY = 'ism_email_recipients';
 
-export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false }) {
+export default function SchedulingEmailActions({ quote, allQuotes = [], compact = false, onScheduleOpen }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -193,6 +193,10 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       isCall: true,
       done: tentativeDone,
       send: async () => {
+        // Open the schedule panel to book the start date
+        if (!tentativeDone && onScheduleOpen) {
+          onScheduleOpen(quote);
+        }
         await toggleCallAction('tentative', 'called_tentative_start', tentativeDone, 'Tentative call');
         if (!tentativeDone && customerEmail) {
           setSending('tentative_email');
@@ -278,6 +282,10 @@ Email: admin@tricoastrenos.com<br/>
       isCall: true,
       done: confirmedDone,
       send: async () => {
+        // Open the schedule panel to book the confirmed start date
+        if (!confirmedDone && onScheduleOpen) {
+          onScheduleOpen(quote);
+        }
         await toggleCallAction('confirmed', 'called_confirmed_start', confirmedDone, 'Confirmed call');
         // Auto-send confirmation email when marking as done (not when unmarking)
         if (!confirmedDone && customerEmail) {
