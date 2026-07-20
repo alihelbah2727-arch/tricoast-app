@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useCatalogRegions } from '@/hooks/useCatalogRegions';
 import { base44 } from '@/api/base44Client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,11 +29,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
     setShowNewCustomer(true);
   };
 
-  const CANADIAN_REGIONS = [
-    'Alberta', 'Calgary', 'Edmonton', 'Red Deer', 'British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna', 'Manitoba', 'New Brunswick',
-    'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
-    'Nunavut', 'Ontario', 'GTA', 'Ottawa', 'Prince Edward Island', 'Quebec', 'Montreal', 'Quebec City', 'Saskatchewan', 'Yukon',
-  ];
+  const { regions: CANADIAN_REGIONS } = useCatalogRegions();
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
