@@ -144,7 +144,7 @@ export default function SystemDocumentation() {
             <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-              <p className="text-sm text-slate-500">Internal Operations Manual · Version 6.0 · Updated July 20, 2026</p>
+              <p className="text-sm text-slate-500">Internal Operations Manual · Version 5.0 · Updated June 19, 2026</p>
             </div>
           </div>
         </div>
@@ -630,8 +630,9 @@ TROUBLESHOOTING:
           </Section>
         )}
 
-        {false && canViewSection('user') && (
-          <Section title="7. SOP: Consultant DEAD" id="role-salesrep-dead">
+        {/* ─── SOP: CONSULTANT ─── */}
+        {canViewSection('user') && (
+          <Section title="7. SOP: Consultant" id="role-salesrep">
             <SOPAlert type="info">
               <strong>Role Update:</strong> Previously called "Sales Rep". The underlying role key is still <code>user</code>. All functionality unchanged — only display label updated.
             </SOPAlert>
@@ -860,8 +861,9 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
-        {false && canViewSection('sales_manager') && (
-          <Section title="8. SOP: Sales Manager DEAD" id="role-salesmanager-dead">
+        {/* ─── SOP: SALES MANAGER ─── */}
+        {canViewSection('sales_manager') && (
+          <Section title="8. SOP: Sales Manager" id="role-salesmanager">
             <SOPQuickReference items={[
               { icon: 'clock', label: 'Daily Time Commitment', value: '4-6 hours' },
               { icon: 'email', label: 'Key Email', value: 'Sales Manager inbox' },
@@ -936,8 +938,9 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
-        {false && canViewSection('scheduling') && (
-          <Section title="9. SOP: Scheduling DEAD" id="role-scheduling-dead">
+        {/* ─── SOP: SCHEDULING ─── */}
+        {canViewSection('scheduling') && (
+          <Section title="9. SOP: Scheduling" id="role-scheduling">
             <div className="grid md:grid-cols-2 gap-4 mb-4">
               <div>
                 <SubSection title="Purpose">
@@ -1019,8 +1022,9 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
-        {false && canViewSection('po_orderer') && (
-          <Section title="10. SOP: PO Orderer DEAD" id="role-po-orderer-dead">
+        {/* ─── SOP: PO ORDERER ─── */}
+        {canViewSection('po_orderer') && (
+          <Section title="10. SOP: PO Orderer (Purchasing)" id="role-po-orderer">
             <SubSection title="Purpose">
               <p className="text-sm text-slate-600">Manages material procurement — creating purchase orders, tracking deliveries, managing vendor relationships, and ensuring materials arrive on-site before project start.</p>
             </SubSection>
@@ -1053,8 +1057,9 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
-        {false && canViewSection('finance') && (
-          <Section title="11. SOP: Finance DEAD" id="role-finance-dead">
+        {/* ─── SOP: FINANCE ─── */}
+        {canViewSection('finance') && (
+          <Section title="11. SOP: Finance" id="role-finance">
             <SubSection title="Purpose">
               <p className="text-sm text-slate-600">Tracks project revenue, verifies customer payments, ensures commission accuracy, and monitors outstanding balances across all sold projects.</p>
             </SubSection>
@@ -1087,8 +1092,9 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
-        {false && canViewSection('contractor') && (
-          <Section title="12. SOP: Contractor DEAD" id="role-contractor-dead">
+        {/* ─── SOP: CONTRACTOR ─── */}
+        {canViewSection('contractor') && (
+          <Section title="12. SOP: Contractor" id="role-contractor">
             <SubSection title="Purpose">
               <p className="text-sm text-slate-600">External subcontractor who performs renovation work. Has the most restricted access — can only see their own assigned jobs.</p>
             </SubSection>
@@ -1114,8 +1120,9 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
-        {false && isAdmin && (
-          <Section title="13. Workflow Diagrams DEAD" id="workflow-diagrams-dead">
+        {/* ─── WORKFLOW DIAGRAMS ─── */}
+        {isAdmin && (
+          <Section title="13. Workflow Diagrams" id="workflow-diagrams">
             <SubSection title="A. Lead → Quote Workflow">
               <div className="font-mono text-xs bg-slate-900 text-green-400 p-4 rounded overflow-x-auto">
                 <pre>{`EMAIL → Leads@tricoastrenos.com
@@ -1203,8 +1210,9 @@ Quote status → "Ready for Scheduling"
           </Section>
         )}
 
-        {false && isAdmin && (
-          <Section title="14. Flags DEAD" id="broken-flags-dead">
+        {/* ─── BROKEN FLAGS ─── */}
+        {isAdmin && (
+          <Section title="14. 🚨 Flags, Issues & Security Notes" id="broken-flags">
             <SubSection title="🔴 Critical Issues">
               <Table
                 headers={['Issue', 'Impact', 'Fix']}
@@ -1255,8 +1263,9 @@ Quote status → "Ready for Scheduling"
           </Section>
         )}
 
-        {false && isAdmin && (
-          <Section title="15. Onboarding DEAD" id="onboarding-dead">
+        {/* ─── ONBOARDING ─── */}
+        {isAdmin && (
+          <Section title="15. Onboarding & Training Guide" id="onboarding">
             <SubSection title="New Sales Rep Onboarding">
               <div className="text-sm text-slate-600 space-y-2 bg-slate-50 p-3 rounded border">
                 <p><strong>Step 1:</strong> Admin invites user via Admin → Users → Invite with role = "user"</p>
@@ -1280,8 +1289,9 @@ Quote status → "Ready for Scheduling"
           </Section>
         )}
 
-        {false && isAdmin && (
-          <Section title="16. Troubleshooting DEAD" id="troubleshooting-dead">
+        {/* ─── TROUBLESHOOTING ─── */}
+        {isAdmin && (
+          <Section title="16. Troubleshooting Guide" id="troubleshooting">
             <Table
               headers={['Problem', 'Likely Cause', 'Resolution']}
               rows={[
@@ -1299,8 +1309,9 @@ Quote status → "Ready for Scheduling"
           </Section>
         )}
 
-        {false && isAdmin && (
-          <Section title="17. Testing Checklist DEAD" id="testing-checklist-dead">
+        {/* ─── TESTING CHECKLIST ─── */}
+        {isAdmin && (
+          <Section title="17. Testing Checklist" id="testing-checklist">
             <SubSection title="After Any System Update — Verify These:">
               <div className="space-y-2">
                 {[
@@ -1330,8 +1341,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 6.0 · Updated July 20, 2026</p>
-          <p className="mt-1">9 roles · 18+ automations · 87 backend functions · 30+ database entities · 3 OAuth connectors · 2 email providers</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 5.0 · Updated June 19, 2026</p>
+          <p className="mt-1">9 roles · 16+ automations · 72 backend functions · 25+ database entities · 3 OAuth connectors · 2 email providers</p>
         </div>
 
       </main>
