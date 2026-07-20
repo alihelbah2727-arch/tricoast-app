@@ -25,6 +25,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -135,6 +136,11 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quote.id }),
     enabled: sendScopeOpen && !!quote.id,
   });
+  const { data: scopeMaterials = [] } = useQuery({
+    queryKey: ['material-line-items-scope', quote.id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+    enabled: sendScopeOpen && !!quote.id,
+  });
   const { data: contractors = [] } = useQuery({
     queryKey: ['subcontractors-scope'],
     queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
@@ -206,25 +212,34 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     }
     setSendingScopeOption(option.label);
     try {
-      const items = getTradeItems(scopeServices, scopeLineItems, scopeTrade);
-      const htmlContent = buildTradeScopeHtml(quote, items, scopeTrade, {
-        showPrices: option.priceMode === 'full',
-        showMgmtFeeOnly: option.priceMode === 'mgmt_only',
-        showLineAmounts: option.showLineAmounts !== undefined ? option.showLineAmounts : scopeShowLineAmounts,
-        showTotals: option.showTotals,
-        hideMgmtFeeFromItems: option.hideMgmtFee,
-        mgmtFeeEnabled: quote.management_fee_enabled,
-        contractor: assignedContractor,
-        contractorAssignedAt: null,
-      });
+      let htmlContent, subject, trade;
+      if (scopeTrade === 'General Labour') {
+        htmlContent = buildGeneralLabourScopeHtml(quote, scopeServices, scopeMaterials);
+        subject = `${quote.quote_number} - General Labour Scope`;
+        trade = 'Labour';
+      } else {
+        const items = getTradeItems(scopeServices, scopeLineItems, scopeTrade);
+        htmlContent = buildTradeScopeHtml(quote, items, scopeTrade, {
+          showPrices: option.priceMode === 'full',
+          showMgmtFeeOnly: option.priceMode === 'mgmt_only',
+          showLineAmounts: option.showLineAmounts !== undefined ? option.showLineAmounts : scopeShowLineAmounts,
+          showTotals: option.showTotals,
+          hideMgmtFeeFromItems: option.hideMgmtFee,
+          mgmtFeeEnabled: quote.management_fee_enabled,
+          contractor: assignedContractor,
+          contractorAssignedAt: null,
+        });
+        subject = `${quote.quote_number} - ${scopeTrade} Scope (${option.label})`;
+        trade = scopeTrade;
+      }
       const res = await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
-        trade: scopeTrade,
+        trade,
         toEmail,
         attachQuotePdf: false,
         photoAttachments: [],
         htmlContent,
-        subject: `${quote.quote_number} - ${scopeTrade} Scope (${option.label})`,
+        subject,
       });
       if (res.data?.success) {
         toast.success(`${scopeTrade} scope sent to ${toEmail}`);
@@ -783,7 +798,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Select Trade</Label>
               <div className="flex gap-1.5 flex-wrap">
-                {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(t => (
+                {['Labour', 'Plumbing', 'Electrical', 'HVAC', 'General Labour'].map(t => (
                   <button
                     key={t}
                     onClick={() => setScopeTrade(t)}
@@ -794,7 +809,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     }`}
                   >
                     {t}
-                    {getTradeItems(scopeServices, scopeLineItems, t).length > 0 && (
+                    {t !== 'General Labour' && getTradeItems(scopeServices, scopeLineItems, t).length > 0 && (
                       <span className="ml-1.5 text-[10px] opacity-60">{getTradeItems(scopeServices, scopeLineItems, t).length}</span>
                     )}
                   </button>
@@ -802,24 +817,39 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
               </div>
             </div>
 
-            {/* Contractor assignment */}
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
-                <UserCheck className="w-3 h-3" /> Assign Contractor
-                {savingContractor && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
-              </Label>
-              <select
-                className="w-full text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
-                value={scopeContractorName}
-                onChange={e => handleAssignScopeContractor(e.target.value)}
-                disabled={savingContractor}
-              >
-                <option value="">— Select contractor —</option>
-                {tradeContractors.map(c => (
-                  <option key={c.id} value={c.name}>{c.name}{c.email ? ` (${c.email})` : ''}</option>
-                ))}
-              </select>
-            </div>
+            {/* Contractor assignment + line amounts — not for General Labour */}
+            {scopeTrade !== 'General Labour' && (
+              <>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
+                    <UserCheck className="w-3 h-3" /> Assign Contractor
+                    {savingContractor && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
+                  </Label>
+                  <select
+                    className="w-full text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                    value={scopeContractorName}
+                    onChange={e => handleAssignScopeContractor(e.target.value)}
+                    disabled={savingContractor}
+                  >
+                    <option value="">— Select contractor —</option>
+                    {tradeContractors.map(c => (
+                      <option key={c.id} value={c.name}>{c.name}{c.email ? ` (${c.email})` : ''}</option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  onClick={() => setScopeShowLineAmounts(v => !v)}
+                  className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border w-full transition-colors ${
+                    scopeShowLineAmounts
+                      ? 'bg-blue-50 text-blue-700 border-blue-300'
+                      : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
+                  }`}
+                >
+                  {scopeShowLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  Line amounts: {scopeShowLineAmounts ? 'Shown' : 'Hidden'}
+                </button>
+              </>
+            )}
 
             {/* Email override */}
             <div>
@@ -833,40 +863,45 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
               />
             </div>
 
-            {/* Line amounts toggle */}
-            <button
-              onClick={() => setScopeShowLineAmounts(v => !v)}
-              className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border w-full transition-colors ${
-                scopeShowLineAmounts
-                  ? 'bg-blue-50 text-blue-700 border-blue-300'
-                  : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
-              }`}
-            >
-              {scopeShowLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              Line amounts: {scopeShowLineAmounts ? 'Shown' : 'Hidden'}
-            </button>
-
             {/* Version / price mode selection */}
             <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Scope Version to Send</Label>
-              <div className="grid gap-2">
-                {SEND_OPTIONS.map(opt => (
-                  <Button
-                    key={opt.label}
-                    size="sm"
-                    variant="outline"
-                    disabled={!!sendingScopeOption}
-                    onClick={() => handleSendScope(opt)}
-                    className="justify-start gap-2 h-9 text-xs"
-                  >
-                    {sendingScopeOption === opt.label
-                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      : <Send className="w-3.5 h-3.5 text-primary" />}
-                    <span className="font-medium">{opt.label}</span>
-                    {sendingScopeOption === opt.label && <span className="ml-auto text-muted-foreground">Sending…</span>}
-                  </Button>
-                ))}
-              </div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">
+                {scopeTrade === 'General Labour' ? 'Send Scope' : 'Select Scope Version to Send'}
+              </Label>
+              {scopeTrade === 'General Labour' ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!!sendingScopeOption}
+                  onClick={() => handleSendScope({})}
+                  className="justify-start gap-2 h-9 text-xs w-full"
+                >
+                  {sendingScopeOption
+                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    : <Send className="w-3.5 h-3.5 text-primary" />}
+                  <span className="font-medium">Send General Labour Scope</span>
+                  {sendingScopeOption && <span className="ml-auto text-muted-foreground">Sending…</span>}
+                </Button>
+              ) : (
+                <div className="grid gap-2">
+                  {SEND_OPTIONS.map(opt => (
+                    <Button
+                      key={opt.label}
+                      size="sm"
+                      variant="outline"
+                      disabled={!!sendingScopeOption}
+                      onClick={() => handleSendScope(opt)}
+                      className="justify-start gap-2 h-9 text-xs"
+                    >
+                      {sendingScopeOption === opt.label
+                        ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        : <Send className="w-3.5 h-3.5 text-primary" />}
+                      <span className="font-medium">{opt.label}</span>
+                      {sendingScopeOption === opt.label && <span className="ml-auto text-muted-foreground">Sending…</span>}
+                    </Button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>
