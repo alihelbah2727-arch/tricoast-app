@@ -29,7 +29,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   };
 
   const CANADIAN_REGIONS = [
-    'Alberta', 'British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna', 'Manitoba', 'New Brunswick',
+    'Alberta', 'Calgary', 'Edmonton', 'Red Deer', 'British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna', 'Manitoba', 'New Brunswick',
     'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
     'Nunavut', 'Ontario', 'GTA', 'Ottawa', 'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Yukon',
   ];
