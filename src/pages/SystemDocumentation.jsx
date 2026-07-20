@@ -5,6 +5,8 @@ import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import TemplateLibrary from '@/components/settings/TemplateLibrary';
 import UpdateHistoryDashboard from '@/components/settings/UpdateHistoryDashboard';
 import { SOPChecklist, SOPWorkflowDiagram, SOPVideoTutorial, SOPDownloadableTemplate, SOPAlert, SOPQuickReference } from '@/components/sop/SOPComponents';
+import SOPv6Changelog from '@/components/sop/SOPv6Changelog';
+import { SOPModuleQuoteBuilder, SOPModuleScheduling, SOPModulePurchasing, SOPModuleVOC, SOPModuleAI, SOPModuleHR, SOPModuleFinanceHub, SOPProjectManager } from '@/components/sop/SOPModules';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const Section = ({ title, children, id }) => (
@@ -58,24 +60,33 @@ const Alert = ({ type, children }) => {
 };
 
 const TOC_ITEMS = [
-  { id: 'changelog', label: '🆕 v5.0 Change Log' },
+  { id: 'changelog', label: '🆕 v6.0 Change Log' },
   { id: 'exec-summary', label: 'Executive Summary' },
   { id: 'roles-overview', label: 'Roles & Permissions Matrix' },
   { id: 'automations-inventory', label: 'Automation Inventory (Live)' },
   { id: 'notifications-matrix', label: 'Notifications Matrix' },
   { id: 'email-channels', label: 'Email Channels & Integrations' },
   { id: 'role-admin', label: 'SOP: Admin' },
-  { id: 'role-salesrep', label: 'SOP: Sales Rep' },
+  { id: 'role-salesrep', label: 'SOP: Consultant' },
   { id: 'role-salesmanager', label: 'SOP: Sales Manager' },
   { id: 'role-scheduling', label: 'SOP: Scheduling' },
-  { id: 'role-po-orderer', label: 'SOP: PO Orderer' },
+  { id: 'role-po-orderer', label: 'SOP: PO Orderer / Purchasing' },
   { id: 'role-finance', label: 'SOP: Finance' },
   { id: 'role-contractor', label: 'SOP: Contractor' },
+  { id: 'role-pm', label: 'SOP: Project Manager' },
+  { id: 'module-quotes', label: 'Module: Quote Builder' },
+  { id: 'module-scheduling', label: 'Module: Scheduling' },
+  { id: 'module-purchasing', label: 'Module: Purchasing' },
+  { id: 'module-voc', label: 'Module: VOC Reviews' },
+  { id: 'module-ai', label: 'Module: AI Features' },
+  { id: 'module-hr', label: 'Module: HR & Compliance' },
+  { id: 'module-finance', label: 'Module: Finance Hub' },
   { id: 'workflow-diagrams', label: 'Workflow Diagrams' },
   { id: 'broken-flags', label: '🚨 Flags & Issues' },
   { id: 'onboarding', label: 'Onboarding & Training' },
   { id: 'troubleshooting', label: 'Troubleshooting Guide' },
   { id: 'testing-checklist', label: 'Testing Checklist' },
+  { id: 'undocumented-flags', label: '🔍 Undocumented Features' },
 ];
 
 export default function SystemDocumentation() {
@@ -97,8 +108,11 @@ export default function SystemDocumentation() {
 
   const adminOnlyIds = ['changelog', 'exec-summary', 'roles-overview', 'automations-inventory', 'notifications-matrix', 'email-channels', 'workflow-diagrams', 'broken-flags', 'onboarding', 'troubleshooting', 'testing-checklist'];
 
+  const adminOnlyModuleIds = ['module-quotes', 'module-voc', 'module-ai', 'module-hr', 'undocumented-flags'];
+
   const visibleTOC = TOC_ITEMS.filter(item => {
     if (adminOnlyIds.includes(item.id)) return isAdmin;
+    if (adminOnlyModuleIds.includes(item.id)) return isAdmin;
     if (item.id === 'role-admin') return canViewSection('admin');
     if (item.id === 'role-salesrep') return canViewSection('user');
     if (item.id === 'role-salesmanager') return canViewSection('sales_manager');
@@ -106,6 +120,10 @@ export default function SystemDocumentation() {
     if (item.id === 'role-po-orderer') return canViewSection('po_orderer');
     if (item.id === 'role-finance') return canViewSection('finance');
     if (item.id === 'role-contractor') return canViewSection('contractor');
+    if (item.id === 'role-pm') return isAdmin || userRole === 'scheduling';
+    if (item.id === 'module-scheduling') return isAdmin || userRole === 'scheduling';
+    if (item.id === 'module-purchasing') return isAdmin || userRole === 'po_orderer';
+    if (item.id === 'module-finance') return isAdmin || userRole === 'finance';
     return false;
   });
 
@@ -116,7 +134,7 @@ export default function SystemDocumentation() {
         <div className="p-4 border-b border-slate-700">
           <p className="text-xs font-bold uppercase text-orange-400 tracking-widest">Documentation</p>
           <p className="text-sm font-semibold mt-1">Tri Coast OS</p>
-          <p className="text-xs text-slate-400 mt-0.5">Version 4.0 · June 12, 2026</p>
+          <p className="text-xs text-slate-400 mt-0.5">Version 6.0 · July 20, 2026</p>
         </div>
         <nav className="p-2">
           {visibleTOC.map(item => (
@@ -144,7 +162,7 @@ export default function SystemDocumentation() {
             <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-              <p className="text-sm text-slate-500">Internal Operations Manual · Version 5.0 · Updated June 19, 2026</p>
+              <p className="text-sm text-slate-500">Internal Operations Manual · Version 6.0 · Updated July 20, 2026</p>
             </div>
           </div>
         </div>
@@ -176,9 +194,10 @@ export default function SystemDocumentation() {
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
-          <Section title="🆕 Version 5.0 — Change Log & Audit Summary" id="changelog">
+          <Section title="🆕 Version 6.0 — Change Log & Audit Summary" id="changelog">
+            <SOPv6Changelog />
             <Alert type="new">
-              <strong>AUDIT DATE:</strong> June 19, 2026 (v5.0). Captures all changes since v4.0: role rename (Sales Rep → Consultant), stale quotes admin tool, support ticket system, rough materials advisor, SharePoint material orders export, and updated backend function count (72 confirmed). This version supersedes v4.0.
+              <strong>ARCHIVE — v5.0 AUDIT DATE:</strong> June 19, 2026. Captures all changes since v4.0: role rename (Sales Rep → Consultant), stale quotes admin tool, support ticket system, rough materials advisor, SharePoint material orders export, and updated backend function count (72 confirmed). This version supersedes v4.0.
             </Alert>
 
             <SubSection title="What's New in v5.0 (June 19, 2026)">
@@ -1120,6 +1139,91 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
+        {/* ─── SOP: PROJECT MANAGER ─── */}
+        {canViewSection('scheduling') && (
+          <Section title="13. SOP: Project Manager" id="role-pm">
+            <SOPProjectManager />
+          </Section>
+        )}
+
+        {/* ─── MODULE: QUOTE BUILDER ─── */}
+        {isAdmin && (
+          <Section title="Module: Quote Builder" id="module-quotes">
+            <SOPModuleQuoteBuilder />
+          </Section>
+        )}
+
+        {/* ─── MODULE: SCHEDULING ─── */}
+        {(isAdmin || userRole === 'scheduling') && (
+          <Section title="Module: Scheduling Dashboard" id="module-scheduling">
+            <SOPModuleScheduling />
+          </Section>
+        )}
+
+        {/* ─── MODULE: PURCHASING ─── */}
+        {(isAdmin || userRole === 'po_orderer') && (
+          <Section title="Module: Purchasing" id="module-purchasing">
+            <SOPModulePurchasing />
+          </Section>
+        )}
+
+        {/* ─── MODULE: VOC ─── */}
+        {isAdmin && (
+          <Section title="Module: VOC Reviews" id="module-voc">
+            <SOPModuleVOC />
+          </Section>
+        )}
+
+        {/* ─── MODULE: AI ─── */}
+        {isAdmin && (
+          <Section title="Module: AI Features" id="module-ai">
+            <SOPModuleAI />
+          </Section>
+        )}
+
+        {/* ─── MODULE: HR ─── */}
+        {isAdmin && (
+          <Section title="Module: HR & Compliance" id="module-hr">
+            <SOPModuleHR />
+          </Section>
+        )}
+
+        {/* ─── MODULE: FINANCE HUB ─── */}
+        {(isAdmin || userRole === 'finance') && (
+          <Section title="Module: Finance Hub" id="module-finance">
+            <SOPModuleFinanceHub />
+          </Section>
+        )}
+
+        {/* ─── UNDOCUMENTED FEATURES FLAG ─── */}
+        {isAdmin && (
+          <Section title="🔍 Features Without Full Documentation (Draft SOPs)" id="undocumented-flags">
+            <Alert type="warning">
+              The following features exist in the live system but have not yet received full SOP documentation. Draft notes are included below for each. These should be reviewed and expanded by the operations team.
+            </Alert>
+            <SubSection title="Features Requiring Documentation">
+              <Table
+                headers={['Feature', 'Page/Location', 'Status', 'Draft Notes']}
+                rows={[
+                  ['Competed Quote Analytics', '/visualizer/comparison', '⚠️ Draft', 'analyzeCompetingQuote backend function. Consultant uploads a competitor PDF → AI extracts scope/pricing. Results in QuoteComparisonLog. Needs full consultant SOP.'],
+                  ['Action Pins', 'Activity Feed / Dashboard', '⚠️ Draft', 'ActionPin entity. Admins can pin specific activity feed items for team attention. Needs SOP covering when and how to use pins vs. escalations.'],
+                  ['Customer Portal (/customer-portal)', '/customer-portal', '⚠️ Draft', 'Public card vault page. Customer submits card via Stripe Elements. createSetupIntent → saveCardToVault. Needs customer-facing guide.'],
+                  ['Quote Engagement Dashboard', '/quote-engagement', '⚠️ Draft', 'Tracks quote views (recordQuoteView), PDF opens (trackAndRedirectPdf), and days since sent. Needs consultant SOP for interpreting engagement signals.'],
+                  ['Escalations & Warranties', '/escalations · /warranties', '⚠️ Draft', 'Full entities and pages exist. Consultants can create escalations and warranties. Needs post-sale SOP covering when to escalate vs. create a warranty.'],
+                  ['Lead Conversation Thread', 'Lead Detail Dialog', '⚠️ Draft', 'Conversation array on Lead entity. In-app messaging per lead. Needs consultant SOP on using conversation thread vs. external email.'],
+                  ['Installer Matching', '/installer-matching', '⚠️ Draft', 'matchInstallersToSubcontractors AI function. Suggests contractor matches based on trade, region, availability. Needs scheduling SOP.'],
+                  ['Document Templates', '/document-templates', '⚠️ Draft', 'DocumentTemplate entity. Admin-managed templates for contracts, scope docs, etc. Needs admin SOP for creating and managing templates.'],
+                  ['Security Activity Log', '/security-logs', '⚠️ Draft', 'SecurityAuditLog entity. Tracks sensitive actions (PIN attempts, role changes, etc.). Admin-only. Needs security review SOP.'],
+                  ['Role PIN Management', '/role-pin-management', '⚠️ Draft', 'RolePIN entity. Admin sets PINs for role-specific actions (e.g., override actions requiring elevated access). Needs admin SOP.'],
+                  ['System Overview', '/system-overview', '⚠️ Draft', 'Admin-only health dashboard showing entity counts, automation status, connector health. Needs admin maintenance SOP.'],
+                  ['Subcontractor Payments', '/subcontractor-payments', '⚠️ Draft', 'Dedicated page for tracking contractor invoice payments. Needs finance SOP.'],
+                  ['Vendor Onboarding Wizard', '/subcontractors', '⚠️ Draft', 'VendorOnboardingWizard component for onboarding new subcontractors with compliance document collection. Needs HR/admin SOP.'],
+                ]}
+              />
+            </SubSection>
+          </Section>
+        )}
+
         {/* ─── WORKFLOW DIAGRAMS ─── */}
         {isAdmin && (
           <Section title="13. Workflow Diagrams" id="workflow-diagrams">
@@ -1341,8 +1445,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 5.0 · Updated June 19, 2026</p>
-          <p className="mt-1">9 roles · 16+ automations · 72 backend functions · 25+ database entities · 3 OAuth connectors · 2 email providers</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 6.0 · Updated July 20, 2026</p>
+          <p className="mt-1">10+ roles · 18+ automations · 85+ backend functions · 30+ database entities · 3 OAuth connectors · 2 email providers</p>
         </div>
 
       </main>

@@ -1,0 +1,121 @@
+import React from 'react';
+
+const Table = ({ headers, rows }) => (
+  <div className="overflow-x-auto mb-4">
+    <table className="w-full text-xs border-collapse border border-slate-200">
+      <thead>
+        <tr className="bg-slate-700 text-white">
+          {headers.map((h, i) => <th key={i} className="border border-slate-600 px-3 py-2 text-left font-semibold whitespace-nowrap">{h}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, i) => (
+          <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
+            {row.map((cell, j) => <td key={j} className="border border-slate-200 px-3 py-2 text-slate-700 align-top">{cell}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+const Alert = ({ type, children }) => {
+  const styles = {
+    warning: 'bg-amber-50 border-amber-400 text-amber-800',
+    error: 'bg-red-50 border-red-400 text-red-800',
+    info: 'bg-blue-50 border-blue-400 text-blue-800',
+    success: 'bg-green-50 border-green-400 text-green-800',
+    new: 'bg-purple-50 border-purple-400 text-purple-800',
+  };
+  return <div className={`border-l-4 p-3 rounded mb-3 text-sm ${styles[type] || styles.info}`}>{children}</div>;
+};
+
+const SubSection = ({ title, children }) => (
+  <div className="mb-6">
+    <h3 className="text-base font-semibold text-slate-700 mb-2">{title}</h3>
+    {children}
+  </div>
+);
+
+export default function SOPv6Changelog() {
+  return (
+    <div>
+      <Alert type="new">
+        <strong>AUDIT DATE:</strong> July 20, 2026 (v6.0). Captures all changes since v5.0: VOC Review workflow, Payroll module, HD Lead Intake dashboard, Quotes Dashboard, scheduling call actions, add-on contract & credit back flow, agent learning, project manager role features, save race condition guard, system overview page, and more. Backend function count updated to 85+.
+      </Alert>
+
+      <SubSection title="What's New in v6.0 (July 2026)">
+        <Table
+          headers={['Area', 'Change', 'Impact', 'Status']}
+          rows={[
+            ['🆕 VOC Review Workflow', 'Full Voice-of-Customer review system. PM can request VOC review after project completion. Consultant approves/declines. If approved, system sends a survey email to the customer. Public VocResponse page (/voc-response/:id) lets customers submit survey responses. processVocResponse and requestVocReview backend functions added. Quote entity updated with voc_review_status, voc_review_requested_at, voc_review_responded_at, voc_customer_email_sent fields.', 'Automated customer satisfaction collection — no manual follow-up required.', '✅ Live'],
+            ['🆕 Payroll Module (/payroll)', 'New Payroll page for admins. Manages PayrollRecord entity per employee per pay period. Tracks base_salary, commission_amount (pulled from quote reports), bonuses, deductions, gross_pay, net_pay. Status: Draft → Approved → Paid. Admin can approve and mark as paid. Includes pay period filtering and CSV export.', 'End-to-end payroll management integrated with commission data.', '✅ Live'],
+            ['🆕 HD Lead Intake Dashboard (/hd-intake)', 'New Home Depot Lead Intake Dashboard. Displays all HDLeadIntakeLog records showing lead import history, status, and errors. Admin can view parsed lead emails, import counts, and failures. Replaces manual SharePoint checking for lead intake status.', 'Visibility into lead pipeline health from HD email parsing.', '✅ Live'],
+            ['🆕 Quotes Dashboard (/quotes)', 'Dedicated Quotes Dashboard page separate from the main dashboard. Supports advanced filtering, status grouping, and bulk operations. Includes "Credit Back" dialog flow for creating negative-value adjustment lines on add-on contracts. Add-on contract creation from any sold quote.', 'Dedicated quote management hub for admin and sales managers.', '✅ Live'],
+            ['🆕 Add-On Contracts & Credit Back Flow', 'Add-on contracts are created from the Quotes Dashboard by duplicating a sold parent quote and resetting totals. A "Credit Back" dialog lets users select existing line items to credit (negate) on the new add-on quote. Negative line items are created with "CREDIT —" prefix and marked is_custom: true. parent_quote_id links the two contracts.', 'Complex scope amendments and partial refunds can be managed as add-on contracts.', '✅ Live'],
+            ['🆕 Scheduling Call Actions', 'Three new call-tracking fields on Quote: called_customer (initial contact), called_tentative_start (communicated tentative date), called_confirmed_start (confirmed date). Scheduling dashboard updated with "Call Customer", "Tentative Start Call", and "Confirmed Start Call" action buttons. Scheduling notes log (array) stores timestamped notes per quote. Triggering Tentative Start Call now moves quote to "Needs Action" grid.', 'Full call log for scheduling communications — no external call tracking needed.', '✅ Live'],
+            ['🆕 Project Manager Role & PM Checklist', 'PM checklist (pm_checklist object on Quote) tracks operational milestones for each project. Project Manager view in Scheduling Dashboard shows PM-specific checklist items. VOC review request initiated by PM. ProjectManagerView component added.', 'Project Managers now have a dedicated workflow within the scheduling module.', '✅ Live'],
+            ['🆕 Agent Learning Page (/agent-learning)', 'New page for admins to manage AgentLearningNote entity — capture lessons learned that feed back into AI agents (support agent, rough materials advisor, etc.). Notes are tagged by category and visible to relevant agents.', 'Continuous improvement loop for AI agents based on real operational experience.', '✅ Live'],
+            ['🆕 System Overview Page (/system-overview)', 'New admin-only page showing a high-level visual overview of the entire OS: entity counts, automation status, backend function inventory, connector health, and a live system health summary.', 'Single-pane glass for system administrators to monitor platform health.', '✅ Live'],
+            ['🆕 Save Race Condition Guard (Quote Builder)', 'Added a concurrent-save guard to QuoteBuilder.saveQuote: if saving is already in progress (saving === true), any subsequent save call returns false immediately. Prevents parallel delete/create cycles that caused line item duplication (confirmed: Kim Porter TC-7084 case).', 'Eliminates service line item duplication on rapid saves or double-clicks.', '✅ Live July 20, 2026'],
+            ['🆕 VocResponse Public Page (/voc-response/:id)', 'Public (no-auth) page for customers to submit VOC survey responses. Accessed via a link sent in the VOC survey email. Calls processVocResponse backend function.', 'Customers can submit survey responses without creating an account.', '✅ Live'],
+            ['🆕 Scheduling Notes Log', 'scheduling_notes array field on Quote. Each entry has text, author, timestamp. Scheduling team can add notes to any quote from the scheduling dashboard. Notes are timestamped and author-tagged.', 'Full internal communication log per project within the scheduling workflow.', '✅ Live'],
+            ['🆕 Gantt Chart & Project Timeline', 'GanttChart and ProjectTimeline components added to Scheduling Dashboard. Visualize all scheduled jobs across a week/month view. GanttJobPopover shows job details on hover.', 'Visual capacity planning for scheduling team.', '✅ Live'],
+            ['🆕 HR Portal Expanded (/hr/*)', 'HR Portal now has sub-pages: Staff Directory (/hr/staff), Installer Directory (/hr/installers), Compliance (/hr/compliance), Legal (/hr/legal), Document Repository (/hr/documents). Each managed by dedicated page components.', 'Full HR sub-module with dedicated pages for each HR function.', '✅ Live'],
+            ['🆕 Finance Hub (/finance)', 'Consolidated Finance Hub replacing FinanceDashboard. Includes sub-tabs: Payment Summary, Overdue Payments, Payment Alerts, Payment Holds, Financial Operations, Contractor Payments, Invoice Reconciliation.', 'Single hub for all finance operations.', '✅ Live'],
+            ['🆕 Purchasing Dashboard (/purchasing)', 'Dedicated Purchasing Dashboard with PO tracking, vendor management, purchasing checklist, action items, and daily briefing summary. Separate from Material Orders page.', 'Dedicated procurement hub for PO Orderers.', '✅ Live'],
+            ['🆕 Backend Function Count — 85+ Confirmed', 'New functions added since v5.0: processVocResponse, requestVocReview, notifyBadgeExpiry, notifyPermitRequired, notifyPmRoughMaterialsReady, sendOnboardingEmail, hdLeadIntake, saveRoughMaterials, cancelQuote, getTradeScopePdfUrl, notifyETAChange, checkSchedulingReadiness, backfillLeadNumbers, migrateSubcontractorTrades, notifyScopeReviewApproved. Total: 85+.', 'Function inventory updated. New functions formally documented.', '✅ Verified July 20, 2026'],
+            ['🆕 Quote Label Editor', 'Consultants and admins can add a custom label/nickname to any quote (quote_label field). Displayed next to the quote number in all list views and in the quote builder header.', 'Easier quote identification in large pipelines.', '✅ Live'],
+            ['🆕 Rep Assign Picker', 'Admin can reassign a quote to a different sales rep via a searchable dropdown (RepAssignPicker component) in the Quote Builder details section. Syncs sales_rep_name, sales_rep_email, sales_rep_phone fields.', 'Quote reassignment without having to manually edit three fields.', '✅ Live'],
+            ['🆕 VOC Performance Card (Dashboard)', 'VocPerformanceCard component on main Dashboard showing VOC response rate, average satisfaction score, and pending VOC requests.', 'At-a-glance VOC metrics on the main dashboard.', '✅ Live'],
+            ['🆕 Notification Bell Improvements', 'NotificationBell component updated with categorized notification types, unread count badge, and quick-action links directly to the relevant quote or workflow step.', 'Faster navigation from notification to action.', '✅ Live'],
+            ['🆕 Stale Quotes Page (/stale-quotes)', 'Admin-only page to identify and bulk-delete stale Pending quotes. Configurable age threshold. Supports bulk-select and cascading removal of associated line items. (Carried forward from v5.0 — now fully documented.)', 'Proactive pipeline hygiene for admins.', '✅ Live'],
+          ]}
+        />
+      </SubSection>
+
+      <SubSection title="Cumulative Version History">
+        <Table
+          headers={['Version', 'Date', 'Key Theme', 'Major Additions']}
+          rows={[
+            ['v1.0', 'Initial build', 'Core Platform', 'Lead intake, Quote Builder, Contract signing, Payment tracking, Scheduling'],
+            ['v2.0', 'May 14, 2026', 'Automation Audit', 'ScopePanel bug fix, stale approval alerts, weekly rep summary, automation audit'],
+            ['v3.0', 'Jun 12, 2026 (AM)', 'Analytics & AI', 'Win/Loss tracking, Competing Quote analytics, DocRaptor PDFs, data_admin role, Action Pins, AI feed summaries'],
+            ['v4.0', 'Jun 12, 2026 (PM)', 'Full Inventory Audit', '69 backend functions verified, Stripe vault, VendorCredential tracking, all undocumented features captured'],
+            ['v5.0', 'Jun 19, 2026', 'Consultant Ops & Support', 'Role rename to Consultant, stale quotes, support tickets, rough materials advisor, SharePoint material orders, commission payout, private leads'],
+            ['v6.0', 'Jul 20, 2026', 'VOC, Payroll & Scheduling Ops', 'VOC review workflow, Payroll module, HD Intake dashboard, Quotes Dashboard, Add-On/Credit Back, PM role, scheduling call actions, agent learning, save guard, 85+ functions'],
+          ]}
+        />
+      </SubSection>
+
+      <SubSection title="Version Summary">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          {[
+            { label: 'Roles', value: '10+' },
+            { label: 'Live Automations', value: '18+' },
+            { label: 'Backend Functions', value: '85+' },
+            { label: 'Known Issues', value: '5' },
+          ].map(stat => (
+            <div key={stat.label} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
+              <div className="text-2xl font-bold text-orange-500">{stat.value}</div>
+              <div className="text-xs text-slate-500 mt-1">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+        <Alert type="success">
+          <strong>v6.0 Audit (July 20, 2026):</strong> VOC review workflow, Payroll module, HD Lead Intake, Quotes Dashboard, Add-On/Credit Back flow, scheduling call actions, PM checklist, agent learning, Gantt chart, HR sub-pages, Finance Hub, Purchasing Dashboard, save race condition guard, and 85+ backend functions confirmed.
+        </Alert>
+      </SubSection>
+
+      <SubSection title="Open Issues (Carried Forward + New)">
+        <ol className="text-sm text-slate-700 space-y-2 list-decimal list-inside bg-slate-50 p-4 rounded border">
+          <li><strong>[CARRIED] Fix notifyAdminCustomLineItemPending</strong> — Replace <code>base44.integrations.Core.SendEmail</code> with <code>base44.asServiceRole.integrations.Core.SendEmail</code>.</li>
+          <li><strong>[CARRIED] Fix notifyTradeScheduled finance notifications</strong> — Add <code>u.role === 'finance'</code> to the financeUsers filter.</li>
+          <li><strong>[CARRIED] Convert signed contract email to PDF</strong> — DOCRAPTOR_API_KEY is set — wire into sendSignedContractNotification.</li>
+          <li><strong>[CARRIED] Add contractor job assignment notifications</strong> — No notifications when assigned_contractor_name changes on ScopeLineItem.</li>
+          <li><strong>[NEW] Lead status not synced when Quote is Sold</strong> — The linked Lead status stays at its last value when a Quote becomes Sold. Add entity automation on Quote update (status=Sold) to update Lead.status = "Sold".</li>
+        </ol>
+      </SubSection>
+    </div>
+  );
+}
