@@ -49,7 +49,11 @@ export default function ServiceCatalogSettings() {
 
   const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.title).filter(Boolean))].sort(), [catalog]);
   const renoTypes = useMemo(() => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(), [catalog]);
-  const regions = useMemo(() => [...new Set(catalog.map(c => c.region).filter(Boolean))].sort(), [catalog]);
+  const regions = useMemo(() => {
+    const fromDb = new Set(catalog.map(c => c.region).filter(Boolean));
+    const merged = new Set([...ALL_REGIONS, ...fromDb]);
+    return [...merged].sort();
+  }, [catalog]);
 
   const filtered = useMemo(() => catalog.filter(c => {
     const matchType = filterServiceType === 'all' || c.title === filterServiceType;
