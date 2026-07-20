@@ -314,16 +314,16 @@ export default function SchedulingDataGrid({
                                   <PurchasingActionMenu quote={q} materialOrder={mo} compact />
                                 </div>
                                 <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
-                                  {mo.finished_vendor_order_number && (
+                                  {mo?.finished_vendor_order_number && (
                                     <span className="text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" />Finished PO: <span className="font-medium text-foreground ml-0.5">{mo.finished_vendor_order_number}</span></span>
                                   )}
-                                  {mo.rough_vendor_order_number && (
+                                  {mo?.rough_vendor_order_number && (
                                     <span className="text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" />Rough PO: <span className="font-medium text-foreground ml-0.5">{mo.rough_vendor_order_number}</span></span>
                                   )}
-                                  {mo.delivery_date && (
+                                  {mo?.delivery_date && (
                                     <span className="text-muted-foreground flex items-center gap-1"><CalendarClock className="w-3 h-3" />Expected: <span className="font-medium text-foreground ml-0.5">{new Date(mo.delivery_date + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</span></span>
                                   )}
-                                  {mo.materials_arrived_date && (
+                                  {mo?.materials_arrived_date && (
                                     <span className="text-emerald-700 flex items-center gap-1 font-medium"><CheckCircle2 className="w-3 h-3" />Arrived: {new Date(mo.materials_arrived_date + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                                   )}
                                 </div>
