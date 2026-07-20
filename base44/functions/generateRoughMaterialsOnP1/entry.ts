@@ -138,7 +138,81 @@ Deno.serve(async (req) => {
         console.warn('RESEND_API_KEY not set — skipping PM email');
       }
     } else {
-      console.warn(`No PM assigned to quote ${quoteNumber} — skipping PM email`);
+      console.warn(`No PM assigned to quote ${quoteNumber} — alerting admins to assign a PM`);
+
+      // Alert all admin users that a PM needs to be assigned
+      const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+      if (RESEND_API_KEY) {
+        const allUsers = await base44.asServiceRole.entities.User.list();
+        const adminEmails = allUsers
+          .filter((u: any) => u.role === 'admin')
+          .map((u: any) => u.email)
+          .filter(Boolean);
+
+        if (adminEmails.length > 0) {
+          const appUrl = `https://tricoast-os.com`;
+          const quoteUrl = `${appUrl}/quote/${quoteId}`;
+
+          const html = `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <div style="background: #dc2626; padding: 20px; border-radius: 8px 8px 0 0;">
+                <h1 style="color: white; margin: 0; font-size: 20px;">⚠️ Action Required: Assign Project Manager</h1>
+                <p style="color: #fca5a5; margin: 5px 0 0 0; font-size: 14px;">Payment 1 Verified · ${quoteNumber}</p>
+              </div>
+              <div style="background: #f8fafc; padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px;">
+                <p style="color: #374151; font-size: 15px;">Payment 1 has been verified for <strong>${customerName}</strong> (${quoteNumber} — ${renovationType}), but <strong>no Project Manager has been assigned</strong> to this quote.</p>
+                <p style="color: #374151; font-size: 15px;">The Rough Materials Advisor has generated the materials list, but the PM notification could not be sent. Please assign a Project Manager so they can be alerted.</p>
+                <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0;">
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <tr><td style="padding: 6px 0; color: #6b7280; font-size: 14px;"><strong>Customer:</strong></td><td style="padding: 6px 0; font-size: 14px;">${customerName}</td></tr>
+                    <tr><td style="padding: 6px 0; color: #6b7280; font-size: 14px;"><strong>Quote #:</strong></td><td style="padding: 6px 0; font-size: 14px; font-family: monospace;">${quoteNumber}</td></tr>
+                    <tr><td style="padding: 6px 0; color: #6b7280; font-size: 14px;"><strong>Renovation Type:</strong></td><td style="padding: 6px 0; font-size: 14px;">${renovationType}</td></tr>
+                  </table>
+                </div>
+                <div style="text-align: center; margin: 24px 0;">
+                  <a href="${quoteUrl}" style="display: inline-block; padding: 12px 28px; background: #dc2626; color: white; text-decoration: none; border-radius: 6px; font-weight: 700; font-size: 14px;">
+                    Assign Project Manager Now
+                  </a>
+                </div>
+                <p style="color: #6b7280; font-size: 13px;">Once a PM is assigned, they will automatically receive the rough materials review notification.</p>
+              </div>
+            </div>
+          `;
+
+          const resendRes = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${RESEND_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: 'Tri Coast Renovations <noreply@tricoast-os.com>',
+              to: adminEmails,
+              subject: `⚠️ Action Required: Assign PM for ${quoteNumber} (${customerName}) — Rough Materials Ready`,
+              html,
+            }),
+          });
+
+          if (resendRes.ok) {
+            console.log(`Admin PM-assignment alert sent for quote ${quoteNumber}`);
+            await base44.asServiceRole.entities.EmailLog.create({
+              type: 'general',
+              quote_id: quote.id,
+              quote_number: quoteNumber,
+              customer_name: customerName,
+              recipient_email: adminEmails.join(', '),
+              recipients: adminEmails.join(', '),
+              subject: `⚠️ Action Required: Assign PM for ${quoteNumber} — Rough Materials Ready`,
+              sent_by_email: 'system',
+              status: 'success',
+              details: 'P1 verified but no PM assigned — admins alerted to assign one',
+            });
+          } else {
+            const errText = await resendRes.text();
+            console.error('Failed to send admin PM-assignment alert:', errText);
+          }
+        }
+      }
     }
 
     return Response.json({
