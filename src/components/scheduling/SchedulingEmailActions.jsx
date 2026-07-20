@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus } from 'lucide-react';
+import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus, Lock } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -192,6 +192,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       label: 'Contact Customer — Tentative Start Date',
       isCall: true,
       done: tentativeDone,
+      lockedBy: null,
       send: async () => {
         // Open the schedule panel to book the start date
         if (!tentativeDone && onScheduleOpen) {
@@ -281,6 +282,7 @@ Email: admin@tricoastrenos.com<br/>
       label: 'Contact Customer — Confirmed Start Date',
       isCall: true,
       done: confirmedDone,
+      lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
       send: async () => {
         // Open the schedule panel to book the confirmed start date
         if (!confirmedDone && onScheduleOpen) {
@@ -369,7 +371,8 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
       label: 'Send Tentative Start Email',
       icon: Mail,
       sent: tentativeEmailSent || tentativeDone,
-      disabled: !customerEmail,
+      disabled: !customerEmail || !tentativeDone,
+      lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
       tooltip: !customerEmail ? 'No customer email on file' : null,
       send: () => sendEmail('tentative_email', {
         to: customerEmail,
@@ -442,7 +445,8 @@ Email: admin@tricoastrenos.com<br/>
       label: 'Send Confirmation Email',
       icon: Mail,
       sent: confirmationEmailSent || confirmedDone,
-      disabled: !customerEmail,
+      disabled: !customerEmail || !confirmedDone,
+      lockedBy: !confirmedDone ? 'Complete "Contact Customer — Confirmed Start Date" first' : null,
       tooltip: !customerEmail ? 'No customer email on file' : null,
       send: async () => {
         setSending('confirmation');
@@ -653,32 +657,40 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           <DropdownMenuLabel className="text-xs text-muted-foreground">Scheduling Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {actions.map(action => {
-            const Icon = action.isCall
-              ? (action.done ? CheckCircle2 : Circle)
-              : action.icon;
+            const isLocked = !!action.lockedBy;
+            const Icon = action.isLocked
+              ? Lock
+              : action.isCall
+                ? (action.done ? CheckCircle2 : Circle)
+                : action.icon;
             return (
               <DropdownMenuItem
                 key={action.key}
-                disabled={action.disabled || sending === action.key}
-                onClick={action.send}
-                className={`text-xs flex items-center gap-2 cursor-pointer ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : ''}`}
-                title={action.tooltip}
+                disabled={action.disabled || isLocked || sending === action.key}
+                onClick={isLocked ? undefined : action.send}
+                className={`text-xs flex items-center gap-2 cursor-pointer ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : ''}`}
+                title={action.lockedBy || action.tooltip}
               >
                 {sending === action.key
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : action.sent ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
+                  : isLocked
+                    ? <Lock className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                    : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : action.sent ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
                 <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.sent ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : ''}>
                   {action.label}
                 </span>
-                {action.isCall && (
+                {isLocked && (
+                  <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>
+                )}
+                {!isLocked && action.isCall && (
                   <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
                     {action.done ? 'Done ✓' : 'Action'}
                   </span>
                 )}
-                {action.sent && !action.isCall && (
+                {!isLocked && action.sent && !action.isCall && (
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Sent ✓</span>
                 )}
-                {action.disabled && !action.sent && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
+                {!isLocked && action.disabled && !action.sent && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
               </DropdownMenuItem>
             );
           })}
