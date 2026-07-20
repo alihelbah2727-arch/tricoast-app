@@ -137,16 +137,43 @@ export default function ServiceCatalogSettings() {
     setSaving(true);
     try {
       if (editing) {
-        // When editing, update the single record with first selected values
-        const updateData = {
-          ...form,
-          renovation_type: form.renovation_types[0] || '',
-          region: form.regions[0] || '',
-        };
-        delete updateData.renovation_types;
-        delete updateData.regions;
-        await base44.entities.Services.update(editing.id, updateData);
-        toast.success('Service updated');
+        // Build the shared update payload (no region/renovation_types keys)
+        const baseUpdate = { ...form };
+        delete baseUpdate.renovation_types;
+        delete baseUpdate.regions;
+
+        const regionsToUpdate = form.regions.length > 0 ? form.regions : [editing.region || ''];
+        const renoType = editing.renovation_type || form.renovation_types[0] || '';
+
+        // Always update the record being edited
+        await base44.entities.Services.update(editing.id, {
+          ...baseUpdate,
+          region: editing.region || '',
+          renovation_type: renoType,
+        });
+
+        // For any additional selected regions, find the matching catalog record and update it
+        const otherRegions = regionsToUpdate.filter(r => r !== editing.region);
+        if (otherRegions.length > 0) {
+          await Promise.all(otherRegions.map(async (region) => {
+            const match = catalog.find(c =>
+              c.region === region &&
+              c.line_item === editing.line_item &&
+              c.renovation_type === renoType &&
+              c.id !== editing.id
+            );
+            if (match) {
+              await base44.entities.Services.update(match.id, {
+                ...baseUpdate,
+                region,
+                renovation_type: renoType,
+              });
+            }
+          }));
+        }
+
+        const totalUpdated = 1 + otherRegions.filter(r => catalog.some(c => c.region === r && c.line_item === editing.line_item && c.renovation_type === renoType && c.id !== editing.id)).length;
+        toast.success(`Service updated across ${totalUpdated} region${totalUpdated !== 1 ? 's' : ''}`);
       } else {
         // When creating, create one record per combination of renovation type × region
         const renoTypesToUse = form.renovation_types.length > 0 ? form.renovation_types : [''];
@@ -537,7 +564,7 @@ export default function ServiceCatalogSettings() {
               </div>
               <div className="col-span-2">
                 <Label className="text-xs text-muted-foreground mb-1 block">
-                  Region{!editing && 's'} {!editing && <span className="text-primary font-normal">(select one or more)</span>}
+                  Regions <span className="text-primary font-normal">(select one or more{editing ? ' — changes apply to all selected' : ''})</span>
                 </Label>
                 <div className="flex gap-3 flex-wrap border rounded-md p-2 bg-muted/20">
                   {ALL_REGIONS.map(r => (
