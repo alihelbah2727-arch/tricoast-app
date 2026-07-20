@@ -26,8 +26,28 @@ Deno.serve(async (req) => {
       return Response.json({ message: 'No stale custom line items' });
     }
 
+    // De-duplicate: only notify about items that haven't already had a notification sent today
+    const todayStr = now.toISOString().split('T')[0];
+    const alreadyNotifiedToday = staleLines.filter(line => {
+      if (!line.stale_notified_at) return false;
+      return line.stale_notified_at.startsWith(todayStr);
+    });
+    const toNotify = staleLines.filter(line => {
+      if (!line.stale_notified_at) return true;
+      return !line.stale_notified_at.startsWith(todayStr);
+    });
+
+    if (toNotify.length === 0) {
+      return Response.json({ message: 'Already notified today for all stale items', skipped: alreadyNotifiedToday.length });
+    }
+
+    // Mark each item as notified today to prevent duplicate sends
+    await Promise.all(toNotify.map(line =>
+      base44.asServiceRole.entities.ServiceLineItem.update(line.id, { stale_notified_at: now.toISOString() })
+    ));
+
     // Get quotes for context
-    const quoteIds = [...new Set(staleLines.map(l => l.quote_id))];
+    const quoteIds = [...new Set(toNotify.map(l => l.quote_id))];
     const quotes = await base44.asServiceRole.entities.Quote.filter({}, '-created_date', 500);
     const quotesMap = {};
     quotes.forEach(q => { quotesMap[q.id] = q; });
@@ -46,14 +66,14 @@ Deno.serve(async (req) => {
       base44.asServiceRole.entities.Notification.create({
         user_email: u.email,
         type: 'alert',
-        message: `${staleLines.length} custom line item(s) waiting over 48 hours for approval.`,
+        message: `${toNotify.length} custom line item(s) waiting over 48 hours for approval.`,
         read: false,
       })
     ));
 
     // Send email alert
-    const subject = `⚠️ Custom Line Items Pending Approval – ${staleLines.length} Item(s) Over 48 Hours`;
-    const itemsList = staleLines.map(line => {
+    const subject = `⚠️ Custom Line Items Pending Approval – ${toNotify.length} Item(s) Over 48 Hours`;
+    const itemsList = toNotify.map(line => {
       const quote = quotesMap[line.quote_id];
       const createdDate = new Date(line.created_date);
       const hoursDiff = Math.round((now - createdDate) / (1000 * 60 * 60));
@@ -104,7 +124,7 @@ Deno.serve(async (req) => {
       })
     ));
 
-    return Response.json({ success: true, staleCount: staleLines.length, notified: recipientEmails.length });
+    return Response.json({ success: true, staleCount: toNotify.length, notified: recipientEmails.length, alreadySkipped: alreadyNotifiedToday.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

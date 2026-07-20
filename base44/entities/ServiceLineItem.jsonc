@@ -122,6 +122,11 @@
     "assigned_contractor_trade": {
       "type": "string",
       "description": "The trade scope this contractor assignment is for (Labour, Plumbing, Electrical, HVAC)"
+    },
+    "stale_notified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the last stale approval notification sent for this item \u2014 used to prevent duplicate daily alerts"
     }
   },
   "required": [
