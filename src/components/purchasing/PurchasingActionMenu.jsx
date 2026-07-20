@@ -339,13 +339,10 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
           <div className="py-2 space-y-4">
             {/* Recipient + CC */}
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">To (Vendor) <span className="text-destructive">*</span></Label>
-                {vendors.filter(v => v.email).length > 0 ? (
-                  <Select
-                    value={sendToEmail}
-                    onValueChange={val => setSendToEmail(val)}
-                  >
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground block">To (Vendor) <span className="text-destructive">*</span></Label>
+                {vendors.filter(v => v.email).length > 0 && (
+                  <Select onValueChange={val => setSendToEmail(val)}>
                     <SelectTrigger className="h-9 text-xs">
                       <SelectValue placeholder="Select a vendor…" />
                     </SelectTrigger>
@@ -357,15 +354,14 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
                       ))}
                     </SelectContent>
                   </Select>
-                ) : (
-                  <Input
-                    type="email"
-                    placeholder="vendor@example.com"
-                    value={sendToEmail}
-                    onChange={e => setSendToEmail(e.target.value)}
-                    className="h-9"
-                  />
                 )}
+                <Input
+                  type="email"
+                  placeholder="Or enter email manually…"
+                  value={sendToEmail}
+                  onChange={e => setSendToEmail(e.target.value)}
+                  className="h-9"
+                />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional)</Label>
