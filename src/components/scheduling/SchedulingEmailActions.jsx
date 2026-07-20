@@ -25,6 +25,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
+import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -124,6 +125,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [scopeShowLineAmounts, setScopeShowLineAmounts] = useState(false);
   const [sendingScopeOption, setSendingScopeOption] = useState(null);
   const [savingContractor, setSavingContractor] = useState(false);
+  const [sendingGeneralLabour, setSendingGeneralLabour] = useState(false);
 
   const { data: scopeServices = [] } = useQuery({
     queryKey: ['service-line-items', quote.id],
@@ -139,6 +141,11 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     queryKey: ['subcontractors-scope'],
     queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
     staleTime: 60000,
+  });
+  const { data: scopeMaterials = [] } = useQuery({
+    queryKey: ['material-line-items', quote.id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+    enabled: sendScopeOpen && !!quote.id,
   });
 
   const KNOWN_TRADES_SCOPE = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
@@ -235,6 +242,35 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
       }
     } catch { toast.error('Failed to send scope'); }
     finally { setSendingScopeOption(null); }
+  };
+
+  const handleSendGeneralLabour = async () => {
+    const toEmail = scopeEmail.trim() || assignedContractor?.email;
+    if (!toEmail || !toEmail.includes('@')) {
+      toast.error('Enter a valid email address or assign a contractor with an email');
+      return;
+    }
+    setSendingGeneralLabour(true);
+    try {
+      const htmlContent = buildGeneralLabourScopeHtml(quote, scopeServices, scopeMaterials);
+      const res = await base44.functions.invoke('sendScopePDF', {
+        quoteId: quote.id,
+        trade: 'Labour',
+        toEmail,
+        attachQuotePdf: false,
+        photoAttachments: [],
+        htmlContent,
+        subject: `${quote.quote_number} - General Labour Scope`,
+      });
+      if (res.data?.success) {
+        toast.success(`General Labour scope sent to ${toEmail}`);
+        setScopeEmail('');
+        setSendScopeOpen(false);
+      } else {
+        toast.error(res.data?.error || 'Failed to send general labour scope');
+      }
+    } catch { toast.error('Failed to send general labour scope'); }
+    finally { setSendingGeneralLabour(false); }
   };
 
   const existingNotes = quote.scheduling_notes || [];
@@ -855,7 +891,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     key={opt.label}
                     size="sm"
                     variant="outline"
-                    disabled={!!sendingScopeOption}
+                    disabled={!!sendingScopeOption || sendingGeneralLabour}
                     onClick={() => handleSendScope(opt)}
                     className="justify-start gap-2 h-9 text-xs"
                   >
@@ -866,6 +902,21 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     {sendingScopeOption === opt.label && <span className="ml-auto text-muted-foreground">Sending…</span>}
                   </Button>
                 ))}
+                <div className="border-t pt-2 mt-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!!sendingScopeOption || sendingGeneralLabour}
+                    onClick={handleSendGeneralLabour}
+                    className="justify-start gap-2 h-9 text-xs w-full border-orange-200 text-orange-700 hover:bg-orange-50"
+                  >
+                    {sendingGeneralLabour
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : <FileText className="w-3.5 h-3.5" />}
+                    <span className="font-medium">General Labour PDF</span>
+                    {sendingGeneralLabour && <span className="ml-auto text-muted-foreground">Sending…</span>}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
