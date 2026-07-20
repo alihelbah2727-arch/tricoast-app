@@ -28,11 +28,6 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
     setShowNewCustomer(true);
   };
 
-  const CANADIAN_REGIONS = [
-    'Alberta', 'Calgary', 'Edmonton', 'Red Deer', 'British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna', 'Manitoba', 'New Brunswick',
-    'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
-    'Nunavut', 'Ontario', 'GTA', 'Ottawa', 'Prince Edward Island', 'Quebec', 'Montreal', 'Quebec City', 'Saskatchewan', 'Yukon',
-  ];
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
@@ -58,6 +53,16 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
       return filtered;
     },
     enabled: !!currentUser,
+  });
+
+  const { data: catalogRegions = [] } = useQuery({
+    queryKey: ['serviceCatalogRegions'],
+    queryFn: async () => {
+      const items = await base44.entities.ServiceCatalog.list(null, 500);
+      const unique = [...new Set(items.map(i => i.region).filter(Boolean))];
+      return unique.sort();
+    },
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: stores = [] } = useQuery({
@@ -243,7 +248,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
               <Select value={newCust.region} onValueChange={v => setNewCust(p => ({ ...p, region: v }))}>
                 <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
                 <SelectContent>
-                  {CANADIAN_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  {catalogRegions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
