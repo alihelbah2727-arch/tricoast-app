@@ -1330,8 +1330,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 5.0 · Updated June 19, 2026</p>
-          <p className="mt-1">9 roles · 16+ automations · 72 backend functions · 25+ database entities · 3 OAuth connectors · 2 email providers</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 6.0 · Updated July 20, 2026</p>
+          <p className="mt-1">9 roles · 18+ automations · 87 backend functions · 30+ database entities · 3 OAuth connectors · 2 email providers</p>
         </div>
 
       </main>
