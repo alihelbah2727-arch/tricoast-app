@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
       if (RESEND_API_KEY) {
         const allUsers = await base44.asServiceRole.entities.User.list();
         const adminEmails = allUsers
-          .filter((u: any) => u.role === 'admin')
+          .filter((u: any) => u.role === 'admin' || u.role === 'scheduling')
           .map((u: any) => u.email)
           .filter(Boolean);
 
