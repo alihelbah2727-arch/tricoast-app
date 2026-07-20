@@ -3,34 +3,37 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.38';
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const { event, data, old_data } = await req.json();
+    const body = await req.json();
 
-    // Only trigger when payment_1_verified changes to true
-    if (event.type !== 'update' || event.entity_name !== 'QuoteReport') {
-      return Response.json({ skipped: 'Not a QuoteReport update' });
-    }
+    // Support both direct invocation { quote_id } and entity automation payload { event, data, old_data }
+    let quoteId: string | null = body?.quote_id || null;
 
-    const p1JustVerified = data?.payment_1_verified === true && old_data?.payment_1_verified !== true;
-    if (!p1JustVerified) {
-      return Response.json({ skipped: 'P1 not newly verified' });
-    }
-
-    const quoteReportId = data?.id || event?.entity_id;
-    if (!quoteReportId) {
-      return Response.json({ error: 'Missing quoteReportId' }, { status: 400 });
-    }
-
-    // Fetch the quote report
-    const reports = await base44.asServiceRole.entities.QuoteReport.filter({ id: quoteReportId });
-    const report = reports[0];
-    if (!report?.quote_id) {
-      return Response.json({ error: 'QuoteReport not found or missing quote_id' }, { status: 404 });
+    if (!quoteId) {
+      // Entity automation mode — only trigger when payment_1_verified changes to true
+      const { event, data, old_data } = body;
+      if (event?.type !== 'update' || event?.entity_name !== 'QuoteReport') {
+        return Response.json({ skipped: 'Not a QuoteReport update' });
+      }
+      const p1JustVerified = data?.payment_1_verified === true && old_data?.payment_1_verified !== true;
+      if (!p1JustVerified) {
+        return Response.json({ skipped: 'P1 not newly verified' });
+      }
+      const quoteReportId = data?.id || event?.entity_id;
+      if (!quoteReportId) {
+        return Response.json({ error: 'Missing quoteReportId' }, { status: 400 });
+      }
+      const reports = await base44.asServiceRole.entities.QuoteReport.filter({ id: quoteReportId });
+      const report = reports[0];
+      if (!report?.quote_id) {
+        return Response.json({ error: 'QuoteReport not found or missing quote_id' }, { status: 404 });
+      }
+      quoteId = report.quote_id;
     }
 
     // Fetch the associated quote
-    const quote = await base44.asServiceRole.entities.Quote.get(report.quote_id);
+    const quote = await base44.asServiceRole.entities.Quote.get(quoteId);
     if (!quote) {
-      return Response.json({ error: 'Quote not found' }, { status: 404 });
+      return Response.json({ error: `Quote not found for id: ${quoteId}` }, { status: 404 });
     }
 
     const quoteNumber = quote.quote_number || '';
