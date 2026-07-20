@@ -145,11 +145,14 @@ export default function ServiceCatalogSettings() {
         toast.success('Service updated');
       } else {
         // When creating, create one record per combination of renovation type × region
-        const renoTypes = form.renovation_types.length > 0 ? form.renovation_types : [''];
-        const regions = form.regions.length > 0 ? form.regions : [''];
-        const combos = renoTypes.flatMap(rt => regions.map(r => ({ ...form, renovation_type: rt, region: r })));
-        combos.forEach(c => { delete c.renovation_types; delete c.regions; });
-        await base44.entities.Services.bulkCreate(combos);
+        const renoTypesToUse = form.renovation_types.length > 0 ? form.renovation_types : [''];
+        const regionsToUse = form.regions.length > 0 ? form.regions : [''];
+        const baseData = { ...form };
+        delete baseData.renovation_types;
+        delete baseData.regions;
+        delete baseData._customTitle;
+        const combos = renoTypesToUse.flatMap(rt => regionsToUse.map(r => ({ ...baseData, renovation_type: rt, region: r })));
+        await Promise.all(combos.map(c => base44.entities.Services.create(c)));
         toast.success(`${combos.length} service${combos.length !== 1 ? 's' : ''} created`);
       }
       queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
