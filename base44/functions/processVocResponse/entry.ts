@@ -16,8 +16,8 @@ Deno.serve(async (req) => {
     const quote = await base44.asServiceRole.entities.Quote.get(quote_id);
     if (!quote) return Response.json({ error: 'Quote not found' }, { status: 404 });
 
-    // Idempotency: if already responded, return special signal
-    if (quote.voc_review_status && quote.voc_review_status !== 'requested') {
+    // Idempotency: if already approved or declined, return special signal
+    if (quote.voc_review_status === 'approved' || quote.voc_review_status === 'declined') {
       return Response.json({ error: 'already_responded' }, { status: 200 });
     }
 
