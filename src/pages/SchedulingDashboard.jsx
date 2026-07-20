@@ -623,6 +623,7 @@ export default function SchedulingDashboard() {
               materialEtaByQuote={materialEtaByQuote}
               onScopeOpen={(q) => { setScopePanelAutoSchedule(false); setScopePanelQuote(q); }}
               onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
+              onFilterNeedsAction={() => { setActionFilter('needs_action'); setSearch(''); }}
             />
           )}
 

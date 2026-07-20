@@ -181,7 +181,7 @@ function ActivityRow({ item }) {
   );
 }
 
-export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, onScopeOpen, onScheduleOpen }) {
+export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
@@ -223,10 +223,8 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
       ]};
     }
     if (item.id.startsWith('schedule-')) {
-      const quoteId = item.id.replace('schedule-', '');
-      const q = quotes.find(q => q.id === quoteId);
       return { ...item, actions: [
-        { label: 'Tentative Start Call', icon: CalendarDays, onClick: () => onScheduleOpen?.(q), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        { label: 'View in Actions', icon: ArrowRight, onClick: () => onFilterNeedsAction?.(), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
       ]};
     }
     if (item.id.startsWith('eta-')) {
