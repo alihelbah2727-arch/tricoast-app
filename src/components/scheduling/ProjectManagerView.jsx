@@ -8,8 +8,9 @@ import { Link } from 'react-router-dom';
 import {
   Search, UserCog, Package, Clock, AlertTriangle,
   ExternalLink, HardHat, CalendarDays, FileText, ChevronDown, ChevronRight,
-  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X, Star, Hammer
+  User, CheckCircle2, XCircle, Pencil, Send, Loader2, Zap, X, Star, Hammer, CalendarCheck
 } from 'lucide-react';
+import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 import RoughMaterialsEditModal from '@/components/scheduling/RoughMaterialsEditModal';
 import StatusPill from '@/components/StatusPill';
 import { format, differenceInDays } from 'date-fns';
@@ -327,7 +328,7 @@ function JobProgressBar({ quote, materialLineItems, report }) {
 
 // ── JobCard ───────────────────────────────────────────────────────────────────
 
-function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
+function JobCard({ quote: initialQuote, materialLineItems, quoteReports, onScheduleOpen }) {
   const [expanded, setExpanded] = useState(false);
   const [showNote, setShowNote] = useState(false);
   const [quote, setQuote] = useState(initialQuote);
@@ -416,6 +417,7 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
+            <SchedulingEmailActions quote={quote} compact onScheduleOpen={() => onScheduleOpen?.(quote)} />
             <Button
               size="sm"
               variant="outline"
@@ -562,7 +564,7 @@ function JobCard({ quote: initialQuote, materialLineItems, quoteReports }) {
 
 // ── Main View ─────────────────────────────────────────────────────────────────
 
-export default function ProjectManagerView({ quotes, quoteReports, materialLineItems }) {
+export default function ProjectManagerView({ quotes, quoteReports, materialLineItems, onScheduleOpen }) {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('my_jobs');
@@ -692,6 +694,7 @@ export default function ProjectManagerView({ quotes, quoteReports, materialLineI
               quote={q}
               materialLineItems={materialLineItems}
               quoteReports={quoteReports}
+              onScheduleOpen={onScheduleOpen}
             />
           ))}
         </div>
