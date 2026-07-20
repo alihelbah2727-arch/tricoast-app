@@ -186,9 +186,13 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
             <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
           ) : (
             <Combobox
-              options={stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))}
+              options={[{ value: '__blank__', label: '— None —' }, ...stores.map(s => ({ value: s.store_number, label: `${s.store_number} – ${s.store_name}` }))]}
               value={quote.store_number || ''}
               onValueChange={val => {
+                if (val === '__blank__') {
+                  setQuote(p => ({ ...p, store_number: '', store_name: '', district: '' }));
+                  return;
+                }
                 const match = stores.find(s => s.store_number === val);
                 if (match) {
                   setQuote(p => ({ ...p, store_number: match.store_number, store_name: match.store_name, district: match.district }));
