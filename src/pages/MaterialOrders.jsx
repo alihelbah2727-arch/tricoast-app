@@ -383,11 +383,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           <Link to={`/material-order/${quote.id}`}>
             <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs"><Eye className="w-3.5 h-3.5" /><span className="hidden sm:inline">View</span></Button>
           </Link>
-          <Link to={`/rough-materials-advisor?quote=${quote.quote_number}`}>
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs text-amber-700 hover:text-amber-800 hover:bg-amber-50">
-              <HardHat className="w-3.5 h-3.5" /><span className="hidden sm:inline">Rough</span>
-            </Button>
-          </Link>
+
           <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowAttachments(true)}>
             <Paperclip className="w-3.5 h-3.5" /><span className="hidden sm:inline">Files</span>
           </Button>
