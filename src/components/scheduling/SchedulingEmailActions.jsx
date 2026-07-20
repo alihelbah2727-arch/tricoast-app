@@ -172,6 +172,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   }, [scopeTrade, scopeServices, scopeLineItems, sendScopeOpen]);
 
   const SEND_OPTIONS = [
+    { label: 'All Options',       priceMode: 'full', showLineAmounts: true, showTotals: true, hideMgmtFee: false },
     { label: 'Totals & Mgmt Fee', priceMode: 'full', showTotals: true, hideMgmtFee: false },
     { label: 'Totals Only',       priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true },
     { label: 'Mgmt Fee Only',     priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
