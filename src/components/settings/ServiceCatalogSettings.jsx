@@ -8,14 +8,35 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical } from 'lucide-react';
+import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDown, ChevronDown, ChevronRight, GripVertical, Copy, AlertTriangle } from 'lucide-react';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ServiceCatalogAuditTrail from '@/components/settings/ServiceCatalogAuditTrail';
+import { REGION_TO_PRICING_REGION } from '@/lib/regionUtils';
 
 const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
 const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Alberta','Calgary','Edmonton','Red Deer','Quebec','Montreal','Quebec City'];
+
+// Map parent regions to their sub-regions
+const PARENT_TO_SUBREGIONS = {
+  'Ontario': ['GTA', 'Ottawa'],
+  'British Columbia': ['Vancouver - Mainland', 'Victoria', 'Kelowna'],
+  'Alberta': ['Calgary', 'Edmonton', 'Red Deer'],
+  'Quebec': ['Montreal', 'Quebec City'],
+};
+
+// Determine if a region is a parent region
+const isParentRegion = (region) => !!PARENT_TO_SUBREGIONS[region];
+// Determine if a region is a sub-region
+const getParentRegion = (region) => {
+  const key = (region || '').trim().toLowerCase();
+  const match = Object.entries(REGION_TO_PRICING_REGION).find(([k]) => k === key);
+  if (!match) return null;
+  // Capitalize parent
+  const parent = match[1];
+  return ALL_REGIONS.find(r => r.toLowerCase() === parent) || null;
+};
 
 const EMPTY_FORM = {
   title: '', line_item: '', renovation_types: [], regions: [], service_number: '',
@@ -121,6 +142,31 @@ export default function ServiceCatalogSettings() {
       plumbing: item.plumbing || 0,
       electrical: item.electrical || 0,
       hvac: item.hvac || 0,
+    });
+    setShowForm(true);
+  };
+
+  // Clone a parent region item into a specific sub-region as an override
+  const openSubRegionOverride = (item, subRegion) => {
+    setEditing(null); // create mode
+    setForm({
+      title: item.title || '',
+      line_item: item.line_item || '',
+      renovation_types: item.renovation_type ? [item.renovation_type] : [],
+      regions: [subRegion],
+      service_number: item.service_number || '',
+      unit_price: item.unit_price || 0,
+      description: item.description || '',
+      labour_description: item.labour_description || '',
+      plumbing_description: item.plumbing_description || '',
+      electrical_description: item.electrical_description || '',
+      hvac_description: item.hvac_description || '',
+      labour: item.labour || 0,
+      plumbing: item.plumbing || 0,
+      electrical: item.electrical || 0,
+      hvac: item.hvac || 0,
+      _subRegionOverride: true,
+      _overrideParent: item.region,
     });
     setShowForm(true);
   };
@@ -442,7 +488,7 @@ export default function ServiceCatalogSettings() {
         <DragDropContext onDragEnd={onDragEnd}>
           <div className="border rounded-lg overflow-hidden">
             {/* Header row */}
-            <div className="grid grid-cols-[24px_24px_60px_1fr_100px_90px_80px] gap-2 px-3 py-2 bg-muted/50 border-b text-xs font-medium text-muted-foreground">
+            <div className="grid grid-cols-[24px_24px_60px_1fr_100px_90px_110px] gap-2 px-3 py-2 bg-muted/50 border-b text-xs font-medium text-muted-foreground">
               <div></div>
               <div>
                 <input
@@ -485,7 +531,7 @@ export default function ServiceCatalogSettings() {
                                       <div
                                         ref={drag.innerRef}
                                         {...drag.draggableProps}
-                                        className={`grid grid-cols-[24px_24px_60px_1fr_100px_90px_80px] gap-2 items-center px-3 py-2 border-b text-sm transition-colors ${snapshot.isDragging ? 'bg-primary/10 shadow-lg rounded' : selectedIds.has(item.id) ? 'bg-primary/5' : 'hover:bg-muted/20'}`}
+                                        className={`grid grid-cols-[24px_24px_60px_1fr_100px_90px_110px] gap-2 items-center px-3 py-2 border-b text-sm transition-colors ${snapshot.isDragging ? 'bg-primary/10 shadow-lg rounded' : selectedIds.has(item.id) ? 'bg-primary/5' : 'hover:bg-muted/20'}`}
                                       >
                                         <div {...drag.dragHandleProps} className="flex items-center">
                                           <GripVertical className="w-3.5 h-3.5 text-muted-foreground cursor-grab active:cursor-grabbing" />
@@ -498,6 +544,26 @@ export default function ServiceCatalogSettings() {
                                         <div className="text-muted-foreground text-xs truncate">{item.region || '—'}</div>
                                         <div className="text-right font-semibold text-xs">${(item.unit_price || 0).toFixed(2)}</div>
                                         <div className="flex justify-end gap-1">
+                                          {isParentRegion(item.region) && (PARENT_TO_SUBREGIONS[item.region] || []).some(sub => !catalog.find(c => c.region === sub && c.line_item === item.line_item && c.renovation_type === item.renovation_type)) && (
+                                            <div className="relative group">
+                                              <Button variant="ghost" size="icon" className="h-7 w-7 text-blue-500 hover:text-blue-700" title="Create sub-region price override">
+                                                <Copy className="w-3 h-3" />
+                                              </Button>
+                                              {/* Sub-region dropdown */}
+                                              <div className="absolute right-0 top-7 hidden group-hover:flex flex-col bg-popover border border-border rounded-md shadow-lg z-50 min-w-max">
+                                                <p className="text-xs font-semibold text-muted-foreground px-3 pt-2 pb-1">Override for sub-region:</p>
+                                                {(PARENT_TO_SUBREGIONS[item.region] || []).filter(sub => !catalog.find(c => c.region === sub && c.line_item === item.line_item && c.renovation_type === item.renovation_type)).map(sub => (
+                                                  <button
+                                                    key={sub}
+                                                    className="text-left text-sm px-3 py-1.5 hover:bg-muted transition-colors"
+                                                    onClick={(e) => { e.stopPropagation(); openSubRegionOverride(item, sub); }}
+                                                  >
+                                                    {sub}
+                                                  </button>
+                                                ))}
+                                              </div>
+                                            </div>
+                                          )}
                                           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(item)}>
                                             <Pencil className="w-3 h-3" />
                                           </Button>
@@ -552,9 +618,33 @@ export default function ServiceCatalogSettings() {
       <Dialog open={showForm} onOpenChange={setShowForm}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Service Item' : 'Add Service Item'}</DialogTitle>
+            <DialogTitle>
+              {form._subRegionOverride
+                ? `Create Sub-region Override — ${form.regions[0]}`
+                : editing
+                  ? 'Edit Service Item'
+                  : 'Add Service Item'}
+            </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {/* Sub-region override banner */}
+            {form._subRegionOverride && (
+              <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-md p-3 text-sm text-blue-800">
+                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-blue-500" />
+                <span>
+                  You are creating a <strong>{form.regions[0]}</strong> pricing override that will take priority over the parent <strong>{form._overrideParent}</strong> pricing for this line item. Adjust the price below before saving.
+                </span>
+              </div>
+            )}
+            {/* Parent region warning when editing */}
+            {editing && isParentRegion(editing.region) && (
+              <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800">
+                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-500" />
+                <span>
+                  <strong>{editing.region}</strong> is a parent region. Sub-regions ({(PARENT_TO_SUBREGIONS[editing.region] || []).join(', ')}) that don't have their own override will inherit this price. To set a different price for a sub-region, use the <strong>Sub-region Override</strong> button on that row instead.
+                </span>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Service Type</Label>
