@@ -36,7 +36,7 @@ const STATUS_COLORS = {
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-const CANADIAN_REGIONS = ['Alberta','British Columbia','Manitoba','New Brunswick','Newfoundland and Labrador','Northwest Territories','Nova Scotia','Nunavut','Ontario','Prince Edward Island','Quebec','Saskatchewan','Yukon'];
+const CANADIAN_REGIONS = ['Alberta','Vancouver - Mainland','Victoria','Kelowna','Manitoba','New Brunswick','Newfoundland and Labrador','Northwest Territories','Nova Scotia','Nunavut','Ontario','Prince Edward Island','Quebec','Saskatchewan','Yukon'];
 
 const EMPTY_FORM = {
   booking_id: '',
