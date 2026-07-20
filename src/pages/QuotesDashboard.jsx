@@ -3,7 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers } from 'lucide-react';
+import { Plus, Search, FileText, GitMerge, EyeOff, Eye, PenLine, Activity, Hammer, Wand2, MoreVertical, LayoutTemplate, ChevronDown, ChevronRight, Layers, Loader2, MinusCircle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 import LoadTemplateDialog from '@/components/quote/LoadTemplateDialog';
 import NewQuoteDialog from '@/components/quote/NewQuoteDialog';
 import DrawingPad from '@/components/leads/DrawingPad';
@@ -38,6 +40,8 @@ export default function QuotesDashboard() {
   const [groupByCustomer, setGroupByCustomer] = useState(false);
   const [expandedCustomers, setExpandedCustomers] = useState({});
   const [contractTypeFilter, setContractTypeFilter] = useState('All');
+  const [creditBackDialog, setCreditBackDialog] = useState(null); // { newQuoteId, parentServices }
+  const [selectedCreditIds, setSelectedCreditIds] = useState(new Set());
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -194,9 +198,19 @@ export default function QuotesDashboard() {
         const { id: mid, created_date: mcd, updated_date: mud, created_by: mcb, ...mRest } = m;
         await base44.entities.MaterialLineItem.create({ ...mRest, quote_id: newQuote.id });
       }
-      return newQuote;
+      // Return parent services along with the new quote so we can show the credit dialog
+      return { newQuote, parentServices: services };
     },
-    onSuccess: (newQuote) => { queryClient.invalidateQueries({ queryKey: ['quotes'] }); navigate(`/quote/${newQuote.id}`); },
+    onSuccess: ({ newQuote, parentServices }) => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      const billableServices = parentServices.filter(s => s.line_item_name && !s.is_optional && (s.unit_price || 0) > 0);
+      if (billableServices.length > 0) {
+        setSelectedCreditIds(new Set());
+        setCreditBackDialog({ newQuoteId: newQuote.id, parentServices: billableServices });
+      } else {
+        navigate(`/quote/${newQuote.id}`);
+      }
+    },
   });
 
   const deleteMutation = useMutation({
@@ -548,6 +562,85 @@ export default function QuotesDashboard() {
       <MergeQuotesDialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen} quotes={allMergeableQuotes} />
       <DrawingPad open={sketchPadOpen} onClose={() => setSketchPadOpen(false)} onSave={() => setSketchPadOpen(false)} />
       <NewQuoteDialog open={showNewQuotePrompt} onOpenChange={setShowNewQuotePrompt} />
+
+      {/* Credit Back Dialog — shown after generating an add-on */}
+      <Dialog open={!!creditBackDialog} onOpenChange={(open) => { if (!open) { setCreditBackDialog(null); if (creditBackDialog) navigate(`/quote/${creditBackDialog.newQuoteId}`); } }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <MinusCircle className="w-4 h-4 text-amber-600" /> Credit Back Line Items
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-2 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Select any line items to credit back to the customer on this add-on contract. Credits will be added as negative amounts.
+            </p>
+            <div className="border rounded-lg max-h-72 overflow-y-auto divide-y">
+              {creditBackDialog?.parentServices.map(s => {
+                const checked = selectedCreditIds.has(s.id);
+                return (
+                  <label key={s.id} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer">
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={val => {
+                        setSelectedCreditIds(prev => {
+                          const next = new Set(prev);
+                          val ? next.add(s.id) : next.delete(s.id);
+                          return next;
+                        });
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-medium truncate">{s.line_item_name}</div>
+                      {s.description && <div className="text-[10px] text-muted-foreground truncate">{s.description}</div>}
+                    </div>
+                    <div className="text-xs font-semibold text-right shrink-0 text-red-600">
+                      −${(s.unit_price * (s.quantity || 1)).toFixed(2)}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            {selectedCreditIds.size > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {selectedCreditIds.size} item{selectedCreditIds.size !== 1 ? 's' : ''} will be added as credits on the add-on contract.
+              </p>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <button
+              className="text-sm text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+              onClick={() => { setCreditBackDialog(null); navigate(`/quote/${creditBackDialog.newQuoteId}`); }}
+            >
+              Skip — no credits needed
+            </button>
+            <button
+              disabled={selectedCreditIds.size === 0 || addOnMutation.isPending}
+              onClick={async () => {
+                const { newQuoteId, parentServices } = creditBackDialog;
+                const toCredit = parentServices.filter(s => selectedCreditIds.has(s.id));
+                for (const s of toCredit) {
+                  const { id: sid, created_date, updated_date, created_by, ...sRest } = s;
+                  await base44.entities.ServiceLineItem.create({
+                    ...sRest,
+                    quote_id: newQuoteId,
+                    unit_price: -(s.unit_price || 0),
+                    total_price: -(s.unit_price || 0) * (s.quantity || 1),
+                    line_item_name: `CREDIT — ${s.line_item_name}`,
+                    is_custom: true,
+                    approval_status: 'N/A',
+                  });
+                }
+                setCreditBackDialog(null);
+                navigate(`/quote/${newQuoteId}`);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
+            >
+              Apply Credits & Open Add-On
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <LoadTemplateDialog
         isOpen={selectedTemplate === 'pick'}
         onClose={() => setSelectedTemplate(null)}
