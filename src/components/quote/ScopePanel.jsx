@@ -96,6 +96,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
   const sendForAdminReview = async (trade) => {
     setSendingReview(trade);
+    toast.success(`${trade} scope sent for admin review`);
     try {
       const reviewerName = user?.full_name || user?.email || 'Scheduling';
       const appUrl = window.location.origin;
@@ -147,7 +148,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
         ));
       }
 
-      toast.success('Scope review request submitted to admins');
     } catch (e) {
       toast.error('Failed to send review request');
     } finally {
