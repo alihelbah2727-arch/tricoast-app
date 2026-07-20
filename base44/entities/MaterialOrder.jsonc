@@ -131,6 +131,11 @@
       "format": "date",
       "description": "Date the rough materials order was confirmed by Home Depot"
     },
+    "po_email_sent_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the PO email was sent to a vendor via the purchasing hub"
+    },
     "materials_arrived_date": {
       "type": "string",
       "format": "date",

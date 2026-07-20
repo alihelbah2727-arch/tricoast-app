@@ -13,8 +13,11 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import {
+  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
   ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
-  CalendarDays, Loader2, Send,
+  CalendarDays, Loader2, Send, Lock,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -134,6 +137,12 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         customer_name: quote.customer_name,
       });
       toast.success(`PO sent to ${sendToEmail}`);
+      // Stamp po_email_sent_date on the linked MaterialOrder to unlock next steps
+      if (materialOrder?.id) {
+        await base44.entities.MaterialOrder.update(materialOrder.id, {
+          po_email_sent_date: new Date().toISOString().split('T')[0],
+        });
+      }
       setSendPoOpen(false);
       setSendToEmail('');
       refresh();
@@ -141,7 +150,35 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setSendingPO(false);
   };
 
+  // --- Sequential step gating ---
+  // Step 1: Send PO to Vendor  (always available)
+  // Step 2: Set Online Order Date  (requires PO sent)
+  // Step 3: Mark Materials Arrived  (requires PO sent)
+  const poSent = !!materialOrder?.po_email_sent_date
+    || !!materialOrder?.finished_vendor_order_date
+    || !!materialOrder?.rough_vendor_order_date;
   const arrivedAlready = !!materialOrder?.materials_arrived_date;
+  const canSetOnlineDate = poSent;
+  const canMarkArrived = poSent;
+
+  function LockedItem({ label, icon: Icon, reason }) {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="relative flex items-center gap-2 px-2 py-1.5 text-xs rounded-sm text-muted-foreground/50 cursor-not-allowed select-none">
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{label}</span>
+              <Lock className="w-3 h-3 ml-auto shrink-0 opacity-50" />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="left" className="max-w-[200px] text-xs">
+            {reason}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
 
   return (
     <>
@@ -153,34 +190,17 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
             <ChevronDown className="w-3 h-3 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel className="text-xs text-muted-foreground">Purchasing Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
 
+          {/* Step 0 — always available */}
           <DropdownMenuItem
             className="text-xs flex items-center gap-2 cursor-pointer"
             onClick={() => navigate(`/material-order/${quote.id}`)}
           >
             <ExternalLink className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             Open PO Page
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            className="text-xs flex items-center gap-2 cursor-pointer"
-            onClick={() => setSendPoOpen(true)}
-          >
-            <Send className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            Send PO to Vendor
-          </DropdownMenuItem>
-
-          <DropdownMenuSeparator />
-
-          <DropdownMenuItem
-            className="text-xs flex items-center gap-2 cursor-pointer"
-            onClick={() => { setOnlineDateValue(''); setOnlineDateOpen(true); }}
-          >
-            <CalendarDays className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            Set Online Order Date
           </DropdownMenuItem>
 
           <DropdownMenuItem
@@ -196,19 +216,55 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
 
           <DropdownMenuSeparator />
 
+          {/* Step 1 — Send PO (always available) */}
           <DropdownMenuItem
-            className={`text-xs flex items-center gap-2 cursor-pointer ${arrivedAlready ? 'opacity-50' : ''}`}
-            disabled={busy === 'arrived' || arrivedAlready}
-            onClick={arrivedAlready ? undefined : handleMarkArrived}
+            className="text-xs flex items-center gap-2 cursor-pointer"
+            onClick={() => setSendPoOpen(true)}
           >
-            {busy === 'arrived'
-              ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              : <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${arrivedAlready ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
-            <span className={arrivedAlready ? 'line-through text-muted-foreground' : ''}>
-              Mark Materials Arrived
-            </span>
-            {arrivedAlready && <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Done ✓</span>}
+            <Send className={`w-3.5 h-3.5 shrink-0 ${poSent ? 'text-emerald-600' : 'text-muted-foreground'}`} />
+            <span>Send PO to Vendor</span>
+            {poSent && <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Done ✓</span>}
           </DropdownMenuItem>
+
+          {/* Step 2 — Set Online Order Date (requires PO sent) */}
+          {canSetOnlineDate ? (
+            <DropdownMenuItem
+              className="text-xs flex items-center gap-2 cursor-pointer"
+              onClick={() => { setOnlineDateValue(''); setOnlineDateOpen(true); }}
+            >
+              <CalendarDays className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              Set Online Order Date
+            </DropdownMenuItem>
+          ) : (
+            <LockedItem
+              label="Set Online Order Date"
+              icon={CalendarDays}
+              reason="Complete step 1 first: Send PO to Vendor"
+            />
+          )}
+
+          {/* Step 3 — Mark Materials Arrived (requires PO sent) */}
+          {canMarkArrived ? (
+            <DropdownMenuItem
+              className={`text-xs flex items-center gap-2 cursor-pointer ${arrivedAlready ? 'opacity-60' : ''}`}
+              disabled={busy === 'arrived' || arrivedAlready}
+              onClick={arrivedAlready ? undefined : handleMarkArrived}
+            >
+              {busy === 'arrived'
+                ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                : <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${arrivedAlready ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
+              <span className={arrivedAlready ? 'line-through text-muted-foreground' : ''}>
+                Mark Materials Arrived
+              </span>
+              {arrivedAlready && <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Done ✓</span>}
+            </DropdownMenuItem>
+          ) : (
+            <LockedItem
+              label="Mark Materials Arrived"
+              icon={CheckCircle2}
+              reason="Complete step 1 first: Send PO to Vendor"
+            />
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
