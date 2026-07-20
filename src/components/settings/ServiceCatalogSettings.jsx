@@ -12,6 +12,7 @@ import { BookOpen, Search, Plus, Pencil, Trash2, Loader2, TrendingUp, TrendingDo
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import ServiceCatalogAuditTrail from '@/components/settings/ServiceCatalogAuditTrail';
 
 const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
 const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Alberta','Calgary','Edmonton','Red Deer','Quebec','Montreal','Quebec City'];
@@ -174,6 +175,17 @@ export default function ServiceCatalogSettings() {
 
         const totalUpdated = 1 + otherRegions.filter(r => catalog.some(c => c.region === r && c.line_item === editing.line_item && c.renovation_type === renoType && c.id !== editing.id)).length;
         toast.success(`Service updated across ${totalUpdated} region${totalUpdated !== 1 ? 's' : ''}`);
+
+        // Compute field-level diff for audit
+        const diffFields = ['title','line_item','unit_price','description','labour','plumbing','electrical','hvac',
+          'labour_description','plumbing_description','electrical_description','hvac_description','service_number'];
+        const changes = {};
+        diffFields.forEach(f => {
+          const from = editing[f] ?? '';
+          const to = baseUpdate[f] ?? '';
+          if (String(from) !== String(to)) changes[f] = { from, to };
+        });
+        await logAudit('updated', { ...editing, ...baseUpdate }, { changes: JSON.stringify(changes) });
       } else {
         // When creating, create one record per combination of renovation type × region
         const renoTypesToUse = form.renovation_types.length > 0 ? form.renovation_types : [''];
@@ -183,8 +195,9 @@ export default function ServiceCatalogSettings() {
         delete baseData.regions;
         delete baseData._customTitle;
         const combos = renoTypesToUse.flatMap(rt => regionsToUse.map(r => ({ ...baseData, renovation_type: rt, region: r })));
-        await Promise.all(combos.map(c => base44.entities.Services.create(c)));
+        const created = await Promise.all(combos.map(c => base44.entities.Services.create(c)));
         toast.success(`${combos.length} service${combos.length !== 1 ? 's' : ''} created`);
+        await Promise.all(created.map(c => logAudit('created', c)));
       }
       queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
       setShowForm(false);
@@ -199,6 +212,7 @@ export default function ServiceCatalogSettings() {
     if (!window.confirm(`Delete "${item.line_item}"?`)) return;
     setDeletingId(item.id);
     try {
+      await logAudit('deleted', item, { snapshot: JSON.stringify(item) });
       await base44.entities.Services.delete(item.id);
       toast.success('Service deleted');
       queryClient.invalidateQueries({ queryKey: ['servicesEntity'] });
@@ -210,6 +224,23 @@ export default function ServiceCatalogSettings() {
   };
 
   const set = (field, value) => setForm(p => ({ ...p, [field]: value }));
+
+  const logAudit = async (action, item, extra = {}) => {
+    try {
+      const me = await base44.auth.me();
+      await base44.entities.ServiceCatalogAuditLog.create({
+        action,
+        user_email: me?.email || '',
+        user_name: me?.full_name || me?.email || '',
+        service_id: item.id || '',
+        line_item: item.line_item || '',
+        region: item.region || '',
+        renovation_type: item.renovation_type || '',
+        title: item.title || '',
+        ...extra,
+      });
+    } catch {}
+  };
 
   const onDragEnd = async (result) => {
     if (!result.destination || result.source.index === result.destination.index) return;
@@ -493,6 +524,7 @@ export default function ServiceCatalogSettings() {
         </DragDropContext>
       )}
 
+      <ServiceCatalogAuditTrail />
       </div>}
 
       {/* Bulk Confirm Dialog */}
