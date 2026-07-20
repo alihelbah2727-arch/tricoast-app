@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus, Lock } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus, Lock, Send, UserCheck, Eye, EyeOff, FileText } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -20,7 +22,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
+import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
 
 function getStartDate(quote) {
   const dates = quote.trade_start_dates || {};
@@ -111,6 +115,126 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [savingNote, setSavingNote] = useState(false);
   const [confirmationEmailSent, setConfirmationEmailSent] = useState(false);
   const [tentativeEmailSent, setTentativeEmailSent] = useState(false);
+
+  // Send Scope dialog state
+  const [sendScopeOpen, setSendScopeOpen] = useState(false);
+  const [scopeTrade, setScopeTrade] = useState('Labour');
+  const [scopeEmail, setScopeEmail] = useState('');
+  const [scopeContractorName, setScopeContractorName] = useState('');
+  const [scopeShowLineAmounts, setScopeShowLineAmounts] = useState(false);
+  const [sendingScopeOption, setSendingScopeOption] = useState(null);
+  const [savingContractor, setSavingContractor] = useState(false);
+
+  const { data: scopeServices = [] } = useQuery({
+    queryKey: ['service-line-items', quote.id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
+    enabled: sendScopeOpen && !!quote.id,
+  });
+  const { data: scopeLineItems = [] } = useQuery({
+    queryKey: ['scope-line-items', quote.id],
+    queryFn: () => base44.entities.ScopeLineItem.filter({ quote_id: quote.id }),
+    enabled: sendScopeOpen && !!quote.id,
+  });
+  const { data: contractors = [] } = useQuery({
+    queryKey: ['subcontractors-scope'],
+    queryFn: () => base44.entities.Subcontractor.filter({ is_active: true }, null, 200),
+    staleTime: 60000,
+  });
+
+  const KNOWN_TRADES_SCOPE = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
+  function getTradeItems(services, slItems, trade) {
+    const fromServices = (services || []).filter(s => {
+      if (s.is_optional) return false;
+      if (!s.line_item_name?.trim()) return false;
+      if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+      if (s.scope_labour_prices?.[trade] > 0) return true;
+      const cat = s.service_type || s.category || '';
+      if (cat === trade) return true;
+      if (trade === 'Labour') {
+        const hasAnyPrice = KNOWN_TRADES_SCOPE.some(t => (s.scope_labour_prices?.[t] || 0) > 0);
+        const isOtherTrade = ['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+        return !hasAnyPrice && !isOtherTrade;
+      }
+      return false;
+    });
+    const fromScope = (slItems || []).filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
+    return [...fromServices, ...fromScope];
+  }
+
+  const tradeItems = getTradeItems(scopeServices, scopeLineItems, scopeTrade);
+  const tradeContractors = contractors.filter(c => c.trade === scopeTrade || c.trade === 'Multiple');
+  const assignedContractor = contractors.find(c => c.name === scopeContractorName) || null;
+
+  useEffect(() => {
+    if (!sendScopeOpen) return;
+    const withContractor = tradeItems.find(s => s.assigned_contractor_name);
+    setScopeContractorName(withContractor?.assigned_contractor_name || '');
+  }, [scopeTrade, scopeServices, scopeLineItems, sendScopeOpen]);
+
+  const SEND_OPTIONS = [
+    { label: 'Totals & Mgmt Fee', priceMode: 'full', showTotals: true, hideMgmtFee: false },
+    { label: 'Totals Only',       priceMode: 'full', showLineAmounts: false, showTotals: true, hideMgmtFee: true },
+    { label: 'Mgmt Fee Only',     priceMode: 'mgmt_only', showLineAmounts: false, showTotals: true, hideMgmtFee: false },
+  ];
+
+  const handleAssignScopeContractor = async (contractorName) => {
+    setScopeContractorName(contractorName);
+    setSavingContractor(true);
+    try {
+      const updates = tradeItems.filter(s => s.id).map(s =>
+        s._scopeOnly
+          ? base44.entities.ScopeLineItem.update(s.id, { assigned_contractor_name: contractorName || null })
+          : base44.entities.ServiceLineItem.update(s.id, {
+              assigned_contractor_name: contractorName || null,
+              assigned_contractor_trade: contractorName ? scopeTrade : null,
+            })
+      );
+      await Promise.all(updates);
+      queryClient.invalidateQueries({ queryKey: ['service-line-items', quote.id] });
+      queryClient.invalidateQueries({ queryKey: ['scope-line-items', quote.id] });
+      toast.success(contractorName ? `${contractorName} assigned to ${scopeTrade}` : `${scopeTrade} contractor removed`);
+    } catch { toast.error('Failed to assign contractor'); }
+    finally { setSavingContractor(false); }
+  };
+
+  const handleSendScope = async (option) => {
+    const toEmail = scopeEmail.trim() || assignedContractor?.email;
+    if (!toEmail || !toEmail.includes('@')) {
+      toast.error('Enter a valid email address or assign a contractor with an email');
+      return;
+    }
+    setSendingScopeOption(option.label);
+    try {
+      const items = getTradeItems(scopeServices, scopeLineItems, scopeTrade);
+      const htmlContent = buildTradeScopeHtml(quote, items, scopeTrade, {
+        showPrices: option.priceMode === 'full',
+        showMgmtFeeOnly: option.priceMode === 'mgmt_only',
+        showLineAmounts: option.showLineAmounts !== undefined ? option.showLineAmounts : scopeShowLineAmounts,
+        showTotals: option.showTotals,
+        hideMgmtFeeFromItems: option.hideMgmtFee,
+        mgmtFeeEnabled: quote.management_fee_enabled,
+        contractor: assignedContractor,
+        contractorAssignedAt: null,
+      });
+      const res = await base44.functions.invoke('sendScopePDF', {
+        quoteId: quote.id,
+        trade: scopeTrade,
+        toEmail,
+        attachQuotePdf: false,
+        photoAttachments: [],
+        htmlContent,
+        subject: `${quote.quote_number} - ${scopeTrade} Scope (${option.label})`,
+      });
+      if (res.data?.success) {
+        toast.success(`${scopeTrade} scope sent to ${toEmail}`);
+        setScopeEmail('');
+        setSendScopeOpen(false);
+      } else {
+        toast.error(res.data?.error || 'Failed to send scope');
+      }
+    } catch { toast.error('Failed to send scope'); }
+    finally { setSendingScopeOption(null); }
+  };
 
   const existingNotes = quote.scheduling_notes || [];
 
@@ -365,6 +489,13 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           }
         }
       },
+    },
+    {
+      key: 'send_scope',
+      label: 'Send Scope to Contractor',
+      icon: FileText,
+      lockedBy: !confirmedDone ? 'Complete "Contact Customer — Confirmed Start Date" first' : null,
+      send: () => setSendScopeOpen(true),
     },
     {
       key: 'tentative_email',
@@ -638,6 +769,111 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
           </div>
         </DialogContent>
       </Dialog>
+      {/* Send Scope Dialog */}
+      <Dialog open={sendScopeOpen} onOpenChange={open => { setSendScopeOpen(open); if (!open) { setScopeEmail(''); } }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2">
+              <Send className="w-4 h-4" /> Send Scope — {quote.quote_number}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-1">
+            {/* Trade selector */}
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Trade</Label>
+              <div className="flex gap-1.5 flex-wrap">
+                {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(t => (
+                  <button
+                    key={t}
+                    onClick={() => setScopeTrade(t)}
+                    className={`text-xs px-3 py-1.5 rounded-md border font-medium transition-colors ${
+                      scopeTrade === t
+                        ? 'bg-secondary text-secondary-foreground border-secondary'
+                        : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
+                    }`}
+                  >
+                    {t}
+                    {getTradeItems(scopeServices, scopeLineItems, t).length > 0 && (
+                      <span className="ml-1.5 text-[10px] opacity-60">{getTradeItems(scopeServices, scopeLineItems, t).length}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Contractor assignment */}
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
+                <UserCheck className="w-3 h-3" /> Assign Contractor
+                {savingContractor && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
+              </Label>
+              <select
+                className="w-full text-xs border border-input rounded px-2 py-1.5 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+                value={scopeContractorName}
+                onChange={e => handleAssignScopeContractor(e.target.value)}
+                disabled={savingContractor}
+              >
+                <option value="">— Select contractor —</option>
+                {tradeContractors.map(c => (
+                  <option key={c.id} value={c.name}>{c.name}{c.email ? ` (${c.email})` : ''}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Email override */}
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Recipient Email</Label>
+              <Input
+                type="email"
+                placeholder={assignedContractor?.email ? `Default: ${assignedContractor.email}` : 'Recipient email'}
+                value={scopeEmail}
+                onChange={e => setScopeEmail(e.target.value)}
+                className="h-9"
+              />
+            </div>
+
+            {/* Line amounts toggle */}
+            <button
+              onClick={() => setScopeShowLineAmounts(v => !v)}
+              className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-md border w-full transition-colors ${
+                scopeShowLineAmounts
+                  ? 'bg-blue-50 text-blue-700 border-blue-300'
+                  : 'bg-muted/30 text-muted-foreground border-border hover:bg-muted/60'
+              }`}
+            >
+              {scopeShowLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              Line amounts: {scopeShowLineAmounts ? 'Shown' : 'Hidden'}
+            </button>
+
+            {/* Version / price mode selection */}
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Scope Version to Send</Label>
+              <div className="grid gap-2">
+                {SEND_OPTIONS.map(opt => (
+                  <Button
+                    key={opt.label}
+                    size="sm"
+                    variant="outline"
+                    disabled={!!sendingScopeOption}
+                    onClick={() => handleSendScope(opt)}
+                    className="justify-start gap-2 h-9 text-xs"
+                  >
+                    {sendingScopeOption === opt.label
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : <Send className="w-3.5 h-3.5 text-primary" />}
+                    <span className="font-medium">{opt.label}</span>
+                    {sendingScopeOption === opt.label && <span className="ml-auto text-muted-foreground">Sending…</span>}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setSendScopeOpen(false)}>Cancel</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
