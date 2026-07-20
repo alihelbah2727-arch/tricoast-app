@@ -35,6 +35,7 @@ export default function Approvals() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const isSalesManager = user?.role === 'sales_manager';
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [attachmentIdx, setAttachmentIdx] = useState(0);
 
@@ -296,15 +297,17 @@ export default function Approvals() {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="scope-reviews" className="gap-2">
-            <HardHat className="w-4 h-4" />
-            Scope Reviews
-            {pendingScopeReviews.length > 0 && (
-              <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
-                {pendingScopeReviews.length}
-              </span>
-            )}
-          </TabsTrigger>
+          {!isSalesManager && (
+            <TabsTrigger value="scope-reviews" className="gap-2">
+              <HardHat className="w-4 h-4" />
+              Scope Reviews
+              {pendingScopeReviews.length > 0 && (
+                <span className="ml-1 bg-amber-500 text-white text-xs rounded-full px-1.5 py-0.5 font-bold">
+                  {pendingScopeReviews.length}
+                </span>
+              )}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="quotes">
