@@ -565,17 +565,17 @@ export default function QuotesDashboard() {
 
       {/* Credit Back Dialog — shown after generating an add-on */}
       <Dialog open={!!creditBackDialog} onOpenChange={(open) => { if (!open) { setCreditBackDialog(null); if (creditBackDialog) navigate(`/quote/${creditBackDialog.newQuoteId}`); } }}>
-        <DialogContent className="max-w-2xl w-[95vw] overflow-hidden">
+        <DialogContent className="max-w-2xl w-[95vw] flex flex-col max-h-[80vh]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <MinusCircle className="w-4 h-4 text-amber-600" /> Credit Back Line Items
             </DialogTitle>
           </DialogHeader>
-          <div className="py-2 space-y-3">
+          <div className="flex flex-col flex-1 overflow-hidden py-2 space-y-3">
             <p className="text-sm text-muted-foreground">
               Select any line items to credit back to the customer on this add-on contract. Credits will be added as negative amounts.
             </p>
-            <div className="border rounded-lg max-h-60 overflow-y-auto divide-y">
+            <div className="border rounded-lg flex-1 overflow-y-auto divide-y">
               {creditBackDialog?.parentServices.map(s => {
                 const checked = selectedCreditIds.has(s.id);
                 return (
