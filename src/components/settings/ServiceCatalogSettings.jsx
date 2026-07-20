@@ -39,7 +39,7 @@ const getParentRegion = (region) => {
 };
 
 const EMPTY_FORM = {
-  title: '', line_item: '', renovation_types: [], regions: [], service_number: '',
+  title: '', titles: [], line_item: '', renovation_types: [], regions: [], service_number: '',
   unit_price: 0, description: '', labour_description: '', plumbing_description: '',
   electrical_description: '', hvac_description: '',
   labour: 0, plumbing: 0, electrical: 0, hvac: 0,
@@ -233,14 +233,20 @@ export default function ServiceCatalogSettings() {
         });
         await logAudit('updated', { ...editing, ...baseUpdate }, { changes: JSON.stringify(changes) });
       } else {
-        // When creating, create one record per combination of renovation type × region
+        // When creating, create one record per combination of service type × renovation type × region
+        const titlesToUse = form.titles && form.titles.length > 0 ? form.titles : (form.title && form.title !== '__custom__' ? [form.title] : ['']);
         const renoTypesToUse = form.renovation_types.length > 0 ? form.renovation_types : [''];
         const regionsToUse = form.regions.length > 0 ? form.regions : [''];
         const baseData = { ...form };
         delete baseData.renovation_types;
         delete baseData.regions;
+        delete baseData.titles;
         delete baseData._customTitle;
-        const combos = renoTypesToUse.flatMap(rt => regionsToUse.map(r => ({ ...baseData, renovation_type: rt, region: r })));
+        const combos = titlesToUse.flatMap(title =>
+          renoTypesToUse.flatMap(rt =>
+            regionsToUse.map(r => ({ ...baseData, title, renovation_type: rt, region: r }))
+          )
+        );
         const created = await Promise.all(combos.map(c => base44.entities.Services.create(c)));
         toast.success(`${combos.length} service${combos.length !== 1 ? 's' : ''} created`);
         await Promise.all(created.map(c => logAudit('created', c)));
@@ -646,20 +652,44 @@ export default function ServiceCatalogSettings() {
               </div>
             )}
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">Service Type</Label>
-                <Select value={form.title} onValueChange={v => set('title', v)}>
-                  <SelectTrigger><SelectValue placeholder="Select service type..." /></SelectTrigger>
-                  <SelectContent>
-                    {serviceTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                    <SelectItem value="__custom__">Other (type manually)</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="col-span-2">
+                <Label className="text-xs text-muted-foreground mb-1 block">
+                  Service Type{!editing && 's'} {!editing && <span className="text-primary font-normal">(select one or more)</span>}
+                </Label>
+                <div className="grid grid-cols-3 gap-1.5 border rounded-md p-2 bg-muted/20">
+                  {[...serviceTypes, '__custom__'].map(t => (
+                    <label key={t} className="flex items-center gap-2 text-sm cursor-pointer hover:text-foreground">
+                      <input
+                        type="checkbox"
+                        className="rounded"
+                        checked={t === '__custom__' ? form.title === '__custom__' : (editing ? form.title === t : (form.titles || []).includes(t))}
+                        onChange={() => {
+                          if (editing) {
+                            set('title', t);
+                          } else {
+                            if (t === '__custom__') {
+                              set('title', form.title === '__custom__' ? '' : '__custom__');
+                            } else {
+                              setForm(p => {
+                                const titles = p.titles || [];
+                                return { ...p, titles: titles.includes(t) ? titles.filter(x => x !== t) : [...titles, t] };
+                              });
+                            }
+                          }
+                        }}
+                      />
+                      {t === '__custom__' ? 'Other (custom)' : t}
+                    </label>
+                  ))}
+                </div>
                 {form.title === '__custom__' && (
                   <Input className="mt-1.5" value={form._customTitle || ''} onChange={e => setForm(p => ({ ...p, _customTitle: e.target.value, title: e.target.value === '' ? '__custom__' : e.target.value }))} placeholder="e.g. Plumbing" />
                 )}
+                {!editing && (form.titles || []).length > 0 && (
+                  <p className="text-xs text-muted-foreground mt-1">{(form.titles || []).length} selected</p>
+                )}
               </div>
-              <div>
+              <div className="col-span-2">
                 <Label className="text-xs text-muted-foreground mb-1 block">Line Item *</Label>
                 <Input value={form.line_item} onChange={e => set('line_item', e.target.value)} placeholder="e.g. Rough-in shower valve" />
               </div>
@@ -746,7 +776,13 @@ export default function ServiceCatalogSettings() {
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
             <Button onClick={handleSave} disabled={saving || !form.line_item.trim()} className="gap-2">
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              {saving ? 'Saving...' : editing ? 'Save Changes' : `Add Service${!editing && form.renovation_types.length > 0 && form.regions.length > 0 ? ` (${form.renovation_types.length * form.regions.length} records)` : ''}`}
+              {saving ? 'Saving...' : editing ? 'Save Changes' : (() => {
+  const tCount = (form.titles?.length > 0 ? form.titles.length : 1);
+  const rtCount = form.renovation_types.length > 0 ? form.renovation_types.length : 1;
+  const rCount = form.regions.length > 0 ? form.regions.length : 1;
+  const total = tCount * rtCount * rCount;
+  return total > 1 ? `Add Services (${total} records)` : 'Add Service';
+})()}
             </Button>
           </DialogFooter>
         </DialogContent>
