@@ -254,6 +254,7 @@ export default function QuoteBuilder() {
 
   // Define saveQuote early (before useAutoSave) as a useCallback to avoid reference issues
   const saveQuote = useCallback(async () => {
+    if (saving) return false; // prevent concurrent saves
     const errors = [];
     if (!quote.customer_name) errors.push('Customer name is required');
     if (!quote.renovation_type) errors.push('Renovation type is required');
