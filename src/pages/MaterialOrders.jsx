@@ -18,6 +18,7 @@ import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOr
 import MaterialETATimeline from '@/components/materialorders/MaterialETATimeline';
 import JobAttachmentsDialog from '@/components/materialorders/JobAttachmentsDialog';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
+import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -415,6 +416,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
               </Button>
             </>
           )}
+          <PurchasingActionMenu quote={quote} materialOrder={materialOrders.find(po => po.quote_id === quote.id || po.order_number === quote.quote_number)} compact />
           <button onClick={() => setExpanded(e => !e)} className="p-1 rounded hover:bg-muted transition-colors ml-1">
             {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
           </button>
