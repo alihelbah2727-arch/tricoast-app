@@ -912,25 +912,30 @@ export default function QuoteBuilder() {
 
   const saveVersion = async (label) => {
     setSavingVersion(true);
-    const me = await base44.auth.me();
-    const existingVersions = await base44.entities.QuoteVersion.filter({ quote_id: id });
-    const nextVersion = (existingVersions.length > 0 ? Math.max(...existingVersions.map(v => v.version_number || 0)) : 0) + 1;
-    await base44.entities.QuoteVersion.create({
-      quote_id: id,
-      version_number: nextVersion,
-      label: label || '',
-      saved_by_name: me?.full_name || '',
-      saved_by_email: me?.email || '',
-      quote_snapshot: JSON.stringify(quote),
-      services_snapshot: JSON.stringify(serviceItems),
-      materials_snapshot: JSON.stringify(materialItems),
-      total: totals.total,
-    });
-    queryClient.invalidateQueries({ queryKey: ['quoteVersions', id] });
-    setSavingVersion(false);
-    setVersionLabel('');
-    setShowVersionLabelDialog(false);
-    toast.success(`Version ${nextVersion} saved`);
+    try {
+      const me = await base44.auth.me().catch(() => null);
+      const existingVersions = await base44.entities.QuoteVersion.filter({ quote_id: id });
+      const nextVersion = (existingVersions.length > 0 ? Math.max(...existingVersions.map(v => v.version_number || 0)) : 0) + 1;
+      await base44.entities.QuoteVersion.create({
+        quote_id: id,
+        version_number: nextVersion,
+        label: label || '',
+        saved_by_name: me?.full_name || '',
+        saved_by_email: me?.email || '',
+        quote_snapshot: JSON.stringify(quote),
+        services_snapshot: JSON.stringify(serviceItems),
+        materials_snapshot: JSON.stringify(materialItems),
+        total: totals.total,
+      });
+      queryClient.invalidateQueries({ queryKey: ['quoteVersions', id] });
+      setVersionLabel('');
+      setShowVersionLabelDialog(false);
+      toast.success(`Version ${nextVersion} saved`);
+    } catch (e) {
+      toast.error('Failed to save version — please try again');
+    } finally {
+      setSavingVersion(false);
+    }
   };
 
   const handleRestore = async ({ quoteSnapshot, servicesSnapshot, materialsSnapshot }) => {
