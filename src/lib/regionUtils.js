@@ -1,15 +1,28 @@
 /**
- * Maps a user-facing region (e.g. "Calgary", "Edmonton") to the
- * pricing region stored in the service catalog (e.g. "Alberta").
+ * Maps sub-regions to their parent pricing region.
+ * Sub-regions can have their own catalog entries (Option 1: catalog-level differentiation).
+ * If no sub-region-specific entry exists, the parent region pricing is used as a fallback.
  */
 export const REGION_TO_PRICING_REGION = {
+  // Alberta sub-regions
   'calgary': 'alberta',
   'edmonton': 'alberta',
+  'red deer': 'alberta',
+  // British Columbia sub-regions
+  'vancouver - mainland': 'british columbia',
+  'victoria': 'british columbia',
+  'kelowna': 'british columbia',
+  // Ontario sub-regions
+  'gta': 'ontario',
+  'ottawa': 'ontario',
+  // Quebec sub-regions
+  'montreal': 'quebec',
+  'quebec city': 'quebec',
 };
 
 /**
- * Returns the pricing region for a given region string.
- * Calgary and Edmonton both resolve to Alberta pricing.
+ * Returns the parent pricing region for a given sub-region string.
+ * If not a sub-region, returns the region itself.
  */
 export function getPricingRegion(region) {
   if (!region) return '';
@@ -18,8 +31,10 @@ export function getPricingRegion(region) {
 }
 
 /**
- * Returns true if a catalog item's region matches the quote's region,
- * accounting for Calgary/Edmonton → Alberta mapping.
+ * Returns true if a catalog item's region matches the quote's region.
+ * Priority: exact sub-region match > parent region match > "all" wildcard.
+ * This allows sub-regions to have their own specific pricing in the catalog,
+ * while falling back to the parent region pricing if no specific entry exists.
  */
 export function regionMatches(catalogRegion, quoteRegion) {
   if (!catalogRegion || !quoteRegion) return true;
@@ -29,11 +44,7 @@ export function regionMatches(catalogRegion, quoteRegion) {
 
   return (
     catalogNorm === 'all' ||
-    catalogNorm === quoteNorm ||
-    catalogNorm === quotePricing ||
-    catalogNorm.includes(quoteNorm) ||
-    quoteNorm.includes(catalogNorm) ||
-    catalogNorm.includes(quotePricing) ||
-    quotePricing.includes(catalogNorm)
+    catalogNorm === quoteNorm ||        // exact sub-region match (e.g. catalog: "Montreal", quote: "Montreal")
+    catalogNorm === quotePricing        // parent region fallback (e.g. catalog: "Quebec", quote: "Montreal")
   );
 }
