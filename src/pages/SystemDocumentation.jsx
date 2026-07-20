@@ -144,7 +144,7 @@ export default function SystemDocumentation() {
             <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-              <p className="text-sm text-slate-500">Internal Operations Manual · Version 5.0 · Updated June 19, 2026</p>
+              <p className="text-sm text-slate-500">Internal Operations Manual · Version 6.0 · Updated July 20, 2026</p>
             </div>
           </div>
         </div>
