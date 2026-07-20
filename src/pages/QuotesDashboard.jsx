@@ -565,7 +565,7 @@ export default function QuotesDashboard() {
 
       {/* Credit Back Dialog — shown after generating an add-on */}
       <Dialog open={!!creditBackDialog} onOpenChange={(open) => { if (!open) { setCreditBackDialog(null); if (creditBackDialog) navigate(`/quote/${creditBackDialog.newQuoteId}`); } }}>
-        <DialogContent className="max-w-2xl w-[95vw]">
+        <DialogContent className="max-w-2xl w-[95vw] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <MinusCircle className="w-4 h-4 text-amber-600" /> Credit Back Line Items
@@ -579,7 +579,7 @@ export default function QuotesDashboard() {
               {creditBackDialog?.parentServices.map(s => {
                 const checked = selectedCreditIds.has(s.id);
                 return (
-                  <label key={s.id} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer">
+                  <label key={s.id} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 cursor-pointer w-full overflow-hidden">
                     <Checkbox
                       checked={checked}
                       onCheckedChange={val => {
@@ -594,7 +594,7 @@ export default function QuotesDashboard() {
                       <div className="text-xs font-medium truncate">{s.line_item_name}</div>
                       {s.description && <div className="text-[10px] text-muted-foreground truncate">{s.description}</div>}
                     </div>
-                    <div className="text-xs font-semibold text-right shrink-0 text-red-600">
+                    <div className="text-xs font-semibold text-right shrink-0 text-red-600 min-w-[70px]">
                       −${(s.unit_price * (s.quantity || 1)).toFixed(2)}
                     </div>
                   </label>
