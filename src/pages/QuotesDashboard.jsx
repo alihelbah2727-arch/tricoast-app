@@ -565,7 +565,7 @@ export default function QuotesDashboard() {
 
       {/* Credit Back Dialog — shown after generating an add-on */}
       <Dialog open={!!creditBackDialog} onOpenChange={(open) => { if (!open) { setCreditBackDialog(null); if (creditBackDialog) navigate(`/quote/${creditBackDialog.newQuoteId}`); } }}>
-        <DialogContent className="max-w-md w-[90vw]">
+        <DialogContent className="max-w-2xl w-[95vw]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <MinusCircle className="w-4 h-4 text-amber-600" /> Credit Back Line Items
