@@ -13,6 +13,7 @@ import SoldQuotesList from '@/components/purchasing/SoldQuotesList';
 import PurchasingActionItems from '@/components/purchasing/PurchasingActionItems';
 import DailyBriefingSummary from '@/components/purchasing/DailyBriefingSummary';
 import VendorPendingOrders from '@/components/purchasing/VendorPendingOrders';
+import PurchasingChecklist from '@/components/purchasing/PurchasingChecklist';
 
 const TABS = [
   { id: 'orders',    label: 'Material Orders',       icon: Package,          desc: 'POs & allowances' },
@@ -22,6 +23,7 @@ const TABS = [
   { id: 'arrived',   label: 'Arrived Materials',      icon: CheckCircle2,     desc: 'On-site confirmations' },
   { id: 'recon',     label: 'Invoice Reconciliation', icon: ReceiptText,      desc: 'PO vs invoice' },
   { id: 'by-vendor',  label: 'By Vendor',              icon: Layers,           desc: 'Pending per supplier' },
+  { id: 'checklist', label: 'Checklist',              icon: CheckCircle2,     desc: 'Purchasing steps per job' },
   { id: 'vendors',   label: 'Vendors',                icon: Building2,        desc: 'Directory & PO gen' },
 ];
 
@@ -86,6 +88,7 @@ export default function PurchasingDashboard() {
         {activeTab === 'arrived' && <ArrivedMaterialsReport />}
         {activeTab === 'recon'   && <InvoiceReconciliation />}
         {activeTab === 'by-vendor' && <VendorPendingOrders />}
+        {activeTab === 'checklist' && <PurchasingChecklist />}
         {activeTab === 'vendors' && <PurchasingVendors />}
       </div>
     </div>
