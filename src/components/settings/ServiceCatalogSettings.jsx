@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
-const ALL_REGIONS = ['Ontario','British Columbia','Calgary','Edmonton'];
+const ALL_REGIONS = ['Ontario','Vancouver - Mainland','Victoria','Kelowna','Calgary','Edmonton'];
 
 const EMPTY_FORM = {
   title: '', line_item: '', renovation_types: [], regions: [], service_number: '',
