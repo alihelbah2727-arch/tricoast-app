@@ -54,19 +54,17 @@ const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', '
 const STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 const VALID_STATUSES = new Set(STATUSES);
 const CANADIAN_REGIONS = [
-  'Alberta',
-  'Calgary',
-  'Edmonton',
-  'British Columbia',
+  'Alberta', 'Calgary', 'Edmonton', 'Red Deer',
+  'British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna',
   'Manitoba',
   'New Brunswick',
   'Newfoundland and Labrador',
   'Northwest Territories',
   'Nova Scotia',
   'Nunavut',
-  'Ontario',
+  'Ontario', 'GTA', 'Ottawa',
   'Prince Edward Island',
-  'Quebec',
+  'Quebec', 'Montreal', 'Quebec City',
   'Saskatchewan',
   'Yukon',
 ];
