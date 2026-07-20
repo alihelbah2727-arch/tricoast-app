@@ -1,6 +1,6 @@
-import React, { useRef, useState, useMemo, useEffect } from 'react';
+import React, { useRef, useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Send } from 'lucide-react';
+import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Send, RefreshCw, Sparkles } from 'lucide-react';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -28,7 +28,10 @@ export default function MaterialOrder() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const printRef = useRef(null);
+  const [generatingRough, setGeneratingRough] = useState(false);
+  const [pollingForItems, setPollingForItems] = useState(false);
   const [poType, setPoType] = useState(null); // null = selection screen
   const [targetStoreNumber, setTargetStoreNumber] = useState('');
   const [showMessageDialog, setShowMessageDialog] = useState(false);
@@ -87,6 +90,40 @@ export default function MaterialOrder() {
     queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: latestRoughList.id }),
     enabled: !!latestRoughList?.id,
   });
+
+  // Poll for rough items when a list exists but has no items yet (agent still generating)
+  useEffect(() => {
+    if (poType !== 'rough') return;
+    if (roughItems.length > 0) { setPollingForItems(false); return; }
+    if (!latestRoughList) return;
+    // List exists but no items yet — poll every 4 seconds
+    setPollingForItems(true);
+    const interval = setInterval(() => {
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList.id] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [poType, roughItems.length, latestRoughList?.id, quote?.quote_number]);
+
+  const handleGenerateRoughMaterials = async () => {
+    if (!quote?.quote_number) return;
+    setGeneratingRough(true);
+    try {
+      await base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quote.id });
+      toast.success('Rough materials generation started — this may take a moment');
+      // Start polling for the list to appear
+      setPollingForItems(true);
+      const interval = setInterval(() => {
+        queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote.quote_number] });
+        queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList?.id] });
+      }, 4000);
+      setTimeout(() => clearInterval(interval), 120000); // stop after 2 min
+    } catch {
+      toast.error('Failed to trigger rough materials generation');
+    } finally {
+      setGeneratingRough(false);
+    }
+  };
 
   const validMaterials = materials.filter(m => m.material);
   const validServices = services.filter(s => s.line_item_name);
@@ -569,9 +606,28 @@ export default function MaterialOrder() {
         <Card className="p-8" ref={printRef}>
           <PrintHeader />
           {roughItems.length === 0 ? (
-            <p className="text-center text-muted-foreground py-12">
-              {latestRoughList ? 'No items in the rough materials list.' : 'No rough materials generated for this quote yet. Use the Rough Materials Advisor to generate them.'}
-            </p>
+            <div className="flex flex-col items-center gap-4 py-12">
+              {pollingForItems || latestRoughList ? (
+                <>
+                  <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                  <p className="text-muted-foreground text-sm">Generating rough materials list… this may take a minute.</p>
+                  <Button variant="outline" size="sm" className="gap-2" onClick={() => {
+                    queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
+                    queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList?.id] });
+                  }}>
+                    <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="text-muted-foreground text-sm">No rough materials generated for this quote yet.</p>
+                  <Button onClick={handleGenerateRoughMaterials} disabled={generatingRough} className="gap-2">
+                    {generatingRough ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    {generatingRough ? 'Generating…' : 'Generate Rough Materials'}
+                  </Button>
+                </>
+              )}
+            </div>
           ) : (
             <>
               {latestRoughList && (
