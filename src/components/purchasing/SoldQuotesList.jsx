@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
+import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 
 export default function SoldQuotesList() {
   const [search, setSearch] = useState('');
@@ -32,6 +33,19 @@ export default function SoldQuotesList() {
     enabled: !!user,
     staleTime: 30000,
   });
+
+  const { data: materialOrders = [] } = useQuery({
+    queryKey: ['purchasing-material-orders'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 2000),
+    enabled: !!user,
+    staleTime: 30000,
+  });
+
+  const materialOrderMap = useMemo(() => {
+    const map = {};
+    materialOrders.forEach(o => { if (o.quote_id) map[o.quote_id] = o; });
+    return map;
+  }, [materialOrders]);
 
   const reportMap = useMemo(() => {
     const map = {};
@@ -139,7 +153,8 @@ export default function SoldQuotesList() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">P1</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-3">Total</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Date</th>
-                </tr>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-3">Actions</th>
+                  </tr>
               </thead>
               <tbody>
                 {filtered.map(q => {
@@ -150,7 +165,8 @@ export default function SoldQuotesList() {
                       key={q.id}
                       className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer"
                       onClick={() => navigate(`/quote/${q.id}`)}
-                    >
+                      >
+
                       <td className="px-4 py-3 font-mono font-medium text-primary">{q.quote_number}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium">{q.customer_name}</div>
@@ -179,6 +195,9 @@ export default function SoldQuotesList() {
                       <td className="px-4 py-3 text-right font-semibold">{formatCurrency(q.total)}</td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {q.quote_date ? format(new Date(q.quote_date), 'MMM d, yyyy') : '—'}
+                      </td>
+                      <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                        <PurchasingActionMenu quote={q} materialOrder={materialOrderMap[q.id]} compact />
                       </td>
                     </tr>
                   );
