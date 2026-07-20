@@ -2,8 +2,9 @@ import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, Clock, CheckCircle2, Package } from 'lucide-react';
 import { isAfter, parseISO } from 'date-fns';
+import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 
-export default function MaterialOrderActivitySummary({ materials }) {
+export default function MaterialOrderActivitySummary({ materials, quote, materialOrder }) {
   const summary = useMemo(() => {
     const today = new Date();
     let pendingOnlineOrders = 0;
@@ -64,9 +65,14 @@ export default function MaterialOrderActivitySummary({ materials }) {
   return (
     <Card className="mb-6">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <CheckCircle2 className="w-5 h-5 text-muted-foreground" />
-          Activity Summary
+        <CardTitle className="text-base flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-muted-foreground" />
+            Activity Summary
+          </div>
+          {quote && (
+            <PurchasingActionMenu quote={quote} materialOrder={materialOrder} />
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent>

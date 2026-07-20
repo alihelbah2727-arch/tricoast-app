@@ -1,0 +1,283 @@
+import React, { useState } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
+  CalendarDays, Loader2, Send,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
+
+/**
+ * PurchasingActionMenu
+ * Props:
+ *   quote        — full Quote object (required)
+ *   materialOrder — MaterialOrder record for this quote (optional)
+ *   onRefresh    — callback to invalidate queries after actions
+ *   compact      — render a smaller trigger button
+ */
+export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, compact = false }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const [busy, setBusy] = useState(null); // key of action running
+  const [onlineDateOpen, setOnlineDateOpen] = useState(false);
+  const [onlineDateValue, setOnlineDateValue] = useState('');
+  const [sendPoOpen, setSendPoOpen] = useState(false);
+  const [sendToEmail, setSendToEmail] = useState('');
+  const [sendingPO, setSendingPO] = useState(false);
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+    queryClient.invalidateQueries({ queryKey: ['purchasing-action-orders'] });
+    queryClient.invalidateQueries({ queryKey: ['materialLines', quote.id] });
+    onRefresh?.();
+  };
+
+  // --- Mark Materials Arrived ---
+  const handleMarkArrived = async () => {
+    if (!materialOrder) { toast.error('No material order linked to this quote'); return; }
+    setBusy('arrived');
+    try {
+      await base44.entities.MaterialOrder.update(materialOrder.id, {
+        materials_arrived_date: new Date().toISOString().split('T')[0],
+      });
+      toast.success('Materials marked as arrived');
+      refresh();
+    } catch { toast.error('Failed to mark arrived'); }
+    setBusy(null);
+  };
+
+  // --- Generate Rough Materials ---
+  const handleGenerateRough = async () => {
+    setBusy('rough');
+    try {
+      await base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quote.id });
+      toast.success('Rough materials generation started — check the PO page in a moment');
+    } catch { toast.error('Failed to trigger rough materials generation'); }
+    setBusy(null);
+  };
+
+  // --- Set Online Orders Date ---
+  const handleSetOnlineDate = async () => {
+    if (!onlineDateValue) { toast.error('Please select a date'); return; }
+    setBusy('onlineDate');
+    try {
+      // Update all Online-sourced material line items for this quote that don't yet have an order date
+      const items = await base44.entities.MaterialLineItem.filter({ quote_id: quote.id });
+      const onlineItems = items.filter(m => m.source === 'Online');
+      if (onlineItems.length === 0) { toast.error('No online order items found for this quote'); setBusy(null); setOnlineDateOpen(false); return; }
+      await Promise.all(onlineItems.map(m =>
+        base44.entities.MaterialLineItem.update(m.id, { online_order_date: onlineDateValue })
+      ));
+      toast.success(`Online order date set for ${onlineItems.length} item(s)`);
+      refresh();
+    } catch { toast.error('Failed to set online order date'); }
+    setBusy(null);
+    setOnlineDateOpen(false);
+  };
+
+  // --- Send PO email ---
+  const handleSendPO = async () => {
+    if (!sendToEmail.trim()) { toast.error('Please enter a recipient email'); return; }
+    setSendingPO(true);
+    try {
+      const items = await base44.entities.MaterialLineItem.filter({ quote_id: quote.id });
+      const validItems = items.filter(m => m.material);
+      if (validItems.length === 0) { toast.error('No materials found on this quote'); setSendingPO(false); return; }
+      const totalAmount = validItems.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
+      const itemsHtml = validItems.map((m, i) => `
+        <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || '—'}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
+        </tr>
+      `).join('');
+      const body = `
+        <p>Please find the Purchase Order details for quote <strong>${quote.quote_number}</strong>.</p>
+        <p><strong>Customer:</strong> ${quote.customer_name}<br/>
+        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
+        <table style="width:100%;border-collapse:collapse;margin:20px 0">
+          <thead>
+            <tr style="background:#1B2A4A;color:white">
+              <th style="padding:8px 12px;text-align:left">Qty</th>
+              <th style="padding:8px 12px;text-align:left">Item</th>
+              <th style="padding:8px 12px;text-align:left">SKU</th>
+              <th style="padding:8px 12px;text-align:right">Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
+        <p>Best regards,<br/>Tri Coast Renovations</p>
+      `;
+      await base44.functions.invoke('sendPOEmail', {
+        to: [sendToEmail.trim()],
+        subject: `Purchase Order ${quote.quote_number} — ${quote.customer_name}`,
+        body,
+        reply_to: user?.email,
+        from_name: user?.full_name,
+        quote_id: quote.id,
+        quote_number: quote.quote_number,
+        customer_name: quote.customer_name,
+      });
+      toast.success(`PO sent to ${sendToEmail}`);
+      setSendPoOpen(false);
+      setSendToEmail('');
+      refresh();
+    } catch { toast.error('Failed to send PO'); }
+    setSendingPO(false);
+  };
+
+  const arrivedAlready = !!materialOrder?.materials_arrived_date;
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="outline" className="h-7 px-2 gap-1 text-xs font-medium">
+            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Package className="w-3.5 h-3.5" />}
+            {!compact && 'Purchasing'}
+            <ChevronDown className="w-3 h-3 opacity-60" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Purchasing Actions</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem
+            className="text-xs flex items-center gap-2 cursor-pointer"
+            onClick={() => navigate(`/material-order/${quote.id}`)}
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            Open PO Page
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            className="text-xs flex items-center gap-2 cursor-pointer"
+            onClick={() => setSendPoOpen(true)}
+          >
+            <Send className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            Send PO to Vendor
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem
+            className="text-xs flex items-center gap-2 cursor-pointer"
+            onClick={() => { setOnlineDateValue(''); setOnlineDateOpen(true); }}
+          >
+            <CalendarDays className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            Set Online Order Date
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            className="text-xs flex items-center gap-2 cursor-pointer"
+            disabled={busy === 'rough'}
+            onClick={handleGenerateRough}
+          >
+            {busy === 'rough'
+              ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              : <Sparkles className="w-3.5 h-3.5 text-purple-600 shrink-0" />}
+            Generate Rough Materials
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem
+            className={`text-xs flex items-center gap-2 cursor-pointer ${arrivedAlready ? 'opacity-50' : ''}`}
+            disabled={busy === 'arrived' || arrivedAlready}
+            onClick={arrivedAlready ? undefined : handleMarkArrived}
+          >
+            {busy === 'arrived'
+              ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              : <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${arrivedAlready ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
+            <span className={arrivedAlready ? 'line-through text-muted-foreground' : ''}>
+              Mark Materials Arrived
+            </span>
+            {arrivedAlready && <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Done ✓</span>}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Set Online Order Date Dialog */}
+      <Dialog open={onlineDateOpen} onOpenChange={setOnlineDateOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-blue-600" />
+              Set Online Order Date
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-2 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              This will update the online order date for all <strong>Online</strong>-sourced materials on quote <strong>{quote.quote_number}</strong>.
+            </p>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Order Date</Label>
+              <Input
+                type="date"
+                value={onlineDateValue}
+                onChange={e => setOnlineDateValue(e.target.value)}
+                className="h-9"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setOnlineDateOpen(false)}>Cancel</Button>
+            <Button size="sm" disabled={busy === 'onlineDate' || !onlineDateValue} onClick={handleSetOnlineDate} className="gap-1.5">
+              {busy === 'onlineDate' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
+              Set Date
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Send PO Dialog */}
+      <Dialog open={sendPoOpen} onOpenChange={setSendPoOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2">
+              <Send className="w-4 h-4" />
+              Send PO to Vendor
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-2 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Send all materials for <strong>{quote.customer_name}</strong> ({quote.quote_number}) to a vendor.
+            </p>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Recipient Email</Label>
+              <Input
+                type="email"
+                placeholder="vendor@example.com"
+                value={sendToEmail}
+                onChange={e => setSendToEmail(e.target.value)}
+                className="h-9"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setSendPoOpen(false)}>Cancel</Button>
+            <Button size="sm" disabled={sendingPO || !sendToEmail.trim()} onClick={handleSendPO} className="gap-1.5">
+              {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              {sendingPO ? 'Sending…' : 'Send PO'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

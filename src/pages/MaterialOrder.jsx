@@ -341,7 +341,7 @@ export default function MaterialOrder() {
           </div>
         </div>
 
-        <MaterialOrderActivitySummary materials={materials} />
+        <MaterialOrderActivitySummary materials={materials} quote={quote} />
 
         <div className="max-w-xl mx-auto mt-12">
           <p className="text-center text-muted-foreground mb-8 text-sm">Select the type of purchase order to generate:</p>

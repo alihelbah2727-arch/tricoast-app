@@ -15,6 +15,7 @@ import ActionItemsPanel from '@/components/scheduling/ActionItemsPanel';
 import LeadProgressBar from '@/components/leads/LeadProgressBar';
 import SchedulingEmailActions from '@/components/scheduling/SchedulingEmailActions';
 import SendScopeInline from '@/components/scheduling/SendScopeInline';
+import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
 
 const URGENCY_ROW_CLASS = {
   CRITICAL: 'bg-red-50/40 border-l-4 border-l-red-400',
@@ -301,17 +302,17 @@ export default function SchedulingDataGrid({
                           {/* Material Order Notes */}
                           {(() => {
                             const mo = materialOrders.find(o => o.quote_id === q.id);
-                            if (!mo) return null;
-                            const latestComment = mo.comments?.length > 0
-                              ? mo.comments[mo.comments.length - 1]
-                              : null;
-                            const hasOrderInfo = mo.finished_vendor_order_number || mo.rough_vendor_order_number || mo.delivery_date || mo.materials_arrived_date;
-                            if (!latestComment && !hasOrderInfo) return null;
+                            const hasOrderInfo = mo && (mo.finished_vendor_order_number || mo.rough_vendor_order_number || mo.delivery_date || mo.materials_arrived_date);
+                            const latestComment = mo?.comments?.length > 0 ? mo.comments[mo.comments.length - 1] : null;
+                            // Always show the card so the action menu is visible
                             return (
                               <div className="mb-4 p-3 rounded-lg bg-blue-50/50 border border-blue-100">
-                                <p className="text-xs font-semibold text-blue-700 mb-2 flex items-center gap-1.5">
-                                  <Truck className="w-3.5 h-3.5" />Material Order Status
-                                </p>
+                                <div className="flex items-center justify-between mb-2">
+                                  <p className="text-xs font-semibold text-blue-700 flex items-center gap-1.5">
+                                    <Truck className="w-3.5 h-3.5" />Material Order Status
+                                  </p>
+                                  <PurchasingActionMenu quote={q} materialOrder={mo} compact />
+                                </div>
                                 <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
                                   {mo.finished_vendor_order_number && (
                                     <span className="text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" />Finished PO: <span className="font-medium text-foreground ml-0.5">{mo.finished_vendor_order_number}</span></span>
@@ -326,6 +327,9 @@ export default function SchedulingDataGrid({
                                     <span className="text-emerald-700 flex items-center gap-1 font-medium"><CheckCircle2 className="w-3 h-3" />Arrived: {new Date(mo.materials_arrived_date + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                                   )}
                                 </div>
+                                {!hasOrderInfo && !latestComment && (
+                                  <p className="text-xs text-muted-foreground/60 italic">No order details yet.</p>
+                                )}
                                 {latestComment && (
                                   <p className="mt-2 text-xs text-muted-foreground italic border-t border-blue-100 pt-2">
                                     <span className="font-medium not-italic text-foreground">{latestComment.author}: </span>

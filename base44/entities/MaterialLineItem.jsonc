@@ -52,6 +52,11 @@
       "default": "N/A",
       "description": "Status of online orders (only used when source is Online)"
     },
+    "online_order_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the online order was placed"
+    },
     "eta": {
       "type": "string",
       "description": "Estimated time of arrival (required when source is Online)"
