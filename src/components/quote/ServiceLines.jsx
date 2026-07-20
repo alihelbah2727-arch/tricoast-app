@@ -907,9 +907,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         e.stopPropagation();
                         const permitServiceNum = String(itemOwnDep.depends_on_service_number);
                         const permitCatalogItem = catalog.find(c => String(c.service_number) === permitServiceNum);
-                        if (!permitCatalogItem) { toast.error('Could not find the required permit in catalog.'); return; }
+                        if (!permitCatalogItem) { toast.error('Could not find the required item in catalog.'); return; }
                         const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
-                        if (permitAlreadyExists) { toast.info('Permit is already added.'); return; }
+                        if (permitAlreadyExists) { toast.info('Item is already added.'); return; }
                         const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
                         setServiceItems(prev => [...prev, {
                           _key: Date.now(), category: permitCatalogItem.service_type, service_type: permitCatalogItem.service_type,
@@ -923,7 +923,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         }]);
                         toast.success(`"${permitCatalogItem.line_item}" added.`);
                       }}
-                    >+ Add Permit</button>
+                    >{(() => { const depCatalogItem = catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number)); return depCatalogItem?.service_type === 'Electrical' ? '+ Add Permit' : '+ Add Dependant Line'; })()}</button>
                   )}
                 </div>
               )}
