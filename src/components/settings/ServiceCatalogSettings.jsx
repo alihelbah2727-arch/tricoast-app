@@ -14,8 +14,6 @@ import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 const RENOVATION_TYPES = ['3PC Bathroom','4 Piece Bathroom','Powder Room','Basement Bath New Build','Full Kitchen Renovation','Miscellaneous Fees','Tub to Shower Conversion','Tile Install'];
-// ALL_REGIONS defines the full set of regions available when CREATING catalog entries.
-// The filter dropdown uses only regions that actually exist in the catalog.
 const ALL_REGIONS = ['Ontario','GTA','Ottawa','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Alberta','Calgary','Edmonton','Red Deer','Quebec','Montreal','Quebec City'];
 
 const EMPTY_FORM = {
@@ -52,7 +50,9 @@ export default function ServiceCatalogSettings() {
   const serviceTypes = useMemo(() => [...new Set(catalog.map(c => c.title).filter(Boolean))].sort(), [catalog]);
   const renoTypes = useMemo(() => [...new Set(catalog.map(c => c.renovation_type).filter(Boolean))].sort(), [catalog]);
   const regions = useMemo(() => {
-    return [...new Set(catalog.map(c => c.region).filter(Boolean))].sort();
+    const fromDb = new Set(catalog.map(c => c.region).filter(Boolean));
+    const merged = new Set([...ALL_REGIONS, ...fromDb]);
+    return [...merged].sort();
   }, [catalog]);
 
   const filtered = useMemo(() => catalog.filter(c => {

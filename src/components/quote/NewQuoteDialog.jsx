@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useCatalogRegions } from '@/hooks/useCatalogRegions';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -19,11 +18,10 @@ const RENOVATION_TYPES = [
   'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install',
 ];
 
-
+const REGIONS = ['Ontario', 'British Columbia', 'Calgary', 'Edmonton'];
 
 export default function NewQuoteDialog({ open, onOpenChange }) {
   const { user } = useAuth();
-  const { regions: REGIONS } = useCatalogRegions();
   const navigate = useNavigate();
   const [mode, setMode] = useState(null); // 'existing' | 'new'
   const [leadSearch, setLeadSearch] = useState('');

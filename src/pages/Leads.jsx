@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useCatalogRegions } from '@/hooks/useCatalogRegions';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, Search, UserCheck, LayoutList, Calendar, AlertTriangle, Upload, Hammer, FileText, X } from 'lucide-react';
@@ -37,7 +36,7 @@ const STATUS_COLORS = {
   'No Opportunity': 'bg-slate-100 text-slate-700',
 };
 
-
+const CANADIAN_REGIONS = ['Alberta','Calgary','Edmonton','Red Deer','British Columbia','Vancouver - Mainland','Victoria','Kelowna','Manitoba','New Brunswick','Newfoundland and Labrador','Northwest Territories','Nova Scotia','Nunavut','Ontario','GTA','Ottawa','Prince Edward Island','Quebec','Montreal','Quebec City','Saskatchewan','Yukon'];
 
 const EMPTY_FORM = {
   booking_id: '',
@@ -76,7 +75,6 @@ export default function Leads() {
   const [showNewQuoteDialog, setShowNewQuoteDialog] = useState(false);
   const [isPrivateLead, setIsPrivateLead] = useState(false);
   const [privateLeadNumber, setPrivateLeadNumber] = useState('');
-  const { regions: CANADIAN_REGIONS } = useCatalogRegions();
   const queryClient = useQueryClient();
 
   const generatePrivateLeadNumber = () => {
