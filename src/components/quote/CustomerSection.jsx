@@ -31,7 +31,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
   const CANADIAN_REGIONS = [
     'Alberta', 'British Columbia', 'Vancouver - Mainland', 'Victoria', 'Kelowna', 'Manitoba', 'New Brunswick',
     'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
-    'Nunavut', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Yukon',
+    'Nunavut', 'Ontario', 'GTA', 'Ottawa', 'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Yukon',
   ];
   const [currentUser, setCurrentUser] = useState(null);
 
