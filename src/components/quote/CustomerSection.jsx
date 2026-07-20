@@ -129,6 +129,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
       customer_phone: created.phone || '',
       customer_address: created.address || '',
       lead_id: newCust.lead_id || lead.id || prev.lead_id || '',
+      is_private_lead: isPrivateLead ? true : prev.is_private_lead,
     }));
     setShowNewCustomer(false);
     setNewCust({ name: '', email: '', phone: '', address: '', region: '', lead_id: '' });
@@ -180,7 +181,7 @@ export default function CustomerSection({ quote, setQuote, readOnly = false }) {
         </div>
 
         <div>
-          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store <span className="text-destructive">*</span></Label>
+          <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Store {!quote.is_private_lead && <span className="text-destructive">*</span>}</Label>
           {readOnly ? (
             <Input value={quote.store_number ? `${quote.store_number} – ${quote.store_name}` : ''} readOnly className="bg-muted/50" />
           ) : (

@@ -260,7 +260,7 @@ export default function QuoteBuilder() {
     if (!quote.quote_date) errors.push('Quote date is required');
     if (!quote.sales_rep_name) errors.push('Sales rep name is required');
     if (!quote.region) errors.push('Region is required');
-    const isPrivateLead = (quote.lead_id || '').startsWith('PL-');
+    const isPrivateLead = quote.is_private_lead === true || (quote.lead_id || '').startsWith('PL-');
     if (!quote.store_number && !isPrivateLead) errors.push('Store is required');
     if (!quote.lead_id) errors.push('Lead ID is required');
     if (!report.site_visit_date) errors.push('Site visit date is required');
@@ -630,6 +630,17 @@ export default function QuoteBuilder() {
       setReport_raw(prev => ({ ...prev, ...rData }));
     }
   }, [existingReport]);
+
+  // Detect private lead from the linked Lead record (for existing quotes without is_private_lead flag)
+  useEffect(() => {
+    if (!isNew && quote.lead_id && !quote.is_private_lead) {
+      base44.entities.Lead.get(quote.lead_id).then(lead => {
+        if (lead?.source === 'Private Lead') {
+          setQuote_raw(prev => ({ ...prev, is_private_lead: true }));
+        }
+      }).catch(() => {});
+    }
+  }, [isNew, quote.lead_id]);
 
   // Scroll to section if ?tab= param is present (e.g. from Material Orders page)
   useEffect(() => {
