@@ -297,6 +297,11 @@
       "type": "boolean",
       "default": false
     },
+    "called_customer": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether scheduling has called the customer (initial contact)"
+    },
     "called_tentative_start": {
       "type": "boolean",
       "default": false,

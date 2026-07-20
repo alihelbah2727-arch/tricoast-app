@@ -314,6 +314,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const repEmail = quote.sales_rep_email;
   const renovationType = quote.renovation_type || 'your renovation';
 
+  const callCustomerDone = !!quote.called_customer;
   const tentativeDone = !!quote.called_tentative_start;
   const confirmedDone = !!quote.called_confirmed_start;
 
@@ -348,6 +349,14 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   };
 
   const actions = [
+    {
+      key: 'call_customer',
+      label: 'Call Customer',
+      isCall: true,
+      done: callCustomerDone,
+      lockedBy: null,
+      send: () => toggleCallAction('call_customer', 'called_customer', callCustomerDone, 'Call Customer'),
+    },
     {
       key: 'tentative',
       label: 'Contact Customer — Tentative Start Date',
