@@ -189,7 +189,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const actions = [
     {
       key: 'tentative',
-      label: 'Contacted Customer — Tentative Start Date',
+      label: 'Contact Customer — Tentative Start Date',
       isCall: true,
       done: tentativeDone,
       send: async () => {
@@ -278,7 +278,7 @@ Email: admin@tricoastrenos.com<br/>
     },
     {
       key: 'confirmed',
-      label: 'Contacted Customer — Confirmed Start Date',
+      label: 'Contact Customer — Confirmed Start Date',
       isCall: true,
       done: confirmedDone,
       send: async () => {
