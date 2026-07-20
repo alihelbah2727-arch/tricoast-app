@@ -17,6 +17,9 @@ import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
   ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
   CalendarDays, Loader2, Send, Lock,
 } from 'lucide-react';
@@ -337,29 +340,31 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
             {/* Recipient + CC */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">To (Vendor Email) <span className="text-destructive">*</span></Label>
-                <Input
-                  type="email"
-                  placeholder="vendor@example.com"
-                  value={sendToEmail}
-                  onChange={e => setSendToEmail(e.target.value)}
-                  className="h-9"
-                />
-                {/* Quick-pick from vendor list */}
-                {vendors.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {vendors.slice(0, 5).filter(v => v.email).map(v => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => setSendToEmail(v.email)}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-muted hover:bg-muted/80 text-muted-foreground border truncate max-w-[120px]"
-                        title={`${v.name} — ${v.email}`}
-                      >
-                        {v.name}
-                      </button>
-                    ))}
-                  </div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">To (Vendor) <span className="text-destructive">*</span></Label>
+                {vendors.filter(v => v.email).length > 0 ? (
+                  <Select
+                    value={sendToEmail}
+                    onValueChange={val => setSendToEmail(val)}
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder="Select a vendor…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {vendors.filter(v => v.email).map(v => (
+                        <SelectItem key={v.id} value={v.email} className="text-xs">
+                          {v.name} — {v.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    type="email"
+                    placeholder="vendor@example.com"
+                    value={sendToEmail}
+                    onChange={e => setSendToEmail(e.target.value)}
+                    className="h-9"
+                  />
                 )}
               </div>
               <div>
