@@ -795,7 +795,6 @@ export default function SchedulingDashboard() {
           quotes={quotes}
           quoteReports={quoteReports}
           materialLineItems={materialLineItems}
-          onScheduleOpen={(q) => { setScopePanelAutoSchedule(true); setScopePanelQuote(q); }}
         />
       )}
 
