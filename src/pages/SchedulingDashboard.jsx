@@ -36,6 +36,7 @@ import MaterialsStatusPanel from '@/components/scheduling/MaterialsStatusPanel';
 import ArrivedMaterialsReport from '@/pages/ArrivedMaterialsReport';
 import ProjectManagerView from '@/components/scheduling/ProjectManagerView';
 import ProjectTimeline from '@/components/scheduling/ProjectTimeline';
+import SchedulingChecklist from '@/components/scheduling/SchedulingChecklist';
 
 const CATEGORY_CONFIG = {
   Plumbing:   { icon: Droplets, color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -553,6 +554,7 @@ export default function SchedulingDashboard() {
 
   const HUB_TABS = [
     { id: 'scheduling', label: 'Scheduling', icon: CalendarClock },
+    { id: 'checklist', label: 'Checklist', icon: CheckCircle2 },
     { id: 'timeline', label: 'Timeline', icon: CalendarDays },
     { id: 'pm', label: 'Project Manager', icon: HardHat },
     { id: 'materials', label: 'Materials Pulse', icon: Package },
@@ -790,6 +792,9 @@ export default function SchedulingDashboard() {
           )}
         </div>
       )}
+
+      {/* ── Checklist Tab ── */}
+      {hubTab === 'checklist' && <SchedulingChecklist />}
 
       {/* ── Timeline Tab ── */}
       {hubTab === 'timeline' && (
