@@ -60,6 +60,15 @@
       ],
       "description": "Payment 1 processing status"
     },
+    "payment_1_declined_notes": {
+      "type": "string",
+      "description": "Notes from the call when P1 was declined"
+    },
+    "payment_1_reprocess_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled re-process date for P1 after decline"
+    },
     "payment_1_email_sent": {
       "type": "boolean",
       "default": false,
@@ -97,6 +106,15 @@
       ],
       "description": "Payment 2 processing status"
     },
+    "payment_2_declined_notes": {
+      "type": "string",
+      "description": "Notes from the call when P2 was declined"
+    },
+    "payment_2_reprocess_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled re-process date for P2 after decline"
+    },
     "commission_paid_2": {
       "type": "number",
       "default": 0,
@@ -123,6 +141,15 @@
         "Processed"
       ],
       "description": "Payment 3 processing status"
+    },
+    "payment_3_declined_notes": {
+      "type": "string",
+      "description": "Notes from the call when P3 was declined"
+    },
+    "payment_3_reprocess_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Scheduled re-process date for P3 after decline"
     },
     "commission_paid_3": {
       "type": "number",

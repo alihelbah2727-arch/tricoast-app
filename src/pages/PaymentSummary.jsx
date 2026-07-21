@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
+import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
@@ -34,6 +35,7 @@ export default function PaymentSummary() {
   const [filterAging, setFilterAging] = useState(null);
   const [filterConsultantPaid, setFilterConsultantPaid] = useState('all');
   const [filterConfirmedStart, setFilterConfirmedStart] = useState('all');
+  const [declinedDialog, setDeclinedDialog] = useState(null); // { row, paymentLabel, notesField, reprocessField }
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -144,6 +146,19 @@ export default function PaymentSummary() {
     toast.success(value ? `Marked as ${value}` : 'Status cleared');
   };
 
+  const handleSaveDeclinedInfo = async ({ notes, reprocessDate }) => {
+    if (!declinedDialog) return;
+    const { row, notesField, reprocessField } = declinedDialog;
+    const updates = { [notesField]: notes, [reprocessField]: reprocessDate || null };
+    if (!row.reportId) {
+      await base44.entities.QuoteReport.create({ quote_id: row.id, ...updates });
+    } else {
+      await base44.entities.QuoteReport.update(row.reportId, updates);
+    }
+    queryClient.invalidateQueries({ queryKey: ['payment-summary-reports'] });
+    toast.success('Decline notes saved');
+  };
+
   const handleUpdateDate = async (row, field, value) => {
     if (!row.reportId) {
       // Create a new report record if one doesn't exist yet
@@ -192,12 +207,19 @@ export default function PaymentSummary() {
         p3Date: r.payment_3_date,
         p1Verified: r.payment_1_verified || false,
         p1Status: r.payment_1_status || '',
+        p1DeclinedNotes: r.payment_1_declined_notes || '',
+        p1ReprocessDate: r.payment_1_reprocess_date || '',
         p1EmailSent: r.payment_1_email_sent || false,
         p1EmailSentAt: r.payment_1_email_sent_at,
         p2Verified: r.payment_2_verified || false,
         p2Status: r.payment_2_status || '',
+        p2DeclinedNotes: r.payment_2_declined_notes || '',
+        p2ReprocessDate: r.payment_2_reprocess_date || '',
         p3Verified: r.payment_3_verified || false,
         p3Status: r.payment_3_status || '',
+        p3DeclinedNotes: r.payment_3_declined_notes || '',
+        p3ReprocessDate: r.payment_3_reprocess_date || '',
+        customerPhone: q.customer_phone || '',
         addonQuotes: addonQuoteMap[q.id] || [],
         addonTotal: (addonQuoteMap[q.id] || []).reduce((s, a) => s + (a.total || 0), 0),
         addonPaymentDate: r.addon_payment_date || null,
@@ -553,9 +575,9 @@ export default function PaymentSummary() {
                     <span className="text-xs text-muted-foreground italic self-center">No payment amounts set — open quote to configure payments.</span>
                   )}
                   {[
-                    { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', label: 'P1' },
-                    { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', label: 'P2' },
-                    { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', status: row.p3Status, statusField: 'payment_3_status', label: 'P3' },
+                    { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', declinedNotes: row.p1DeclinedNotes, reprocessDate: row.p1ReprocessDate, notesField: 'payment_1_declined_notes', reprocessField: 'payment_1_reprocess_date', label: 'P1' },
+                    { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', declinedNotes: row.p2DeclinedNotes, reprocessDate: row.p2ReprocessDate, notesField: 'payment_2_declined_notes', reprocessField: 'payment_2_reprocess_date', label: 'P2' },
+                    { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', status: row.p3Status, statusField: 'payment_3_status', declinedNotes: row.p3DeclinedNotes, reprocessDate: row.p3ReprocessDate, notesField: 'payment_3_declined_notes', reprocessField: 'payment_3_reprocess_date', label: 'P3' },
                   ].map((m, i) => {
                     if (!m.amount) return null;
                     return (
@@ -565,8 +587,13 @@ export default function PaymentSummary() {
                             {m.label} · {formatCurrency(m.amount)}
                           </span>
                           <button
-                            title={m.status === 'Declined' ? 'Click to clear Declined' : 'Mark as Declined'}
-                            onClick={() => handleSetPaymentStatus(row, m.statusField, m.status === 'Declined' ? '' : 'Declined')}
+                            title={m.status === 'Declined' ? 'Open decline notes' : 'Mark as Declined'}
+                            onClick={async () => {
+                              if (m.status !== 'Declined') {
+                                await handleSetPaymentStatus(row, m.statusField, 'Declined');
+                              }
+                              setDeclinedDialog({ row, paymentLabel: `${m.label} · ${formatCurrency(m.amount)}`, notesField: m.notesField, reprocessField: m.reprocessField, declinedNotes: m.declinedNotes, reprocessDate: m.reprocessDate });
+                            }}
                             className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
                               m.status === 'Declined' ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                             }`}
@@ -574,6 +601,12 @@ export default function PaymentSummary() {
                             <XCircle className="w-3 h-3" />
                             Declined
                           </button>
+                          {m.status === 'Declined' && m.reprocessDate && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
+                              <RefreshCw className="w-3 h-3" />
+                              Re-process: {new Date(m.reprocessDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                            </span>
+                          )}
                           <button
                             title={m.status === 'Processed' ? 'Click to clear Processed' : 'Mark as Processed'}
                             onClick={() => handleSetPaymentStatus(row, m.statusField, m.status === 'Processed' ? '' : 'Processed')}
@@ -689,6 +722,16 @@ export default function PaymentSummary() {
       )}
 
       </>}
+
+      {declinedDialog && (
+        <DeclinedPaymentDialog
+          open={!!declinedDialog}
+          onOpenChange={(open) => { if (!open) setDeclinedDialog(null); }}
+          row={{ ...declinedDialog.row, declinedNotes: declinedDialog.declinedNotes, reprocessDate: declinedDialog.reprocessDate }}
+          paymentLabel={declinedDialog.paymentLabel}
+          onSave={handleSaveDeclinedInfo}
+        />
+      )}
     </div>
   );
 }
