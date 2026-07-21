@@ -221,7 +221,7 @@ export default function Layout() {
       <div className="min-h-screen bg-background flex flex-col">
 
         {/* Top Navigation Bar */}
-        <header className="fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
+        <header className="print-hide fixed top-0 left-0 right-0 z-40 bg-secondary text-secondary-foreground shadow-md h-14 flex items-center px-4 gap-2">
           {/* Logo */}
           <Link to="/" className="flex-shrink-0 mr-4">
             <h1 className="text-lg font-bold tracking-tight whitespace-nowrap">
@@ -331,7 +331,7 @@ export default function Layout() {
 
         {/* Mobile dropdown menu */}
         {mobileOpen && (
-          <div className="lg:hidden fixed inset-0 z-30 bg-black/50 pt-14" onClick={() => setMobileOpen(false)}>
+          <div className="print-hide lg:hidden fixed inset-0 z-30 bg-black/50 pt-14" onClick={() => setMobileOpen(false)}>
             <div className="bg-secondary w-full shadow-xl py-2 max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               {visibleGroups.map((group, gIdx) => (
                 group.type === 'link' ? (
@@ -388,7 +388,7 @@ export default function Layout() {
             {location.pathname !== '/' && !(isUser && location.pathname === '/sales') && location.pathname !== '/scheduling' && (
               <button
                 onClick={() => navigate(-1)}
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
+                className="print-hide flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back
@@ -398,7 +398,7 @@ export default function Layout() {
           </div>
         </main>
 
-        <CommentSidebar />
+        <div className="print-hide"><CommentSidebar /></div>
       </div>
     </CommentSidebarProvider>
   );
