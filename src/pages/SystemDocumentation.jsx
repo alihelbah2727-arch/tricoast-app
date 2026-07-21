@@ -1303,7 +1303,6 @@ Quote status → "Ready for Scheduling"
 
         {/* ─── ONBOARDING ─── */}
         {isAdmin && (
-          <div className="print-admin-only">
           <Section title="15. Onboarding & Training Guide" id="onboarding">
             <SubSection title="New Sales Rep Onboarding">
               <div className="text-sm text-slate-600 space-y-2 bg-slate-50 p-3 rounded border">
@@ -1326,12 +1325,10 @@ Quote status → "Ready for Scheduling"
               </ul>
             </SubSection>
           </Section>
-          </div>
         )}
 
         {/* ─── TROUBLESHOOTING ─── */}
         {isAdmin && (
-          <div className="print-admin-only">
           <Section title="16. Troubleshooting Guide" id="troubleshooting">
             <Table
               headers={['Problem', 'Likely Cause', 'Resolution']}
@@ -1348,12 +1345,10 @@ Quote status → "Ready for Scheduling"
               ]}
             />
           </Section>
-          </div>
         )}
 
         {/* ─── TESTING CHECKLIST ─── */}
         {isAdmin && (
-          <div className="print-admin-only">
           <Section title="17. Testing Checklist" id="testing-checklist">
             <SubSection title="After Any System Update — Verify These:">
               <div className="space-y-2">
@@ -1380,7 +1375,6 @@ Quote status → "Ready for Scheduling"
               </div>
             </SubSection>
           </Section>
-          </div>
         )}
 
         {/* Footer */}
