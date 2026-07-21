@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck } from 'lucide-react';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, ChevronDown, ChevronRight } from 'lucide-react';
+
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import { differenceInDays } from 'date-fns';
 import { toast } from 'sonner';
@@ -34,6 +35,12 @@ export default function PaymentSummary() {
   const [filterAging, setFilterAging] = useState(null);
   const [filterConsultantPaid, setFilterConsultantPaid] = useState('all');
   const [filterConfirmedStart, setFilterConfirmedStart] = useState('all');
+  const [expandedAddons, setExpandedAddons] = useState(new Set());
+  const toggleAddon = useCallback((id) => setExpandedAddons(prev => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  }), []);
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -470,187 +477,178 @@ export default function PaymentSummary() {
       ) : (
         <div className="space-y-3">
           {filtered.map(row => (
-            <Card key={row.id} className="overflow-hidden hover:shadow-md transition-shadow">
-              {/* Top row: identity + totals + status */}
-              <div
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer hover:bg-muted/20 border-b"
-                onClick={() => navigate(`/quote-preview/${row.id}`)}
-              >
-                <span className="font-mono font-semibold text-primary text-sm">{row.quoteNumber}</span>
-                {row.addonQuotes.length === 1 && (
-                  <button
-                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${row.addonQuotes[0].id}?contract=true`); }}
-                    title={`Add-on: ${row.addonQuotes[0].quote_number}`}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
-                  >
-                    <GitBranch className="w-3 h-3" />
-                    Add-On: {row.addonQuotes[0].quote_number}
-                  </button>
-                )}
-                {row.addonQuotes.length > 1 && row.addonQuotes.map(addon => (
-                  <button
-                    key={addon.id}
-                    onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}?contract=true`); }}
-                    title={`Add-on: ${addon.quote_number}`}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
-                  >
-                    <GitBranch className="w-3 h-3" />
-                    Add-On: {addon.quote_number}
-                  </button>
-                ))}
-                <span className="font-semibold text-sm">{row.customerName}</span>
-                <span className="text-xs text-muted-foreground">{row.salesRepName}</span>
-                <span className="text-xs text-muted-foreground">{row.renovationType}</span>
-                {row.quoteDateSold && (
-                  <span className="text-xs text-muted-foreground">Sold: {new Date(row.quoteDateSold + 'T00:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
-                )}
-                {row.confirmedStartBooked && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
-                    <CalendarCheck className="w-3 h-3" />
-                    {row.jobStartDate
-                      ? `Job Start: ${new Date(row.jobStartDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}`
-                      : 'Confirmed Start Booked'}
-                  </span>
-                )}
-                <div className="ml-auto flex items-center gap-3 flex-wrap">
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">Total</div>
-                    <div className="text-sm font-bold">{formatCurrency(row.total)}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">Collected</div>
-                    <div className="text-sm font-semibold text-emerald-600">{formatCurrency(row.collected)}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">Outstanding</div>
-                    <div className={`text-sm font-semibold ${row.outstanding > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
-                      {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
-                    </div>
-                  </div>
-                  <StatusBadge received={row.collected} outstanding={row.outstanding} />
-                </div>
-              </div>
-
-              {/* Bottom row: payment actions */}
-              <div className="px-4 py-3 flex flex-wrap gap-6" onClick={e => e.stopPropagation()}>
-
-                {/* Payment installments */}
-                <div className="flex flex-wrap gap-4">
-                  {row.p1 === 0 && row.p2 === 0 && row.p3 === 0 && (
-                    <span className="text-xs text-muted-foreground italic self-center">No payment amounts set — open quote to configure payments.</span>
-                  )}
-                  {[
-                    { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', label: 'P1' },
-                    { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', label: 'P2' },
-                    { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', label: 'P3' },
-                  ].map((m, i) => {
-                    if (!m.amount) return null;
-                    return (
-                      <div key={i} className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className={`text-xs font-semibold ${m.date ? 'text-emerald-600' : 'text-amber-600'}`}>
-                            {m.label} · {formatCurrency(m.amount)}
-                          </span>
-                          <button
-                            title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
-                            onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified)}
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                              m.verified ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                            }`}
-                          >
-                            <ShieldCheck className="w-3 h-3" />
-                            {m.verified ? 'Verified' : 'Verify'}
-                          </button>
-                        </div>
-                        <input
-                          type="date"
-                          value={m.date || ''}
-                          onChange={e => handleUpdateDate(row, m.dateField, e.target.value)}
-                          className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-36"
-                        />
-                      </div>
-                    );
-                  })}
-                  {row.p1EmailSent && (
-                    <div className="flex items-center gap-1 text-xs text-emerald-600 self-end mb-1">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Email sent {row.p1EmailSentAt ? new Date(row.p1EmailSentAt).toLocaleDateString() : ''}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Add-on payment */}
-                {row.addonQuotes.length > 0 && (
-                  <div className="flex flex-col gap-1 border-l pl-6">
-                    <span className="text-xs font-semibold text-purple-700">Add-on · {formatCurrency(row.addonTotal)}</span>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="date"
-                        value={row.addonPaymentDate || ''}
-                        onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
-                        className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-36"
-                      />
-                      <button
-                        title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
-                        onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
-                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                          row.addonPaymentVerified ? 'bg-purple-50 text-purple-700 hover:bg-purple-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                        }`}
-                      >
-                        <ShieldCheck className="w-3 h-3" />
-                        {row.addonPaymentVerified ? 'Verified' : 'Verify'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Actions: mark paid + consultant */}
-                <div className="ml-auto flex flex-col gap-1.5 items-end justify-center border-l pl-6">
-                  {row.status === 'Sold' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                      disabled={markingPaidId === row.id}
-                      onClick={(e) => handleMarkPaidInFull(row, e)}
+            <div key={row.id} className="space-y-1">
+              <Card className="overflow-hidden hover:shadow-md transition-shadow">
+                {/* Top row: identity + totals + status */}
+                <div
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer hover:bg-muted/20 border-b"
+                  onClick={() => navigate(`/quote-preview/${row.id}`)}
+                >
+                  <span className="font-mono font-semibold text-primary text-sm">{row.quoteNumber}</span>
+                  {row.addonQuotes.length > 0 && (
+                    <button
+                      onClick={e => { e.stopPropagation(); toggleAddon(row.id); }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
                     >
-                      <BadgeCheck className="w-3.5 h-3.5" />
-                      Paid in Full
-                    </Button>
+                      <GitBranch className="w-3 h-3" />
+                      {row.addonQuotes.length} Add-On{row.addonQuotes.length > 1 ? 's' : ''}
+                      {expandedAddons.has(row.id) ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    </button>
                   )}
-                  {row.consultantPaid ? (
-                    <div className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <CheckCircle2 className="w-3 h-3" /> Consultant Paid
-                      </span>
-                      {row.consultantPaidDate && <span className="text-[10px] text-muted-foreground">{row.consultantPaidDate}</span>}
-                      <button
-                        title="Undo consultant paid"
-                        onClick={(e) => handleToggleConsultantPaid(row, e)}
-                        disabled={markingConsultantPaidId === row.id}
-                        className="text-muted-foreground hover:text-destructive transition-colors"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                      </button>
+                  <span className="font-semibold text-sm">{row.customerName}</span>
+                  <span className="text-xs text-muted-foreground">{row.salesRepName}</span>
+                  <span className="text-xs text-muted-foreground">{row.renovationType}</span>
+                  {row.quoteDateSold && (
+                    <span className="text-xs text-muted-foreground">Sold: {new Date(row.quoteDateSold + 'T00:00:00').toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                  )}
+                  {row.confirmedStartBooked && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+                      <CalendarCheck className="w-3 h-3" />
+                      {row.jobStartDate
+                        ? `Job Start: ${new Date(row.jobStartDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                        : 'Confirmed Start Booked'}
+                    </span>
+                  )}
+                  <div className="ml-auto flex items-center gap-3 flex-wrap">
+                    <div className="text-right">
+                      <div className="text-xs text-muted-foreground">Total</div>
+                      <div className="text-sm font-bold">{formatCurrency(row.total)}</div>
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      {row.commissionAmount > 0 && <span className="text-xs text-muted-foreground">{formatCurrency(row.commissionAmount)}</span>}
+                    <div className="text-right">
+                      <div className="text-xs text-muted-foreground">Collected</div>
+                      <div className="text-sm font-semibold text-emerald-600">{formatCurrency(row.collected)}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs text-muted-foreground">Outstanding</div>
+                      <div className={`text-sm font-semibold ${row.outstanding > 0 ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                        {row.outstanding > 0 ? formatCurrency(row.outstanding) : '—'}
+                      </div>
+                    </div>
+                    <StatusBadge received={row.collected} outstanding={row.outstanding} />
+                  </div>
+                </div>
+
+                {/* Bottom row: payment actions */}
+                <div className="px-4 py-3 flex flex-wrap gap-6" onClick={e => e.stopPropagation()}>
+
+                  {/* Payment installments */}
+                  <div className="flex flex-wrap gap-4">
+                    {row.p1 === 0 && row.p2 === 0 && row.p3 === 0 && (
+                      <span className="text-xs text-muted-foreground italic self-center">No payment amounts set — open quote to configure payments.</span>
+                    )}
+                    {[
+                      { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', label: 'P1' },
+                      { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', label: 'P2' },
+                      { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', label: 'P3' },
+                    ].map((m, i) => {
+                      if (!m.amount) return null;
+                      return (
+                        <div key={i} className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className={`text-xs font-semibold ${m.date ? 'text-emerald-600' : 'text-amber-600'}`}>
+                              {m.label} · {formatCurrency(m.amount)}
+                            </span>
+                            <button
+                              title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
+                              onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified)}
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                m.verified ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                              }`}
+                            >
+                              <ShieldCheck className="w-3 h-3" />
+                              {m.verified ? 'Verified' : 'Verify'}
+                            </button>
+                          </div>
+                          <input
+                            type="date"
+                            value={m.date || ''}
+                            onChange={e => handleUpdateDate(row, m.dateField, e.target.value)}
+                            className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-36"
+                          />
+                        </div>
+                      );
+                    })}
+                    {row.p1EmailSent && (
+                      <div className="flex items-center gap-1 text-xs text-emerald-600 self-end mb-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Email sent {row.p1EmailSentAt ? new Date(row.p1EmailSentAt).toLocaleDateString() : ''}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Actions: mark paid + consultant */}
+                  <div className="ml-auto flex flex-col gap-1.5 items-end justify-center border-l pl-6">
+                    {row.status === 'Sold' && (
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs gap-1 text-purple-700 border-purple-300 hover:bg-purple-50"
-                        disabled={markingConsultantPaidId === row.id}
-                        onClick={(e) => handleToggleConsultantPaid(row, e)}
+                        className="h-7 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                        disabled={markingPaidId === row.id}
+                        onClick={(e) => handleMarkPaidInFull(row, e)}
                       >
-                        <Wallet className="w-3.5 h-3.5" />
-                        Mark Consultant Paid
+                        <BadgeCheck className="w-3.5 h-3.5" />
+                        Paid in Full
                       </Button>
-                    </div>
-                  )}
+                    )}
+                    {row.consultantPaid ? (
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3 h-3" /> Consultant Paid
+                        </span>
+                        {row.consultantPaidDate && <span className="text-[10px] text-muted-foreground">{row.consultantPaidDate}</span>}
+                        <button
+                          title="Undo consultant paid"
+                          onClick={(e) => handleToggleConsultantPaid(row, e)}
+                          disabled={markingConsultantPaidId === row.id}
+                          className="text-muted-foreground hover:text-destructive transition-colors"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        {row.commissionAmount > 0 && <span className="text-xs text-muted-foreground">{formatCurrency(row.commissionAmount)}</span>}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs gap-1 text-purple-700 border-purple-300 hover:bg-purple-50"
+                          disabled={markingConsultantPaidId === row.id}
+                          onClick={(e) => handleToggleConsultantPaid(row, e)}
+                        >
+                          <Wallet className="w-3.5 h-3.5" />
+                          Mark Consultant Paid
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+
+              {/* Expanded add-on contract cards */}
+              {expandedAddons.has(row.id) && row.addonQuotes.map(addon => (
+                <Card
+                  key={addon.id}
+                  className="overflow-hidden ml-6 border-blue-200 bg-blue-50/30 hover:shadow-md transition-shadow cursor-pointer"
+                  onClick={() => navigate(`/quote-preview/${addon.id}?contract=true`)}
+                >
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                    <span className="inline-flex items-center gap-1 text-xs text-blue-600 font-semibold">
+                      <GitBranch className="w-3 h-3" /> Add-On
+                    </span>
+                    <span className="font-mono font-semibold text-primary text-sm">{addon.quote_number}</span>
+                    <span className="font-semibold text-sm">{addon.customer_name}</span>
+                    <span className="text-xs text-muted-foreground">{addon.renovation_type || '—'}</span>
+                    <div className="ml-auto flex items-center gap-3">
+                      <div className="text-right">
+                        <div className="text-xs text-muted-foreground">Total</div>
+                        <div className="text-sm font-bold">{formatCurrency(addon.total || 0)}</div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">{addon.status}</span>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
           ))}
         </div>
       )}
