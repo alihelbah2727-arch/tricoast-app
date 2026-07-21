@@ -75,6 +75,7 @@ const TOC_ITEMS = [
   { id: 'role-po-orderer', label: 'SOP: PO Orderer / Purchasing' },
   { id: 'role-finance', label: 'SOP: Finance' },
   { id: 'role-contractor', label: 'SOP: Contractor' },
+  { id: 'role-data-admin', label: 'SOP: Data Admin' },
   { id: 'role-pm', label: 'SOP: Project Manager' },
   { id: 'module-quotes', label: 'Module: Quote Builder' },
   { id: 'module-scheduling', label: 'Module: Scheduling' },
@@ -95,7 +96,7 @@ export default function SystemDocumentation() {
   const { user } = useAuth();
   const userRole = user?.role || 'user';
   const isAdmin = userRole === 'admin';
-  const [activeSection, setActiveSection] = useState(isAdmin ? 'changelog' : 'role-salesrep');
+  const [activeSection, setActiveSection] = useState(isAdmin ? 'changelog' : userRole === 'data_admin' ? 'role-data-admin' : 'role-salesrep');
   const [updatesTab, setUpdatesTab] = useState('send');
 
   const scrollTo = (id) => {
@@ -122,6 +123,7 @@ export default function SystemDocumentation() {
     if (item.id === 'role-po-orderer') return canViewSection('po_orderer');
     if (item.id === 'role-finance') return canViewSection('finance');
     if (item.id === 'role-contractor') return canViewSection('contractor');
+    if (item.id === 'role-data-admin') return canViewSection('data_admin');
     if (item.id === 'role-pm') return isAdmin || userRole === 'scheduling';
     if (item.id === 'module-scheduling') return isAdmin || userRole === 'scheduling';
     if (item.id === 'module-purchasing') return isAdmin || userRole === 'po_orderer';
@@ -1073,9 +1075,49 @@ COMMON MISTAKES TO AVOID:
           </Section>
         )}
 
+        {/* ─── SOP: DATA ADMIN ─── */}
+        {canViewSection('data_admin') && (
+          <Section title="13. SOP: Data Admin" id="role-data-admin">
+            <SubSection title="Purpose">
+              <p className="text-sm text-slate-600">Maintains data quality across leads, customers, vendors, and contractors. Read-only access to core data entities — no financial or operational edit access.</p>
+            </SubSection>
+            <SubSection title="Access">
+              <ul className="text-sm text-slate-600 list-disc list-inside space-y-1">
+                <li>Dashboard, Leads, Customers, Subcontractors, Contractors, My Profile, SOPs</li>
+                <li><strong>Cannot access:</strong> Finance, Admin, Quote Builder, Scheduling, Reporting, Material Orders, Sales pages</li>
+              </ul>
+            </SubSection>
+            <SubSection title="Core Responsibilities">
+              <div className="text-sm text-slate-600 space-y-1 bg-slate-50 p-3 rounded border">
+                <p><strong>1.</strong> Review and clean up duplicate lead or customer records — flag to admin for merging or deletion</p>
+                <p><strong>2.</strong> Verify customer contact details are accurate (address, phone, email) across Leads and Customers</p>
+                <p><strong>3.</strong> Audit vendor/subcontractor profiles for missing information (contact, region, trade, compliance status)</p>
+                <p><strong>4.</strong> Ensure contractor profiles are complete with correct trade assignments and installer details</p>
+                <p><strong>5.</strong> Report data quality issues or inconsistencies to admin for correction</p>
+              </div>
+            </SubSection>
+            <SOPChecklist
+              title="Data Admin Weekly Checklist"
+              items={[
+                'Review leads for duplicates (same customer name or phone in multiple records)',
+                'Verify customer addresses match what is on signed contracts',
+                'Check subcontractor profiles for missing email, phone, or region',
+                'Review contractor compliance status — flag expired or missing documents',
+                'Confirm all active vendors have at least one contact on file',
+                'Report any data inconsistencies to admin',
+              ]}
+              downloadable
+              templateName="data-admin-weekly-checklist"
+            />
+            <Alert type="info">
+              <strong>Note:</strong> Data Admin is a read-only oversight role. If you need to correct a record, contact an admin or the relevant team member who owns the data (e.g., sales rep for lead/customer updates, HR for contractor/vendor updates).
+            </Alert>
+          </Section>
+        )}
+
         {/* ─── SOP: PROJECT MANAGER ─── */}
         {canViewSection('scheduling') && (
-          <Section title="13. SOP: Project Manager" id="role-pm">
+          <Section title="14. SOP: Project Manager" id="role-pm">
             <SOPProjectManager />
           </Section>
         )}
