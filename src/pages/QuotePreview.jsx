@@ -563,7 +563,7 @@ export default function QuotePreview() {
   ${notesHtml}
   ${afterSoldNotesHtml}
   ${optionalHtml}
-  <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">Prices valid for 30 days • Home Services</div>
+  <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">Prices valid for 30 days • Home Services · Sent: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
 </body>
 </html>`;
   };

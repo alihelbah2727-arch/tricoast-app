@@ -447,7 +447,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             ${optionalHtml}
 
             <!-- Footer -->
-            <div class="footer">Prices valid for 30 days • Home Services</div>
+            <div class="footer">Prices valid for 30 days • Home Services · Printed: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
           </div>
         </body>
       </html>
