@@ -565,16 +565,6 @@ export default function PaymentSummary() {
                             {m.label} · {formatCurrency(m.amount)}
                           </span>
                           <button
-                            title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
-                            onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified)}
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                              m.verified ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                            }`}
-                          >
-                            <ShieldCheck className="w-3 h-3" />
-                            {m.verified ? 'Verified' : 'Verify'}
-                          </button>
-                          <button
                             title={m.status === 'Declined' ? 'Click to clear Declined' : 'Mark as Declined'}
                             onClick={() => handleSetPaymentStatus(row, m.statusField, m.status === 'Declined' ? '' : 'Declined')}
                             className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
@@ -593,6 +583,16 @@ export default function PaymentSummary() {
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             Processed
+                          </button>
+                          <button
+                            title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
+                            onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified)}
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                              m.verified ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                            }`}
+                          >
+                            <ShieldCheck className="w-3 h-3" />
+                            {m.verified ? 'Verified' : 'Verify'}
                           </button>
                         </div>
                         <input
