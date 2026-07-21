@@ -168,9 +168,8 @@ export default function SystemDocumentation() {
           <div className="columns-2 gap-8 text-xs text-slate-700">
             {visibleTOC.map((item, i) => (
               <div key={item.id} className="flex items-baseline gap-1 py-0.5">
+                <span className="text-slate-400 shrink-0 mr-1">{i + 1}.</span>
                 <span className="font-medium">{item.label}</span>
-                <span className="flex-1 border-b border-dotted border-slate-300 mx-1 mb-0.5" />
-                <span className="text-slate-400 shrink-0">{i + 2}</span>
               </div>
             ))}
           </div>
