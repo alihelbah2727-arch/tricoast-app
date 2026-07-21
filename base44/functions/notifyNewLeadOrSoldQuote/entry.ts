@@ -30,12 +30,13 @@ Deno.serve(async (req) => {
     } else if (event.type === 'update' && event.entity_name === 'Quote' && (data.status === 'Sold' || data.status === 'Sold Paid in Full')) {
       // Sold quote notification
       const admins = await base44.asServiceRole.entities.User.filter({ role: 'admin' });
+      const financeUsers = await base44.asServiceRole.entities.User.filter({ role: 'finance' });
+      const recipients = [...new Set([...admins, ...financeUsers].map(u => u.email).filter(Boolean))];
 
-      if (admins.length > 0) {
-        const adminEmail = admins[0].email;
+      if (recipients.length > 0) {
         await resend.emails.send({
           from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
-          to: adminEmail,
+          to: recipients,
           subject: `Quote Sold: ${data.quote_number}`,
           html: `
             <p>A quote has been marked as sold.</p>
