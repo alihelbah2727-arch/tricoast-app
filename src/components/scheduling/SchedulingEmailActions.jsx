@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus, Lock, Send, UserCheck, Eye, EyeOff, FileText } from 'lucide-react';
+import { Mail, Loader2, ChevronDown, CheckCircle2, Circle, StickyNote, X, Plus, Lock, Send, UserCheck, Eye, EyeOff, FileText, HardHat } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
@@ -314,6 +314,39 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const repEmail = quote.sales_rep_email;
   const renovationType = quote.renovation_type || 'your renovation';
 
+  const [pmDialogOpen, setPmDialogOpen] = useState(false);
+  const [selectedPmId, setSelectedPmId] = useState('');
+  const [assigningPm, setAssigningPm] = useState(false);
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['users-for-pm-assign'],
+    queryFn: () => base44.entities.User.list(),
+    staleTime: 60000,
+    enabled: pmDialogOpen,
+  });
+
+  const pmUsers = allUsers.filter(u => u.role === 'admin' || u.role === 'scheduling' || u.role === 'project_manager');
+
+  const handleAssignPm = async () => {
+    const pm = pmUsers.find(u => u.id === selectedPmId);
+    if (!pm) return;
+    setAssigningPm(true);
+    try {
+      await base44.entities.Quote.update(quote.id, {
+        project_manager_name: pm.full_name || pm.email,
+        project_manager_email: pm.email,
+      });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success(`Project Manager assigned: ${pm.full_name || pm.email}`);
+      setPmDialogOpen(false);
+      setSelectedPmId('');
+    } catch {
+      toast.error('Failed to assign Project Manager');
+    } finally {
+      setAssigningPm(false);
+    }
+  };
+
   const callCustomerDone = !!quote.called_customer;
   const tentativeDone = !!quote.called_tentative_start;
   const confirmedDone = !!quote.called_confirmed_start;
@@ -446,6 +479,13 @@ Email: admin@tricoastrenos.com<br/>
           }
         }
       },
+    },
+    {
+      key: 'assign_pm',
+      label: quote.project_manager_name ? `PM: ${quote.project_manager_name}` : 'Assign Project Manager',
+      icon: HardHat,
+      done: !!quote.project_manager_name,
+      send: () => setPmDialogOpen(true),
     },
     {
       key: 'confirmed',
@@ -771,6 +811,40 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
 
   return (
     <>
+      {/* Assign PM Dialog */}
+      <Dialog open={pmDialogOpen} onOpenChange={setPmDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <HardHat className="w-4 h-4" />
+              Assign Project Manager — {quote.customer_name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            {quote.project_manager_name && (
+              <p className="text-xs text-muted-foreground">Currently: <span className="font-medium text-foreground">{quote.project_manager_name}</span></p>
+            )}
+            <select
+              className="w-full text-sm border border-input rounded px-3 py-2 bg-transparent focus:outline-none focus:ring-1 focus:ring-ring"
+              value={selectedPmId}
+              onChange={e => setSelectedPmId(e.target.value)}
+            >
+              <option value="">— Select Project Manager —</option>
+              {pmUsers.map(u => (
+                <option key={u.id} value={u.id}>{u.full_name || u.email} ({u.role})</option>
+              ))}
+            </select>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setPmDialogOpen(false)}>Cancel</Button>
+            <Button size="sm" disabled={!selectedPmId || assigningPm} onClick={handleAssignPm}>
+              {assigningPm ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+              Assign
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={notesOpen} onOpenChange={setNotesOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -965,15 +1039,15 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 key={action.key}
                 disabled={action.disabled || isLocked || sending === action.key}
                 onClick={isLocked ? undefined : action.send}
-                className={`text-xs flex items-center gap-2 cursor-pointer ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : ''}`}
+                className={`text-xs flex items-center gap-2 cursor-pointer ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : action.done && !action.isCall ? 'bg-teal-50/40' : ''}`}
                 title={action.lockedBy || action.tooltip}
               >
                 {sending === action.key
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   : isLocked
                     ? <Lock className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-                    : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : action.sent ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
-                <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.sent ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : ''}>
+                    : <Icon className={`w-3.5 h-3.5 shrink-0 ${action.isCall ? (action.done ? 'text-teal-600' : 'text-muted-foreground') : action.done ? 'text-teal-600' : action.sent ? 'text-emerald-600' : 'text-muted-foreground'}`} />}
+                <span className={action.isCall && action.done ? 'line-through text-muted-foreground' : action.sent ? 'line-through text-muted-foreground' : action.isCall ? 'font-medium' : 'font-medium'}>
                   {action.label}
                 </span>
                 {isLocked && (
@@ -984,7 +1058,10 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     {action.done ? 'Done ✓' : 'Action'}
                   </span>
                 )}
-                {!isLocked && action.sent && !action.isCall && (
+                {!isLocked && !action.isCall && action.done && action.key === 'assign_pm' && (
+                  <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-teal-700 bg-teal-100">Assigned ✓</span>
+                )}
+                {!isLocked && action.sent && !action.isCall && action.key !== 'assign_pm' && (
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-emerald-700 bg-emerald-100">Sent ✓</span>
                 )}
                 {!isLocked && action.disabled && !action.sent && <span className="ml-auto text-muted-foreground/50 text-xs">No email</span>}
