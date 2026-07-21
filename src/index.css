@@ -138,4 +138,11 @@
   table {
     page-break-inside: avoid;
   }
+  /* Each SOP section starts on its own page */
+  .sop-section {
+    page-break-before: always;
+  }
+  .sop-section:first-of-type {
+    page-break-before: auto;
+  }
 }

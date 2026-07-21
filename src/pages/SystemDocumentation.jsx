@@ -12,7 +12,7 @@ import { SOPModuleQuoteBuilder, SOPModuleScheduling, SOPModulePurchasing, SOPMod
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const Section = ({ title, children, id }) => (
-  <div id={id} className="mb-10">
+  <div id={id} className="mb-10 sop-section">
     <h2 className="text-xl font-bold text-slate-800 border-b-2 border-orange-500 pb-2 mb-4">{title}</h2>
     {children}
   </div>
