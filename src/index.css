@@ -97,6 +97,9 @@
   ol[tabindex] {
     display: none !important;
   }
+  a[href*="base44.com"] {
+    display: none !important;
+  }
   body {
     background: white !important;
     color: black !important;
