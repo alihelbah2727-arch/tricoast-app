@@ -51,6 +51,15 @@
       "default": false,
       "description": "Whether payment 1 has been verified by admin"
     },
+    "payment_1_status": {
+      "type": "string",
+      "enum": [
+        "",
+        "Declined",
+        "Processed"
+      ],
+      "description": "Payment 1 processing status"
+    },
     "payment_1_email_sent": {
       "type": "boolean",
       "default": false,
@@ -79,6 +88,15 @@
       "default": false,
       "description": "Whether payment 2 has been verified by admin"
     },
+    "payment_2_status": {
+      "type": "string",
+      "enum": [
+        "",
+        "Declined",
+        "Processed"
+      ],
+      "description": "Payment 2 processing status"
+    },
     "commission_paid_2": {
       "type": "number",
       "default": 0,
@@ -96,6 +114,15 @@
       "type": "boolean",
       "default": false,
       "description": "Whether payment 3 has been verified by admin"
+    },
+    "payment_3_status": {
+      "type": "string",
+      "enum": [
+        "",
+        "Declined",
+        "Processed"
+      ],
+      "description": "Payment 3 processing status"
     },
     "commission_paid_3": {
       "type": "number",
