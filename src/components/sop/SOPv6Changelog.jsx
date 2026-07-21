@@ -74,6 +74,24 @@ export default function SOPv6Changelog() {
         />
       </SubSection>
 
+      <SubSection title="What's New in v5.0 (June 19, 2026)">
+        <Table
+          headers={['Area', 'Change', 'Impact', 'Status']}
+          rows={[
+            ['🆕 Role Rename: Sales Rep → Consultant', '"Sales Rep" label renamed to "Consultant" across all UI. Underlying role key stays "user". No database migration required.', 'All UI references now show "Consultant". Functionally identical.', '✅ Live Jun 19, 2026'],
+            ['🆕 Stale Quotes Admin Page (/stale-quotes)', 'Admin-only page for identifying and bulk-deleting stale Pending quotes older than a configurable threshold. Cascading removal of associated service/material line items.', 'Admins can proactively clean up abandoned pipelines.', '✅ Live'],
+            ['🆕 Support Ticket System', 'SupportChat (/support) for users to submit tickets. SupportTickets (/support-tickets) for admin tracking. notifySupportRequest routes tickets to techsupport@. replySupportTicket for admin responses.', 'Users can escalate issues in-app. Admin has a full ticket dashboard.', '✅ Live'],
+            ['🆕 Rough Materials Advisor (AI Agent)', 'AI agent (rough_materials_advisor) at /rough-materials-advisor. Analyzes sold quotes and generates rough material lists saved to RoughMaterialList/RoughMaterialItem entities. CSV export available.', 'Automates rough material estimation.', '✅ Live'],
+            ['🆕 SharePoint Material Orders Export', 'exportMaterialOrdersToSharePoint function syncs material line items to a "MaterialOrders" SharePoint list. Supports incremental updates.', 'Material procurement data is now exportable to SharePoint.', '✅ Live'],
+            ['🆕 Commission Tracker (Sales Dashboard)', 'CommissionTracker component for Consultants. Shows commission earned per quote, paid/unpaid status, and totals.', 'Consultants can self-track their commission pipeline.', '✅ Live'],
+            ['🆕 Consultant Paid Tracking (Finance)', 'consultant_paid, consultant_paid_date, consultant_paid_by fields on Quote. PaymentSummary updated with Consultant Payout column.', 'End-to-end commission payout tracking.', '✅ Live'],
+            ['🆕 Private Leads (PL-XXXXXX)', 'Consultants can mark leads as "Private" — auto-generates PL-XXXXXX booking ID. Supports referral leads alongside HD leads.', 'Unified workflow for all lead sources.', '✅ Live'],
+            ['🆕 Optional Line Items + Loan Estimate', 'Quote Builder supports an "Optional" section with monthly loan estimates shown in QuotePreview and print documents.', 'Consultants can present financing options.', '✅ Live'],
+            ['🆕 Backend Function Count — 72 Confirmed', 'exportMaterialOrdersToSharePoint, notifySupportRequest, replySupportTicket, saveRoughMaterials added since v4.0. Total: 72.', 'Function inventory updated.', '✅ Verified Jun 19, 2026'],
+          ]}
+        />
+      </SubSection>
+
       <SubSection title="Cumulative Version History">
         <Table
           headers={['Version', 'Date', 'Key Theme', 'Major Additions']}
