@@ -612,8 +612,11 @@ export default function QuotesDashboard() {
               className="text-sm text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
               onClick={async () => {
                 const { newQuoteId } = creditBackDialog;
-                // Delete all copied service line items so the add-on starts with an empty list
-                await base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId });
+                // Delete all copied service + material line items so the add-on starts with an empty list
+                await Promise.all([
+                  base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId }),
+                  base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId }),
+                ]);
                 setCreditBackDialog(null);
                 navigate(`/quote/${newQuoteId}`);
               }}
