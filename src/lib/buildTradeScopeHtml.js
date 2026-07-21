@@ -207,7 +207,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   <div class="footer">
     <span>Tri Coast Renovations • Home Depot Authorized Contractor</span>
-    <span>Quote ${quote.quote_number || ''} • ${trade} Scope</span>
+    <span>Quote ${quote.quote_number || ''} • ${trade} Scope • Issued: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</span>
   </div>
 </body>
 </html>`;
