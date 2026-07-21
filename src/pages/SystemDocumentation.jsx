@@ -177,6 +177,7 @@ export default function SystemDocumentation() {
 
         {/* ─── SOFTWARE UPDATES SECTION ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="📢 Software Updates" id="software-updates">
             <Tabs value={updatesTab} onValueChange={setUpdatesTab} className="w-full">
               <TabsList className="grid w-full grid-cols-3 mb-4">
@@ -198,19 +199,23 @@ export default function SystemDocumentation() {
               </TabsContent>
             </Tabs>
           </Section>
+          </div>
         )}
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="🆕 Version 6.0 — Change Log & Audit Summary" id="changelog">
             <SOPv6Changelog />
 
 
           </Section>
+          </div>
         )}
 
         {/* ─── EXECUTIVE SUMMARY ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="1. Executive Summary" id="exec-summary">
             <p className="text-sm text-slate-600 mb-4">
               Tri Coast OS is a full-stack renovation operations platform for Tri Coast Renovations Ltd., an authorized contractor for The Home Depot of Canada. The system manages the complete lifecycle: lead intake → quote building → contract signing → payment tracking → materials procurement → scheduling → project execution.
@@ -230,10 +235,12 @@ export default function SystemDocumentation() {
               />
             </SubSection>
           </Section>
+          </div>
         )}
 
         {/* ─── ROLES & PERMISSIONS ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="2. Roles & Permissions Matrix" id="roles-overview">
             <Table
               headers={['Role Key', 'Display', 'Nav Pages (accessible)', 'Cannot Access', 'Notes']}
@@ -255,10 +262,12 @@ export default function SystemDocumentation() {
               <strong>⚠️ "Estimator" Role:</strong> The role <code>estimator</code> is referenced in <code>notifyAdminCustomLineItemPending</code>, <code>onServiceLineItemChange</code>, and <code>notifyCustomLineItemStaleApproval</code> but does NOT appear in the nav filter logic. If any user has role=estimator, they would land on an empty nav. Estimator is treated as a sub-role of admin for approval purposes only.
             </Alert>
           </Section>
+          </div>
         )}
 
         {/* ─── AUTOMATION INVENTORY ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="3. Automation Inventory (Live — Audited June 2026)" id="automations-inventory">
             <Alert type="info">All data sourced from live automation configs. Run counts reflect actual execution history.</Alert>
 
@@ -305,10 +314,12 @@ export default function SystemDocumentation() {
               />
             </SubSection>
           </Section>
+          </div>
         )}
 
         {/* ─── NOTIFICATIONS MATRIX ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="4. Notifications Matrix by Role (Audited)" id="notifications-matrix">
             <Alert type="info">✅ = confirmed in code | ⚠️ = partially working | ❌ = broken | 🆕 = new since v1.0</Alert>
             <Table
@@ -354,10 +365,12 @@ export default function SystemDocumentation() {
               ]}
             />
           </Section>
+          </div>
         )}
 
         {/* ─── EMAIL CHANNELS ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="5. Email Channels & Delivery Methods" id="email-channels">
             <Table
               headers={['Method', 'From Address', 'Use Cases', 'Limitations']}
@@ -372,6 +385,7 @@ export default function SystemDocumentation() {
               <strong>⚠️ Spam Risk:</strong> Base44 Core.SendEmail uses a shared sending domain by default. Emails from staleLadReminder, notifyStaleNewLeads, commission updates, and PO alerts may land in spam. Setting up a custom domain in Base44 settings will improve deliverability for these functions.
             </Alert>
           </Section>
+          </div>
         )}
 
         {/* ─── SOP: ADMIN ─── */}
@@ -1079,9 +1093,11 @@ COMMON MISTAKES TO AVOID:
 
         {/* ─── MODULE: QUOTE BUILDER ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="Module: Quote Builder" id="module-quotes">
             <SOPModuleQuoteBuilder />
           </Section>
+          </div>
         )}
 
         {/* ─── MODULE: SCHEDULING ─── */}
@@ -1100,23 +1116,29 @@ COMMON MISTAKES TO AVOID:
 
         {/* ─── MODULE: VOC ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="Module: VOC Reviews" id="module-voc">
             <SOPModuleVOC />
           </Section>
+          </div>
         )}
 
         {/* ─── MODULE: AI ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="Module: AI Features" id="module-ai">
             <SOPModuleAI />
           </Section>
+          </div>
         )}
 
         {/* ─── MODULE: HR ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="Module: HR & Compliance" id="module-hr">
             <SOPModuleHR />
           </Section>
+          </div>
         )}
 
         {/* ─── MODULE: FINANCE HUB ─── */}
@@ -1128,6 +1150,7 @@ COMMON MISTAKES TO AVOID:
 
         {/* ─── UNDOCUMENTED FEATURES FLAG ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="🔍 Features Without Full Documentation (Draft SOPs)" id="undocumented-flags">
             <Alert type="warning">
               The following features exist in the live system but have not yet received full SOP documentation. Draft notes are included below for each. These should be reviewed and expanded by the operations team.
@@ -1153,10 +1176,12 @@ COMMON MISTAKES TO AVOID:
               />
             </SubSection>
           </Section>
+          </div>
         )}
 
         {/* ─── WORKFLOW DIAGRAMS ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="13. Workflow Diagrams" id="workflow-diagrams">
             <SubSection title="A. Lead → Quote Workflow">
               <div className="font-mono text-xs bg-slate-900 text-green-400 p-4 rounded overflow-x-auto">
@@ -1243,10 +1268,12 @@ Quote status → "Ready for Scheduling"
               </div>
             </SubSection>
           </Section>
+          </div>
         )}
 
         {/* ─── BROKEN FLAGS ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="14. 🚨 Flags, Issues & Security Notes" id="broken-flags">
             <SubSection title="🔴 Critical Issues">
               <Table
@@ -1296,10 +1323,12 @@ Quote status → "Ready for Scheduling"
               </ul>
             </SubSection>
           </Section>
+          </div>
         )}
 
         {/* ─── ONBOARDING ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="15. Onboarding & Training Guide" id="onboarding">
             <SubSection title="New Sales Rep Onboarding">
               <div className="text-sm text-slate-600 space-y-2 bg-slate-50 p-3 rounded border">
@@ -1322,10 +1351,12 @@ Quote status → "Ready for Scheduling"
               </ul>
             </SubSection>
           </Section>
+          </div>
         )}
 
         {/* ─── TROUBLESHOOTING ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="16. Troubleshooting Guide" id="troubleshooting">
             <Table
               headers={['Problem', 'Likely Cause', 'Resolution']}
@@ -1342,10 +1373,12 @@ Quote status → "Ready for Scheduling"
               ]}
             />
           </Section>
+          </div>
         )}
 
         {/* ─── TESTING CHECKLIST ─── */}
         {isAdmin && (
+          <div className="print-admin-only">
           <Section title="17. Testing Checklist" id="testing-checklist">
             <SubSection title="After Any System Update — Verify These:">
               <div className="space-y-2">
@@ -1372,6 +1405,7 @@ Quote status → "Ready for Scheduling"
               </div>
             </SubSection>
           </Section>
+          </div>
         )}
 
         {/* Footer */}

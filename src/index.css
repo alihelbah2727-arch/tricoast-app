@@ -90,7 +90,8 @@
 @media print {
   aside,
   nav,
-  .print-hide {
+  .print-hide,
+  .print-admin-only {
     display: none !important;
   }
   body {
