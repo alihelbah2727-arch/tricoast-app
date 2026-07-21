@@ -160,6 +160,22 @@ export default function SystemDocumentation() {
       {/* Main Content */}
       <main className="flex-1 p-6 lg:p-10 overflow-y-auto bg-white">
 
+        {/* ─── PRINT-ONLY TABLE OF CONTENTS ─── */}
+        <div className="hidden print:block mb-8 pb-6 border-b-2 border-slate-800">
+          <h2 className="text-lg font-bold text-slate-900 mb-1">Tri Coast OS — Standard Operating Procedures</h2>
+          <p className="text-xs text-slate-500 mb-4">Internal Operations Manual · Version 7.0 · July 21, 2026</p>
+          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest mb-3 border-b border-slate-300 pb-1">Table of Contents</h3>
+          <div className="columns-2 gap-8 text-xs text-slate-700">
+            {visibleTOC.map((item, i) => (
+              <div key={item.id} className="flex items-baseline gap-1 py-0.5">
+                <span className="font-medium">{item.label}</span>
+                <span className="flex-1 border-b border-dotted border-slate-300 mx-1 mb-0.5" />
+                <span className="text-slate-400 shrink-0">{i + 1}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Header */}
         <div className="mb-8 pb-6 border-b border-slate-200">
           <div className="flex items-center justify-between gap-3 mb-2">
