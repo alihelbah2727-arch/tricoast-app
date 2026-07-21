@@ -91,7 +91,10 @@
   aside,
   nav,
   .print-hide,
-  .print-admin-only {
+  .print-admin-only,
+  [data-sonner-toaster],
+  [data-radix-toast-viewport],
+  ol[tabindex] {
     display: none !important;
   }
   body {
