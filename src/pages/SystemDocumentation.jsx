@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { Printer } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SoftwareUpdatePanel from '@/components/settings/SoftwareUpdatePanel';
 import TemplateLibrary from '@/components/settings/TemplateLibrary';
@@ -158,12 +160,18 @@ export default function SystemDocumentation() {
 
         {/* Header */}
         <div className="mb-8 pb-6 border-b border-slate-200">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-              <p className="text-sm text-slate-500">Internal Operations Manual · Version 6.0 · Updated July 20, 2026</p>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
+                <p className="text-sm text-slate-500">Internal Operations Manual · Version 6.0 · Updated July 20, 2026</p>
+              </div>
             </div>
+            <Button variant="outline" onClick={() => window.print()} className="print-hide gap-2 shrink-0">
+              <Printer className="w-4 h-4" />
+              Print
+            </Button>
           </div>
         </div>
 
