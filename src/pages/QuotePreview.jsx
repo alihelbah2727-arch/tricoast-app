@@ -563,7 +563,7 @@ export default function QuotePreview() {
   ${notesHtml}
   ${afterSoldNotesHtml}
   ${optionalHtml}
-  <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">Prices valid for 30 days • Home Services · Sent: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
+  <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">Prices valid for 30 days • Home Depot's National Renovator · Sent: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
 </body>
 </html>`;
   };
@@ -1346,10 +1346,10 @@ export default function QuotePreview() {
         {/* Footer */}
         <div style={{ marginTop: '40px', paddingTop: '16px', borderTop: '2px solid #eee', textAlign: 'center' }}>
           <p style={{ fontSize: '10px', color: '#999' }}>
-            Prices are valid for 30 days from the quote date. Taxes may apply based on your jurisdiction.
+            Prices are valid for 30 days from the quote date.
           </p>
           <p style={{ fontSize: '10px', color: '#ccc', marginTop: '4px' }}>
-            Tri Coast Renovations • Home Depot Authorized Contractor
+            Tri Coast Renovations • Home Depot's National Renovator
           </p>
         </div>
       </div>
