@@ -585,6 +585,7 @@ TROUBLESHOOTING:
               duration="12 min"
             />
 
+            <div className="print-hide">
             <SOPAlert type="error" title="Known Issues">
               <ul className="list-disc list-inside space-y-1">
                 <li>Finance users do NOT receive "trade scheduled — verify 2nd payment" notification (bug in notifyTradeScheduled)</li>
@@ -592,6 +593,7 @@ TROUBLESHOOTING:
                 <li>Teams notifications for sold quotes silently fail — email notification works as backup</li>
               </ul>
             </SOPAlert>
+            </div>
           </Section>
         )}
 
