@@ -607,10 +607,10 @@ export default function QuoteBuilder() {
         .map(s => ({ ...s, _key: s.id }));
       // Replace state entirely to avoid duplicates
       setServiceItems_raw(sorted);
-    } else if (existingServices.length === 0 && !isNew) {
-      // Reset when no services exist (e.g., after delete or refetch)
-      setServiceItems_raw([]);
     }
+    // NOTE: Do NOT wipe serviceItems when existingServices is empty after initial load —
+    // the query cache can briefly be empty after a save (queryClient.setQueryData race),
+    // which would incorrectly clear the UI. Only the id-change reset effect handles blanking.
   }, [existingServices, isNew]);
 
   const initialMaterialsLoaded = useRef(false);
