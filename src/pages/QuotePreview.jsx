@@ -450,6 +450,7 @@ export default function QuotePreview() {
     })();
 
     const notesHtml = quote.notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #ddd; background:#f9f9f9; font-size:14px;"><strong>Notes:</strong><br>${quote.notes.replace(/\n/g, '<br>')}</div>` : '';
+    const afterSoldNotesHtml = quote.after_sold_notes ? `<div style="margin:20px 0; padding:12px; border:1px solid #f59e0b; background:#fffbeb; font-size:14px;"><strong>After Sold Notes:</strong><br>${quote.after_sold_notes.replace(/\n/g, '<br>')}</div>` : '';
 
     // Always recalculate to ensure correct tax
     const freshTotals = getFreshTotals();
@@ -560,6 +561,7 @@ export default function QuotePreview() {
   <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>` : ''}
 
   ${notesHtml}
+  ${afterSoldNotesHtml}
   ${optionalHtml}
   <div style="margin-top:24px; padding-top:10px; border-top:1px solid #d9d9d9; font-size:10px; color:#999; text-align:center;">Prices valid for 30 days • Home Services</div>
 </body>
@@ -1283,6 +1285,14 @@ export default function QuotePreview() {
           <div style={{ background: '#fffbf0', border: '1px solid #ffd89b', borderRadius: '8px', padding: '16px', marginTop: '24px' }}>
             <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#1B2A4A' }}>Notes</h3>
             <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.notes}</p>
+          </div>
+        )}
+
+        {/* After Sold Notes */}
+        {quote.after_sold_notes && (
+          <div style={{ background: '#fffbeb', border: '1px solid #f59e0b', borderRadius: '8px', padding: '16px', marginTop: '16px' }}>
+            <h3 style={{ fontSize: '12px', fontWeight: '600', marginBottom: '6px', color: '#92400e' }}>After Sold Notes</h3>
+            <p style={{ fontSize: '11px', color: '#555', whiteSpace: 'pre-wrap' }}>{quote.after_sold_notes}</p>
           </div>
         )}
 
