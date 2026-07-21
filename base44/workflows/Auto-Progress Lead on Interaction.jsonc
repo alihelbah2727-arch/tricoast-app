@@ -1,0 +1,41 @@
+{
+  "name": "Auto-Progress Lead on Interaction",
+  "description": "When a phone call, email, or follow-up activity is logged against a New lead, automatically advances the lead status to In Progress",
+  "trigger": {
+    "condition": "${ .trigger.data.type == \"phone_call\" or .trigger.data.type == \"email\" or .trigger.data.type == \"follow_up\" }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "LeadActivity"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_progress_lead_on_interaction",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "advance_lead_status": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "autoProgressLead",
+            "args": {
+              "lead_id": "${ .trigger.data.lead_id }",
+              "type": "${ .trigger.data.type }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Advance lead to In Progress",
+            "description": "If lead is New, set to In Progress"
+          }
+        }
+      }
+    ]
+  }
+}
