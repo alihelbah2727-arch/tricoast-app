@@ -8,7 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/quoteUtils';
-import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { DollarSign, AlertTriangle, CheckCircle2, Clock, Search, ShieldCheck, BadgeCheck, CreditCard, Lock, Wallet, XCircle, GitBranch, CalendarCheck, RefreshCw, Ban } from 'lucide-react';
 import PaymentAgingBreakdown from '@/components/finance/PaymentAgingBreakdown';
 import DeclinedPaymentDialog from '@/components/finance/DeclinedPaymentDialog';
 import { differenceInDays } from 'date-fns';
@@ -36,6 +39,9 @@ export default function PaymentSummary() {
   const [filterConsultantPaid, setFilterConsultantPaid] = useState('all');
   const [filterConfirmedStart, setFilterConfirmedStart] = useState('all');
   const [declinedDialog, setDeclinedDialog] = useState(null); // { row, paymentLabel, notesField, reprocessField }
+  const [cancelDialog, setCancelDialog] = useState(null); // { row }
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
 
   const { data: vaultEntries = [], isLoading: loadingVault } = useQuery({
     queryKey: ['card-vault'],
@@ -120,6 +126,27 @@ export default function PaymentSummary() {
     queryClient.invalidateQueries({ queryKey: ['payment-summary-quotes'] });
     toast.success('Marked as Paid in Full');
     setMarkingPaidId(null);
+  };
+
+  const handleCancelJob = async () => {
+    if (!cancelDialog || !cancelReason.trim()) return;
+    setCancelling(true);
+    try {
+      await base44.functions.invoke('cancelQuote', {
+        quoteId: cancelDialog.row.id,
+        reason: cancelReason.trim(),
+        cancelledBy: user?.email,
+      });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-sold'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-summary-paid'] });
+      toast.success('Job cancelled successfully');
+      setCancelDialog(null);
+      setCancelReason('');
+    } catch (err) {
+      toast.error('Failed to cancel job: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setCancelling(false);
+    }
   };
 
   const handleToggleConsultantPaid = async (row, e) => {
@@ -694,6 +721,15 @@ export default function PaymentSummary() {
                       Paid in Full
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs gap-1 text-red-600 border-red-300 hover:bg-red-50"
+                    onClick={(e) => { e.stopPropagation(); setCancelReason(''); setCancelDialog({ row }); }}
+                  >
+                    <Ban className="w-3.5 h-3.5" />
+                    Cancel Job
+                  </Button>
                   {row.consultantPaid ? (
                     <div className="flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -732,6 +768,41 @@ export default function PaymentSummary() {
       )}
 
       </>}
+
+      <Dialog open={!!cancelDialog} onOpenChange={(open) => { if (!open) { setCancelDialog(null); setCancelReason(''); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base text-red-700">
+              <Ban className="w-4 h-4" />
+              Cancel Job — {cancelDialog?.row?.customerName}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <p className="text-sm text-muted-foreground">This will cancel quote <span className="font-mono font-medium text-foreground">{cancelDialog?.row?.quoteNumber}</span>. Please provide a reason for cancellation.</p>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Reason for Cancellation <span className="text-red-500">*</span></Label>
+              <Textarea
+                value={cancelReason}
+                onChange={e => setCancelReason(e.target.value)}
+                placeholder="e.g. Customer requested cancellation, project no longer feasible..."
+                className="text-sm resize-none"
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => { setCancelDialog(null); setCancelReason(''); }}>Keep Job</Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={!cancelReason.trim() || cancelling}
+              onClick={handleCancelJob}
+            >
+              {cancelling ? 'Cancelling...' : 'Confirm Cancel'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {declinedDialog && (
         <DeclinedPaymentDialog
