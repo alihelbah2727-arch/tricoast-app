@@ -62,7 +62,7 @@ const Alert = ({ type, children }) => {
 };
 
 const TOC_ITEMS = [
-  { id: 'changelog', label: '🆕 v6.0 Change Log' },
+  { id: 'changelog', label: '🆕 v7.0 Change Log' },
   { id: 'exec-summary', label: 'Executive Summary' },
   { id: 'roles-overview', label: 'Roles & Permissions Matrix' },
   { id: 'automations-inventory', label: 'Automation Inventory (Live)' },
@@ -138,7 +138,7 @@ export default function SystemDocumentation() {
         <div className="p-4 border-b border-slate-700">
           <p className="text-xs font-bold uppercase text-orange-400 tracking-widest">Documentation</p>
           <p className="text-sm font-semibold mt-1">Tri Coast OS</p>
-          <p className="text-xs text-slate-400 mt-0.5">Version 6.0 · July 20, 2026</p>
+          <p className="text-xs text-slate-400 mt-0.5">Version 7.0 · July 21, 2026</p>
         </div>
         <nav className="p-2">
           {visibleTOC.map(item => (
@@ -167,7 +167,7 @@ export default function SystemDocumentation() {
               <div className="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center text-white font-bold text-lg">TC</div>
               <div>
                 <h1 className="text-2xl font-bold text-slate-900">Tri Coast OS — System Documentation</h1>
-                <p className="text-sm text-slate-500">Internal Operations Manual · Version 6.0 · Updated July 20, 2026</p>
+                <p className="text-sm text-slate-500">Internal Operations Manual · Version 7.0 · Updated July 21, 2026</p>
               </div>
             </div>
             <Button variant="outline" onClick={() => window.print()} className="print-hide gap-2 shrink-0">
@@ -206,7 +206,7 @@ export default function SystemDocumentation() {
 
         {/* ─── CHANGE LOG ─── */}
         {isAdmin && (
-          <Section title="🆕 Version 6.0 — Change Log & Audit Summary" id="changelog">
+          <Section title="🆕 Version 7.0 — Change Log & Audit Summary" id="changelog">
             <SOPv6Changelog />
           </Section>
         )}
@@ -262,7 +262,7 @@ export default function SystemDocumentation() {
 
         {/* ─── AUTOMATION INVENTORY ─── */}
         {isAdmin && (
-          <Section title="3. Automation Inventory (Live — Audited June 2026)" id="automations-inventory">
+          <Section title="3. Automation Inventory (Live — Audited July 2026)" id="automations-inventory">
             <Alert type="info">All data sourced from live automation configs. Run counts reflect actual execution history.</Alert>
 
             <SubSection title="3a. Connector Automations">
@@ -282,6 +282,7 @@ export default function SystemDocumentation() {
                   ['Send Signed Contract Notification', 'Quote', 'status field changes AND status = "Sold"', 'sendSignedContractNotification', '4/4 ✅', 'Working. Sends HTML attachment (not PDF) via Outlook connector to customer + sales rep. Only fires if customer_signature is present.'],
                   ['Notify on Documentation Flagged', 'Quote', 'documentation_status changes AND becomes "flagged"', 'notifyDocumentationFlagged', '8/8 ✅', 'Fully working. Sends Resend email + in-app to sales rep, admins, sales managers, finance.'],
                   ['Notify Admin Custom Line Item Pending', 'ServiceLineItem', 'is_custom = true AND approval_status = "Pending" (on create)', 'notifyAdminCustomLineItemPending', '✅ Fixed', '✅ FIXED (July 21, 2026). Switched to base44.asServiceRole.integrations.Core.SendEmail — no longer fails when no user token available.'],
+                  ['Auto-Progress Lead on Interaction 🆕', 'LeadActivity', 'LeadActivity created with type = phone_call, email, or follow_up AND linked Lead.status = "New"', 'autoProgressLead', 'Active', 'New in v7.0. Automatically updates Lead status from "New" to "In Progress" on first logged interaction. Prevents leads from sitting in "New" after contact is made.'],
                   ['Auto-populate Commission on Payment Verification', 'QuoteReport', 'payment_1_verified OR payment_2_verified OR payment_3_verified field changes (OR logic)', 'populateCommissionOnVerification', '1/1 ✅', 'Working. Calculates proportional commission splits. Sends plain-text email to sales rep. Does NOT trigger notifyPaymentVerification automatically.'],
                   ['Notify on Service Line Item Change', 'ServiceLineItem', 'create or update on custom items (is_custom=true)', 'onServiceLineItemChange', 'Active', 'Working. Notifies admins/estimators on Pending; notifies sales rep when Approved/Rejected. Separate from notifyAdminCustomLineItemPending.'],
                   ['Notify New Lead / Sold Quote', 'Lead (create) / Quote (update)', 'Lead created OR Quote status = Sold/Sold Paid in Full', 'notifyNewLeadOrSoldQuote', 'Active', '⚠️ Partially working. Email to tricoastos@tricoastrenos.com works. Teams notification uses invalid endpoint (/chats/{user.id}/messages — not a valid personal chat API). Teams alerts silently fail.'],
@@ -651,9 +652,9 @@ TROUBLESHOOTING:
                 },
                 {
                   title: 'Contact Customer',
-                  description: 'Log all calls/emails via "Log Call" button. Update lead status to "In Progress".',
+                  description: 'Log all calls/emails via "Log Call" button. Lead status automatically advances from "New" to "In Progress" when a phone call, email, or follow-up is logged.',
                   trigger: 'Within 24 hours of lead assignment',
-                  outcome: 'Lead status updated, conversation logged',
+                  outcome: 'Lead status auto-updated to "In Progress", conversation logged',
                 },
                 {
                   title: 'Schedule Site Visit',
@@ -809,6 +810,7 @@ COMMON MISTAKES TO AVOID:
                 <li>Do NOT mark a quote as Sold without both signatures — system will prevent this</li>
                 <li>Do NOT skip uploading drawings/photos — required for commission payment</li>
                 <li>Do NOT leave leads in "New" status {'>'}5 days — triggers sales manager alert</li>
+                <li>Lead status moves from "New" → "In Progress" automatically when you log a call, email, or follow-up</li>
                 <li>Do NOT leave leads untouched {'>'}3 days — triggers daily stale lead email to you</li>
                 <li>Complete ALL material fields on Sold quotes — scheduling cannot proceed without this</li>
               </ul>
@@ -1211,6 +1213,10 @@ Lead Record Created (status: "New")
     ↓ [notifyNewLeadOrSoldQuote] → email to tricoastos@tricoastrenos.com
     ↓ [notifyNewLeadOrSoldQuote] → Teams notification ❌ BROKEN
     ↓
+Sales Rep logs a call/email/follow-up (LeadActivity)
+    ↓ [Entity Automation: autoProgressLead] 🆕 v7.0
+    Lead.status → "In Progress" (only if was "New")
+    ↓
 Sales Rep sets site_visit_date on Lead
     ↓ [Entity Automation: createQuoteFromLead]
 Quote Created (status: "Pending") + Customer record created
@@ -1421,8 +1427,8 @@ Quote status → "Ready for Scheduling"
 
         {/* Footer */}
         <div className="border-t border-slate-200 pt-6 mt-8 text-xs text-slate-400 text-center">
-          <p>Tri Coast OS — Internal Operations Documentation · Version 6.0 · Updated July 20, 2026</p>
-          <p className="mt-1">10+ roles · 18+ automations · 85+ backend functions · 30+ database entities · 3 OAuth connectors · 2 email providers</p>
+          <p>Tri Coast OS — Internal Operations Documentation · Version 7.0 · Updated July 21, 2026</p>
+          <p className="mt-1">10+ roles · 19+ automations · 86+ backend functions · 30+ database entities · 3 OAuth connectors · 2 email providers</p>
         </div>
 
       </main>
