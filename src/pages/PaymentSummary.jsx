@@ -249,7 +249,12 @@ export default function PaymentSummary() {
 
   const filtered = useMemo(() => {
     return rows.filter(r => {
-      if (filterStatus !== 'all' && r.paymentStatus !== filterStatus) return false;
+      if (filterStatus === 'p1_verified' && !r.p1Verified) return false;
+      else if (filterStatus === 'p2_verified' && !r.p2Verified) return false;
+      else if (filterStatus === 'p3_verified' && !r.p3Verified) return false;
+      else if (filterStatus === 'declined' && r.p1Status !== 'Declined' && r.p2Status !== 'Declined' && r.p3Status !== 'Declined') return false;
+      else if (filterStatus === 'processed' && r.p1Status !== 'Processed' && r.p2Status !== 'Processed' && r.p3Status !== 'Processed') return false;
+      else if (!['all','p1_verified','p2_verified','p3_verified','declined','processed'].includes(filterStatus) && r.paymentStatus !== filterStatus) return false;
       if (filterRep !== 'all' && r.salesRepName !== filterRep) return false;
       if (filterAging && r.agingBucket !== filterAging) return false;
       if (filterConsultantPaid === 'unpaid' && r.consultantPaid) return false;
@@ -448,12 +453,17 @@ export default function PaymentSummary() {
             <Input placeholder="Search by customer, quote #, or rep..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
           </div>
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-full sm:w-40 h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-44 h-9 text-sm"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="paid">Paid in Full</SelectItem>
               <SelectItem value="partial">Partial</SelectItem>
               <SelectItem value="unpaid">Unpaid</SelectItem>
+              <SelectItem value="p1_verified">P1 Verified</SelectItem>
+              <SelectItem value="p2_verified">P2 Verified</SelectItem>
+              <SelectItem value="p3_verified">P3 Verified</SelectItem>
+              <SelectItem value="declined">Declined</SelectItem>
+              <SelectItem value="processed">Processed</SelectItem>
             </SelectContent>
           </Select>
           <Select value={filterRep} onValueChange={setFilterRep}>
