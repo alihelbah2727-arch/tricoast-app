@@ -627,6 +627,12 @@ export default function QuotesDashboard() {
               disabled={selectedCreditIds.size === 0 || addOnMutation.isPending}
               onClick={async () => {
                 const { newQuoteId, parentServices } = creditBackDialog;
+                // Clear all copied line items first
+                await Promise.all([
+                  base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId }),
+                  base44.entities.MaterialLineItem.deleteMany({ quote_id: newQuoteId }),
+                ]);
+                // Add only the selected items as negative credits
                 const toCredit = parentServices.filter(s => selectedCreditIds.has(s.id));
                 for (const s of toCredit) {
                   const { id: sid, created_date, updated_date, created_by, ...sRest } = s;
