@@ -180,7 +180,8 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
       <div class="meta-label">Quote Reference</div>
       <div class="meta-value bold">${quote.quote_number || ''}</div>
       <div class="meta-value">${quote.renovation_type || ''}</div>
-      <div class="meta-value">Date: ${formattedDate}</div>
+      <div class="meta-value">Quote Date: ${formattedDate}</div>
+      <div class="meta-value">Issued: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</div>
       <div class="meta-value">Sales Rep: ${quote.sales_rep_name || ''}</div>
     </div>
   </div>
@@ -207,7 +208,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
 
   <div class="footer">
     <span>Tri Coast Renovations • Home Depot Authorized Contractor</span>
-    <span>Quote ${quote.quote_number || ''} • ${trade} Scope • Issued: ${format(new Date(), 'dd-MMM-yyyy').toUpperCase()}</span>
+    <span>Quote ${quote.quote_number || ''} • ${trade} Scope</span>
   </div>
 </body>
 </html>`;
