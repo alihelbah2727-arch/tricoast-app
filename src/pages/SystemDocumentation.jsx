@@ -288,7 +288,7 @@ export default function SystemDocumentation() {
                   ['Auto-Create Quote on Site Visit Date', 'Lead', 'site_visit_date changes AND is not empty AND quote_created_from_site_visit ≠ true', 'createQuoteFromLead', '11/11 ✅', 'Fully working. Also creates Customer record if needed.'],
                   ['Send Signed Contract Notification', 'Quote', 'status field changes AND status = "Sold"', 'sendSignedContractNotification', '4/4 ✅', 'Working. Sends HTML attachment (not PDF) via Outlook connector to customer + sales rep. Only fires if customer_signature is present.'],
                   ['Notify on Documentation Flagged', 'Quote', 'documentation_status changes AND becomes "flagged"', 'notifyDocumentationFlagged', '8/8 ✅', 'Fully working. Sends Resend email + in-app to sales rep, admins, sales managers, finance.'],
-                  ['Notify Admin Custom Line Item Pending', 'ServiceLineItem', 'is_custom = true AND approval_status = "Pending" (on create)', 'notifyAdminCustomLineItemPending', '7/45 ✅ 38 ❌', '🔴 PARTIALLY BROKEN. Root cause: uses base44.integrations.Core.SendEmail (user-scoped call) — fails when no user token available. Fix: switch to base44.asServiceRole.integrations.Core.SendEmail.'],
+                  ['Notify Admin Custom Line Item Pending', 'ServiceLineItem', 'is_custom = true AND approval_status = "Pending" (on create)', 'notifyAdminCustomLineItemPending', '✅ Fixed', '✅ FIXED (July 21, 2026). Switched to base44.asServiceRole.integrations.Core.SendEmail — no longer fails when no user token available.'],
                   ['Auto-populate Commission on Payment Verification', 'QuoteReport', 'payment_1_verified OR payment_2_verified OR payment_3_verified field changes (OR logic)', 'populateCommissionOnVerification', '1/1 ✅', 'Working. Calculates proportional commission splits. Sends plain-text email to sales rep. Does NOT trigger notifyPaymentVerification automatically.'],
                   ['Notify on Service Line Item Change', 'ServiceLineItem', 'create or update on custom items (is_custom=true)', 'onServiceLineItemChange', 'Active', 'Working. Notifies admins/estimators on Pending; notifies sales rep when Approved/Rejected. Separate from notifyAdminCustomLineItemPending.'],
                   ['Notify New Lead / Sold Quote', 'Lead (create) / Quote (update)', 'Lead created OR Quote status = Sold/Sold Paid in Full', 'notifyNewLeadOrSoldQuote', 'Active', '⚠️ Partially working. Email to tricoastos@tricoastrenos.com works. Teams notification uses invalid endpoint (/chats/{user.id}/messages — not a valid personal chat API). Teams alerts silently fail.'],
@@ -333,7 +333,7 @@ export default function SystemDocumentation() {
                 ['Admin', 'Daily ops summary (approvals + overdue payments)', 'Email (Resend)', 'Daily 8 AM', '✅ Admin only'],
                 ['Admin', 'Payment milestone alerts', 'Email (Outlook)', 'Scheduled — unconfirmed', '⚠️ Needs Review'],
                 ['Admin', 'Documentation flagged', 'In-app + Email (Resend)', 'Quote documentation_status → flagged', '✅'],
-                ['Admin', 'Custom line item pending', 'In-app + Email (Core)', 'Custom ServiceLineItem created Pending', '⚠️ 38/45 fail'],
+                ['Admin', 'Custom line item pending', 'In-app + Email (Core)', 'Custom ServiceLineItem created Pending', '✅ Fixed (asServiceRole)'],
                 ['Admin', 'Custom line item pending {'>'}48h', 'In-app + Email (Core)', 'Every 6 hours', '🆕 ✅'],
                 ['Admin', 'Materials ready for scheduling', 'In-app + Email (Resend)', 'All materials complete on Sold quote', '✅'],
                 ['Admin', 'Materials order reminder', 'In-app + Email (Core)', 'Trade start date 2 days away', '✅ (0 runs yet)'],
@@ -1283,9 +1283,9 @@ Quote status → "Ready for Scheduling"
                 headers={['Issue', 'Impact', 'Fix']}
                 rows={[
                   [
-                    'notifyAdminCustomLineItemPending — 38/45 failures',
-                    'Admins not reliably notified of pending custom items. Approval workflow depends on 6-hour backup alert.',
-                    'Replace base44.integrations.Core.SendEmail with base44.asServiceRole.integrations.Core.SendEmail in the function.',
+                    'notifyAdminCustomLineItemPending — ✅ FIXED (July 21, 2026)',
+                    'Previously 38/45 failures. Root cause was user-scoped SendEmail call failing without a user token.',
+                    'Fixed: switched to base44.asServiceRole.integrations.Core.SendEmail. All new custom item notifications should fire reliably.',
                   ],
                   [
                     'Teams notification in notifyNewLeadOrSoldQuote — broken endpoint',
