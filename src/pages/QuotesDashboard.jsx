@@ -613,10 +613,7 @@ export default function QuotesDashboard() {
               onClick={async () => {
                 const { newQuoteId } = creditBackDialog;
                 // Delete all copied service line items so the add-on starts with an empty list
-                const existingServices = await base44.entities.ServiceLineItem.filter({ quote_id: newQuoteId });
-                for (const s of existingServices) {
-                  await base44.entities.ServiceLineItem.delete(s.id);
-                }
+                await base44.entities.ServiceLineItem.deleteMany({ quote_id: newQuoteId });
                 setCreditBackDialog(null);
                 navigate(`/quote/${newQuoteId}`);
               }}
