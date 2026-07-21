@@ -127,6 +127,99 @@ export function SOPModuleScheduling() {
         <p className="text-sm text-slate-600">Each quote now has a <strong>Scheduling Notes</strong> log (array of timestamped entries). Use this to document communication, site access issues, material delays, contractor changes, or any scheduling decisions. Notes are visible to all scheduling team members and admins.</p>
       </SubSection>
 
+      <SubSection title="Scheduling Actions — Full Reference">
+        <p className="text-sm text-slate-600 mb-3">Each quote in the Scheduling Dashboard has an <strong>Actions</strong> dropdown with the following steps, executed in order. Some steps are locked until prior steps are completed.</p>
+        <div className="space-y-2">
+          {[
+            {
+              step: 1,
+              label: 'Call Customer',
+              field: 'called_customer',
+              lock: null,
+              desc: 'Initial contact with the customer after the quote is sold. Toggles called_customer = true. No email sent — call-log action only.',
+              badge: 'Action',
+            },
+            {
+              step: 2,
+              label: 'Contact Customer — Tentative Start Date',
+              field: 'called_tentative_start',
+              lock: null,
+              desc: 'Log that you have communicated a tentative start week to the customer. Automatically sends the Tentative Start email to the customer (see below). Also triggers the trade schedule dialog to set start dates.',
+              badge: 'Action + Auto Email',
+            },
+            {
+              step: 3,
+              label: 'Assign Project Manager',
+              field: 'project_manager_name',
+              lock: 'Requires "Contact Customer — Tentative Start Date" first',
+              desc: 'Opens a dialog to assign a Project Manager (role = project_manager) to the quote. Sets project_manager_name and project_manager_email on the Quote.',
+              badge: 'Assignment',
+            },
+            {
+              step: 4,
+              label: 'Contact Customer — Confirmed Start Date',
+              field: 'called_confirmed_start',
+              lock: 'Requires "Contact Customer — Tentative Start Date" first',
+              desc: 'Log that you have confirmed the exact start date with the customer. Automatically sends the Confirmed Start email (see below) plus the ISM weekly job starts email to all ISM recipients configured in Settings → Notifications.',
+              badge: 'Action + Auto Email',
+            },
+            {
+              step: 5,
+              label: 'Send Scope to Contractor',
+              field: null,
+              lock: 'Requires "Contact Customer — Confirmed Start Date" first',
+              desc: 'Opens the Send Scope dialog to send the trade scope document to a contractor. Select trade (Labour, Plumbing, Electrical, HVAC), assign/select a contractor from the active subcontractor list, choose a price visibility option (All Options, Totals & Mgmt Fee, Totals Only, Mgmt Fee Only, or General Labour PDF), and send via the sendScopePDF backend function.',
+              badge: 'Dialog',
+            },
+            {
+              step: 6,
+              label: 'Send Tentative Start Email',
+              field: null,
+              lock: 'Requires "Contact Customer — Tentative Start Date" first',
+              desc: 'Manually re-sends the Tentative Start email to the customer. The email includes the tentative start week, renovation package instructions (scope, materials, drawings), customer home guidelines, installation service schedule (9 AM–4 PM Mon–Fri), and washroom access policy.',
+              badge: 'Email',
+            },
+            {
+              step: 7,
+              label: 'Send Confirmation Email',
+              field: null,
+              lock: 'Requires "Contact Customer — Confirmed Start Date" first',
+              desc: 'Manually re-sends the Confirmed Start email to the customer. Includes confirmed start date, delivery details, elevator booking instructions (for condos), lockbox notice, and customer home/installation/washroom guidelines. Also auto-sends the ISM weekly job starts table email.',
+              badge: 'Email',
+            },
+            {
+              step: 8,
+              label: 'Notes',
+              field: 'scheduling_notes',
+              lock: null,
+              desc: 'Opens the Scheduling Notes panel to add, view, or delete timestamped internal notes on the quote. Notes are visible to all scheduling team members and admins. Each note records the author and timestamp.',
+              badge: 'Notes Log',
+            },
+            {
+              step: 9,
+              label: 'Send Email to ISM',
+              field: null,
+              lock: null,
+              desc: 'Manually sends the Weekly Job Starts table email to all ISM recipients configured in Settings → Notifications → ISM Recipients. The email shows all jobs starting in the same week as this quote\'s trade start date. Recipients are configured via AppSettings key "ism_email_recipients".',
+              badge: 'Manual Email',
+            },
+          ].map(action => (
+            <div key={action.step} className="flex gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+              <div className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">{action.step}</div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <span className="font-semibold text-slate-800 text-sm">{action.label}</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-medium">{action.badge}</span>
+                  {action.lock && <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-medium">🔒 {action.lock}</span>}
+                </div>
+                {action.field && <p className="text-[10px] text-slate-400 font-mono mb-1">Quote.{action.field}</p>}
+                <p className="text-xs text-slate-600">{action.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </SubSection>
+
       <ScreenshotPlaceholder label="Scheduling Dashboard — Call Actions & Notes Panel" page="/scheduling" />
       <ScreenshotPlaceholder label="Scheduling Dashboard — Gantt Chart View" page="/scheduling" />
 
