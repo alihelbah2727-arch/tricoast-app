@@ -325,7 +325,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     enabled: pmDialogOpen,
   });
 
-  const pmUsers = allUsers.filter(u => u.role === 'admin' || u.role === 'scheduling' || u.role === 'project_manager');
+  const pmUsers = allUsers.filter(u => u.role === 'project_manager');
 
   const handleAssignPm = async () => {
     const pm = pmUsers.find(u => u.id === selectedPmId);
