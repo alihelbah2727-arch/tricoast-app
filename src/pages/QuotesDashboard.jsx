@@ -610,7 +610,16 @@ export default function QuotesDashboard() {
           <DialogFooter className="gap-2">
             <button
               className="text-sm text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
-              onClick={() => { setCreditBackDialog(null); navigate(`/quote/${creditBackDialog.newQuoteId}`); }}
+              onClick={async () => {
+                const { newQuoteId } = creditBackDialog;
+                // Delete all copied service line items so the add-on starts with an empty list
+                const existingServices = await base44.entities.ServiceLineItem.filter({ quote_id: newQuoteId });
+                for (const s of existingServices) {
+                  await base44.entities.ServiceLineItem.delete(s.id);
+                }
+                setCreditBackDialog(null);
+                navigate(`/quote/${newQuoteId}`);
+              }}
             >
               Skip — no credits needed
             </button>
