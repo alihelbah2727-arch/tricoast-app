@@ -1,0 +1,34 @@
+{
+  "name": "Upload Docs to SharePoint on Quote Sold",
+  "description": "Automatically generates Quote PDF, Contract PDF, Finished Materials PO PDF, and a Summary document, then uploads them along with any existing attachments to the customer's SharePoint folder when a quote is marked as Sold.",
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"status\") != null) and (.trigger.data.status == \"Sold\")) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "upload_docs_to_sharepoint_on_quote_sold",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "uploadQuoteDocumentsToSharePoint",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

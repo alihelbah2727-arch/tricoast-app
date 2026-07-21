@@ -1,0 +1,34 @@
+{
+  "name": "Auto-Create Lead from New Quote",
+  "description": "Automatically creates a Lead record whenever a new Quote is created, and links the lead_id back to the quote.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Quote"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_create_lead_from_new_quote",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "autoCreateLeadFromQuote",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

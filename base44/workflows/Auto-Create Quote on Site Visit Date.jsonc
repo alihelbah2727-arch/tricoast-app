@@ -1,0 +1,34 @@
+{
+  "name": "Auto-Create Quote on Site Visit Date",
+  "description": "Automatically creates a new quote pre-filled with lead info when a site visit date is entered on a lead.",
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"site_visit_date\") != null) and (.trigger.data.site_visit_date != null and .trigger.data.site_visit_date != \"\" and .trigger.data.site_visit_date != [] and .trigger.data.site_visit_date != {}) and (.trigger.data.quote_created_from_site_visit != true)) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Lead"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_create_quote_on_site_visit_date",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "createQuoteFromLead",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

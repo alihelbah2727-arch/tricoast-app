@@ -1,0 +1,34 @@
+{
+  "name": "Generate Rough Materials on P1 Verified",
+  "description": "When Payment 1 is verified on a QuoteReport, automatically triggers the Rough Materials Advisor to generate a materials list and emails the assigned Project Manager for review.",
+  "trigger": {
+    "condition": "${ (.trigger.data.payment_1_verified == true) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "generate_rough_materials_on_p1_verified",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "generateRoughMaterialsOnP1",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}

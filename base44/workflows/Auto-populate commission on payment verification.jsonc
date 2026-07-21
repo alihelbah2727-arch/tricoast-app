@@ -1,0 +1,34 @@
+{
+  "name": "Auto-populate commission on payment verification",
+  "description": "",
+  "trigger": {
+    "condition": "${ ((.trigger.changed_fields | index(\"payment_1_verified\") != null) or (.trigger.changed_fields | index(\"payment_2_verified\") != null) or (.trigger.changed_fields | index(\"payment_3_verified\") != null)) }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "QuoteReport"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_populate_commission_on_payment_verification",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "populateCommissionOnVerification",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  }
+}
