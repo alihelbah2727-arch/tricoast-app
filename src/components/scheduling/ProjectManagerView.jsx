@@ -139,18 +139,18 @@ function OutstandingActionsBanner({ buckets, activeAction, onActionClick }) {
 // ── PM Checklist ──────────────────────────────────────────────────────────────
 
 const RENOVATION_STEPS = [
-  { key: 'scope_reviewed', label: 'Scope of work reviewed with customer' },
-  { key: 'permits_confirmed', label: 'Permits confirmed / applied for' },
-  { key: 'installers_confirmed', label: 'Installers confirmed & scheduled' },
-  { key: 'materials_ordered', label: 'All materials ordered' },
-  { key: 'site_access_confirmed', label: 'Site access & building logistics confirmed' },
-  { key: 'demo_complete', label: 'Demolition complete' },
-  { key: 'rough_in_complete', label: 'Rough-in work complete (plumbing / electrical / HVAC)' },
-  { key: 'inspections_passed', label: 'Inspections passed' },
-  { key: 'finishes_installed', label: 'Finishes installed (tile, fixtures, cabinets, etc.)' },
-  { key: 'final_walkthrough', label: 'Final walkthrough done with customer' },
-  { key: 'deficiencies_resolved', label: 'All deficiencies resolved' },
-  { key: 'final_payment_requested', label: 'Final payment requested from customer' },
+  { key: 'intro_business_card', label: 'Introduce yourself and provide a business card to customer' },
+  { key: 'tools_ready', label: 'Carry a pen, measuring tape, and a knife' },
+  { key: 'floor_covered', label: 'Cover floors from entrance/s to area being worked on + storage areas and staff use washroom' },
+  { key: 'scope_walkthrough', label: 'Walk through job and scope of work with client & contractor' },
+  { key: 'pre_construction_photos', label: 'Take pre-construction job photos, upload to BT Pre Construction Images (include walkways and material storage areas)' },
+  { key: 'materials_checked', label: 'Check all finish and rough materials — if anything is missing, report to office to resolve ASAP' },
+  { key: 'garbage_pickup', label: 'Discuss garbage pick up time with contractor and schedule with Logistics immediately' },
+  { key: 'second_payment', label: 'Collect second payment from client' },
+  { key: 'contractors_scheduled', label: 'Schedule necessary contractors (e.g. plumbers, electricians) for upcoming days — discuss with on-site contractors for accurate dates' },
+  { key: 'daily_access', label: 'Discuss daily job access — if a lockbox is required, enter code into Buildertred' },
+  { key: 'daily_log_posted', label: 'Post a Project Start Daily log outlining your start with images' },
+  { key: 'check_submitted', label: 'Ensure check is submitted to Admin team as soon as possible' },
 ];
 
 function PMChecklist({ quoteId, checklist, onUpdate }) {
