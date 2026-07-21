@@ -170,7 +170,7 @@ export default function SystemDocumentation() {
               <div key={item.id} className="flex items-baseline gap-1 py-0.5">
                 <span className="font-medium">{item.label}</span>
                 <span className="flex-1 border-b border-dotted border-slate-300 mx-1 mb-0.5" />
-                <span className="text-slate-400 shrink-0">{i + 1}</span>
+                <span className="text-slate-400 shrink-0">{i + 2}</span>
               </div>
             ))}
           </div>
