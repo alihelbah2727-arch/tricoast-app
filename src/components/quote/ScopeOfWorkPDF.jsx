@@ -60,6 +60,10 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
       ? `<div class="notes-box"><strong>Notes:</strong><p>${quote.notes.replace(/\n/g, '<br/>')}</p></div>`
       : '';
 
+    const afterSoldNotesHtml = quote.after_sold_notes
+      ? `<div class="notes-box" style="border-color:#f59e0b;background:#fffbeb;"><strong>After Sold Notes:</strong><p>${quote.after_sold_notes.replace(/\n/g, '<br/>')}</p></div>`
+      : '';
+
     const getDesc = (s) => s.description || s.labour_description || s.plumbing_description || s.electrical_description || s.hvac_description || '';
     const optionalServiceItems = services.filter(s => s.is_optional && s.line_item_name);
     const optionalServicesHtml = optionalServiceItems.length > 0
@@ -439,6 +443,7 @@ export default function ScopeOfWorkPDF({ quote, services, materials }) {
             </div>
 
             ${notesPlacement === 'Bottom' && quote.notes ? notesHtml : ''}
+            ${afterSoldNotesHtml}
             ${optionalHtml}
 
             <!-- Footer -->
