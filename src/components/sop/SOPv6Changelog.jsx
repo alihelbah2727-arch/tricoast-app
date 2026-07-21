@@ -41,8 +41,19 @@ export default function SOPv6Changelog() {
   return (
     <div>
       <Alert type="new">
-        <strong>AUDIT DATE:</strong> July 20, 2026 (v6.0). Captures all changes since v5.0: VOC Review workflow, Payroll module, HD Lead Intake dashboard, Quotes Dashboard, scheduling call actions, add-on contract & credit back flow, agent learning, project manager role features, save race condition guard, system overview page, and more. Backend function count updated to 85+.
+        <strong>AUDIT DATE:</strong> July 21, 2026 (v7.0). Captures all changes since v6.0: Lead auto-progression on interaction, quote footer text updates, filter result counts on Quotes and Leads tables, and clarified lead/customer creation automation.
       </Alert>
+
+      <SubSection title="What's New in v7.0 (July 21, 2026)">
+        <Table
+          headers={['Area', 'Change', 'Impact', 'Status']}
+          rows={[
+            ['🆕 Lead Auto-Progression on Interaction', 'New "Auto-Progress Lead on Interaction" workflow triggers on LeadActivity creation. If the activity type is phone_call, email, or follow_up AND the lead\'s current status is "New", it is automatically updated to "In Progress" via the autoProgressLead backend function.', 'Leads advance automatically on first contact — no manual status update required.', '✅ Live Jul 21, 2026'],
+            ['🆕 Quote Footer Text Updates', 'Two changes to the quote preview footer and printed scope PDF: (1) Removed "Taxes may apply based on your jurisdiction" line. (2) Changed "Home Depot Authorized Contractor" to "Home Depot\'s National Renovator". Both the on-screen footer and the emailed/printed HTML scope document were updated.', 'Branding alignment with correct Home Depot partnership designation.', '✅ Live Jul 21, 2026'],
+            ['🆕 Filter Result Count — Quotes & Leads Tables', 'When any filter is active on the Quotes Dashboard (/quotes) or Leads page (/leads), a result count is now displayed above the table: e.g. "Showing 12 quotes matching your filters". Count updates live as filters change. Hidden when no filters are active.', 'Users instantly see how many records match their active filters.', '✅ Live Jul 21, 2026'],
+          ]}
+        />
+      </SubSection>
 
       <SubSection title="What's New in v6.0 (July 2026)">
         <Table
@@ -102,6 +113,7 @@ export default function SOPv6Changelog() {
             ['v4.0', 'Jun 12, 2026 (PM)', 'Full Inventory Audit', '69 backend functions verified, Stripe vault, VendorCredential tracking, all undocumented features captured'],
             ['v5.0', 'Jun 19, 2026', 'Consultant Ops & Support', 'Role rename to Consultant, stale quotes, support tickets, rough materials advisor, SharePoint material orders, commission payout, private leads'],
             ['v6.0', 'Jul 20, 2026', 'VOC, Payroll & Scheduling Ops', 'VOC review workflow, Payroll module, HD Intake dashboard, Quotes Dashboard, Add-On/Credit Back, PM role, scheduling call actions, agent learning, save guard, 85+ functions'],
+            ['v7.0', 'Jul 21, 2026', 'Automation & UX Polish', 'Lead auto-progression on interaction, quote footer branding update, filter result counts on Quotes & Leads tables, autoProgressLead backend function added'],
           ]}
         />
       </SubSection>
@@ -111,7 +123,7 @@ export default function SOPv6Changelog() {
           {[
             { label: 'Roles', value: '10+' },
             { label: 'Live Automations', value: '18+' },
-            { label: 'Backend Functions', value: '85+' },
+            { label: 'Backend Functions', value: '86+' },
             { label: 'Known Issues', value: '5' },
           ].map(stat => (
             <div key={stat.label} className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
@@ -121,7 +133,7 @@ export default function SOPv6Changelog() {
           ))}
         </div>
         <Alert type="success">
-          <strong>v6.0 Audit (July 20, 2026):</strong> VOC review workflow, Payroll module, HD Lead Intake, Quotes Dashboard, Add-On/Credit Back flow, scheduling call actions, PM checklist, agent learning, Gantt chart, HR sub-pages, Finance Hub, Purchasing Dashboard, save race condition guard, and 85+ backend functions confirmed.
+          <strong>v7.0 Audit (July 21, 2026):</strong> Lead auto-progression on interaction (autoProgressLead function + workflow), quote footer branding updated (removed tax disclaimer, updated contractor designation), and filter result counts added to Quotes Dashboard and Leads table. 86+ backend functions confirmed.
         </Alert>
       </SubSection>
 
@@ -131,7 +143,7 @@ export default function SOPv6Changelog() {
           <li><strong>[CARRIED] Fix notifyTradeScheduled finance notifications</strong> — Add <code>u.role === 'finance'</code> to the financeUsers filter.</li>
           <li><strong>[CARRIED] Convert signed contract email to PDF</strong> — DOCRAPTOR_API_KEY is set — wire into sendSignedContractNotification.</li>
           <li><strong>[CARRIED] Add contractor job assignment notifications</strong> — No notifications when assigned_contractor_name changes on ScopeLineItem.</li>
-          <li><strong>[NEW] Lead status not synced when Quote is Sold</strong> — The linked Lead status stays at its last value when a Quote becomes Sold. Add entity automation on Quote update (status=Sold) to update Lead.status = "Sold".</li>
+          <li><strong>[CARRIED] Lead status not synced when Quote is Sold</strong> — The linked Lead status stays at its last value when a Quote becomes Sold. Add entity automation on Quote update (status=Sold) to update Lead.status = "Sold". (Note: Lead auto-progression from New → In Progress on interaction was added in v7.0, but Sold sync remains open.)</li>
         </ol>
       </SubSection>
     </div>
