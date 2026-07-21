@@ -600,6 +600,13 @@ export default function Leads() {
         </div>
       </Card>
 
+      {/* Filter result count */}
+      {(search || statusFilter !== 'All' || renoFilter !== 'all' || repFilter !== 'all' || regionFilter !== 'all') && (
+        <p className="text-sm text-muted-foreground mb-3">
+          Showing <span className="font-semibold text-foreground">{filtered.length}</span> lead{filtered.length !== 1 ? 's' : ''} matching your filters
+        </p>
+      )}
+
       {/* Leads Table */}
       {isLoading ? (
         <div className="flex justify-center py-20">

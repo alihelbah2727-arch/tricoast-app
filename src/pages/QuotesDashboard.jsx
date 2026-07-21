@@ -433,6 +433,13 @@ export default function QuotesDashboard() {
         </div>
       </Card>
 
+      {/* Filter result count */}
+      {(search || statusFilter !== 'All' || regionFilter !== 'All' || salesRepFilter !== 'All' || siteVisitFilter !== 'All' || contractTypeFilter !== 'All') && (
+        <p className="text-sm text-muted-foreground mb-3">
+          Showing <span className="font-semibold text-foreground">{filtered.length}</span> quote{filtered.length !== 1 ? 's' : ''} matching your filters
+        </p>
+      )}
+
       {/* Table */}
       {isLoading ? (
         <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>
