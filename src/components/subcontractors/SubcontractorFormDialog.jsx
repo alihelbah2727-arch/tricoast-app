@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-const SUBCONTRACTOR_TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'HVAC', 'Labour', 'Multiple', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
+const SUBCONTRACTOR_TRADES = ['Carpentry', 'Countertops', 'Electrical', 'Glass', 'General Contractor', 'HVAC', 'Labour', 'Painting', 'Plumbing', 'Remediation', 'Tile'];
 const EMPTY = {
   name: '', trade: '', contact_person: '', email: '', phone: '', address: '', region: '', notes: '',
   compliance_status: 'Pending', parent_subcontractor_id: '',
