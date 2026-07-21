@@ -414,17 +414,21 @@ export function SOPProjectManager() {
       <SubSection title="PM Checklist">
         <p className="text-sm text-slate-600 mb-2">Each quote has a <strong>PM Checklist</strong> (pm_checklist object) that tracks key operational milestones. The ProjectManagerView component in the Scheduling Dashboard displays this checklist. Checklist items are boolean toggles stored as a key-value map.</p>
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm text-slate-700">
-          <p className="font-semibold mb-2">Standard PM Checklist Items:</p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Signed contract received and filed</li>
-            <li>Materials ordered and ETA confirmed</li>
-            <li>Customer called with start date</li>
-            <li>Trades briefed on scope of work</li>
-            <li>Site access confirmed</li>
-            <li>Mid-project quality check completed</li>
-            <li>Final walkthrough with customer completed</li>
-            <li>VOC review requested</li>
-          </ul>
+          <p className="font-semibold mb-2">PM Job Start Checklist (in order):</p>
+          <ol className="list-decimal list-inside space-y-1">
+            <li>Introduce yourself and provide a business card to customer</li>
+            <li>Carry a pen, measuring tape, and a knife</li>
+            <li>Cover floors from entrance/s to area being worked on + storage areas and staff use washroom</li>
+            <li>Walk through job and scope of work with client &amp; contractor</li>
+            <li>Take pre-construction job photos, upload to BT Pre Construction Images (include walkways and material storage areas)</li>
+            <li>Check all finish and rough materials — if anything is missing, report to office to resolve ASAP</li>
+            <li>Discuss garbage pick up time with contractor and schedule with Logistics immediately</li>
+            <li>Collect second payment from client</li>
+            <li>Schedule necessary contractors (e.g. plumbers, electricians) for upcoming days — discuss with on-site contractors for accurate dates</li>
+            <li>Discuss daily job access — if a lockbox is required, enter code into Buildertred</li>
+            <li>Post a Project Start Daily log outlining your start with images</li>
+            <li>Ensure check is submitted to Admin team as soon as possible</li>
+          </ol>
         </div>
       </SubSection>
 
@@ -433,20 +437,23 @@ export function SOPProjectManager() {
       </SubSection>
 
       <SOPChecklist
-        title="Project Manager Job Completion Checklist"
+        title="Project Manager — Job Start Checklist"
         items={[
-          'Verify all trade work is complete and accepted',
-          'Confirm final walkthrough completed with customer',
-          'Ensure all before/after photos uploaded to quote attachments',
-          'Verify all payment milestones are received and verified',
-          'Complete all PM Checklist items on the quote',
-          'Request VOC Review from the quote',
-          'Confirm consultant has approved the VOC survey send',
-          'Log any warranty or escalation issues',
-          'Close out scheduling notes on the quote',
+          'Introduce yourself and provide a business card to customer',
+          'Carry a pen, measuring tape, and a knife',
+          'Cover floors from entrance/s to area being worked on + storage areas and staff use washroom',
+          'Walk through job and scope of work with client & contractor',
+          'Take pre-construction photos and upload to BT Pre Construction Images (include walkways and storage areas)',
+          'Check all finish and rough materials — report anything missing to office immediately',
+          'Discuss garbage pick-up time with contractor and schedule with Logistics',
+          'Collect second payment from client',
+          'Schedule necessary contractors (plumbers, electricians, etc.) for upcoming days',
+          'Discuss daily job access — enter lockbox code into Buildertred if required',
+          'Post a Project Start Daily log with images',
+          'Ensure check is submitted to Admin team as soon as possible',
         ]}
         downloadable
-        templateName="pm-job-completion-checklist"
+        templateName="pm-job-start-checklist"
       />
     </div>
   );
