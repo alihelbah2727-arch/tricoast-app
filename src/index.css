@@ -94,7 +94,15 @@
   .print-admin-only,
   [data-sonner-toaster],
   [data-radix-toast-viewport],
-  ol[tabindex] {
+  [data-radix-collection-item],
+  ol[tabindex],
+  li[data-radix-toast-announce-exclude],
+  li[data-state="open"],
+  li[data-state="closed"],
+  [role="region"][aria-label],
+  section[aria-label="Notifications (F8)"],
+  [role="status"],
+  [role="alert"]:not(p):not(div.border-l-4) {
     display: none !important;
   }
   a[href*="base44.com"] {
