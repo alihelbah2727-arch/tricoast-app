@@ -252,6 +252,7 @@ export default function SystemDocumentation() {
                 ['po_orderer', 'PO Orderer', 'Dashboard, Operations, Material Orders, Materials Status, Vendors, My Profile, SOPs', 'Finance, Admin, Leads, Quote Builder, Scheduling, Sales pages, Reporting', 'Purchasing role. Manages material procurement.'],
                 ['finance', 'Finance', 'Dashboard, Finance, Sales Manager, Contractor Report, Reporting, My Profile, SOPs', 'Admin, Users, Leads, Quote Builder, Material Orders', 'Financial oversight. Verifies payments, tracks commissions.'],
                 ['contractor', 'Contractor', 'Contractor Dashboard (My Work), My Profile, SOPs', 'All other pages', 'Most restricted. External subcontractors only.'],
+                ['project_manager', 'Project Manager', 'Dashboard, Operations, Scheduling, Materials Status, Customers (read), My Profile, SOPs', 'Finance, Admin, Quote Builder, Leads, Reporting', 'On-site oversight role. Manages PM checklist, coordinates with scheduling and contractors. VOC review requests routed through this role.'],
                 ['data_admin', 'Data Admin', 'Dashboard, Leads, Customers, Vendors, Contractors, My Profile, SOPs', 'Finance, Admin, Quote Builder, Scheduling, Reporting, Material Orders', 'Read-only data management role. Can view leads/customers/vendor data but not financial or operational records.'],
               ]}
             />
