@@ -485,6 +485,7 @@ Email: admin@tricoastrenos.com<br/>
       label: quote.project_manager_name ? `PM: ${quote.project_manager_name}` : 'Assign Project Manager',
       icon: HardHat,
       done: !!quote.project_manager_name,
+      lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
       send: () => setPmDialogOpen(true),
     },
     {
