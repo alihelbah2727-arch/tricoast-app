@@ -53,24 +53,7 @@
   ],
   "rls": {
     "create": true,
-    "read": {
-      "$or": [
-        {
-          "data.requested_by_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "scheduling",
-                "project_manager"
-              ]
-            }
-          }
-        }
-      ]
-    },
+    "read": true,
     "update": null,
     "delete": {
       "user_condition": {
