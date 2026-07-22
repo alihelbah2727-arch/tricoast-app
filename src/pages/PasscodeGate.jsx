@@ -23,9 +23,12 @@ export default function PasscodeGate() {
     const checkLockout = async () => {
       try {
         const rolePins = await base44.entities.RolePIN.filter({ role: user.role, is_active: true });
-        // No active PIN for this role — block access, do not auto-verify
+        // No active PIN for this role — auto-verify and let them through
         if (rolePins.length === 0) {
-          setError('No PIN has been configured for your role. Please contact an administrator.');
+          setIsPasscodeVerified(true);
+          const params = new URLSearchParams(window.location.search);
+          const redirectTo = params.get('redirect') ? decodeURIComponent(params.get('redirect')) : '/';
+          navigate(redirectTo);
           return;
         }
         if (rolePins.length > 0 && rolePins[0].locked_until) {
@@ -90,7 +93,11 @@ export default function PasscodeGate() {
       const storedPinHash = rolePinRecord?.pin_hash;
 
       if (!storedPinHash) {
-        setError('No PIN has been configured for your role. Please contact an administrator.');
+        // No PIN configured — auto-verify
+        setIsPasscodeVerified(true);
+        const params = new URLSearchParams(window.location.search);
+        const redirectTo = params.get('redirect') ? decodeURIComponent(params.get('redirect')) : '/';
+        navigate(redirectTo);
         setIsLoading(false);
         return;
       }
