@@ -727,10 +727,11 @@ export default function QuoteBuilder() {
           updates.tax_rate = effectiveTaxRates[me.region] ?? 13;
         }
         setQuote_raw(prev => ({ ...prev, ...updates }));
-      } else if (me.role === 'user' && quoteLoaded.current) {
-        // Only sync name AFTER the quote has been loaded from DB, not before
+      } else if (me.role === 'user') {
+        // Only sync name if the quote is already loaded (has a quote_number set)
         const latestName = me.display_name || me.full_name || '';
         setQuote_raw(prev => {
+          if (!prev.quote_number) return prev; // not loaded yet, skip
           if (prev.sales_rep_email !== me.email) return prev;
           const updates = {};
           if (latestName && prev.sales_rep_name !== latestName) updates.sales_rep_name = latestName;
@@ -739,7 +740,7 @@ export default function QuoteBuilder() {
         });
       }
     });
-  }, [isNew, quoteLoaded.current]);
+  }, [isNew]);
 
   const { data: commissionSlabs = [] } = useQuery({
     queryKey: ['commissionSlabs'],
