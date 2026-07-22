@@ -1482,7 +1482,7 @@ export default function QuoteBuilder() {
                 </div>
                   <div>
                     <Label className="text-xs text-muted-foreground mb-1.5 block">Site Visit Date <span className="text-destructive">*</span></Label>
-                    <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} readOnly={isSold && !isAdmin} disabled={isSold && !isAdmin} />
+                    <Input type="date" value={report.site_visit_date || ''} onChange={e => setReport(p => ({ ...p, site_visit_date: e.target.value }))} />
                 </div>
               </div>
 
