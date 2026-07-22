@@ -32,7 +32,7 @@ const TRADE_COLORS = {
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
 
-export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false }) {
+export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesSaved, isSalesRep = false, buildGeneralLabourHtml, onSendGeneralLabour, suggestedScheduleDate, autoOpenSchedule = false, isScheduling = false }) {
   const { user } = useAuth();
   const [expandedTrade, setExpandedTrade] = useState(null);
   const [editItems, setEditItems] = useState({});
@@ -423,6 +423,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
 
     setSavingTrade(null);
     toast.success(`${trade} scope saved`);
+    if (onServicesSaved) onServicesSaved();
   };
 
   const handleFileUpload = async (trade, e) => {

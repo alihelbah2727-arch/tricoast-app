@@ -1405,6 +1405,7 @@ export default function QuotePreview() {
           quote={quote}
           services={services}
           buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, materials, sourceQuotes.filter(Boolean))}
+          onServicesSaved={() => queryClient.invalidateQueries({ queryKey: ['serviceLines', id] })}
           onQuoteUpdate={async (updates) => {
             await base44.entities.Quote.update(id, updates);
             if ('management_fee_enabled' in updates) {
