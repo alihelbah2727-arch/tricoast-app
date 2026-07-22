@@ -241,6 +241,19 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
     queryFn: () => quote?.id ? base44.entities.ScopeLineItem.filter({ quote_id: quote.id }) : Promise.resolve([]),
   });
 
+  const { data: scopeReviews = [] } = useQuery({
+    queryKey: ['scopeReviews-panel', quote?.id],
+    queryFn: () => quote?.id ? base44.entities.ScopeReview.filter({ quote_id: quote.id }) : Promise.resolve([]),
+    staleTime: 30000,
+  });
+
+  // For each trade, find the latest review and its status
+  const getScopeReviewStatus = (trade) => {
+    const tradeReviews = scopeReviews.filter(r => r.trade === trade);
+    if (tradeReviews.length === 0) return null;
+    return tradeReviews.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
+  };
+
   const PLUMBING_MIN_LABOUR_FEE_NAME = 'Plumbing Minimum Labour Fee';
   const hasTubShowerAreaItem = services.some(s => !s.is_optional && s.line_item_name && (
     (s.service_type || '').toLowerCase().includes('tub') ||
@@ -577,6 +590,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
             const contractor = selectedContractors[trade];
             const total = getTradeTotal(items, trade);
 
+          const latestReview = getScopeReviewStatus(trade);
           return (
             <div key={trade} className={`border rounded-xl bg-white shadow-sm overflow-hidden transition-all duration-200 ${isExpanded ? 'shadow-md' : ''}`}>
               <div
@@ -588,6 +602,21 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     {trade}
                   </span>
                   <span className="text-xs text-muted-foreground shrink-0">{items.length} item{items.length !== 1 ? 's' : ''}</span>
+                  {latestReview?.status === 'Approved' && (
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      ✓ Approved
+                    </span>
+                  )}
+                  {latestReview?.status === 'Pending' && (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      In Review
+                    </span>
+                  )}
+                  {latestReview?.status === 'Rejected' && (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 shrink-0">
+                      Rejected
+                    </span>
+                  )}
                   {showFinancials && showTotals && total > 0 && (
                     <span className="text-xs font-semibold text-foreground shrink-0">
                       {formatCurrency(total)}
