@@ -64,6 +64,12 @@ export default function Approvals() {
     queryFn: () => base44.entities.QuoteReport.list(null, 500),
   });
 
+  const { data: allServiceLines = [] } = useQuery({
+    queryKey: ['allServiceLinesForReviews'],
+    queryFn: () => base44.entities.ServiceLineItem.list(null, 1000),
+    enabled: scopeReviews.length > 0,
+  });
+
   const [scopeReviewDrawer, setScopeReviewDrawer] = useState(null); // { review, quote }
   const [loadingReviewQuote, setLoadingReviewQuote] = useState(null); // review.id being loaded
   const [savingReview, setSavingReview] = useState(false);
@@ -221,13 +227,21 @@ export default function Approvals() {
 
   const getNetMargin = (quoteId) => {
     const quote = quotes.find(q => q.id === quoteId);
-    const report = quoteReports.find(r => r.quote_id === quoteId);
-    if (!quote || !report) return null;
+    if (!quote) return null;
     const subtotal = quote.subtotal || 0;
     if (subtotal === 0) return null;
-    const totalCost = (report.labour_cost || 0) + (report.plumbing_cost || 0) + (report.electrical_cost || 0) + (report.hvac_cost || 0) + (quote.material_total || 0);
-    const margin = ((subtotal - totalCost) / subtotal) * 100;
-    return { margin, subtotal };
+
+    // Sum all scope labour prices across all trades for this quote
+    const quoteLines = allServiceLines.filter(s => s.quote_id === quoteId && !s.is_optional);
+    const totalScopeCost = quoteLines.reduce((sum, s) => {
+      const prices = s.scope_labour_prices || {};
+      const lineTotal = Object.values(prices).reduce((a, v) => a + (v || 0), 0) * (s.quantity || 1);
+      const mgmt = s.include_management_fee ? lineTotal * 0.25 : 0;
+      return sum + lineTotal + mgmt;
+    }, 0) + (quote.material_total || 0);
+
+    const margin = ((subtotal - totalScopeCost) / subtotal) * 100;
+    return { margin, subtotal, totalScopeCost };
   };
 
   const pendingLineCount = allLines.filter(l => l.approval_status === 'Pending').length;
