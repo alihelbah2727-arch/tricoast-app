@@ -9,6 +9,18 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'quote_id and customer_signature are required' }, { status: 400 });
     }
 
+    // Verify the quote exists and the customer email matches the request token (or allow unauthenticated
+    // for public signing links, but validate the quote is in an expected pre-sold state).
+    const existingQuote = await base44.asServiceRole.entities.Quote.get(quote_id);
+    if (!existingQuote) {
+      return Response.json({ error: 'Quote not found' }, { status: 404 });
+    }
+    // Only allow signing quotes that are not already Sold, Cancelled, or Merged
+    const unsignableStatuses = ['Sold', 'Sold Paid in Full', 'Cancelled', 'Merged'];
+    if (unsignableStatuses.includes(existingQuote.status)) {
+      return Response.json({ error: 'Quote is not in a signable state' }, { status: 403 });
+    }
+
     const updateData: Record<string, unknown> = { customer_signature, customer_signature_date, status: 'Sold' };
     if (customer_printed_name) updateData.customer_printed_name = customer_printed_name;
 

@@ -1,7 +1,27 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
+const ADMIN_SECRET = Deno.env.get('CLEANUP_SECRET') || Deno.env.get('BASE44_APP_ID');
+
 Deno.serve(async (req) => {
+    // Only allow requests from authenticated admins or internal workflow calls
+    const authHeader = req.headers.get('authorization') || '';
     const base44 = createClientFromRequest(req);
+
+    let isAuthorized = false;
+    // Allow internal workflow/cron calls via a shared secret header
+    if (ADMIN_SECRET && authHeader === `Bearer ${ADMIN_SECRET}`) {
+      isAuthorized = true;
+    } else {
+      // Otherwise require an authenticated admin user
+      try {
+        const me = await base44.auth.me();
+        if (me && me.role === 'admin') isAuthorized = true;
+      } catch (_) { /* not authenticated */ }
+    }
+
+    if (!isAuthorized) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     // This is a scheduled/admin function — use service role
     const thirtyDaysAgo = new Date();

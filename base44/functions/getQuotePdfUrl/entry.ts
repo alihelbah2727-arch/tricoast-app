@@ -44,6 +44,13 @@ Deno.serve(async (req) => {
 
     const base44 = createClientFromRequest(req);
 
+    // Require an authenticated user before generating or serving any quote PDF
+    let me;
+    try {
+      me = await base44.auth.me();
+    } catch (_) { /* not authenticated */ }
+    if (!me) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
     const [quotes, services, materials] = await Promise.all([
       base44.asServiceRole.entities.Quote.filter({ id: quote_id }),
       base44.asServiceRole.entities.ServiceLineItem.filter({ quote_id }),
