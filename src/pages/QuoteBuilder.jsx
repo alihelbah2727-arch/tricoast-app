@@ -1029,7 +1029,8 @@ export default function QuoteBuilder() {
   // );
   const autoSaveStatus = 'idle';
 
-  if (!isNew && loadingQuote) {
+  // Show spinner while loading OR while the quote data hasn't been populated into state yet
+  if (!isNew && (loadingQuote || (!quoteLoaded.current && existingQuote !== null && existingQuote !== undefined))) {
     return (
       <div className="flex justify-center py-20">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
@@ -1037,7 +1038,7 @@ export default function QuoteBuilder() {
     );
   }
 
-  if (!isNew && !loadingQuote && existingQuote === null) {
+  if (!isNew && !loadingQuote && (existingQuote === null || existingQuote === undefined) && !quoteLoaded.current) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3">
         <p className="text-muted-foreground text-sm">Quote not found or you don't have permission to view it.</p>
