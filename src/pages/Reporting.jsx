@@ -324,7 +324,7 @@ export default function Reporting() {
       .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
   }, [allUsers]);
   const allRenoTypes = useMemo(() => [...new Set(regionFilteredQuotes.map(q => q.renovation_type).filter(Boolean))].sort(), [regionFilteredQuotes]);
-  const allStatuses = ['Pending', 'Sent', 'Sold', 'Sold Paid in Full'];
+  const allStatuses = ['Sold', 'Sold Paid in Full'];
 
   useEffect(() => {
     setShowAllRows(false);
@@ -334,6 +334,7 @@ export default function Reporting() {
 
   const filteredRows = useMemo(() => {
     return allCombinedRows.filter(row => {
+      if (row.status !== 'Sold' && row.status !== 'Sold Paid in Full') return false;
       if (filterStatus !== 'all' && row.status !== filterStatus) return false;
       if (filterRep !== 'all' && row.sales_rep_email !== filterRep) return false;
       if (filterReno !== 'all' && row.renovation_type !== filterReno) return false;
