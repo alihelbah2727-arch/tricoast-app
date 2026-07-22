@@ -200,7 +200,7 @@ export default function PaymentSummary() {
   };
 
   const rows = useMemo(() => {
-    return quotes.map(q => {
+    return quotes.filter(q => !q.parent_quote_id).map(q => {
       const r = reportMap[q.id] || {};
       const p1 = r.payment_1_amount || 0;
       const p2 = r.payment_2_amount || 0;
