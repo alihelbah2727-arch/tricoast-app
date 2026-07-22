@@ -54,7 +54,7 @@ export default function Approvals() {
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
   });
 
-  const { data: scopeReviews = [], refetch: refetchScopeReviews } = useQuery({
+  const { data: scopeReviews = [], refetch: refetchScopeReviews, isLoading: scopeReviewsLoading } = useQuery({
     queryKey: ['scopeReviews'],
     queryFn: () => base44.entities.ScopeReview.list('-created_date', 200),
   });
@@ -513,10 +513,15 @@ export default function Approvals() {
           )}
         </TabsContent>
         <TabsContent value="scope-reviews">
-          {filteredScopeReviews.length === 0 ? (
+          {scopeReviewsLoading ? (
+            <div className="flex justify-center py-20">
+              <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : filteredScopeReviews.length === 0 ? (
             <Card className="p-12 text-center">
               <HardHat className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
               <p className="text-muted-foreground">No scope reviews found</p>
+              <p className="text-xs text-muted-foreground mt-1">Total loaded: {scopeReviews.length} · Filter: {filter}</p>
             </Card>
           ) : (
             <div className="space-y-3">
