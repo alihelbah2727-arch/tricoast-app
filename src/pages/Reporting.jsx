@@ -412,7 +412,7 @@ export default function Reporting() {
       'Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
       'HD Fee (12%)', 'Additional HD Fee (1.25%)', 'HD %', 'Sales Rep Commission %',
       'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
-      'Final Profit', 'Profit Percentage', 'Material Cost',
+      'Disposal Fee', 'Final Profit', 'Profit Percentage', 'Material Cost',
       '1st Payment', 'Date Paid', '2nd Payment', 'Date Paid', '3rd Payment', 'Date Paid'
     ];
     const escape = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -429,6 +429,7 @@ export default function Reporting() {
         (r.total || 0).toFixed(2),
         r.hdFee.toFixed(2), r.additionalHdFee.toFixed(2), '12%', `${commissionPct}%`,
         r.labour.toFixed(2), r.plumbing.toFixed(2), r.electrical.toFixed(2), r.hvac.toFixed(2),
+        (reportMap[r.id]?.disposal_fee != null ? reportMap[r.id].disposal_fee : 350).toFixed(2),
         r.profit.toFixed(2), `${r.profitPct}%`, r.material.toFixed(2),
         (report.payment_1_amount || 0).toFixed(2), report.payment_1_date || '',
         (report.payment_2_amount || 0).toFixed(2), report.payment_2_date || '',
