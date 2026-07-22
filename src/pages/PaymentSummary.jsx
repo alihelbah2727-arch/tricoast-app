@@ -604,163 +604,176 @@ export default function PaymentSummary() {
               </div>
 
               {/* Bottom row: payment actions */}
-              <div className="px-4 py-3 flex flex-wrap gap-6" onClick={e => e.stopPropagation()}>
+              <div className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                {row.p1 === 0 && row.p2 === 0 && row.p3 === 0 ? (
+                  <span className="text-xs text-muted-foreground italic">No payment amounts set — open quote to configure payments.</span>
+                ) : (
+                  <div className="flex flex-wrap gap-x-2 gap-y-3 items-start">
+                    {/* Payment installment columns */}
+                    <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0">
+                      {[
+                        { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', declinedNotes: row.p1DeclinedNotes, reprocessDate: row.p1ReprocessDate, notesField: 'payment_1_declined_notes', reprocessField: 'payment_1_reprocess_date', label: 'P1' },
+                        { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', declinedNotes: row.p2DeclinedNotes, reprocessDate: row.p2ReprocessDate, notesField: 'payment_2_declined_notes', reprocessField: 'payment_2_reprocess_date', label: 'P2' },
+                        { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', status: row.p3Status, statusField: 'payment_3_status', declinedNotes: row.p3DeclinedNotes, reprocessDate: row.p3ReprocessDate, notesField: 'payment_3_declined_notes', reprocessField: 'payment_3_reprocess_date', label: 'P3' },
+                      ].map((m, i) => {
+                        if (!m.amount) return null;
+                        return (
+                          <div key={i} className="flex flex-col gap-1.5 min-w-[180px] bg-muted/30 rounded-lg p-2.5 border border-border/50">
+                            {/* Label + amount */}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`text-xs font-bold ${m.date ? 'text-emerald-700' : 'text-amber-600'}`}>
+                                {m.label}
+                              </span>
+                              <span className="text-sm font-semibold text-foreground">{formatCurrency(m.amount)}</span>
+                            </div>
+                            {/* Date input */}
+                            <input
+                              type="date"
+                              value={m.date || ''}
+                              onChange={e => handleUpdateDate(row, m.dateField, e.target.value)}
+                              className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
+                            />
+                            {/* Action buttons */}
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <button
+                                title={m.status === 'Declined' ? 'Open decline notes' : 'Mark as Declined'}
+                                onClick={async () => {
+                                  if (m.status !== 'Declined') {
+                                    await handleSetPaymentStatus(row, m.statusField, 'Declined');
+                                  }
+                                  setDeclinedDialog({ row, paymentLabel: `${m.label} · ${formatCurrency(m.amount)}`, notesField: m.notesField, reprocessField: m.reprocessField, declinedNotes: m.declinedNotes, reprocessDate: m.reprocessDate });
+                                }}
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                  m.status === 'Declined' ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                                }`}
+                              >
+                                <XCircle className="w-3 h-3" />
+                                Declined
+                              </button>
+                              <button
+                                title={m.status === 'Processed' ? 'Click to clear Processed' : 'Mark as Processed'}
+                                onClick={() => handleSetPaymentStatus(row, m.statusField, m.status === 'Processed' ? '' : 'Processed')}
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                  m.status === 'Processed' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                                }`}
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                Processed
+                              </button>
+                              <button
+                                title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
+                                onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified)}
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                  m.verified ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                                }`}
+                              >
+                                <ShieldCheck className="w-3 h-3" />
+                                {m.verified ? 'Verified' : 'Verify'}
+                              </button>
+                            </div>
+                            {/* Re-process badge */}
+                            {m.status === 'Declined' && m.reprocessDate && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 w-fit">
+                                <RefreshCw className="w-3 h-3" />
+                                Re-process: {new Date(m.reprocessDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
 
-                {/* Payment installments */}
-                <div className="flex flex-wrap gap-4">
-                  {row.p1 === 0 && row.p2 === 0 && row.p3 === 0 && (
-                    <span className="text-xs text-muted-foreground italic self-center">No payment amounts set — open quote to configure payments.</span>
-                  )}
-                  {[
-                    { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', declinedNotes: row.p1DeclinedNotes, reprocessDate: row.p1ReprocessDate, notesField: 'payment_1_declined_notes', reprocessField: 'payment_1_reprocess_date', label: 'P1' },
-                    { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', declinedNotes: row.p2DeclinedNotes, reprocessDate: row.p2ReprocessDate, notesField: 'payment_2_declined_notes', reprocessField: 'payment_2_reprocess_date', label: 'P2' },
-                    { amount: row.p3, date: row.p3Date, dateField: 'payment_3_date', verified: row.p3Verified, verifyField: 'payment_3_verified', status: row.p3Status, statusField: 'payment_3_status', declinedNotes: row.p3DeclinedNotes, reprocessDate: row.p3ReprocessDate, notesField: 'payment_3_declined_notes', reprocessField: 'payment_3_reprocess_date', label: 'P3' },
-                  ].map((m, i) => {
-                    if (!m.amount) return null;
-                    return (
-                      <div key={i} className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`text-xs font-semibold ${m.date ? 'text-emerald-600' : 'text-amber-600'}`}>
-                            {m.label} · {formatCurrency(m.amount)}
-                          </span>
-                          <button
-                            title={m.status === 'Declined' ? 'Open decline notes' : 'Mark as Declined'}
-                            onClick={async () => {
-                              if (m.status !== 'Declined') {
-                                await handleSetPaymentStatus(row, m.statusField, 'Declined');
-                              }
-                              setDeclinedDialog({ row, paymentLabel: `${m.label} · ${formatCurrency(m.amount)}`, notesField: m.notesField, reprocessField: m.reprocessField, declinedNotes: m.declinedNotes, reprocessDate: m.reprocessDate });
-                            }}
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                              m.status === 'Declined' ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                            }`}
-                          >
-                            <XCircle className="w-3 h-3" />
-                            Declined
-                          </button>
-                          {m.status === 'Declined' && m.reprocessDate && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
-                              <RefreshCw className="w-3 h-3" />
-                              Re-process: {new Date(m.reprocessDate + 'T00:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
-                            </span>
-                          )}
-                          <button
-                            title={m.status === 'Processed' ? 'Click to clear Processed' : 'Mark as Processed'}
-                            onClick={() => handleSetPaymentStatus(row, m.statusField, m.status === 'Processed' ? '' : 'Processed')}
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                              m.status === 'Processed' ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                            }`}
-                          >
-                            <CheckCircle2 className="w-3 h-3" />
-                            Processed
-                          </button>
-                          <button
-                            title={m.verified ? `${m.label} verified — click to remove` : `Click to verify ${m.label}`}
-                            onClick={() => handleToggleVerified(row.reportId, m.verifyField, m.verified)}
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                              m.verified ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                            }`}
-                          >
-                            <ShieldCheck className="w-3 h-3" />
-                            {m.verified ? 'Verified' : 'Verify'}
-                          </button>
+                      {/* Add-on payment */}
+                      {row.addonQuotes.length > 0 && (
+                        <div className="flex flex-col gap-1.5 min-w-[180px] bg-purple-50 rounded-lg p-2.5 border border-purple-200">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-purple-700">Add-on</span>
+                            <span className="text-sm font-semibold text-foreground">{formatCurrency(row.addonTotal)}</span>
+                          </div>
+                          <input
+                            type="date"
+                            value={row.addonPaymentDate || ''}
+                            onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
+                            className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
+                          />
+                          <div className="flex items-center gap-1">
+                            <button
+                              title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
+                              onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                row.addonPaymentVerified ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                              }`}
+                            >
+                              <ShieldCheck className="w-3 h-3" />
+                              {row.addonPaymentVerified ? 'Verified' : 'Verify'}
+                            </button>
+                          </div>
                         </div>
-                        <input
-                          type="date"
-                          value={m.date || ''}
-                          onChange={e => handleUpdateDate(row, m.dateField, e.target.value)}
-                          className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-36"
-                        />
-                      </div>
-                    );
-                  })}
-                  {row.p1EmailSent && (
-                    <div className="flex items-center gap-1 text-xs text-emerald-600 self-end mb-1">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Email sent {row.p1EmailSentAt ? new Date(row.p1EmailSentAt).toLocaleDateString() : ''}</span>
-                    </div>
-                  )}
-                </div>
+                      )}
 
-                {/* Add-on payment */}
-                {row.addonQuotes.length > 0 && (
-                  <div className="flex flex-col gap-1 border-l pl-6">
-                    <span className="text-xs font-semibold text-purple-700">Add-on · {formatCurrency(row.addonTotal)}</span>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="date"
-                        value={row.addonPaymentDate || ''}
-                        onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
-                        className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-36"
-                      />
-                      <button
-                        title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
-                        onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
-                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                          row.addonPaymentVerified ? 'bg-purple-50 text-purple-700 hover:bg-purple-100' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                        }`}
-                      >
-                        <ShieldCheck className="w-3 h-3" />
-                        {row.addonPaymentVerified ? 'Verified' : 'Verify'}
-                      </button>
+                      {row.p1EmailSent && (
+                        <div className="flex items-center gap-1 text-xs text-emerald-600 self-end pb-1">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>Email sent {row.p1EmailSentAt ? new Date(row.p1EmailSentAt).toLocaleDateString() : ''}</span>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                )}
 
-                {/* Actions: mark paid + consultant */}
-                <div className="ml-auto flex flex-col gap-1.5 items-end justify-center border-l pl-6">
-                  {row.status === 'Sold' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                      disabled={markingPaidId === row.id}
-                      onClick={(e) => handleMarkPaidInFull(row, e)}
-                    >
-                      <BadgeCheck className="w-3.5 h-3.5" />
-                      Paid in Full
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs gap-1 text-red-600 border-red-300 hover:bg-red-50"
-                    onClick={(e) => { e.stopPropagation(); setCancelReason(''); setCancelDialog({ row }); }}
-                  >
-                    <Ban className="w-3.5 h-3.5" />
-                    Cancel Job
-                  </Button>
-                  {row.consultantPaid ? (
-                    <div className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <CheckCircle2 className="w-3 h-3" /> Consultant Paid
-                      </span>
-                      {row.consultantPaidDate && <span className="text-[10px] text-muted-foreground">{row.consultantPaidDate}</span>}
-                      <button
-                        title="Undo consultant paid"
-                        onClick={(e) => handleToggleConsultantPaid(row, e)}
-                        disabled={markingConsultantPaidId === row.id}
-                        className="text-muted-foreground hover:text-destructive transition-colors"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      {row.commissionAmount > 0 && <span className="text-xs text-muted-foreground">{formatCurrency(row.commissionAmount)}</span>}
+                    {/* Actions: mark paid + consultant */}
+                    <div className="flex flex-col gap-1.5 items-end justify-end self-end shrink-0 border-l pl-3 ml-1">
+                      {row.status === 'Sold' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                          disabled={markingPaidId === row.id}
+                          onClick={(e) => handleMarkPaidInFull(row, e)}
+                        >
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          Paid in Full
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs gap-1 text-purple-700 border-purple-300 hover:bg-purple-50"
-                        disabled={markingConsultantPaidId === row.id}
-                        onClick={(e) => handleToggleConsultantPaid(row, e)}
+                        className="h-7 text-xs gap-1 text-red-600 border-red-300 hover:bg-red-50"
+                        onClick={(e) => { e.stopPropagation(); setCancelReason(''); setCancelDialog({ row }); }}
                       >
-                        <Wallet className="w-3.5 h-3.5" />
-                        Mark Consultant Paid
+                        <Ban className="w-3.5 h-3.5" />
+                        Cancel Job
                       </Button>
+                      {row.consultantPaid ? (
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="w-3 h-3" /> Consultant Paid
+                          </span>
+                          {row.consultantPaidDate && <span className="text-[10px] text-muted-foreground">{row.consultantPaidDate}</span>}
+                          <button
+                            title="Undo consultant paid"
+                            onClick={(e) => handleToggleConsultantPaid(row, e)}
+                            disabled={markingConsultantPaidId === row.id}
+                            className="text-muted-foreground hover:text-destructive transition-colors"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          {row.commissionAmount > 0 && <span className="text-xs text-muted-foreground">{formatCurrency(row.commissionAmount)}</span>}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs gap-1 text-purple-700 border-purple-300 hover:bg-purple-50"
+                            disabled={markingConsultantPaidId === row.id}
+                            onClick={(e) => handleToggleConsultantPaid(row, e)}
+                          >
+                            <Wallet className="w-3.5 h-3.5" />
+                            Mark Consultant Paid
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </Card>
           ))}
