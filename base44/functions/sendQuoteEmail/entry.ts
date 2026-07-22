@@ -83,6 +83,7 @@ Deno.serve(async (req) => {
       subject,
       sent_by_email: user.email,
       status: 'success',
+      pdf_url: attachment_url || '',
     });
 
     return Response.json({ success: true, via: 'resend' });

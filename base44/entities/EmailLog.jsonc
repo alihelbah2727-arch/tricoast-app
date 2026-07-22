@@ -55,6 +55,10 @@
     "details": {
       "type": "string",
       "description": "Additional details about the email"
+    },
+    "pdf_url": {
+      "type": "string",
+      "description": "URL of the PDF that was actually attached/sent to the customer \u2014 snapshot at time of sending"
     }
   },
   "required": [

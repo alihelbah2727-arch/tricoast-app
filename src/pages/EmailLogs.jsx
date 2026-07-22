@@ -57,6 +57,13 @@ export default function EmailLogs() {
     setPreviewError(null);
     setPreviewLoading(true);
     try {
+      // If we stored the PDF URL at send time, use it directly (exact snapshot sent to customer)
+      if (log.pdf_url) {
+        setPreviewUrl(log.pdf_url);
+        setPreviewLoading(false);
+        return;
+      }
+
       const quoteId = await resolveQuoteId(log);
       if (!quoteId) {
         setPreviewError('Quote not found — this log entry has no linked quote.');
@@ -353,6 +360,10 @@ export default function EmailLogs() {
               {previewLog?.type === 'contract' ? 'Contract' : 'Quote'} Preview
               {previewLog?.quote_number && <span className="ml-2 text-muted-foreground font-mono text-xs">#{previewLog.quote_number}</span>}
               {previewLog?.customer_name && <span className="ml-2 text-muted-foreground text-xs">— {previewLog.customer_name}</span>}
+              {previewLog?.pdf_url
+                ? <span className="ml-2 text-xs text-emerald-600 font-normal">(exact version sent)</span>
+                : <span className="ml-2 text-xs text-amber-600 font-normal">(regenerated from current data)</span>
+              }
             </DialogTitle>
             {previewUrl && (
               <a
