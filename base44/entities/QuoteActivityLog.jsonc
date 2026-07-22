@@ -49,5 +49,35 @@
     "quote_id",
     "action",
     "description"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "data.actor_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "scheduling",
+                "finance",
+                "data_admin",
+                "project_manager"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }

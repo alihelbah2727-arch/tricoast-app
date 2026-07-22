@@ -86,5 +86,24 @@
   },
   "required": [
     "intake_status"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "data_admin"
+          ]
+        }
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }

@@ -132,5 +132,80 @@
   "required": [
     "quote_id",
     "line_item_name"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "scheduling",
+                "po_orderer",
+                "finance",
+                "project_manager"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "scheduling",
+                "project_manager"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
 }

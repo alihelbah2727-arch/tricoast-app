@@ -118,5 +118,96 @@
   },
   "required": [
     "material"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "data.material_order_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "scheduling",
+                "po_orderer",
+                "finance"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "data.material_order_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "scheduling",
+                "po_orderer",
+                "finance"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "data.material_order_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "sales_manager",
+                "po_orderer"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
 }

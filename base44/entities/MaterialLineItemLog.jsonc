@@ -54,5 +54,27 @@
     "quote_id",
     "action",
     "description"
-  ]
+  ],
+  "rls": {
+    "create": true,
+    "read": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "po_orderer",
+            "sales_manager",
+            "scheduling",
+            "finance"
+          ]
+        }
+      }
+    },
+    "update": false,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }

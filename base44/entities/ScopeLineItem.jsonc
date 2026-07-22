@@ -44,5 +44,44 @@
     "quote_id",
     "trade",
     "line_item_name"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "scheduling",
+            "project_manager"
+          ]
+        }
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.quote_id": {
+            "$exists": true
+          }
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "scheduling",
+                "project_manager"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": null,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }

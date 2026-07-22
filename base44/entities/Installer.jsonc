@@ -121,5 +121,44 @@
   "required": [
     "vendor_id",
     "name"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": {
+          "$in": [
+            "admin",
+            "scheduling",
+            "po_orderer"
+          ]
+        }
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": {
+              "$in": [
+                "admin",
+                "scheduling",
+                "po_orderer",
+                "project_manager",
+                "finance"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "update": null,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }
