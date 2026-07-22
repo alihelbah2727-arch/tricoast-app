@@ -147,7 +147,8 @@ export const AuthProvider = ({ children }) => {
       const currentUser = await base44.auth.me();
       setUser(currentUser);
       setIsAuthenticated(true);
-      setIsPasscodeVerified(false); // Always require PIN on every sign-in
+      // Restore passcode verification state from the user record (persisted across refreshes)
+      setIsPasscodeVerified(!!currentUser?.passcode_verified);
       cachedRoleTimeouts = null; // refresh cache on each login
       const timeoutMs = await getRoleTimeoutForUser(currentUser?.role);
       setSessionTimeoutMs(timeoutMs);
