@@ -192,8 +192,12 @@ export default function QuoteBuilder() {
   const { data: existingQuote, isLoading: loadingQuote } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
-      const results = await base44.entities.Quote.filter({ id });
-      return results.length > 0 ? results : null;
+      try {
+        const q = await base44.entities.Quote.get(id);
+        return q ? [q] : null;
+      } catch {
+        return null;
+      }
     },
     enabled: !isNew,
     staleTime: 0,
