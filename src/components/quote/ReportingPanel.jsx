@@ -34,6 +34,10 @@ export default function ReportingPanel({ report, setReport, readOnly = false }) 
               <Label className="text-xs text-muted-foreground mb-1.5 block">HVAC Cost</Label>
               <Input type="number" min="0" step="0.01" value={report.hvac_cost || ''} onChange={e => set('hvac_cost', parseFloat(e.target.value) || 0)} placeholder="0.00" readOnly={readOnly} disabled={readOnly} />
             </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Disposal Fee</Label>
+              <Input type="number" min="0" step="0.01" value={report.disposal_fee ?? 350} onChange={e => set('disposal_fee', parseFloat(e.target.value) || 0)} placeholder="350.00" readOnly={readOnly} disabled={readOnly} />
+            </div>
           </div>
         </div>
       )}

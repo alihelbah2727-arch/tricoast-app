@@ -33,6 +33,11 @@
       "default": 0,
       "description": "HVAC cost component"
     },
+    "disposal_fee": {
+      "type": "number",
+      "default": 350,
+      "description": "Disposal fee cost (default $350)"
+    },
     "hd_fee_pct": {
       "type": "number",
       "default": 12.5,

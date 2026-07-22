@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -11,6 +11,29 @@ import { formatCurrency } from '@/lib/quoteUtils';
 
 function CostBreakdown({ quote, services = [] }) {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const [disposalFee, setDisposalFee] = useState(350);
+  const [saving, setSaving] = useState(false);
+
+  // Load saved disposal fee from QuoteReport
+  useEffect(() => {
+    base44.entities.QuoteReport.filter({ quote_id: quote.id }).then(reports => {
+      if (reports.length > 0 && reports[0].disposal_fee != null) {
+        setDisposalFee(reports[0].disposal_fee);
+      }
+    });
+  }, [quote.id]);
+
+  const saveDisposalFee = async (value) => {
+    setSaving(true);
+    const reports = await base44.entities.QuoteReport.filter({ quote_id: quote.id });
+    if (reports.length > 0) {
+      await base44.entities.QuoteReport.update(reports[0].id, { disposal_fee: value });
+    } else {
+      await base44.entities.QuoteReport.create({ quote_id: quote.id, disposal_fee: value });
+    }
+    setSaving(false);
+  };
   const taxLabel = ['Alberta', 'Calgary', 'Edmonton'].includes(quote.region) ? 'GST'
     : quote.region === 'British Columbia' ? 'PST+GST' : 'HST';
 
@@ -29,6 +52,7 @@ function CostBreakdown({ quote, services = [] }) {
   const rows = [
     { label: 'Services Total', value: quote.service_total },
     { label: 'Materials Total', value: quote.material_total },
+    { label: 'Disposal Fee', value: disposalFee, editable: true },
     quote.management_fee_enabled && { label: '25% Management Fee', value: computedManagementFee },
     quote.condo_charge_enabled && { label: 'Condo Surcharge', value: quote.condo_charge || 0 },
     quote.contingency_enabled && quote.contingency_amount > 0 && { label: 'Contingency', value: quote.contingency_amount },
@@ -53,11 +77,21 @@ function CostBreakdown({ quote, services = [] }) {
       {open && (
         <div className="border-t px-4 py-3 space-y-1.5">
           {rows.map((row, i) => (
-            <div key={i} className={`flex justify-between text-sm ${row.border ? 'border-t pt-2 mt-1' : ''}`}>
+            <div key={i} className={`flex justify-between text-sm items-center ${row.border ? 'border-t pt-2 mt-1' : ''}`}>
               <span className={row.bold ? 'font-semibold' : 'text-muted-foreground'}>{row.label}</span>
-              <span className={row.large ? 'text-base font-bold text-primary' : row.bold ? 'font-semibold' : 'font-medium'}>
-                {formatCurrency(row.value || 0)}
-              </span>
+              {row.editable ? (
+                <input
+                  type="number"
+                  className="w-24 text-right text-sm font-medium border rounded px-2 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  value={disposalFee}
+                  onChange={e => setDisposalFee(parseFloat(e.target.value) || 0)}
+                  onBlur={e => saveDisposalFee(parseFloat(e.target.value) || 0)}
+                />
+              ) : (
+                <span className={row.large ? 'text-base font-bold text-primary' : row.bold ? 'font-semibold' : 'font-medium'}>
+                  {formatCurrency(row.value || 0)}
+                </span>
+              )}
             </div>
           ))}
           {/* Margin section */}
@@ -92,7 +126,7 @@ function CostBreakdown({ quote, services = [] }) {
             const hdFee = (quote.subtotal || 0) * 0.12;
             const additionalHdFee = (quote.subtotal || 0) * 0.0125;
             const material = quote.material_total || 0;
-            const profit = (quote.subtotal || 0) - totalScopeCosts - material - hdFee - additionalHdFee;
+            const profit = (quote.subtotal || 0) - totalScopeCosts - material - hdFee - additionalHdFee - disposalFee;
             const margin = quote.subtotal > 0 ? (profit / quote.subtotal) * 100 : null;
             const marginColor = margin === null ? 'text-muted-foreground' : margin >= 30 ? 'text-emerald-600' : margin >= 15 ? 'text-amber-600' : 'text-red-500';
             return (
