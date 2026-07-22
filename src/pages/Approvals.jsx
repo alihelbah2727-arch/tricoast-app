@@ -59,6 +59,11 @@ export default function Approvals() {
     queryFn: () => base44.entities.ScopeReview.list('-created_date', 200),
   });
 
+  const { data: quoteReports = [] } = useQuery({
+    queryKey: ['allQuoteReports'],
+    queryFn: () => base44.entities.QuoteReport.list(null, 500),
+  });
+
   const [scopeReviewDrawer, setScopeReviewDrawer] = useState(null); // { review, quote }
   const [loadingReviewQuote, setLoadingReviewQuote] = useState(null); // review.id being loaded
   const [savingReview, setSavingReview] = useState(false);
@@ -212,6 +217,17 @@ export default function Approvals() {
       id: line.id,
       data: { approval_status: 'Rejected' },
     });
+  };
+
+  const getNetMargin = (quoteId) => {
+    const quote = quotes.find(q => q.id === quoteId);
+    const report = quoteReports.find(r => r.quote_id === quoteId);
+    if (!quote || !report) return null;
+    const subtotal = quote.subtotal || 0;
+    if (subtotal === 0) return null;
+    const totalCost = (report.labour_cost || 0) + (report.plumbing_cost || 0) + (report.electrical_cost || 0) + (report.hvac_cost || 0) + (quote.material_total || 0);
+    const margin = ((subtotal - totalCost) / subtotal) * 100;
+    return { margin, subtotal };
   };
 
   const pendingLineCount = allLines.filter(l => l.approval_status === 'Pending').length;
@@ -498,6 +514,16 @@ export default function Approvals() {
                         {review.customer_address && <div>{review.customer_address}</div>}
                         <div>Requested by: {review.requested_by_name || review.requested_by_email} · {review.created_date ? format(new Date(review.created_date), 'MMM d, yyyy h:mm a') : '—'}</div>
                         {review.admin_notes && <div className="mt-1 italic text-foreground/70">Notes: {review.admin_notes}</div>}
+                        {(() => {
+                          const nm = getNetMargin(review.quote_id);
+                          if (!nm) return null;
+                          const color = nm.margin >= 30 ? 'text-emerald-700' : nm.margin >= 15 ? 'text-amber-700' : 'text-red-700';
+                          return (
+                            <div className={`mt-1 font-semibold ${color}`}>
+                              Net Margin: {nm.margin.toFixed(1)}% · {formatCurrency(nm.subtotal)} subtotal
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                     <div className="flex flex-col gap-2 shrink-0">
