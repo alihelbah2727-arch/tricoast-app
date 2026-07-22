@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -62,6 +62,15 @@ export default function Approvals() {
   const { data: quoteReports = [] } = useQuery({
     queryKey: ['allQuoteReports'],
     queryFn: () => base44.entities.QuoteReport.list(null, 500),
+  });
+
+  const scopeReviewQuoteIds = useMemo(() => [...new Set(scopeReviews.map(r => r.quote_id).filter(Boolean))], [scopeReviews]);
+
+  const { data: reviewServiceLines = [] } = useQuery({
+    queryKey: ['reviewServiceLines', scopeReviewQuoteIds.join(',')],
+    queryFn: () => base44.entities.ServiceLineItem.list(null, 2000),
+    enabled: scopeReviewQuoteIds.length > 0,
+    staleTime: 60000,
   });
 
 
@@ -223,13 +232,31 @@ export default function Approvals() {
 
   const getNetMargin = (quoteId) => {
     const quote = quotes.find(q => q.id === quoteId);
-    const report = quoteReports.find(r => r.quote_id === quoteId);
-    if (!quote || !report) return null;
+    if (!quote) return null;
     const subtotal = quote.subtotal || 0;
     if (subtotal === 0) return null;
-    const totalCost = (report.labour_cost || 0) + (report.plumbing_cost || 0) + (report.electrical_cost || 0) + (report.hvac_cost || 0) + (quote.material_total || 0);
-    if (totalCost === 0) return null;
-    const margin = ((subtotal - totalCost) / subtotal) * 100;
+
+    // Sum scope labour prices from service lines (same as Reporting.jsx scopeCostMap)
+    const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
+    const quoteLines = reviewServiceLines.filter(s => s.quote_id === quoteId && !s.is_optional);
+    const scopeTotal = TRADES.reduce((tradeSum, trade) => {
+      const tradeItems = quoteLines.filter(s => {
+        if (s.assigned_scopes?.length > 0) return s.assigned_scopes.includes(trade);
+        return (s.scope_labour_prices?.[trade] || 0) > 0;
+      });
+      const subtotalTrade = tradeItems.reduce((sum, s) => {
+        const base = (s.scope_labour_prices?.[trade] || 0) * (s.quantity || 1);
+        return sum + base + (s.include_management_fee ? base * 0.25 : 0);
+      }, 0);
+      return tradeSum + (quote.condo_charge_enabled ? subtotalTrade * 1.10 : subtotalTrade);
+    }, 0);
+
+    const material = quote.material_total || 0;
+    const hdFee = subtotal * 0.12;
+    const additionalHdFee = subtotal * 0.0125;
+    const totalCosts = scopeTotal + material + hdFee + additionalHdFee;
+    if (totalCosts === 0) return null;
+    const margin = ((subtotal - totalCosts) / subtotal) * 100;
     return { margin, subtotal };
   };
 
@@ -523,7 +550,7 @@ export default function Approvals() {
                           const color = nm.margin >= 30 ? 'text-emerald-700' : nm.margin >= 15 ? 'text-amber-700' : 'text-red-700';
                           return (
                             <div className={`mt-1 font-semibold ${color}`}>
-                              Net Margin: {nm.margin.toFixed(1)}% · {formatCurrency(nm.subtotal)} subtotal
+                              Gross Margin (after HD fees): {nm.margin.toFixed(1)}%
                             </div>
                           );
                         })()}
