@@ -22,6 +22,7 @@ import LeadsReportingPanel from '@/components/reporting/LeadsReportingPanel';
 import ProfitMarginTrendChart from '@/components/reporting/ProfitMarginTrendChart';
 import QuoteComparisonAnalytics from '@/components/reporting/CompetingQuoteAnalyticsPanel.jsx';
 import MaterialCostBalanceWidget from '@/components/materialorders/MaterialCostBalanceWidget';
+import DisposalFeeReport from '@/components/reporting/DisposalFeeReport';
 
 const STATUS_COLORS = {
   'New': '#64748b',
@@ -490,6 +491,7 @@ export default function Reporting() {
               <button onClick={() => setActiveTab('commissions')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'commissions' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Commissions</button>
               <button onClick={() => setActiveTab('leads')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'leads' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Leads</button>
               <button onClick={() => setActiveTab('competitor')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'competitor' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Competitor Quotes</button>
+              <button onClick={() => setActiveTab('disposal')} className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === 'disposal' ? 'bg-white shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Waste Mgmt</button>
             </div>
           </div>
         </div>
@@ -514,6 +516,7 @@ export default function Reporting() {
       {activeTab === 'commissions' && <CommissionsPanel soldQuotes={soldQuotes} reportMap={reportMap} />}
       {activeTab === 'leads' && <LeadsReportingPanel />}
       {activeTab === 'competitor' && <QuoteComparisonAnalytics />}
+      {activeTab === 'disposal' && <DisposalFeeReport soldQuotes={soldQuotes} reportMap={reportMap} />}
 
       {activeTab === 'sales' && <>
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
