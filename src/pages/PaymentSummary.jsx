@@ -610,7 +610,7 @@ export default function PaymentSummary() {
                 ) : (
                   <div className="flex flex-wrap gap-x-2 gap-y-3 items-start">
                     {/* Payment installment columns */}
-                    <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0">
+                    <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0 items-start">
                       {[
                         { amount: row.p1, date: row.p1Date, dateField: 'payment_1_date', verified: row.p1Verified, verifyField: 'payment_1_verified', status: row.p1Status, statusField: 'payment_1_status', declinedNotes: row.p1DeclinedNotes, reprocessDate: row.p1ReprocessDate, notesField: 'payment_1_declined_notes', reprocessField: 'payment_1_reprocess_date', label: 'P1' },
                         { amount: row.p2, date: row.p2Date, dateField: 'payment_2_date', verified: row.p2Verified, verifyField: 'payment_2_verified', status: row.p2Status, statusField: 'payment_2_status', declinedNotes: row.p2DeclinedNotes, reprocessDate: row.p2ReprocessDate, notesField: 'payment_2_declined_notes', reprocessField: 'payment_2_reprocess_date', label: 'P2' },
@@ -682,34 +682,6 @@ export default function PaymentSummary() {
                         );
                       })}
 
-                      {/* Add-on payment */}
-                      {row.addonQuotes.length > 0 && (
-                        <div className="flex flex-col gap-1.5 min-w-[180px] bg-purple-50 rounded-lg p-2.5 border border-purple-200">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-purple-700">Add-on</span>
-                            <span className="text-sm font-semibold text-foreground">{formatCurrency(row.addonTotal)}</span>
-                          </div>
-                          <input
-                            type="date"
-                            value={row.addonPaymentDate || ''}
-                            onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
-                            className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
-                          />
-                          <div className="flex items-center gap-1">
-                            <button
-                              title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
-                              onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
-                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
-                                row.addonPaymentVerified ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                              }`}
-                            >
-                              <ShieldCheck className="w-3 h-3" />
-                              {row.addonPaymentVerified ? 'Verified' : 'Verify'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
                       {row.p1EmailSent && (
                         <div className="flex items-center gap-1 text-xs text-emerald-600 self-end pb-1">
                           <CheckCircle2 className="w-3 h-3" />
@@ -775,6 +747,46 @@ export default function PaymentSummary() {
                   </div>
                 )}
               </div>
+              {/* Add-on contracts — sub-row below parent */}
+              {row.addonQuotes.length > 0 && (
+                <div className="border-t bg-purple-50/50 px-4 py-3" onClick={e => e.stopPropagation()}>
+                  <div className="flex flex-wrap gap-x-2 gap-y-3 items-start">
+                    <div className="flex flex-wrap gap-x-1 gap-y-3 flex-1 min-w-0">
+                      {row.addonQuotes.map(addon => (
+                        <div key={addon.id} className="flex flex-col gap-1.5 min-w-[200px] bg-white rounded-lg p-2.5 border border-purple-200">
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              onClick={e => { e.stopPropagation(); navigate(`/quote-preview/${addon.id}`); }}
+                              className="text-xs font-bold text-purple-700 hover:underline"
+                            >
+                              Add-on · {addon.quote_number}
+                            </button>
+                            <span className="text-sm font-semibold text-foreground">{formatCurrency(addon.total || 0)}</span>
+                          </div>
+                          <input
+                            type="date"
+                            value={row.addonPaymentDate || ''}
+                            onChange={e => handleUpdateDate(row, 'addon_payment_date', e.target.value)}
+                            className="h-7 text-xs border border-input rounded px-2 bg-background focus:outline-none focus:ring-1 focus:ring-ring w-full"
+                          />
+                          <div className="flex items-center gap-1">
+                            <button
+                              title={row.addonPaymentVerified ? 'Add-on verified — click to remove' : 'Click to verify add-on payment'}
+                              onClick={() => handleToggleVerified(row.reportId, 'addon_payment_verified', row.addonPaymentVerified)}
+                              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-semibold transition-colors ${
+                                row.addonPaymentVerified ? 'bg-purple-100 text-purple-700 hover:bg-purple-200' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                              }`}
+                            >
+                              <ShieldCheck className="w-3 h-3" />
+                              {row.addonPaymentVerified ? 'Verified' : 'Verify'}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </Card>
           ))}
         </div>
