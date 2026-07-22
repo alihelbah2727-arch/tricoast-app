@@ -516,7 +516,7 @@ export default function QuoteBuilder() {
     queryFn: () => base44.entities.StoreCatalog.list(null, 200),
   });
 
-  const RENO_TYPES = renoSettings.length > 0
+  const RENO_TYPES = renoSettings.length > 0 && renoSettings[0]?.value
     ? (() => { try { return JSON.parse(renoSettings[0].value); } catch { return DEFAULT_RENO_TYPES; } })()
     : DEFAULT_RENO_TYPES;
 
@@ -724,7 +724,7 @@ export default function QuoteBuilder() {
         };
         if (me.role === 'user' && me.region) {
           updates.region = me.region;
-          updates.tax_rate = effectiveTaxRates[me.region] ?? 13;
+          updates.tax_rate = (effectiveTaxRates || {})[me.region] ?? 13;
         }
         setQuote_raw(prev => ({ ...prev, ...updates }));
       } else if (me.role === 'user') {
