@@ -193,11 +193,20 @@ export default function QuoteBuilder() {
     queryKey: ['quote', id],
     queryFn: async () => {
       try {
+        // Try direct get first (works with RLS by record ID)
         const q = await base44.entities.Quote.get(id);
-        return q ? [q] : null;
-      } catch {
-        return null;
-      }
+        if (q) return [q];
+      } catch {}
+      // Fallback: filter by sales_rep_email match (for quotes where user is assigned rep)
+      try {
+        const me = await base44.auth.me();
+        if (me?.email) {
+          const results = await base44.entities.Quote.filter({ sales_rep_email: me.email });
+          const match = results.find(r => r.id === id);
+          if (match) return [match];
+        }
+      } catch {}
+      return null;
     },
     enabled: !isNew,
     staleTime: 0,
@@ -1024,6 +1033,15 @@ export default function QuoteBuilder() {
     return (
       <div className="flex justify-center py-20">
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!isNew && !loadingQuote && existingQuote === null) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-3">
+        <p className="text-muted-foreground text-sm">Quote not found or you don't have permission to view it.</p>
+        <button onClick={() => navigate(-1)} className="text-sm text-primary hover:underline">Go back</button>
       </div>
     );
   }
