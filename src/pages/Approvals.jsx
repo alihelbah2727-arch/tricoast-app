@@ -343,7 +343,7 @@ export default function Approvals() {
               </span>
             )}
           </TabsTrigger>
-          {(isAdmin || !isSalesManager) && (
+          {!isSalesManager && (
             <TabsTrigger value="scope-reviews" className="gap-2">
               <HardHat className="w-4 h-4" />
               Scope Reviews
@@ -557,7 +557,7 @@ export default function Approvals() {
                       </div>
                     </div>
                     <div className="flex flex-col gap-2 shrink-0">
-                      {review.status === 'Pending' && isAdmin && (
+                      {review.status === 'Pending' && (
                         <div className="flex gap-1.5">
                           <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
                             disabled={loadingReviewQuote === review.id}
