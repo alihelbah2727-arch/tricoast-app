@@ -189,7 +189,7 @@ export default function QuoteBuilder() {
   const isSold = ['Sold', 'Sold Paid in Full'].includes(quote.status);
 
   // Load existing quote
-  const { data: existingQuote, isLoading: loadingQuote } = useQuery({
+  const { data: existingQuote, isLoading: loadingQuote, isFetched: quoteFetched } = useQuery({
     queryKey: ['quote', id],
     queryFn: async () => {
       try {
@@ -209,7 +209,8 @@ export default function QuoteBuilder() {
       return null;
     },
     enabled: !isNew,
-    staleTime: 0,
+    staleTime: 30000,
+    placeholderData: (prev) => prev,
   });
 
   const { data: existingServices = [] } = useQuery({
@@ -726,7 +727,8 @@ export default function QuoteBuilder() {
           updates.tax_rate = effectiveTaxRates[me.region] ?? 13;
         }
         setQuote_raw(prev => ({ ...prev, ...updates }));
-      } else if (me.role === 'user') {
+      } else if (me.role === 'user' && quoteLoaded.current) {
+        // Only sync name AFTER the quote has been loaded from DB, not before
         const latestName = me.display_name || me.full_name || '';
         setQuote_raw(prev => {
           if (prev.sales_rep_email !== me.email) return prev;
@@ -737,7 +739,7 @@ export default function QuoteBuilder() {
         });
       }
     });
-  }, [isNew]);
+  }, [isNew, quoteLoaded.current]);
 
   const { data: commissionSlabs = [] } = useQuery({
     queryKey: ['commissionSlabs'],
@@ -1037,7 +1039,7 @@ export default function QuoteBuilder() {
     );
   }
 
-  if (!isNew && !loadingQuote && !existingQuote) {
+  if (!isNew && quoteFetched && !loadingQuote && !existingQuote) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3">
         <p className="text-muted-foreground text-sm">Quote not found or you don't have permission to view it.</p>
