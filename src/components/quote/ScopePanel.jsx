@@ -93,10 +93,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
   const sendAttachQuotePdf = attachQuotePdf;
 
   const [sendingReview, setSendingReview] = useState(null); // trade being sent for review
+  const [sentReviews, setSentReviews] = useState(new Set()); // trades that have been sent this session
 
   const sendForAdminReview = async (trade) => {
     setSendingReview(trade);
-    toast.success(`${trade} scope sent for admin review`);
+    toast.success(`${trade} scope review request sent to admin`);
     try {
       const reviewerName = user?.full_name || user?.email || 'Scheduling';
       const appUrl = window.location.origin;
@@ -152,6 +153,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
       toast.error('Failed to send review request');
     } finally {
       setSendingReview(null);
+      setSentReviews(prev => new Set([...prev, trade]));
     }
   };
 
@@ -653,12 +655,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, isSalesRep 
                     <Button
                       size="sm"
                       variant="outline"
-                      className="gap-1.5 text-xs h-8 border-amber-300 text-amber-700 hover:bg-amber-50"
+                      className={`gap-1.5 text-xs h-8 transition-colors ${
+                        sentReviews.has(trade)
+                          ? 'border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-50'
+                          : 'border-amber-300 text-amber-700 hover:bg-amber-50'
+                      }`}
                       onClick={() => sendForAdminReview(trade)}
                       disabled={sendingReview === trade}
                     >
-                      {sendingReview === trade ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                      Request Review
+                      {sendingReview === trade
+                        ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        : sentReviews.has(trade)
+                          ? '✓ Sent'
+                          : 'Request Review'
+                      }
                     </Button>
                   )}
                   {localStartDates[trade] && (
