@@ -343,7 +343,7 @@ export default function Approvals() {
               </span>
             )}
           </TabsTrigger>
-          {!isSalesManager && (
+          {(isAdmin || !isSalesManager) && (
             <TabsTrigger value="scope-reviews" className="gap-2">
               <HardHat className="w-4 h-4" />
               Scope Reviews
