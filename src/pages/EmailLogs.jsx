@@ -57,13 +57,15 @@ export default function EmailLogs() {
     setPreviewError(null);
     setPreviewLoading(true);
     try {
-      // If we stored the PDF URL at send time, use it directly (exact snapshot sent to customer)
+      // If we stored the PDF URL at send time, use it directly — open in new tab (exact snapshot sent to customer)
       if (log.pdf_url) {
-        setPreviewUrl(log.pdf_url);
+        window.open(log.pdf_url, '_blank');
         setPreviewLoading(false);
+        setPreviewLog(null);
         return;
       }
 
+      // Otherwise regenerate from current data
       const quoteId = await resolveQuoteId(log);
       if (!quoteId) {
         setPreviewError('Quote not found — this log entry has no linked quote.');
@@ -284,7 +286,10 @@ export default function EmailLogs() {
                                className="h-7 text-xs gap-1.5"
                                onClick={e => openPreview(log, e)}
                              >
-                               <Eye className="w-3 h-3" /> Preview {log.type === 'contract' ? 'Contract' : 'Quote'} PDF
+                               {log.pdf_url
+                                 ? <><ExternalLink className="w-3 h-3" /> Open Sent PDF</>
+                                 : <><Eye className="w-3 h-3" /> Preview {log.type === 'contract' ? 'Contract' : 'Quote'} PDF</>
+                               }
                              </Button>
                            )}
                            {log.quote_id && (
