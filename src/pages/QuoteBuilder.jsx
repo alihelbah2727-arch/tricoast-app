@@ -540,6 +540,7 @@ export default function QuoteBuilder() {
   useEffect(() => {
     if (!existingQuote || existingQuote.length === 0) return;
     const q = existingQuote[0];
+    if (!q) return;
     const correctTaxRate = q.region && effectiveTaxRates[q.region] !== undefined
       ? effectiveTaxRates[q.region]
       : (q.tax_rate ?? 13);
