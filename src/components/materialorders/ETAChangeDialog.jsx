@@ -8,12 +8,11 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 
 const REASON_CODES = [
-  'Supplier delay / backorder',
-  'Order cancelled and reordered',
-  'Incorrect ETA entered originally',
-  'Customer schedule change',
-  'Weather or shipping disruption',
-  'Vendor communication update',
+  'Delayed by Home Depot',
+  'Material list outstanding',
+  'Not available',
+  'Available time of order, got cancelled and not available',
+  'Special order awaiting ETA',
   'Other',
 ];
 
