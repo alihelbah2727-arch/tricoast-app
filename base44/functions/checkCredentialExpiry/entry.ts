@@ -41,6 +41,17 @@ Deno.serve(async (req) => {
     const alertItems = [...expiringSoon, ...expired];
 
     if (alertItems.length > 0) {
+      // Fetch users with data_admin or finance role
+      const allUsers = await base44.asServiceRole.entities.User.list(null, 500);
+      const recipients = allUsers
+        .filter(u => u.role === 'data_admin' || u.role === 'finance')
+        .map(u => u.email)
+        .filter(Boolean);
+
+      if (recipients.length === 0) {
+        console.warn('No data_admin or finance users found to notify');
+      }
+
       // Fetch vendor/installer names for context
       const rows = alertItems.map(c => {
         const expiryStr = c.expiry_date ? new Date(c.expiry_date).toLocaleDateString('en-CA') : 'N/A';
@@ -73,15 +84,17 @@ Deno.serve(async (req) => {
       `;
 
       const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
-      const { error: sendError } = await resend.emails.send({
-        from: 'Tri Coast OS <onboarding@resend.dev>',
-        to: 'operations@tricoastrenovations.com',
-        subject: `⚠️ ${alertItems.length} Vendor Credential(s) Expiring or Expired`,
-        html: body,
-      });
-      if (sendError) {
-        console.error('Resend error:', sendError);
-        throw new Error(sendError.message);
+      const toList = recipients.length > 0 ? recipients : ['operations@tricoastrenovations.com'];
+      for (const to of toList) {
+        const { error: sendError } = await resend.emails.send({
+          from: 'Tri Coast OS <onboarding@resend.dev>',
+          to,
+          subject: `⚠️ ${alertItems.length} Vendor Credential(s) Expiring or Expired`,
+          html: body,
+        });
+        if (sendError) {
+          console.error(`Resend error sending to ${to}:`, sendError);
+        }
       }
 
       // Mark alerts as sent
