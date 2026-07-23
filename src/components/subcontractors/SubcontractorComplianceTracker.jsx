@@ -51,6 +51,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'subcontractor' | 'installer'
+  const [tradeFilter, setTradeFilter] = useState('');
   const [gapFilter, setGapFilter] = useState(''); // 'complete' | 'incomplete' | 'expiredInsurance' | 'missingWsib' | 'missingHst' | 'missingLicense'
 
   const { data: credentials = [] } = useQuery({
@@ -230,6 +231,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       if (gapNameSet && !gapNameSet.has(r.name)) return false;
       if (statusFilter && r.status !== statusFilter) return false;
       if (typeFilter !== 'all' && r.entityType !== typeFilter) return false;
+      if (tradeFilter && r.trade !== tradeFilter) return false;
       if (search) {
         const s = search.toLowerCase();
         if (!r.name.toLowerCase().includes(s) && !(r.parentName || '').toLowerCase().includes(s) && !r.docType.toLowerCase().includes(s)) return false;
@@ -239,7 +241,12 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       const order = { expired: 0, expiring: 1, valid: 2, none: 3 };
       return (order[a.status] ?? 3) - (order[b.status] ?? 3);
     });
-  }, [rows, statusFilter, typeFilter, search, gapNameSet]);
+  }, [rows, statusFilter, typeFilter, tradeFilter, search, gapNameSet]);
+
+  const trades = useMemo(() => {
+    const t = new Set(rows.map(r => r.trade).filter(Boolean));
+    return Array.from(t).sort();
+  }, [rows]);
 
   // Summary counts
   const summary = useMemo(() => ({
@@ -302,6 +309,24 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
           </button>
         ))}
       </div>
+
+      {/* Trade filter */}
+      {trades.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-muted-foreground">Trade:</span>
+          <button
+            onClick={() => setTradeFilter('')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${!tradeFilter ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+          >All</button>
+          {trades.map(t => (
+            <button
+              key={t}
+              onClick={() => setTradeFilter(prev => prev === t ? '' : t)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${tradeFilter === t ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+            >{t}</button>
+          ))}
+        </div>
+      )}
 
       {/* Search + type filter */}
       <div className="flex gap-2 flex-wrap">
