@@ -190,20 +190,6 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
     return result;
   }, [subcontractors, credentials, installers, region]);
 
-  // Gap filter name set lookup
-  const gapNameSet = useMemo(() => {
-    if (!gapFilter) return null;
-    const map = {
-      complete: gapMetrics.completeNames,
-      incomplete: gapMetrics.incompleteNames,
-      expiredInsurance: gapMetrics.expiredInsuranceNames,
-      missingWsib: gapMetrics.missingWsibNames,
-      missingHst: gapMetrics.missingHstNames,
-      missingLicense: gapMetrics.missingLicenseNames,
-    };
-    return map[gapFilter] || null;
-  }, [gapFilter, gapMetrics]);
-
   // Filter
   const filtered = useMemo(() => {
     return rows.filter(r => {
@@ -219,7 +205,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       const order = { expired: 0, expiring: 1, valid: 2, none: 3 };
       return (order[a.status] ?? 3) - (order[b.status] ?? 3);
     });
-  }, [rows, statusFilter, typeFilter, search]);
+  }, [rows, statusFilter, typeFilter, search, gapNameSet]);
 
   // Summary counts
   const summary = useMemo(() => ({
@@ -278,6 +264,20 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
     return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense,
       completeNames, incompleteNames, expiredInsuranceNames, missingWsibNames, missingHstNames, missingLicenseNames };
   }, [subcontractors, region]);
+
+  // Gap filter name set lookup
+  const gapNameSet = useMemo(() => {
+    if (!gapFilter) return null;
+    const map = {
+      complete: gapMetrics.completeNames,
+      incomplete: gapMetrics.incompleteNames,
+      expiredInsurance: gapMetrics.expiredInsuranceNames,
+      missingWsib: gapMetrics.missingWsibNames,
+      missingHst: gapMetrics.missingHstNames,
+      missingLicense: gapMetrics.missingLicenseNames,
+    };
+    return map[gapFilter] || null;
+  }, [gapFilter, gapMetrics]);
 
   return (
     <div className="space-y-4">
