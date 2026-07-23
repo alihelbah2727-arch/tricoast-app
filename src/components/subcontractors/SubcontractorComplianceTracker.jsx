@@ -9,7 +9,9 @@ const REGIONS = ['All Regions', 'Ontario', 'British Columbia', 'Calgary', 'Edmon
 
 function getDaysLeft(dateStr) {
   if (!dateStr) return null;
-  return differenceInDays(new Date(dateStr), new Date());
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return null;
+  return differenceInDays(d, new Date());
 }
 
 function getStatusFromDays(daysLeft) {
@@ -302,7 +304,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
                   <StatusBadge status={row.status} />
                   {row.expiry ? (
                     <div>
-                      <p className="text-xs font-medium text-foreground">{format(new Date(row.expiry), 'MMM d, yyyy')}</p>
+                      {(() => { const d = new Date(row.expiry); return isNaN(d.getTime()) ? null : <p className="text-xs font-medium text-foreground">{format(d, 'MMM d, yyyy')}</p>; })()}
                       <DaysLabel daysLeft={row.daysLeft} />
                     </div>
                   ) : (
