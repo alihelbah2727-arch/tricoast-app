@@ -190,13 +190,6 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
     return result;
   }, [subcontractors, credentials, installers, region]);
 
-  // Summary counts
-  const summary = useMemo(() => ({
-    expired:  rows.filter(r => r.status === 'expired').length,
-    expiring: rows.filter(r => r.status === 'expiring').length,
-    valid:    rows.filter(r => r.status === 'valid').length,
-  }), [rows]);
-
   // Per-subcontractor gap metrics
   const gapMetrics = useMemo(() => {
     const scopedSubs = subcontractors.filter(s =>
@@ -206,7 +199,6 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
     let complete = 0, expiredInsurance = 0, missingWsib = 0, missingHst = 0, missingLicense = 0;
     const completeNames = new Set(), incompleteNames = new Set(), expiredInsuranceNames = new Set(),
       missingWsibNames = new Set(), missingHstNames = new Set(), missingLicenseNames = new Set();
-
     scopedSubs.forEach(s => {
       const liabilityOk = s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) >= 0;
       const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
@@ -248,6 +240,13 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       return (order[a.status] ?? 3) - (order[b.status] ?? 3);
     });
   }, [rows, statusFilter, typeFilter, search, gapNameSet]);
+
+  // Summary counts
+  const summary = useMemo(() => ({
+    expired:  rows.filter(r => r.status === 'expired').length,
+    expiring: rows.filter(r => r.status === 'expiring').length,
+    valid:    rows.filter(r => r.status === 'valid').length,
+  }), [rows]);
 
   return (
     <div className="space-y-4">
