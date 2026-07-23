@@ -309,16 +309,33 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "scheduling",
-            "hr",
-            "po_orderer"
-          ]
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
         }
-      }
+      ]
     },
     "read": {
       "$or": [
@@ -327,16 +344,37 @@
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "scheduling",
-                "hr",
-                "po_orderer",
-                "project_manager",
-                "finance"
-              ]
-            }
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
           }
         }
       ]
@@ -348,14 +386,27 @@
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "scheduling",
-                "hr",
-                "po_orderer"
-              ]
-            }
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
           }
         }
       ]
