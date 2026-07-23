@@ -190,6 +190,48 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
     return result;
   }, [subcontractors, credentials, installers, region]);
 
+  // Summary counts
+  const summary = useMemo(() => ({
+    expired:  rows.filter(r => r.status === 'expired').length,
+    expiring: rows.filter(r => r.status === 'expiring').length,
+    valid:    rows.filter(r => r.status === 'valid').length,
+  }), [rows]);
+
+  // Per-subcontractor gap metrics
+  const gapMetrics = useMemo(() => {
+    const scopedSubs = subcontractors.filter(s =>
+      region === 'All Regions' || (s.region || '') === region
+    );
+    const total = scopedSubs.length;
+    let complete = 0, expiredInsurance = 0, missingWsib = 0, missingHst = 0, missingLicense = 0;
+    const completeNames = new Set(), incompleteNames = new Set(), expiredInsuranceNames = new Set(),
+      missingWsibNames = new Set(), missingHstNames = new Set(), missingLicenseNames = new Set();
+
+    scopedSubs.forEach(s => {
+      const liabilityOk = s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) >= 0;
+      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
+      const hstOk = !!(s.hst_number);
+      const licenseOk = !!(s.license_number || s.license_document_url);
+      if (liabilityOk && wsibOk && hstOk && licenseOk) { complete++; completeNames.add(s.name); } else incompleteNames.add(s.name);
+      if (s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) < 0) { expiredInsurance++; expiredInsuranceNames.add(s.name); }
+      if (!wsibOk) { missingWsib++; missingWsibNames.add(s.name); }
+      if (!hstOk) { missingHst++; missingHstNames.add(s.name); }
+      if (!licenseOk) { missingLicense++; missingLicenseNames.add(s.name); }
+    });
+    return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense,
+      completeNames, incompleteNames, expiredInsuranceNames, missingWsibNames, missingHstNames, missingLicenseNames };
+  }, [subcontractors, region]);
+
+  const gapNameSet = useMemo(() => {
+    if (!gapFilter) return null;
+    const map = {
+      complete: gapMetrics.completeNames, incomplete: gapMetrics.incompleteNames,
+      expiredInsurance: gapMetrics.expiredInsuranceNames, missingWsib: gapMetrics.missingWsibNames,
+      missingHst: gapMetrics.missingHstNames, missingLicense: gapMetrics.missingLicenseNames,
+    };
+    return map[gapFilter] || null;
+  }, [gapFilter, gapMetrics]);
+
   // Filter
   const filtered = useMemo(() => {
     return rows.filter(r => {
@@ -206,78 +248,6 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       return (order[a.status] ?? 3) - (order[b.status] ?? 3);
     });
   }, [rows, statusFilter, typeFilter, search, gapNameSet]);
-
-  // Summary counts
-  const summary = useMemo(() => ({
-    expired:  rows.filter(r => r.status === 'expired').length,
-    expiring: rows.filter(r => r.status === 'expiring').length,
-    valid:    rows.filter(r => r.status === 'valid').length,
-  }), [rows]);
-
-  // Per-subcontractor gap metrics (scoped to visible region)
-  const gapMetrics = useMemo(() => {
-    const scopedSubs = subcontractors.filter(s =>
-      region === 'All Regions' || (s.region || '') === region
-    );
-    const total = scopedSubs.length;
-
-    let complete = 0;
-    let expiredInsurance = 0;
-    let missingWsib = 0;
-    let missingHst = 0;
-    let missingLicense = 0;
-
-    scopedSubs.forEach(s => {
-      const liabilityOk = s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) >= 0;
-      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
-      const hstOk = !!(s.hst_number);
-      const licenseOk = !!(s.license_number || s.license_document_url);
-
-      if (liabilityOk && wsibOk && hstOk && licenseOk) complete++;
-      if (s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) < 0) expiredInsurance++;
-      if (!wsibOk) missingWsib++;
-      if (!hstOk) missingHst++;
-      if (!licenseOk) missingLicense++;
-    });
-
-    // Build sets of names per gap for filtering
-    const completeNames = new Set();
-    const incompleteNames = new Set();
-    const expiredInsuranceNames = new Set();
-    const missingWsibNames = new Set();
-    const missingHstNames = new Set();
-    const missingLicenseNames = new Set();
-
-    scopedSubs.forEach(s => {
-      const liabilityOk = s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) >= 0;
-      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
-      const hstOk = !!(s.hst_number);
-      const licenseOk = !!(s.license_number || s.license_document_url);
-
-      if (liabilityOk && wsibOk && hstOk && licenseOk) completeNames.add(s.name); else incompleteNames.add(s.name);
-      if (s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) < 0) expiredInsuranceNames.add(s.name);
-      if (!wsibOk) missingWsibNames.add(s.name);
-      if (!hstOk) missingHstNames.add(s.name);
-      if (!licenseOk) missingLicenseNames.add(s.name);
-    });
-
-    return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense,
-      completeNames, incompleteNames, expiredInsuranceNames, missingWsibNames, missingHstNames, missingLicenseNames };
-  }, [subcontractors, region]);
-
-  // Gap filter name set lookup
-  const gapNameSet = useMemo(() => {
-    if (!gapFilter) return null;
-    const map = {
-      complete: gapMetrics.completeNames,
-      incomplete: gapMetrics.incompleteNames,
-      expiredInsurance: gapMetrics.expiredInsuranceNames,
-      missingWsib: gapMetrics.missingWsibNames,
-      missingHst: gapMetrics.missingHstNames,
-      missingLicense: gapMetrics.missingLicenseNames,
-    };
-    return map[gapFilter] || null;
-  }, [gapFilter, gapMetrics]);
 
   return (
     <div className="space-y-4">
