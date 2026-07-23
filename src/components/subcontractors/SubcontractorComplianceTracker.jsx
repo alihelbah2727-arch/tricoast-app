@@ -51,6 +51,7 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'subcontractor' | 'installer'
+  const [gapFilter, setGapFilter] = useState(''); // 'complete' | 'incomplete' | 'expiredInsurance' | 'missingWsib' | 'missingHst' | 'missingLicense'
 
   const { data: credentials = [] } = useQuery({
     queryKey: ['all-vendor-credentials'],
@@ -189,9 +190,24 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
     return result;
   }, [subcontractors, credentials, installers, region]);
 
+  // Gap filter name set lookup
+  const gapNameSet = useMemo(() => {
+    if (!gapFilter) return null;
+    const map = {
+      complete: gapMetrics.completeNames,
+      incomplete: gapMetrics.incompleteNames,
+      expiredInsurance: gapMetrics.expiredInsuranceNames,
+      missingWsib: gapMetrics.missingWsibNames,
+      missingHst: gapMetrics.missingHstNames,
+      missingLicense: gapMetrics.missingLicenseNames,
+    };
+    return map[gapFilter] || null;
+  }, [gapFilter, gapMetrics]);
+
   // Filter
   const filtered = useMemo(() => {
     return rows.filter(r => {
+      if (gapNameSet && !gapNameSet.has(r.name)) return false;
       if (statusFilter && r.status !== statusFilter) return false;
       if (typeFilter !== 'all' && r.entityType !== typeFilter) return false;
       if (search) {
@@ -238,7 +254,29 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       if (!licenseOk) missingLicense++;
     });
 
-    return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense };
+    // Build sets of names per gap for filtering
+    const completeNames = new Set();
+    const incompleteNames = new Set();
+    const expiredInsuranceNames = new Set();
+    const missingWsibNames = new Set();
+    const missingHstNames = new Set();
+    const missingLicenseNames = new Set();
+
+    scopedSubs.forEach(s => {
+      const liabilityOk = s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) >= 0;
+      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
+      const hstOk = !!(s.hst_number);
+      const licenseOk = !!(s.license_number || s.license_document_url);
+
+      if (liabilityOk && wsibOk && hstOk && licenseOk) completeNames.add(s.name); else incompleteNames.add(s.name);
+      if (s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) < 0) expiredInsuranceNames.add(s.name);
+      if (!wsibOk) missingWsibNames.add(s.name);
+      if (!hstOk) missingHstNames.add(s.name);
+      if (!licenseOk) missingLicenseNames.add(s.name);
+    });
+
+    return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense,
+      completeNames, incompleteNames, expiredInsuranceNames, missingWsibNames, missingHstNames, missingLicenseNames };
   }, [subcontractors, region]);
 
   return (
@@ -260,17 +298,21 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
       {/* Completeness + gap cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Complete',             value: gapMetrics.complete,         cls: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
-          { label: 'Incomplete',           value: gapMetrics.incomplete,       cls: 'bg-slate-50 border-slate-200 text-slate-600' },
-          { label: 'Expired Insurance',    value: gapMetrics.expiredInsurance, cls: 'bg-red-50 border-red-200 text-red-700' },
-          { label: 'Missing WSIB/WCB',     value: gapMetrics.missingWsib,      cls: 'bg-orange-50 border-orange-200 text-orange-700' },
-          { label: 'Missing GST/HST',      value: gapMetrics.missingHst,       cls: 'bg-purple-50 border-purple-200 text-purple-700' },
-          { label: 'Missing Trade Licence',value: gapMetrics.missingLicense,   cls: 'bg-amber-50 border-amber-200 text-amber-700' },
-        ].map(({ label, value, cls }) => (
-          <div key={label} className={`rounded-xl p-3 border text-center ${cls}`}>
+          { key: 'complete',        label: 'Complete',              value: gapMetrics.complete,         cls: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
+          { key: 'incomplete',      label: 'Incomplete',            value: gapMetrics.incomplete,       cls: 'bg-slate-50 border-slate-200 text-slate-600' },
+          { key: 'expiredInsurance',label: 'Expired Insurance',     value: gapMetrics.expiredInsurance, cls: 'bg-red-50 border-red-200 text-red-700' },
+          { key: 'missingWsib',     label: 'Missing WSIB/WCB',      value: gapMetrics.missingWsib,      cls: 'bg-orange-50 border-orange-200 text-orange-700' },
+          { key: 'missingHst',      label: 'Missing GST/HST',       value: gapMetrics.missingHst,       cls: 'bg-purple-50 border-purple-200 text-purple-700' },
+          { key: 'missingLicense',  label: 'Missing Trade Licence', value: gapMetrics.missingLicense,   cls: 'bg-amber-50 border-amber-200 text-amber-700' },
+        ].map(({ key, label, value, cls }) => (
+          <button
+            key={key}
+            onClick={() => setGapFilter(prev => prev === key ? '' : key)}
+            className={`rounded-xl p-3 border text-center transition-all cursor-pointer hover:opacity-80 ${cls} ${gapFilter === key ? 'ring-2 ring-offset-1 ring-current' : ''}`}
+          >
             <p className="text-2xl font-bold">{value}</p>
             <p className="text-xs font-medium leading-tight mt-0.5">{label}</p>
-          </div>
+          </button>
         ))}
       </div>
 
