@@ -43,13 +43,14 @@ Deno.serve(async (req) => {
     if (alertItems.length > 0) {
       // Fetch users with data_admin or finance role
       const allUsers = await base44.asServiceRole.entities.User.list(null, 500);
-      const recipients = allUsers
+      let recipients = allUsers
         .filter(u => u.role === 'data_admin' || u.role === 'finance')
         .map(u => u.email)
         .filter(Boolean);
 
       if (recipients.length === 0) {
-        console.warn('No data_admin or finance users found to notify');
+        console.warn('No data_admin or finance users found, falling back to admin role');
+        recipients = allUsers.filter(u => u.role === 'admin').map(u => u.email).filter(Boolean);
       }
 
       // Fetch vendor/installer names for context
