@@ -1043,15 +1043,33 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       <label className="text-xs text-muted-foreground mb-1 block">Description</label>
                       <textarea
                         className="w-full min-h-[3.5rem] px-3 py-1.5 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
-                        defaultValue={item.description}
+                        value={item.description || ''}
                         key={`desc-${item._key || item.id}`}
-                        onBlur={e => updateRow(idx, 'description', e.target.value)}
                         onChange={e => {
                           const el = e.target;
                           const val = el.value;
                           const start = el.selectionStart;
                           const end = el.selectionEnd;
-                          updateRow(idx, 'description', val);
+                          // Update description and sync trade-specific desc fields so scope docs reflect the edit
+                          setServiceItems(prev => {
+                            const updated = [...prev];
+                            const item = updated[idx];
+                            // Determine which trades this item belongs to
+                            const assignedTrades = item.assigned_scopes?.length > 0
+                              ? item.assigned_scopes
+                              : Object.entries(item.scope_labour_prices || {}).filter(([, v]) => v > 0).map(([k]) => k);
+                            const tradeDescUpdates = {};
+                            if (assignedTrades.includes('Labour')) tradeDescUpdates.labour_description = val;
+                            if (assignedTrades.includes('Plumbing')) tradeDescUpdates.plumbing_description = val;
+                            if (assignedTrades.includes('Electrical')) tradeDescUpdates.electrical_description = val;
+                            if (assignedTrades.includes('HVAC')) tradeDescUpdates.hvac_description = val;
+                            // Clear scope_description overrides for affected trades so the edited description wins
+                            let scopeDesc = {};
+                            try { scopeDesc = item.scope_description ? JSON.parse(item.scope_description) : {}; } catch {}
+                            assignedTrades.forEach(t => { delete scopeDesc[t]; });
+                            updated[idx] = { ...item, description: val, ...tradeDescUpdates, scope_description: Object.keys(scopeDesc).length ? JSON.stringify(scopeDesc) : null };
+                            return updated;
+                          });
                           requestAnimationFrame(() => { if (el) { el.selectionStart = start; el.selectionEnd = end; } });
                         }}
                         placeholder="Description"
