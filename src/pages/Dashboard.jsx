@@ -101,12 +101,8 @@ export default function Dashboard() {
     staleTime: 120000,
   });
 
-  const { data: newLeads = [] } = useQuery({
-    queryKey: ['kpi-new-leads'],
-    queryFn: () => base44.entities.Lead.filter({ status: 'New' }, '-created_date', 100),
-    enabled: !!user && (isAdmin || isSalesManager || isDataAdmin),
-    staleTime: 120000,
-  });
+  // Derive new lead count from activeLeads (already fetched) to avoid the capped-at-100 display bug
+  const newLeads = useMemo(() => activeLeads.filter(l => l.status === 'New'), [activeLeads]);
 
   const { data: materialOrders = [] } = useQuery({
     queryKey: ['material-orders-home-kpi'],
