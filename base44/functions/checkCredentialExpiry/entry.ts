@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
     today.setHours(0, 0, 0, 0);
 
     const tenDaysFromNow = new Date(today);
-    tenDaysFromNow.setDate(tenDaysFromNow.getDate() + 10);
+    tenDaysFromNow.setDate(tenDaysFromNow.getDate() + 30);
 
     const expiringSoon = [];
     const expired = [];
@@ -44,12 +44,12 @@ Deno.serve(async (req) => {
       // Fetch vendor/installer names for context
       const rows = alertItems.map(c => {
         const expiryStr = c.expiry_date ? new Date(c.expiry_date).toLocaleDateString('en-CA') : 'N/A';
-        const statusLabel = c.status === 'Expired' ? '🔴 EXPIRED' : '🟡 Expiring in ≤10 days';
+        const statusLabel = c.status === 'Expired' ? '🔴 EXPIRED' : '🟡 Expiring in ≤30 days';
         return `<tr style="border-bottom:1px solid #eee;">
           <td style="padding:8px 12px;">${c.owner_name || c.owner_id}</td>
           <td style="padding:8px 12px;">${c.credential_type}${c.credential_label ? ' – ' + c.credential_label : ''}</td>
           <td style="padding:8px 12px;">${expiryStr}</td>
-          <td style="padding:8px 12px;font-weight:600;">${statusLabel}</td>
+          <td style="padding:8px 12px;font-weight:600;">${statusLabel.replace('≤10 days', '≤30 days')}</td>
         </tr>`;
       }).join('');
 
