@@ -35,6 +35,10 @@
       "type": "boolean",
       "default": false
     },
+    "is_hidden_from_subcontractor": {
+      "type": "boolean",
+      "default": false
+    },
     "assigned_contractor_name": {
       "type": "string",
       "description": "Name of the contractor assigned to this specific line item"
@@ -46,37 +50,8 @@
     "line_item_name"
   ],
   "rls": {
-    "create": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "scheduling",
-            "project_manager"
-          ]
-        }
-      }
-    },
-    "read": {
-      "$or": [
-        {
-          "data.quote_id": {
-            "$exists": true
-          }
-        },
-        {
-          "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "scheduling",
-                "project_manager"
-              ]
-            }
-          }
-        }
-      ]
-    },
+    "create": true,
+    "read": true,
     "update": null,
     "delete": {
       "user_condition": {
