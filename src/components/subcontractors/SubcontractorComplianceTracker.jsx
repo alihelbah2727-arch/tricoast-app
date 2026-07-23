@@ -212,6 +212,35 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
     valid:    rows.filter(r => r.status === 'valid').length,
   }), [rows]);
 
+  // Per-subcontractor gap metrics (scoped to visible region)
+  const gapMetrics = useMemo(() => {
+    const scopedSubs = subcontractors.filter(s =>
+      region === 'All Regions' || (s.region || '') === region
+    );
+    const total = scopedSubs.length;
+
+    let complete = 0;
+    let expiredInsurance = 0;
+    let missingWsib = 0;
+    let missingHst = 0;
+    let missingLicense = 0;
+
+    scopedSubs.forEach(s => {
+      const liabilityOk = s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) >= 0;
+      const wsibOk = !!(s.wsib_expiry || s.wsib_document_url);
+      const hstOk = !!(s.hst_number);
+      const licenseOk = !!(s.license_number || s.license_document_url);
+
+      if (liabilityOk && wsibOk && hstOk && licenseOk) complete++;
+      if (s.liability_insurance_expiry && getDaysLeft(s.liability_insurance_expiry) < 0) expiredInsurance++;
+      if (!wsibOk) missingWsib++;
+      if (!hstOk) missingHst++;
+      if (!licenseOk) missingLicense++;
+    });
+
+    return { total, complete, incomplete: total - complete, expiredInsurance, missingWsib, missingHst, missingLicense };
+  }, [subcontractors, region]);
+
   return (
     <div className="space-y-4">
       {/* Region filter */}
@@ -228,7 +257,24 @@ export default function SubcontractorComplianceTracker({ subcontractors = [] }) 
         ))}
       </div>
 
-      {/* Summary cards */}
+      {/* Completeness + gap cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          { label: 'Complete',             value: gapMetrics.complete,         cls: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
+          { label: 'Incomplete',           value: gapMetrics.incomplete,       cls: 'bg-slate-50 border-slate-200 text-slate-600' },
+          { label: 'Expired Insurance',    value: gapMetrics.expiredInsurance, cls: 'bg-red-50 border-red-200 text-red-700' },
+          { label: 'Missing WSIB/WCB',     value: gapMetrics.missingWsib,      cls: 'bg-orange-50 border-orange-200 text-orange-700' },
+          { label: 'Missing GST/HST',      value: gapMetrics.missingHst,       cls: 'bg-purple-50 border-purple-200 text-purple-700' },
+          { label: 'Missing Trade Licence',value: gapMetrics.missingLicense,   cls: 'bg-amber-50 border-amber-200 text-amber-700' },
+        ].map(({ label, value, cls }) => (
+          <div key={label} className={`rounded-xl p-3 border text-center ${cls}`}>
+            <p className="text-2xl font-bold">{value}</p>
+            <p className="text-xs font-medium leading-tight mt-0.5">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Status filter cards */}
       <div className="grid grid-cols-3 gap-3">
         {[
           { key: 'expired',  label: 'Expired',       cls: 'bg-red-50 border-red-200 text-red-700' },
