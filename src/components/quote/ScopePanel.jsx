@@ -349,13 +349,16 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     }));
   };
 
-  const removeItem = (trade, idx) => {
+  const removeItem = async (trade, idx) => {
     const item = (editItems[trade] || [])[idx];
-    // If it's a persisted scope-only item, delete it from the DB immediately
+    // Remove from local edit state immediately
+    const newEdits = (editItems[trade] || []).filter((_, i) => i !== idx);
+    setEditItems(prev => ({ ...prev, [trade]: newEdits }));
+    // If it's a persisted scope-only item, delete from DB and refetch to keep cache in sync
     if (item?._scopeOnly && item?.id && !item?._custom) {
-      base44.entities.ScopeLineItem.delete(item.id).then(() => refetchScopeLineItems());
+      await base44.entities.ScopeLineItem.delete(item.id);
+      await refetchScopeLineItems();
     }
-    setEditItems(prev => ({ ...prev, [trade]: prev[trade].filter((_, i) => i !== idx) }));
   };
 
   const saveItems = async (trade) => {
@@ -598,7 +601,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
             const isExpanded = expandedTrade === trade;
             const tradeAttachments = attachments.filter(a => a.trade === trade);
             const contractor = selectedContractors[trade];
-            const total = getTradeTotal(items, trade);
+            // Use live edit state for total when expanded so new/edited items reflect immediately
+            const displayItems = isExpanded && edits.length > 0 ? edits : items;
+            const total = getTradeTotal(displayItems, trade);
 
           const latestReview = getScopeReviewStatus(trade);
           return (
