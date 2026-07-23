@@ -409,16 +409,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
 
     if (chosen) setContractorAssignedAt(prev => ({ ...prev, [trade]: new Date().toISOString() }));
 
-    // Refetch and sync editItems so newly created items get real IDs and UI reflects DB state
-    const { data: freshScopeItems } = await refetchScopeLineItems();
-    const freshTradeItems = getTradeItems(trade).map(s => {
-      // For regular service items, use our in-memory edits (already saved above)
-      const edited = items.find(e => e.id === s.id && !e._scopeOnly);
-      return edited ? { ...s, ...edited } : s;
-    });
-    // Merge in fresh scope-only items (they now have real IDs)
-    const freshScopeOnly = (freshScopeItems || []).filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
-    const freshRegular = freshTradeItems.filter(s => !s._scopeOnly);
+    // Refetch scope items and rebuild editItems with real IDs
+    const refetchResult = await refetchScopeLineItems();
+    const freshScopeItems = refetchResult?.data || [];
+    const freshScopeOnly = freshScopeItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
+    const freshRegular = items.filter(s => !s._scopeOnly && s.id);
     setEditItems(prev => ({ ...prev, [trade]: [...freshRegular, ...freshScopeOnly] }));
 
     setSavingTrade(null);
