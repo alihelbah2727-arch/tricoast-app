@@ -8,6 +8,7 @@
  * 3. Generic description or line_item_name as final fallback
  */
 export function getScopeDesc(s, trade) {
+  // 1. Explicit per-trade scope_description (set via Scope Panel editor) — highest priority
   if (s.scope_description) {
     try {
       const parsed = typeof s.scope_description === 'string'
@@ -16,11 +17,14 @@ export function getScopeDesc(s, trade) {
       if (parsed[trade]) return parsed[trade];
     } catch {}
   }
+  // 2. User-edited description on the line item — takes priority over catalog trade-specific fields
+  if (s.description) return s.description;
+  // 3. Catalog trade-specific description fields (fallback when no user edit)
   if (trade === 'Plumbing' && s.plumbing_description) return s.plumbing_description;
   if (trade === 'Electrical' && s.electrical_description) return s.electrical_description;
   if (trade === 'HVAC' && s.hvac_description) return s.hvac_description;
   if (trade === 'Labour' && s.labour_description) return s.labour_description;
-  return s.description || s.line_item_name || '';
+  return s.line_item_name || '';
 }
 
 /**
