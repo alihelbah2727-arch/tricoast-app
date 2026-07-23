@@ -307,7 +307,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       const base = getTradePrice(s, trade) * (s.quantity || 1);
       return sum + base + (s.include_management_fee ? base * 0.25 : 0);
     }, 0);
-    return subtotal * (quote.condo_charge_enabled ? 1.10 : 1);
+    if (!condoEnabled) return subtotal;
+    const condoAmt = condoChargeInput > 0 ? condoChargeInput : subtotal * 0.10;
+    return subtotal + condoAmt;
   };
 
   const parseScopeDesc = (s) => {
@@ -888,7 +890,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                         }, 0);
                     const hstRate = quote.tax_rate || 13;
                     const condoCharge = condoEnabled
-                      ? (quote.condo_charge > 0 ? quote.condo_charge : (baseTotal + mgmtTotal) * 0.10)
+                      ? (condoChargeInput > 0 ? condoChargeInput : (baseTotal + mgmtTotal) * 0.10)
                       : 0;
                     const hstAmount = (baseTotal + mgmtTotal + condoCharge) * (hstRate / 100);
                     const grandTotal = baseTotal + mgmtTotal + condoCharge + hstAmount;
