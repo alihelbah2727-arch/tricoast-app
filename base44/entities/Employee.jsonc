@@ -165,14 +165,23 @@
   ],
   "rls": {
     "create": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "hr"
-          ]
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
         }
-      }
+      ]
     },
     "read": {
       "$or": [
@@ -184,13 +193,22 @@
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "hr",
-                "sales_manager"
-              ]
-            }
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
           }
         }
       ]
@@ -205,12 +223,17 @@
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "hr"
-              ]
-            }
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "hr"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
           }
         }
       ]
