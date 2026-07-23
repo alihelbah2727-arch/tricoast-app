@@ -1,0 +1,76 @@
+{
+  "name": "HDSurveyQuestion",
+  "type": "object",
+  "properties": {
+    "hd_question_id": {
+      "type": "string",
+      "description": "Home Depot Question ID"
+    },
+    "question_text": {
+      "type": "string"
+    },
+    "question_type": {
+      "type": "string",
+      "description": "e.g. SingleChoice, MultiChoice, Text, Date"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "version": {
+      "type": "number",
+      "default": 1
+    },
+    "previous_versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question_text": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "changed_at": {
+            "type": "string"
+          }
+        }
+      },
+      "default": []
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "hd_answer_id": {
+            "type": "string"
+          },
+          "answer_text": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "default": [],
+      "description": "Available answer options keyed by HD Answer ID"
+    }
+  },
+  "required": [
+    "hd_question_id",
+    "question_text"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

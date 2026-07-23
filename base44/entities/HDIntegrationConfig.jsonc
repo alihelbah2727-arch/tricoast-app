@@ -1,0 +1,84 @@
+{
+  "name": "HDIntegrationConfig",
+  "type": "object",
+  "properties": {
+    "interface_name": {
+      "type": "string",
+      "description": "e.g. MI_SFIOrderCreate_oa_IB"
+    },
+    "endpoint_url": {
+      "type": "string",
+      "description": "Home Depot target endpoint URL"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "Sandbox",
+        "Production"
+      ],
+      "default": "Sandbox"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": false
+    },
+    "auth_type": {
+      "type": "string",
+      "enum": [
+        "ApiKey",
+        "OAuth",
+        "BasicAuth"
+      ],
+      "default": "ApiKey"
+    },
+    "max_retries": {
+      "type": "number",
+      "default": 3
+    },
+    "retry_delay_seconds": {
+      "type": "number",
+      "default": 30
+    },
+    "timeout_seconds": {
+      "type": "number",
+      "default": 30
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "interface_name"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "data_admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
