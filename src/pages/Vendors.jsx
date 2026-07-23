@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Building2, Plus, Search, Upload, ChevronRight, ChevronDown, GitBranch, ShieldCheck, AlertTriangle, CheckCircle, CornerDownRight, Trash2, Archive, ArchiveRestore, PowerOff, Filter, Users } from 'lucide-react';
+import SubcontractorComplianceTracker from '@/components/subcontractors/SubcontractorComplianceTracker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -40,6 +41,7 @@ export default function Vendors() {
   const [expandedParents, setExpandedParents] = useState({});
   const [statusFilter, setStatusFilter] = useState('active'); // 'active' | 'inactive' | 'archived' | 'all'
   const [tradeFilter, setTradeFilter] = useState('all');
+  const [view, setView] = useState('list'); // 'list' | 'compliance'
 
   const { data: subcontractors = [], isLoading } = useQuery({
     queryKey: ['subcontractors'],
@@ -192,6 +194,9 @@ export default function Vendors() {
               <h1 className="text-lg font-bold truncate">Subcontractors</h1>
             </div>
             <div className="flex gap-1.5 shrink-0">
+              <Button size="sm" variant={view === 'compliance' ? 'default' : 'outline'} className="gap-1.5 h-8 text-xs" onClick={() => setView(v => v === 'compliance' ? 'list' : 'compliance')}>
+                <ShieldCheck className="w-3.5 h-3.5" /> Compliance
+              </Button>
               <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => setBulkDialog(true)}>
                 <Upload className="w-3.5 h-3.5" /> Bulk
               </Button>
@@ -389,9 +394,15 @@ export default function Vendors() {
         </div>
       </div>
 
-      {/* Right: detail panel */}
-      <div className="flex-1 overflow-hidden bg-background">
-        {selected ? (
+      {/* Right: detail panel or compliance tracker */}
+      <div className="flex-1 overflow-y-auto bg-background">
+        {view === 'compliance' ? (
+          <div className="p-6">
+            <h2 className="text-lg font-bold mb-1">Compliance Tracker</h2>
+            <p className="text-sm text-muted-foreground mb-4">All subcontractor and installer credentials, WSIB, liability insurance, and HD badges — filtered by region.</p>
+            <SubcontractorComplianceTracker subcontractors={subcontractors} />
+          </div>
+        ) : selected ? (
           <SubcontractorDetailPanel
             subcontractor={subcontractors.find(s => s.id === selected.id) || selected}
             onEdit={(s) => setFormDialog(s)}
