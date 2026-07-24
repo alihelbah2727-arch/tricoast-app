@@ -57,11 +57,11 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
             <TH right>Plumbing Cost</TH>
             <TH right>Electrical Cost</TH>
             <TH right>HVAC Cost</TH>
-            <TH right>Final Profit</TH>
-            <TH>Profit %</TH>
             <TH right>Disposal Fee</TH>
             <TH right>Material Cost (Pre-Markup)</TH>
             <TH right>Material Cost (w/ Markup)</TH>
+            <TH right>Final Profit</TH>
+            <TH>Profit %</TH>
             <TH right>1st Payment</TH>
             <TH>Date Paid</TH>
             <TH right>2nd Payment</TH>
@@ -115,15 +115,15 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                 <TD right>{formatCurrency(row.plumbing)}</TD>
                 <TD right>{formatCurrency(row.electrical)}</TD>
                 <TD right>{formatCurrency(row.hvac)}</TD>
+                <TD right className="text-orange-600">{formatCurrency(report.disposal_fee != null ? report.disposal_fee : 350)}</TD>
+                <TD right className="text-muted-foreground">{row.materialCostPreMarkup > 0 ? formatCurrency(row.materialCostPreMarkup) : '—'}</TD>
+                <TD right>{formatCurrency(row.material)}</TD>
                 <TD right className={row.profit >= 0 ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>
                   {formatCurrency(row.profit)}
                 </TD>
                 <TD className={parseFloat(row.profitPct) >= 0 ? 'text-emerald-600' : 'text-red-500'}>
                   {row.profitPct}%
                 </TD>
-                <TD right className="text-orange-600">{formatCurrency(report.disposal_fee != null ? report.disposal_fee : 350)}</TD>
-                <TD right className="text-muted-foreground">{row.materialCostPreMarkup > 0 ? formatCurrency(row.materialCostPreMarkup) : '—'}</TD>
-                <TD right>{formatCurrency(row.material)}</TD>
                 <TD right>{report.payment_1_amount ? formatCurrency(report.payment_1_amount) : '—'}</TD>
                 <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(report.payment_1_date)}</TD>
                 <TD right>{report.payment_2_amount ? formatCurrency(report.payment_2_amount) : '—'}</TD>
