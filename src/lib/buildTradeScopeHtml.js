@@ -57,9 +57,6 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     return sum + base * 0.25;
   }, 0);
 
-  // Material cost before markup (shown separately in totals)
-  const materialCostPreMarkup = quote.material_total || 0;
-
   // Use custom condo charge amount if set, otherwise fall back to 10% of trade subtotal
   const condoChargeFixed = quote.condo_charge > 0 ? quote.condo_charge : 0;
   const condoCharge = condoEnabled
@@ -112,7 +109,6 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
       ${showPrices ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
       ${showMgmtFee ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
       ${condoCharge > 0 ? `<div class="totals-row"><span>Condo Charge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
-      ${materialCostPreMarkup > 0 ? `<div class="totals-row"><span>Material Cost (pre-markup)</span><span>${fmt(materialCostPreMarkup)}</span></div>` : ''}
       <div class="totals-row"><span>${taxLabel} (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
       <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>
     </div>` : showMgmtFeeOnly && mgmtFeeTotal > 0 ? `
