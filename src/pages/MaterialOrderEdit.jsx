@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink, PlusCircle } from 'lucide-react';
 import { Combobox } from '@/components/ui/combobox';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -508,6 +508,51 @@ export default function MaterialOrderEdit() {
               <Label className="text-xs text-muted-foreground mb-1.5 block">Order Details / Notes</Label>
               <Textarea value={po.finished_vendor_order_details || ''} onChange={e => setPO(p => ({ ...p, finished_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
             </div>
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <Label className="text-xs text-muted-foreground">Sub-Orders</Label>
+                <button
+                  type="button"
+                  onClick={() => setPO(p => ({ ...p, finished_sub_orders: [...(p.finished_sub_orders || []), { order_number: '', notes: '' }] }))}
+                  className="flex items-center gap-1 text-xs text-primary hover:text-primary/80"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" /> Add Sub-Order
+                </button>
+              </div>
+              <div className="space-y-2">
+                {(po.finished_sub_orders || []).map((sub, idx) => (
+                  <div key={idx} className="flex gap-2 items-start">
+                    <Input
+                      value={sub.order_number}
+                      onChange={e => {
+                        const updated = [...(po.finished_sub_orders || [])];
+                        updated[idx] = { ...updated[idx], order_number: e.target.value };
+                        setPO(p => ({ ...p, finished_sub_orders: updated }));
+                      }}
+                      placeholder="Sub-order number"
+                      className="h-8 text-sm flex-1"
+                    />
+                    <Input
+                      value={sub.notes}
+                      onChange={e => {
+                        const updated = [...(po.finished_sub_orders || [])];
+                        updated[idx] = { ...updated[idx], notes: e.target.value };
+                        setPO(p => ({ ...p, finished_sub_orders: updated }));
+                      }}
+                      placeholder="Notes (optional)"
+                      className="h-8 text-sm flex-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPO(p => ({ ...p, finished_sub_orders: (p.finished_sub_orders || []).filter((_, i) => i !== idx) }))}
+                      className="text-destructive hover:text-destructive/80 mt-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Rough Materials Order */}
@@ -531,6 +576,51 @@ export default function MaterialOrderEdit() {
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Order Details / Notes</Label>
               <Textarea value={po.rough_vendor_order_details || ''} onChange={e => setPO(p => ({ ...p, rough_vendor_order_details: e.target.value }))} placeholder="Paste or type any details from Home Depot..." rows={3} />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <Label className="text-xs text-muted-foreground">Sub-Orders</Label>
+                <button
+                  type="button"
+                  onClick={() => setPO(p => ({ ...p, rough_sub_orders: [...(p.rough_sub_orders || []), { order_number: '', notes: '' }] }))}
+                  className="flex items-center gap-1 text-xs text-primary hover:text-primary/80"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" /> Add Sub-Order
+                </button>
+              </div>
+              <div className="space-y-2">
+                {(po.rough_sub_orders || []).map((sub, idx) => (
+                  <div key={idx} className="flex gap-2 items-start">
+                    <Input
+                      value={sub.order_number}
+                      onChange={e => {
+                        const updated = [...(po.rough_sub_orders || [])];
+                        updated[idx] = { ...updated[idx], order_number: e.target.value };
+                        setPO(p => ({ ...p, rough_sub_orders: updated }));
+                      }}
+                      placeholder="Sub-order number"
+                      className="h-8 text-sm flex-1"
+                    />
+                    <Input
+                      value={sub.notes}
+                      onChange={e => {
+                        const updated = [...(po.rough_sub_orders || [])];
+                        updated[idx] = { ...updated[idx], notes: e.target.value };
+                        setPO(p => ({ ...p, rough_sub_orders: updated }));
+                      }}
+                      placeholder="Notes (optional)"
+                      className="h-8 text-sm flex-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPO(p => ({ ...p, rough_sub_orders: (p.rough_sub_orders || []).filter((_, i) => i !== idx) }))}
+                      className="text-destructive hover:text-destructive/80 mt-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
