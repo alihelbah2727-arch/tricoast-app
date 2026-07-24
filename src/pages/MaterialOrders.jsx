@@ -409,9 +409,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
           {isPurchasing && selectedMaterialIds.size > 0 && (
             <div className="flex items-center gap-3 px-4 py-2 bg-primary/5 border-b border-primary/20">
               <span className="text-xs font-medium text-primary">{selectedMaterialIds.size} selected</span>
-              <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={() => setShowSelectedSendDialog(true)}>
-                <Send className="w-3 h-3" /> Send to Vendor
-              </Button>
               <button className="text-xs text-muted-foreground hover:text-foreground ml-auto" onClick={() => setSelectedMaterialIds(new Set())}>Clear</button>
             </div>
           )}
