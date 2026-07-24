@@ -48,6 +48,7 @@ import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
+import CatalogOverviewDialog from '@/components/quote/CatalogOverviewDialog';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -143,6 +144,7 @@ export default function QuoteBuilder() {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showStrataDialogTop, setShowStrataDialogTop] = useState(false);
   const [showMergeDialog, setShowMergeDialog] = useState(false);
+  const [showCatalogOverview, setShowCatalogOverview] = useState(false);
   const [showPreviewSaveDialog, setShowPreviewSaveDialog] = useState(false);
 
   const GENERAL_PERMIT_ITEM_TOP = {
@@ -1535,7 +1537,17 @@ export default function QuoteBuilder() {
                 <p className="text-xs text-muted-foreground">{serviceItems.length} line items</p>
               </div>
             </div>
-            {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs h-7"
+                onClick={e => { e.stopPropagation(); setShowCatalogOverview(true); }}
+              >
+                <Eye className="w-3.5 h-3.5" /> View Catalog
+              </Button>
+              {servicesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </div>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
@@ -2011,6 +2023,9 @@ export default function QuoteBuilder() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Catalog Overview Dialog */}
+      <CatalogOverviewDialog open={showCatalogOverview} onOpenChange={setShowCatalogOverview} />
 
       {/* Merge Quotes Dialog */}
       <MergeQuotesDialog
