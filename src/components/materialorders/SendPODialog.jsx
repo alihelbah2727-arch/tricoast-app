@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Send, Loader2, X, Plus } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
@@ -12,12 +13,14 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [toEmail, setToEmail] = useState('');
   const [ccEmails, setCcEmails] = useState(['']);
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (open) {
       setToEmail(defaultEmail);
       setCcEmails(['']);
       setSelectedVendorId('');
+      setMessage('');
     }
   }, [open, defaultEmail]);
 
@@ -34,7 +37,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const handleSend = (e) => {
     e.preventDefault();
     const validCcs = ccEmails.filter(cc => cc.trim());
-    onSend(toEmail.trim(), validCcs);
+    onSend(toEmail.trim(), validCcs, message.trim());
   };
 
   return (
@@ -97,6 +100,16 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
                 </div>
               ))}
             </div>
+          </div>
+
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
+            <Textarea
+              placeholder="Add a message to include with the PO email..."
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              className="min-h-[80px] resize-none text-sm"
+            />
           </div>
 
           {poDetails && (
