@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, Hammer, Wrench, MessageSquare, HardHat, Paperclip } from 'lucide-react';
+import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, ChevronDown, ChevronUp, ArrowUpDown, AlertTriangle, Bell, MessageSquare, HardHat, Paperclip } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
@@ -258,11 +258,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [expanded, setExpanded] = useState(false);
   const [creatingPO, setCreatingPO] = useState(false);
   const [showSendDialog, setShowSendDialog] = useState(false);
-  const [sendType, setSendType] = useState(null);
   const [sendingPO, setSendingPO] = useState(false);
-  const [selectedVendorId, setSelectedVendorId] = useState('');
-  const [sendToEmail, setSendToEmail] = useState('');
-  const [sendCcEmails, setSendCcEmails] = useState([]);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
   const [showSelectedSendDialog, setShowSelectedSendDialog] = useState(false);
   const [sendSelectedEmail, setSendSelectedEmail] = useState('');
@@ -300,27 +296,20 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     navigate(`/material-order-edit/${created.id}`);
   };
 
-  const handleSendPO = async (type) => {
-    if (!sendToEmail.trim()) { toast.error('Please enter recipient email'); return; }
+  const handleSendPO = async (toEmail, ccEmails) => {
+    if (!toEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingPO(true);
     try {
-      const vendor = vendorMap[selectedVendorId];
-      const itemsToSend = type === 'finished' || type === 'both' ? materials.filter(m => m.material) : [];
-      const subject = type === 'finished' ? `Finished Materials PO - ${quote.quote_number}` : type === 'both' ? `Complete PO (Materials & Services) - ${quote.quote_number}` : `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
+      const itemsToSend = materials.filter(m => m.material);
       const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-      const itemsHtml = itemsToSend.map((m, i) => `<tr style="background:${i%2===0?'#ffffff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity||1}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material||m.line_item_name}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||m.description||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price||0)*(m.quantity||1)).toFixed(2)}</td></tr>`).join('');
-      const body = `<p>Dear ${vendor?vendor.name:'Vendor'},</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p><p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
-      const recipients = [sendToEmail, ...sendCcEmails.filter(e => e.trim())];
+      const subject = `Finished Materials PO - ${quote.quote_number}`;
+      const itemsHtml = itemsToSend.map((m, i) => `<tr style="background:${i%2===0?'#ffffff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity||1}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||m.description||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price||0)*(m.quantity||1)).toFixed(2)}</td></tr>`).join('');
+      const body = `<p>Dear Vendor,</p><p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p><p><strong>Customer:</strong> ${quote.customer_name}<br/><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p><table style="width:100%;border-collapse:collapse;margin:20px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${itemsHtml}</tbody></table><p>Best regards,<br/>Tri Coast Renovations</p>`;
+      const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
       await base44.functions.invoke('sendEmail', { to: recipients, subject, body });
       toast.success(`PO sent to ${recipients.join(', ')}`);
-      setShowSendDialog(false); setSendType(null); setSelectedVendorId(''); setSendToEmail(''); setSendCcEmails([]);
+      setShowSendDialog(false);
     } catch { toast.error('Failed to send PO'); } finally { setSendingPO(false); }
-  };
-
-  const handleVendorSelect = (vendorId) => {
-    setSelectedVendorId(vendorId);
-    const vendor = vendorMap[vendorId];
-    if (vendor?.email) setSendToEmail(vendor.email);
   };
 
   const toggleMaterial = (id) => {
@@ -503,74 +492,15 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         quoteName={`${quote.quote_number} — ${quote.customer_name}`}
       />
 
-      <Dialog open={showSendDialog} onOpenChange={setShowSendDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Send Purchase Order to Vendor</DialogTitle></DialogHeader>
-          <div className="space-y-3 py-2">
-            {!sendType ? (
-              <>
-                <p className="text-sm text-muted-foreground mb-3">Select PO type to send:</p>
-                <div className="grid grid-cols-1 gap-3">
-                  <Button variant="outline" className="h-auto py-4 px-4 flex items-center gap-3 justify-start" onClick={() => setSendType('finished')}>
-                    <div className="p-2 rounded-lg bg-primary/10"><Hammer className="w-5 h-5 text-primary" /></div>
-                    <div className="text-left"><p className="font-semibold text-sm">Finished Materials PO</p><p className="text-xs text-muted-foreground">Send material allowances & products</p></div>
-                  </Button>
-                  <Button variant="outline" className="h-auto py-4 px-4 flex items-center gap-3 justify-start" onClick={() => setSendType('rough')}>
-                    <div className="p-2 rounded-lg bg-primary/10"><Wrench className="w-5 h-5 text-primary" /></div>
-                    <div className="text-left"><p className="font-semibold text-sm">Rough Materials PO</p><p className="text-xs text-muted-foreground">Send plumbing, electrical & labour</p></div>
-                  </Button>
-                  <Button variant="outline" className="h-auto py-4 px-4 flex items-center gap-3 justify-start" onClick={() => setSendType('both')}>
-                    <div className="p-2 rounded-lg bg-primary/10"><Package className="w-5 h-5 text-primary" /></div>
-                    <div className="text-left"><p className="font-semibold text-sm">Both (Complete PO)</p><p className="text-xs text-muted-foreground">Send all materials and services</p></div>
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center gap-2 mb-3">
-                  <Button variant="ghost" size="sm" onClick={() => setSendType(null)} className="h-6">← Back</Button>
-                  <p className="text-sm font-medium">{sendType === 'finished' ? 'Finished Materials' : sendType === 'rough' ? 'Rough Materials' : 'Complete PO'}</p>
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>
-                  <Select value={selectedVendorId} onValueChange={handleVendorSelect}>
-                    <SelectTrigger><SelectValue placeholder="Choose from existing vendors..." /></SelectTrigger>
-                    <SelectContent>
-                      {Object.keys(vendorMap).length === 0 ? (
-                        <SelectItem value="none">No vendors available</SelectItem>
-                      ) : (
-                        Object.values(vendorMap).filter(v => v.id).map(v => (
-                          <SelectItem key={v.id} value={v.id}>{v.name} {v.trade ? `(${v.trade})` : ''} {v.email ? `— ${v.email}` : ''}</SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">Or Enter Email</Label>
-                  <Input placeholder="vendor@example.com" value={sendToEmail} onChange={e => setSendToEmail(e.target.value)} type="email" />
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional, comma separated)</Label>
-                  <Input placeholder="cc1@example.com, cc2@example.com" value={sendCcEmails.join(', ')} onChange={e => setSendCcEmails(e.target.value.split(',').map(s => s.trim()))} />
-                </div>
-                <div className="bg-muted/50 p-3 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
-                  <p className="text-sm font-medium">{quote.quote_number} — {quote.customer_name}</p>
-                  <p className="text-sm font-semibold mt-1">Total: ${totalAllowance.toFixed(2)}</p>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => { setShowSendDialog(false); setSendType(null); }}>Cancel</Button>
-                  <Button onClick={() => handleSendPO(sendType)} disabled={sendingPO || !sendToEmail.trim()} className="gap-2">
-                    {sendingPO ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                    {sendingPO ? 'Sending...' : 'Send PO'}
-                  </Button>
-                </DialogFooter>
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SendPODialog
+        open={showSendDialog}
+        onClose={() => setShowSendDialog(false)}
+        onSend={handleSendPO}
+        sending={sendingPO}
+        vendors={Object.values(vendorMap).filter(v => v.id)}
+        poDetails={{ quoteNumber: quote.quote_number, customerName: quote.customer_name, total: totalAllowance, itemCount: materials.filter(m => m.material).length }}
+        poNumber={quote.quote_number}
+      />
     </div>
   );
 }

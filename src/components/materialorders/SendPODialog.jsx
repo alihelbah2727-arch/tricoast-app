@@ -3,9 +3,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Send, Loader2, X, Plus } from 'lucide-react';
 
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '' }) {
+// vendors: optional array of {id, name, trade, email} for vendor picker
+// poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], poDetails = null }) {
+  const [selectedVendorId, setSelectedVendorId] = useState('');
   const [toEmail, setToEmail] = useState('');
   const [ccEmails, setCcEmails] = useState(['']);
 
@@ -13,8 +17,15 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
     if (open) {
       setToEmail(defaultEmail);
       setCcEmails(['']);
+      setSelectedVendorId('');
     }
   }, [open, defaultEmail]);
+
+  const handleVendorSelect = (vendorId) => {
+    setSelectedVendorId(vendorId);
+    const vendor = vendors.find(v => v.id === vendorId);
+    if (vendor?.email) setToEmail(vendor.email);
+  };
 
   const addCc = () => setCcEmails(prev => [...prev, '']);
   const updateCc = (idx, val) => setCcEmails(prev => prev.map((e, i) => i === idx ? val : e));
@@ -34,11 +45,29 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          {vendors.length > 0 && (
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Select Vendor (optional)</Label>
+              <Select value={selectedVendorId} onValueChange={handleVendorSelect}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose from existing vendors..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {vendors.map(v => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.name}{v.trade ? ` (${v.trade})` : ''}{v.email ? ` — ${v.email}` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">To <span className="text-destructive">*</span></Label>
             <Input
               type="email"
-              placeholder="customer@email.com"
+              placeholder="vendor@example.com"
               value={toEmail}
               onChange={e => setToEmail(e.target.value)}
             />
@@ -46,7 +75,7 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <Label className="text-xs text-muted-foreground">CC</Label>
+              <Label className="text-xs text-muted-foreground">CC (optional)</Label>
               <button onClick={addCc} className="text-xs text-primary hover:underline flex items-center gap-1">
                 <Plus className="w-3 h-3" /> Add CC
               </button>
@@ -69,11 +98,24 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
               ))}
             </div>
           </div>
+
+          {poDetails && (
+            <div className="bg-muted/50 p-3 rounded-lg">
+              <p className="text-xs text-muted-foreground mb-1">PO Details:</p>
+              <p className="text-sm font-medium">{poDetails.quoteNumber} — {poDetails.customerName}</p>
+              {poDetails.total != null && (
+                <p className="text-sm font-semibold mt-1">Total: ${poDetails.total.toFixed(2)}</p>
+              )}
+              {poDetails.itemCount != null && (
+                <p className="text-xs text-muted-foreground mt-0.5">{poDetails.itemCount} item{poDetails.itemCount !== 1 ? 's' : ''}</p>
+              )}
+            </div>
+          )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSend} disabled={!toEmail.trim()} className="gap-2">
+          <Button onClick={handleSend} disabled={sending || !toEmail.trim()} className="gap-2">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? 'Sending...' : 'Send PO'}
           </Button>
