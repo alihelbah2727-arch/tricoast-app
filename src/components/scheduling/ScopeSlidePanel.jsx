@@ -51,7 +51,7 @@ function CostBreakdown({ quote, services = [] }) {
 
   const rows = [
     { label: 'Services Total', value: quote.service_total },
-    { label: 'Materials Total', value: quote.material_total },
+    { label: 'Materials Total (pre-markup)', value: (quote.material_total || 0) / (1 + (quote.materials_markup_pct || 55) / 100) },
     { label: 'Disposal Fee', value: disposalFee, editable: true },
     quote.management_fee_enabled && { label: '25% Management Fee', value: computedManagementFee },
     quote.condo_charge_enabled && { label: 'Condo Surcharge', value: quote.condo_charge || 0 },
@@ -125,7 +125,7 @@ function CostBreakdown({ quote, services = [] }) {
             });
             const hdFee = (quote.subtotal || 0) * 0.12;
             const additionalHdFee = (quote.subtotal || 0) * 0.0125;
-            const material = quote.material_total || 0;
+            const material = (quote.material_total || 0) / (1 + (quote.materials_markup_pct || 55) / 100);
             const profit = (quote.subtotal || 0) - totalScopeCosts - material - hdFee - additionalHdFee - disposalFee;
             const margin = quote.subtotal > 0 ? (profit / quote.subtotal) * 100 : null;
             const marginColor = margin === null ? 'text-muted-foreground' : margin >= 30 ? 'text-emerald-600' : margin >= 15 ? 'text-amber-600' : 'text-red-500';
