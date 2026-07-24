@@ -43,6 +43,8 @@ export const CONSTRUCTION_ORDER = [
   'Structural / Door Install',
   // Tub/Shower
   'Tub / Shower Area',
+  'Tub/Shower Area 3Pc',
+  'Tub/Shower Area 4Pc',
   // Flooring & Walls
   'Flooring and Wall Install',
   'Floor and Wall Install',
@@ -59,9 +61,11 @@ export const CONSTRUCTION_ORDER = [
   'Painting',
   // Kitchen specific
   'Disposal ',
+  'Disposal',
   'Powder Room',
   'Flooring / Trim / Doors',
   'Kitchen Installation ',
+  'Kitchen Installation',
   'Backsplash',
   'Stairs',
   'Appliances',
@@ -73,6 +77,7 @@ export const CONSTRUCTION_ORDER = [
   'Shower Glass Options',
   // Custom / Tub-to-shower
   'Custom',
+  'Tub to Shower Conversion',
   'Tub-To-Shower',
 ];
 
