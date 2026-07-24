@@ -8,11 +8,14 @@ import { Input } from '@/components/ui/input';
 import { Search, CheckCircle2, Circle, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 
 const CHECKLIST_STEPS = [
-  { key: 'p1_verified',         label: 'P1 Payment Verified',       description: 'Finance has verified the first payment' },
-  { key: 'rough_materials',     label: 'Rough Materials Generated',  description: 'Rough material list created for this job' },
-  { key: 'po_sent',             label: 'PO Sent to Vendor',          description: 'Purchase order emailed to supplier' },
-  { key: 'online_order_placed', label: 'Online Order Date Set',      description: 'Online order date recorded for online-sourced items' },
-  { key: 'materials_arrived',   label: 'Materials Arrived On-Site',  description: 'All materials confirmed received on-site' },
+  { key: 'p1_verified',            label: 'P1 Payment Verified',                     description: 'Finance has verified the first payment' },
+  { key: 'po_sent',                label: 'PO Sent to Vendor',                       description: 'Purchase order emailed to supplier' },
+  { key: 'quotes_received',        label: 'Quotes Received',                         description: 'Quotes received from Home Depot or vendor' },
+  { key: 'online_order_placed',    label: 'Online Order Date Set',                   description: 'Online order date recorded for online-sourced items' },
+  { key: 'rough_materials',        label: 'Rough Materials Generated',               description: 'Rough material list created for this job' },
+  { key: 'rough_approved',         label: 'Rough Materials Approved',                description: 'PM has reviewed and approved the rough materials list' },
+  { key: 'final_order_sent',       label: 'Final Order Sent to Home Depot / Vendor', description: 'Final order submitted to Home Depot or vendor' },
+  { key: 'order_confirmation',     label: 'Confirmation Received',                   description: 'Vendor/HD confirmed they received the order' },
 ];
 
 function StepBadge({ done }) {
@@ -35,14 +38,19 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
     const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === quote.id);
     const allArrived = items.length > 0 && items.every(m => m.received_on_site);
 
+    const roughApproved = roughMaterialLists.filter(r => r.quote_id === quote.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
+
     return {
       p1_verified:         !!report?.payment_1_verified,
-      rough_materials:     hasRoughMaterials,
       po_sent:             anyOrdered,
+      quotes_received:     !!materialOrder?.quotes_received_date,
       online_order_placed: onlineItems.length === 0 || hasOnlineOrderDate,
-      materials_arrived:   !!materialOrder?.materials_arrived_date || allArrived,
+      rough_materials:     hasRoughMaterials,
+      rough_approved:      roughApproved,
+      final_order_sent:    !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
+      order_confirmation:  !!materialOrder?.order_confirmation_received_date,
     };
-  }, [quote, report, materialOrder, materialLineItems, roughMaterialLists]);
+  }, [quote, report, materialOrder, materialLineItems, roughMaterialLists]); // eslint-disable-line
 
   const completedCount = Object.values(steps).filter(Boolean).length;
   const pct = Math.round((completedCount / CHECKLIST_STEPS.length) * 100);
@@ -192,12 +200,16 @@ export default function PurchasingChecklist() {
     const anyOrdered = !!materialOrder?.po_email_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date;
     const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === q.id);
     const allArrived = items.length > 0 && items.every(m => m.received_on_site);
+    const roughApproved = roughMaterialLists.filter(r => r.quote_id === q.id).some(r => r.status === 'approved') || !!materialOrder?.rough_materials_approved_date;
     return [
       !!report?.payment_1_verified,
-      hasRoughMaterials,
       anyOrdered,
+      !!materialOrder?.quotes_received_date,
       hasOnlineOrderDate,
-      !!materialOrder?.materials_arrived_date || allArrived,
+      hasRoughMaterials,
+      roughApproved,
+      !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
+      !!materialOrder?.order_confirmation_received_date,
     ].filter(Boolean).length;
   };
 
