@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Wrench, Hammer, Wind, Zap, Plus } from 'lucide-react';
+import { Search, Wrench, Hammer, Wind, Zap, Plus, ChevronDown, ChevronRight } from 'lucide-react';
 
 const TRADE_COLORS = {
   Labour: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -34,6 +34,15 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [renoFilter, setRenoFilter] = useState('all');
+  const [expandedRows, setExpandedRows] = useState(new Set());
+
+  const toggleRow = (id) => {
+    setExpandedRows(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
 
   const { data: services = [], isLoading } = useQuery({
     queryKey: ['serviceCatalog'],
@@ -52,7 +61,6 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         const type = getServiceType(s);
         if (tradeFilter !== 'all' && type !== tradeFilter) return false;
         if (renoFilter !== 'all' && s.renovation_type !== renoFilter) return false;
-
         if (search) {
           const q = search.toLowerCase();
           return (
@@ -65,7 +73,6 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         return true;
       })
       .sort((a, b) => {
-        // Sort by renovation_type, then title/section, then line_item
         const renoA = a.renovation_type || 'zzz';
         const renoB = b.renovation_type || 'zzz';
         if (renoA !== renoB) return renoA.localeCompare(renoB);
@@ -76,8 +83,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
       });
   }, [services, search, tradeFilter, renoFilter]);
 
-  // Admin sees trade cost columns; non-admins only see unit price
-  const colSpan = isAdmin ? 9 : 5;
+  const totalCols = isAdmin ? 8 : 4; // expand btn + name + reno + [trade] + desc + [labour/plumbing/elec/hvac] + price
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -132,10 +138,10 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/30">
+                <TableHead className="w-8" />
                 <TableHead>Service Name</TableHead>
                 <TableHead>Renovation Type</TableHead>
                 {isAdmin && <TableHead>Trade</TableHead>}
-                <TableHead className="max-w-xs">Description</TableHead>
                 {isAdmin && (
                   <>
                     <TableHead className="text-right">Labour</TableHead>
@@ -149,44 +155,97 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <tr><td colSpan={colSpan} className="text-center py-8 text-muted-foreground text-sm">Loading catalog...</td></tr>
+                <tr><td colSpan={totalCols} className="text-center py-8 text-muted-foreground text-sm">Loading catalog...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={colSpan} className="text-center py-8 text-muted-foreground text-sm">No services found</td></tr>
+                <tr><td colSpan={totalCols} className="text-center py-8 text-muted-foreground text-sm">No services found</td></tr>
               ) : filtered.map(service => {
                 const type = getServiceType(service);
                 const Icon = TRADE_ICONS[type] || Plus;
                 const colorClass = TRADE_COLORS[type];
+                const isExpanded = expandedRows.has(service.id);
+
+                const hasDetails = service.description || service.labour_description ||
+                  service.plumbing_description || service.electrical_description || service.hvac_description;
+
                 return (
-                  <TableRow key={service.id} className="hover:bg-muted/20">
-                    <TableCell className="font-medium text-sm">
-                      {service.title || service.line_item}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {service.renovation_type || '—'}
-                    </TableCell>
-                    {isAdmin && (
-                      <TableCell>
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${colorClass}`}>
-                          <Icon className="w-3 h-3" />
-                          {type}
-                        </span>
+                  <React.Fragment key={service.id}>
+                    <TableRow
+                      className="hover:bg-muted/20 cursor-pointer"
+                      onClick={() => hasDetails && toggleRow(service.id)}
+                    >
+                      <TableCell className="w-8 pr-0">
+                        {hasDetails ? (
+                          isExpanded
+                            ? <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                            : <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        ) : null}
                       </TableCell>
+                      <TableCell className="font-medium text-sm">
+                        {service.title || service.line_item}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {service.renovation_type || '—'}
+                      </TableCell>
+                      {isAdmin && (
+                        <TableCell>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${colorClass}`}>
+                            <Icon className="w-3 h-3" />
+                            {type}
+                          </span>
+                        </TableCell>
+                      )}
+                      {isAdmin && (
+                        <>
+                          <TableCell className="text-right text-xs">{service.labour > 0 ? `$${service.labour.toFixed(2)}` : '—'}</TableCell>
+                          <TableCell className="text-right text-xs">{service.plumbing > 0 ? `$${service.plumbing.toFixed(2)}` : '—'}</TableCell>
+                          <TableCell className="text-right text-xs">{service.electrical > 0 ? `$${service.electrical.toFixed(2)}` : '—'}</TableCell>
+                          <TableCell className="text-right text-xs">{service.hvac > 0 ? `$${service.hvac.toFixed(2)}` : '—'}</TableCell>
+                        </>
+                      )}
+                      <TableCell className="text-right font-semibold text-sm">
+                        ${(service.unit_price || 0).toFixed(2)}
+                      </TableCell>
+                    </TableRow>
+
+                    {isExpanded && hasDetails && (
+                      <tr className="bg-muted/10">
+                        <td colSpan={totalCols} className="px-6 pb-4 pt-2">
+                          <div className="space-y-2 text-xs text-muted-foreground">
+                            {service.description && (
+                              <div>
+                                <span className="font-semibold text-foreground">Description: </span>
+                                {service.description}
+                              </div>
+                            )}
+                            {service.labour_description && (
+                              <div>
+                                <span className="font-semibold text-blue-700">Labour: </span>
+                                {service.labour_description}
+                              </div>
+                            )}
+                            {service.plumbing_description && (
+                              <div>
+                                <span className="font-semibold text-cyan-700">Plumbing: </span>
+                                {service.plumbing_description}
+                              </div>
+                            )}
+                            {service.electrical_description && (
+                              <div>
+                                <span className="font-semibold text-yellow-700">Electrical: </span>
+                                {service.electrical_description}
+                              </div>
+                            )}
+                            {service.hvac_description && (
+                              <div>
+                                <span className="font-semibold text-purple-700">HVAC: </span>
+                                {service.hvac_description}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
                     )}
-                    <TableCell className="max-w-xs text-xs text-muted-foreground whitespace-normal break-words">
-                      {service.description || '—'}
-                    </TableCell>
-                    {isAdmin && (
-                      <>
-                        <TableCell className="text-right text-xs">{service.labour > 0 ? `$${service.labour.toFixed(2)}` : '—'}</TableCell>
-                        <TableCell className="text-right text-xs">{service.plumbing > 0 ? `$${service.plumbing.toFixed(2)}` : '—'}</TableCell>
-                        <TableCell className="text-right text-xs">{service.electrical > 0 ? `$${service.electrical.toFixed(2)}` : '—'}</TableCell>
-                        <TableCell className="text-right text-xs">{service.hvac > 0 ? `$${service.hvac.toFixed(2)}` : '—'}</TableCell>
-                      </>
-                    )}
-                    <TableCell className="text-right font-semibold text-sm">
-                      ${(service.unit_price || 0).toFixed(2)}
-                    </TableCell>
-                  </TableRow>
+                  </React.Fragment>
                 );
               })}
             </TableBody>
