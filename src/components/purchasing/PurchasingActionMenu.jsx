@@ -19,6 +19,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import {
   ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
   CalendarDays, Loader2, Send, Lock, Eye, ArrowLeft,
@@ -53,6 +54,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [vendors, setVendors] = useState([]);
   const [storeCatalog, setStoreCatalog] = useState([]);
   const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
+  const [poMessage, setPoMessage] = useState('');
   const [previewHtml, setPreviewHtml] = useState(null); // null = form, string = preview
 
   const refresh = () => {
@@ -148,6 +150,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         <p><strong>Customer:</strong> ${quote.customer_name}<br/>
         <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}<br/>
         <strong>Items:</strong> ${selectedItems.length}</p>
+        ${poMessage.trim() ? `<p><strong>Message:</strong><br/>${poMessage.trim().replace(/\n/g, '<br/>')}</p>` : ''}
         <p>Best regards,<br/>Tri Coast Renovations</p>
       `;
       const recipients = [sendToEmail.trim()];
@@ -174,6 +177,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       setSendToEmail('');
       setCcEmail('');
       setSelectedStoreNumber('');
+      setPoMessage('');
       setPreviewHtml(null);
       refresh();
     } catch { toast.error('Failed to send PO'); }
@@ -332,7 +336,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       </Dialog>
 
       {/* Send PO Dialog */}
-      <Dialog open={sendPoOpen} onOpenChange={open => { setSendPoOpen(open); if (!open) { setSendToEmail(''); setCcEmail(''); setSelectedStoreNumber(''); setPreviewHtml(null); } }}>
+      <Dialog open={sendPoOpen} onOpenChange={open => { setSendPoOpen(open); if (!open) { setSendToEmail(''); setCcEmail(''); setSelectedStoreNumber(''); setPoMessage(''); setPreviewHtml(null); } }}>
         <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-lg"}>
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
@@ -427,6 +431,17 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                {/* Message */}
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
+                  <Textarea
+                    placeholder="Add a note or special instructions for the vendor…"
+                    value={poMessage}
+                    onChange={e => setPoMessage(e.target.value)}
+                    className="text-xs resize-none h-20"
+                  />
                 </div>
 
                 {/* Material item selection */}
