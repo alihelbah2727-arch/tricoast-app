@@ -1,0 +1,45 @@
+{
+  "name": "AgentLearningNote",
+  "type": "object",
+  "properties": {
+    "agent_name": {
+      "type": "string",
+      "description": "Name of the agent this note applies to (e.g. rough_materials_advisor)"
+    },
+    "note": {
+      "type": "string",
+      "description": "The learning note content \u2014 a correction, updated rule, or product change"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this note is currently active and should be applied by the agent"
+    },
+    "created_by_email": {
+      "type": "string",
+      "description": "Email of the admin who created this note"
+    }
+  },
+  "required": [
+    "agent_name",
+    "note"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": true,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
