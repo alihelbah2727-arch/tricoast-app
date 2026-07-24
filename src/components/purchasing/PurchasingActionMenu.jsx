@@ -341,20 +341,20 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-              Rough Materials Generated
+              <Sparkles className="w-5 h-5 text-purple-600" />
+              Rough Materials Generation Started
             </DialogTitle>
           </DialogHeader>
           <div className="py-3 space-y-2">
             <p className="text-sm text-muted-foreground">
-              Rough materials have been successfully generated for quote <strong>{quote.quote_number}</strong>.
+              The Rough Materials Advisor has been triggered for quote <strong>{quote.quote_number}</strong>.
             </p>
             <p className="text-xs text-muted-foreground">
-              You can view them by opening the PO page for this quote.
+              The AI agent is now analyzing the scope and building the materials list in the background. This may take a minute or two. You can check the Rough Materials Advisor page to monitor progress.
             </p>
           </div>
           <DialogFooter>
-            <Button size="sm" onClick={() => setRoughDoneOpen(false)}>Done</Button>
+            <Button size="sm" onClick={() => setRoughDoneOpen(false)}>Got it</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
