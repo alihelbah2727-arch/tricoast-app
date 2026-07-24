@@ -46,6 +46,7 @@ export default function MaterialOrder() {
   const [sendCcEmails, setSendCcEmails] = useState([]);
   const [sendingPO, setSendingPO] = useState(false);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
+  const [sendMessage, setSendMessage] = useState('');
 
   const { data: quotes = [] } = useQuery({
     queryKey: ['quote', id],
@@ -224,9 +225,11 @@ export default function MaterialOrder() {
         </tr>
       `).join('');
 
+      const messageBlock = sendMessage.trim() ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${sendMessage.trim()}</p>` : '';
       const body = `
         <p>Dear Vendor,</p>
         <p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>
+        ${messageBlock}
         <p><strong>Customer:</strong> ${quote.customer_name}<br/>
         <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
         <table style="width:100%;border-collapse:collapse;margin:20px 0">
@@ -287,6 +290,7 @@ export default function MaterialOrder() {
       setSendToEmail('');
       setSendCcEmails([]);
       setSelectedMaterialIds(new Set());
+      setSendMessage('');
     } catch (error) {
       toast.error('Failed to send PO');
     } finally {
@@ -751,6 +755,15 @@ export default function MaterialOrder() {
                 value={sendCcEmails.join(', ')}
                 onChange={e => setSendCcEmails(e.target.value.split(',').map(s => s.trim()))}
                 type="email"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
+              <Textarea
+                placeholder="Add a message to include with the PO email..."
+                value={sendMessage}
+                onChange={e => setSendMessage(e.target.value)}
+                className="min-h-[80px] resize-none text-sm"
               />
             </div>
             <div className="bg-muted/50 p-3 rounded-lg">
