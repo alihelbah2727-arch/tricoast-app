@@ -497,6 +497,10 @@ export default function MaterialOrderEdit() {
               <Input value={po.finished_vendor_order_number || ''} onChange={e => setPO(p => ({ ...p, finished_vendor_order_number: e.target.value }))} placeholder="e.g. HD-123456789" />
             </div>
             <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">HD Online Order</Label>
+              <Input value={po.finished_online_order_number || ''} onChange={e => setPO(p => ({ ...p, finished_online_order_number: e.target.value }))} placeholder="e.g. W123456789" />
+            </div>
+            <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Order Confirmed Date</Label>
               <Input type="date" value={po.finished_vendor_order_date || ''} onChange={e => setPO(p => ({ ...p, finished_vendor_order_date: e.target.value }))} />
             </div>
@@ -515,6 +519,10 @@ export default function MaterialOrderEdit() {
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">HD Order Number</Label>
               <Input value={po.rough_vendor_order_number || ''} onChange={e => setPO(p => ({ ...p, rough_vendor_order_number: e.target.value }))} placeholder="e.g. HD-987654321" />
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">HD Online Order</Label>
+              <Input value={po.rough_online_order_number || ''} onChange={e => setPO(p => ({ ...p, rough_online_order_number: e.target.value }))} placeholder="e.g. W123456789" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground mb-1.5 block">Order Confirmed Date</Label>
