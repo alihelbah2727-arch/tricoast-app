@@ -8,7 +8,7 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { to, subject, body, reply_to, from_name, quote_id, quote_number, customer_name } = await req.json();
+    const { to, subject, body, po_html, po_filename, reply_to, from_name, quote_id, quote_number, customer_name } = await req.json();
 
     if (!to || !subject || !body) {
       return Response.json({ error: 'Missing required fields: to, subject, body' }, { status: 400 });
@@ -33,13 +33,25 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-    const payload = {
+    const payload: Record<string, unknown> = {
       from: `${from_name || user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
       to: recipients,
       reply_to: reply_to || user.email,
       subject,
       html: emailHtml,
     };
+
+    // Attach PO as an HTML file (renders as a printable document)
+    if (po_html) {
+      const encoded = btoa(unescape(encodeURIComponent(po_html)));
+      payload.attachments = [
+        {
+          filename: po_filename || `PO-${quote_number || 'order'}.html`,
+          content: encoded,
+          content_type: 'text/html',
+        },
+      ];
+    }
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

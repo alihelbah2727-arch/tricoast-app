@@ -216,45 +216,92 @@ export default function MaterialOrder() {
 
       const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
       
+      const poStoreInfo = targetStoreNumber
+        ? storeCatalog.find(s => s.store_number === targetStoreNumber)
+        : null;
+
       const itemsHtml = itemsToSend.map((m, i) => `
         <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
           <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
           <td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td>
           <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || '—'}</td>
+          <td style="padding:8px 12px;border:1px solid #ddd">${m.description || '—'}</td>
           <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
         </tr>
       `).join('');
 
+      // Build the PDF HTML — uses PO Store # (targetStoreNumber), not the quote's store_number
+      const poHtml = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"/>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 12px; color: #1a1a2e; padding: 40px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th { background: #1B2A4A; color: white; text-align: left; padding: 8px 12px; font-size: 11px; }
+  td { padding: 8px 12px; border-bottom: 1px solid #eee; }
+  tr:nth-child(even) { background: #f8f9fa; }
+  .total-row td { font-weight: 700; background: #1B2A4A; color: white; }
+  .header { display: flex; justify-content: space-between; padding-bottom: 16px; border-bottom: 3px solid #F26522; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <div style="font-size:22px;font-weight:800;color:#1B2A4A"><span style="color:#F26522">Tri Coast</span> Renovations</div>
+    <div style="font-size:11px;color:#555;margin-top:2px">4 Abacus Rd, Brampton, Ontario L6T 5J6, CA</div>
+    <div style="font-size:11px;color:#555">1(905)669-7298</div>
+    <div style="font-size:11px;color:#888;margin-top:4px">Finished Materials PO</div>
+  </div>
+  <div style="text-align:right">
+    <div style="font-size:12px;font-weight:600">${quote.quote_number}</div>
+    <div style="font-size:11px;color:#666">${quote.customer_name}</div>
+    ${quote.customer_address ? `<div style="font-size:11px;color:#666">${quote.customer_address}</div>` : ''}
+    ${quote.sales_rep_name ? `<div style="font-size:11px;color:#666">Consultant: ${quote.sales_rep_name}</div>` : ''}
+    ${poStoreInfo ? `<div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: #${poStoreInfo.store_number} — ${poStoreInfo.store_name}</div>` : ''}
+  </div>
+</div>
+<table>
+  <thead>
+    <tr>
+      <th>Qty</th>
+      <th>Item</th>
+      <th>SKU</th>
+      <th>Description</th>
+      <th style="text-align:right">Total</th>
+    </tr>
+  </thead>
+  <tbody>${itemsHtml}</tbody>
+  <tfoot>
+    <tr class="total-row">
+      <td colspan="4">Total</td>
+      <td style="text-align:right">$${totalAmount.toFixed(2)}</td>
+    </tr>
+  </tfoot>
+</table>
+</body>
+</html>`;
+
       const messageBlock = sendMessage.trim() ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${sendMessage.trim()}</p>` : '';
       const body = `
         <p>Dear Vendor,</p>
-        <p>Please find the Purchase Order details below for quote <strong>${quote.quote_number}</strong>.</p>
+        <p>Please find the attached Purchase Order for quote <strong>${quote.quote_number}</strong>.</p>
         ${messageBlock}
         <p><strong>Customer:</strong> ${quote.customer_name}<br/>
-        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
-        <table style="width:100%;border-collapse:collapse;margin:20px 0">
-          <thead>
-            <tr style="background:#1B2A4A;color:white">
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th>
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Item</th>
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description/SKU</th>
-              <th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th>
-            </tr>
-          </thead>
-          <tbody>${itemsHtml}</tbody>
-        </table>
+        ${poStoreInfo ? `<strong>PO Store:</strong> #${poStoreInfo.store_number} — ${poStoreInfo.store_name}<br/>` : ''}
+        <strong>Total Amount:</strong> $${totalAmount.toFixed(2)}<br/>
+        <strong>Items:</strong> ${itemsToSend.length}</p>
         <p>Best regards,<br/>Tri Coast Renovations</p>
       `;
       
       const ccList = sendCcEmails.filter(e => e.trim());
       const poSubject = `Purchase Order ${quote.quote_number} - ${quote.customer_name}`;
-      const resendKey = import.meta.env.VITE_RESEND_API_KEY; // fallback via backend
-      // Use backend sendEmail-style call via integrations but with reply_to via a fetch
       const allRecipients = [sendToEmail.trim(), ...ccList].filter(Boolean);
       await base44.functions.invoke('sendPOEmail', {
         to: allRecipients,
         subject: poSubject,
         body,
+        po_html: poHtml,
+        po_filename: `PO-${quote.quote_number}.html`,
         reply_to: user?.email,
         from_name: user?.full_name,
         quote_id: id,
@@ -402,7 +449,6 @@ export default function MaterialOrder() {
         {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
         <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
         {quote.sales_rep_name && <p style={{ fontSize: '11px', color: '#666' }}>Consultant: {quote.sales_rep_name}</p>}
-        {quote.store_number && <p style={{ fontSize: '11px', color: '#888' }}>Store #: {quote.store_number}</p>}
         {targetStoreNumber && (() => {
           const s = storeCatalog.find(s => s.store_number === targetStoreNumber);
           return s ? <p style={{ fontSize: '11px', color: '#F26522', fontWeight: '600', marginTop: '4px' }}>PO Store: #{s.store_number} — {s.store_name}</p> : null;
