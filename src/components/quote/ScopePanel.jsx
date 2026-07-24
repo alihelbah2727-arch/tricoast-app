@@ -68,6 +68,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const [localStartDates, setLocalStartDates] = useState(quote?.trade_start_dates || {});
   const [condoChargeInput, setCondoChargeInput] = useState(quote?.condo_charge || 0);
   const [condoEnabled, setCondoEnabled] = useState(!!quote?.condo_charge_enabled);
+  const [localMgmtFeeEnabled, setLocalMgmtFeeEnabled] = useState(!!quote?.management_fee_enabled);
 
   const getScheduleLabel = (trade) => {
     const entry = localStartDates[trade];
@@ -455,25 +456,25 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     const items = itemsOverride || getTradeItems(trade);
     return buildTradeScopeHtml(quote, items, trade, {
       showPrices: priceMode === 'full',
-      showMgmtFeeOnly: priceMode === 'mgmt_only',
-      showLineAmounts: priceMode !== 'none' && showLineAmounts,
-      showTotals: priceMode !== 'none' && showTotals,
-      hideMgmtFeeFromItems,
-      mgmtFeeEnabled: priceMode !== 'none' && quote.management_fee_enabled,
-      contractor: selectedContractors[trade] || null,
-      contractorAssignedAt: contractorAssignedAt[trade] || null,
-    });
-  };
+              showMgmtFeeOnly: priceMode === 'mgmt_only',
+              showLineAmounts: priceMode !== 'none' && showLineAmounts,
+              showTotals: priceMode !== 'none' && showTotals,
+              hideMgmtFeeFromItems,
+              mgmtFeeEnabled: priceMode !== 'none' && localMgmtFeeEnabled,
+              contractor: selectedContractors[trade] || null,
+              contractorAssignedAt: contractorAssignedAt[trade] || null,
+            });
+          };
 
-  const printScope = async (trade, itemsOverride) => {
-    const items = itemsOverride || getTradeItems(trade);
-    const html = buildTradeScopeHtml(quote, items, trade, {
-      showPrices: priceMode === 'full',
-      showMgmtFeeOnly: priceMode === 'mgmt_only',
-      showLineAmounts: priceMode !== 'none' && showLineAmounts,
-      showTotals: priceMode !== 'none' && showTotals,
-      hideMgmtFeeFromItems,
-      mgmtFeeEnabled: priceMode !== 'none' && quote.management_fee_enabled,
+          const printScope = async (trade, itemsOverride) => {
+            const items = itemsOverride || getTradeItems(trade);
+            const html = buildTradeScopeHtml(quote, items, trade, {
+              showPrices: priceMode === 'full',
+              showMgmtFeeOnly: priceMode === 'mgmt_only',
+              showLineAmounts: priceMode !== 'none' && showLineAmounts,
+              showTotals: priceMode !== 'none' && showTotals,
+              hideMgmtFeeFromItems,
+              mgmtFeeEnabled: priceMode !== 'none' && localMgmtFeeEnabled,
       contractor: selectedContractors[trade] || null,
       contractorAssignedAt: contractorAssignedAt[trade] || null,
     });
@@ -497,7 +498,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   };
 
   const handleToggleMgmtFee = async () => {
-    const newValue = !quote.management_fee_enabled;
+    const newValue = !localMgmtFeeEnabled;
+    setLocalMgmtFeeEnabled(newValue);
     if (onQuoteUpdate) await onQuoteUpdate({ management_fee_enabled: newValue });
 
     // Bulk-update all service line items and scope line items for this quote
@@ -563,7 +565,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
       {!isSalesRep && (
         <div className="mb-4 flex items-center gap-4">
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-            <Checkbox checked={quote.management_fee_enabled} onCheckedChange={handleToggleMgmtFee} />
+            <Checkbox checked={localMgmtFeeEnabled} onCheckedChange={handleToggleMgmtFee} />
             Include MGMT fee
           </label>
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
@@ -637,7 +639,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                   {showFinancials && showTotals && total > 0 && (
                     <span className="text-xs font-semibold text-foreground shrink-0">
                       {formatCurrency(total)}
-                      {quote.management_fee_enabled && !isSalesRep && <span className="ml-1 text-muted-foreground font-normal">(+25% mgmt)</span>}
+                      {localMgmtFeeEnabled && !isSalesRep && <span className="ml-1 text-muted-foreground font-normal">(+25% mgmt)</span>}
                     </span>
                   )}
                   {tradeAttachments.length > 0 && (
@@ -704,7 +706,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                   <ul className="mt-2 space-y-1">
                     {items.slice(0, 3).map((s, i) => {
                       const price = getTradePrice(s, trade) * (s.quantity || 1);
-                      const displayPrice = quote.management_fee_enabled ? price * 1.25 : price;
+                      const displayPrice = localMgmtFeeEnabled ? price * 1.25 : price;
                       return (
                         <li key={i} className="flex justify-between text-xs min-w-0 overflow-hidden">
                           <span className="text-muted-foreground truncate min-w-0">• {getScopeDesc(s, trade) || s.line_item_name}</span>
@@ -721,7 +723,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       const tItems = getTradeItems(t);
                       if (tItems.length === 0) return null;
                       const base = tItems.reduce((sum, s) => sum + getTradePrice(s, t) * (s.quantity || 1), 0);
-                      const mgmt = quote.management_fee_enabled
+                      const mgmt = localMgmtFeeEnabled
                         ? tItems.reduce((sum, s) => sum + getTradePrice(s, t) * (s.quantity || 1) * 0.25, 0)
                         : tItems.reduce((sum, s) => {
                             const b = getTradePrice(s, t) * (s.quantity || 1);
@@ -879,7 +881,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       const qty = item.quantity || 1;
                       return sum + p * qty;
                     }, 0);
-                    const mgmtTotal = quote.management_fee_enabled
+                    const mgmtTotal = localMgmtFeeEnabled
                       ? edits.reduce((sum, item) => {
                           const p = item.scope_labour_prices?.[trade] || 0;
                           const qty = item.quantity || 1;
@@ -1188,7 +1190,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
               showLineAmounts: effectiveShowLineAmounts,
               showTotals: sendScopeConfig.showTotals,
               hideMgmtFeeFromItems: sendScopeConfig.hideMgmtFeeFromItems ?? hideMgmtFeeFromItems,
-              mgmtFeeEnabled: quote.management_fee_enabled,
+              mgmtFeeEnabled: localMgmtFeeEnabled,
               contractor: selectedContractors[sendScopeTrade] || null,
               contractorAssignedAt: contractorAssignedAt[sendScopeTrade] || null,
             });
@@ -1201,7 +1203,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
               showLineAmounts: modeCfg.showLineAmounts,
               showTotals: modeCfg.showTotals,
               hideMgmtFeeFromItems,
-              mgmtFeeEnabled: quote.management_fee_enabled,
+              mgmtFeeEnabled: localMgmtFeeEnabled,
               contractor: selectedContractors[extraTrade] || null,
               contractorAssignedAt: contractorAssignedAt[extraTrade] || null,
             });
