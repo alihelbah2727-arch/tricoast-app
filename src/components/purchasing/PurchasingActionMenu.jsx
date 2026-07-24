@@ -51,6 +51,8 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [selectedItemIds, setSelectedItemIds] = useState(new Set());
   const [loadingMaterials, setLoadingMaterials] = useState(false);
   const [vendors, setVendors] = useState([]);
+  const [storeCatalog, setStoreCatalog] = useState([]);
+  const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [previewHtml, setPreviewHtml] = useState(null); // null = form, string = preview
 
   const refresh = () => {
@@ -67,11 +69,13 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     Promise.all([
       base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
       base44.entities.Vendor.list(),
-    ]).then(([items, vends]) => {
+      base44.entities.StoreCatalog.list('store_number', 500),
+    ]).then(([items, vends, stores]) => {
       const valid = items.filter(m => m.material);
       setAllMaterials(valid);
       setSelectedItemIds(new Set(valid.map(m => m.id)));
       setVendors(vends);
+      setStoreCatalog(stores);
     }).catch(() => toast.error('Failed to load materials'))
       .finally(() => setLoadingMaterials(false));
   }, [sendPoOpen, quote.id]);
@@ -119,11 +123,13 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setOnlineDateOpen(false);
   };
 
+  const selectedStoreInfo = storeCatalog.find(s => s.store_number === selectedStoreNumber) || null;
+
   // --- Preview PO ---
   const handlePreview = () => {
     if (selectedItemIds.size === 0) { toast.error('Please select at least one material item'); return; }
     const selectedItems = allMaterials.filter(m => selectedItemIds.has(m.id));
-    const html = generateFinishedPOHtml(quote, selectedItems);
+    const html = generateFinishedPOHtml(quote, selectedItems, selectedStoreInfo);
     setPreviewHtml(html);
   };
 
@@ -135,7 +141,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     try {
       const selectedItems = allMaterials.filter(m => selectedItemIds.has(m.id));
       const totalAmount = selectedItems.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
-      const poHtml = generateFinishedPOHtml(quote, selectedItems);
+      const poHtml = generateFinishedPOHtml(quote, selectedItems, selectedStoreInfo);
       const body = `
         <p>Dear Vendor,</p>
         <p>Please find the attached Purchase Order for quote <strong>${quote.quote_number}</strong>.</p>
@@ -167,6 +173,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       setSendPoOpen(false);
       setSendToEmail('');
       setCcEmail('');
+      setSelectedStoreNumber('');
       setPreviewHtml(null);
       refresh();
     } catch { toast.error('Failed to send PO'); }
@@ -325,7 +332,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       </Dialog>
 
       {/* Send PO Dialog */}
-      <Dialog open={sendPoOpen} onOpenChange={open => { setSendPoOpen(open); if (!open) { setSendToEmail(''); setCcEmail(''); setPreviewHtml(null); } }}>
+      <Dialog open={sendPoOpen} onOpenChange={open => { setSendPoOpen(open); if (!open) { setSendToEmail(''); setCcEmail(''); setSelectedStoreNumber(''); setPreviewHtml(null); } }}>
         <DialogContent className={previewHtml ? "max-w-4xl h-[90vh] flex flex-col" : "max-w-lg"}>
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
@@ -403,6 +410,23 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
                       className="h-9"
                     />
                   </div>
+                </div>
+
+                {/* PO Store # */}
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">PO Store # (optional)</Label>
+                  <Select value={selectedStoreNumber} onValueChange={setSelectedStoreNumber}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder="Select store to route PO to…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {storeCatalog.map(s => (
+                        <SelectItem key={s.store_number} value={s.store_number} className="text-xs">
+                          #{s.store_number} — {s.store_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Material item selection */}
