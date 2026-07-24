@@ -60,7 +60,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
       .filter(s => {
         const type = getServiceType(s);
         if (tradeFilter !== 'all' && type !== tradeFilter) return false;
-        if (renoFilter !== 'all' && s.renovation_type !== renoFilter && s.renovation_type !== 'All' && s.renovation_type) return false;
+        if (renoFilter !== 'all' && s.renovation_type !== renoFilter) return false;
         if (search) {
           const q = search.toLowerCase();
           return (
