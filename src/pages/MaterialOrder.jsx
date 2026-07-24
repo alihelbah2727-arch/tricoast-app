@@ -29,6 +29,7 @@ export default function MaterialOrder() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const isPurchasing = user?.role === 'po_orderer' || user?.role === 'admin';
   const printRef = useRef(null);
   const [generatingRough, setGeneratingRough] = useState(false);
   const [pollingForItems, setPollingForItems] = useState(false);
@@ -137,6 +138,19 @@ export default function MaterialOrder() {
     validMaterials.filter(m => !m.po_sent_date),
     [validMaterials]
   );
+
+  const handleMarkNotSent = async (materialId) => {
+    try {
+      await base44.entities.MaterialLineItem.update(materialId, {
+        po_sent_date: null,
+        po_sent_to: null,
+      });
+      queryClient.invalidateQueries({ queryKey: ['materialLines', id] });
+      toast.success('Material marked as not sent');
+    } catch {
+      toast.error('Failed to update material');
+    }
+  };
 
   const toggleHighlight = async (materialId) => {
     const isHighlighted = highlightedIds.has(materialId);
@@ -466,6 +480,7 @@ export default function MaterialOrder() {
                         <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'center', padding: '8px 12px', fontSize: '11px' }}>Qty</th>
                         <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'right', padding: '8px 12px', fontSize: '11px' }}>Unit Price</th>
                         <th style={{ background: '#1B2A4A', color: 'white', textAlign: 'left', padding: '8px 12px', fontSize: '11px' }}>Sent To</th>
+                        {isPurchasing && <th style={{ background: '#1B2A4A', color: 'white', padding: '8px 12px', fontSize: '11px' }}></th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -478,6 +493,17 @@ export default function MaterialOrder() {
                           <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #eee' }}>{m.quantity}</td>
                           <td style={{ padding: '8px 12px', fontSize: '12px', textAlign: 'right', borderBottom: '1px solid #eee', fontWeight: '600' }}>{formatCurrency(m.unit_price)}</td>
                           <td style={{ padding: '8px 12px', fontSize: '11px', borderBottom: '1px solid #eee', color: '#666' }}>{m.po_sent_to || '—'}</td>
+                          {isPurchasing && (
+                            <td style={{ padding: '4px 8px', borderBottom: '1px solid #eee' }}>
+                              <button
+                                onClick={() => handleMarkNotSent(m.id)}
+                                style={{ fontSize: '11px', color: '#dc2626', background: '#fee2e2', border: '1px solid #fca5a5', borderRadius: '4px', padding: '2px 8px', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                title="Mark as not sent"
+                              >
+                                Undo Sent
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
