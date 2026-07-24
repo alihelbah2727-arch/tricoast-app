@@ -84,6 +84,7 @@ export default function MaterialOrder() {
     queryKey: ['roughMaterialLists', quote?.quote_number],
     queryFn: () => base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number }),
     enabled: !!quote?.quote_number,
+    refetchInterval: pollingForItems ? 5000 : false,
   });
   const roughLists = roughListQuery.data || [];
   const latestRoughList = [...roughLists].sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
@@ -94,19 +95,35 @@ export default function MaterialOrder() {
     enabled: !!latestRoughList?.id,
   });
 
-  // Poll for rough items when a list exists but has no items yet (agent still generating)
+  // Poll for rough items when generating (list exists but no items yet, or no list yet)
   useEffect(() => {
     if (poType !== 'rough') return;
     if (roughItems.length > 0) { setPollingForItems(false); return; }
-    if (!latestRoughList) return;
-    // List exists but no items yet — poll every 4 seconds
-    setPollingForItems(true);
+    if (!pollingForItems && !latestRoughList) return;
+    // List exists but no items yet, OR we just triggered generation — poll every 4 seconds
     const interval = setInterval(() => {
-      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList.id] });
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestRoughList?.id] });
       queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote?.quote_number] });
     }, 4000);
     return () => clearInterval(interval);
-  }, [poType, roughItems.length, latestRoughList?.id, quote?.quote_number]);
+  }, [poType, roughItems.length, latestRoughList?.id, quote?.quote_number, pollingForItems]);
+
+  // Real-time subscription: notify + refresh when agent saves a RoughMaterialList for this quote
+  useEffect(() => {
+    if (!quote?.quote_number) return;
+    const unsub = base44.entities.RoughMaterialList.subscribe((event) => {
+      if (event.type === 'create' && event.data?.quote_number === quote.quote_number) {
+        queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote.quote_number] });
+        toast.success('Rough materials list saved — loading items…');
+        setPollingForItems(true);
+      } else if (event.type === 'create' && event.data?.quote_id === quote.id) {
+        queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote.quote_number] });
+        toast.success('Rough materials list saved — loading items…');
+        setPollingForItems(true);
+      }
+    });
+    return unsub;
+  }, [quote?.quote_number, quote?.id]);
 
   const handleGenerateRoughMaterials = async () => {
     if (!quote?.quote_number) return;
