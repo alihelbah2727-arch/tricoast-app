@@ -75,6 +75,9 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         const renoA = a.renovation_type || 'zzz';
         const renoB = b.renovation_type || 'zzz';
         if (renoA !== renoB) return renoA.localeCompare(renoB);
+        const titleA = a.title || '';
+        const titleB = b.title || '';
+        if (titleA !== titleB) return titleA.localeCompare(titleB);
         return (a.line_item || '').localeCompare(b.line_item || '');
       });
   }, [services, search, tradeFilter, renoFilter]);
