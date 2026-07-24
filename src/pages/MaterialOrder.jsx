@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Printer, Package, Wrench, Hammer, MessageSquare, Loader2, Store, Building2, Send, RefreshCw, Sparkles } from 'lucide-react';
+import { generateFinishedPOHtml } from '@/lib/poHtmlUtils';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -220,66 +221,7 @@ export default function MaterialOrder() {
         ? storeCatalog.find(s => s.store_number === targetStoreNumber)
         : null;
 
-      const itemsHtml = itemsToSend.map((m, i) => `
-        <tr style="background:${i % 2 === 0 ? '#ffffff' : '#f8f9fa'}">
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.quantity || 1}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.sku || '—'}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd">${m.description || '—'}</td>
-          <td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
-        </tr>
-      `).join('');
-
-      // Build the PDF HTML — uses PO Store # (targetStoreNumber), not the quote's store_number
-      const poHtml = `<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"/>
-<style>
-  body { font-family: Arial, sans-serif; font-size: 12px; color: #1a1a2e; padding: 40px; }
-  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-  th { background: #1B2A4A; color: white; text-align: left; padding: 8px 12px; font-size: 11px; }
-  td { padding: 8px 12px; border-bottom: 1px solid #eee; }
-  tr:nth-child(even) { background: #f8f9fa; }
-  .total-row td { font-weight: 700; background: #1B2A4A; color: white; }
-  .header { display: flex; justify-content: space-between; padding-bottom: 16px; border-bottom: 3px solid #F26522; margin-bottom: 24px; }
-</style>
-</head>
-<body>
-<div class="header">
-  <div>
-    <div style="font-size:22px;font-weight:800;color:#1B2A4A"><span style="color:#F26522">Tri Coast</span> Renovations</div>
-    <div style="font-size:11px;color:#555;margin-top:2px">4 Abacus Rd, Brampton, Ontario L6T 5J6, CA</div>
-    <div style="font-size:11px;color:#555">1(905)669-7298</div>
-    <div style="font-size:11px;color:#888;margin-top:4px">Finished Materials PO</div>
-  </div>
-  <div style="text-align:right">
-    <div style="font-size:12px;font-weight:600">${quote.quote_number}</div>
-    <div style="font-size:11px;color:#666">${quote.customer_name}</div>
-    ${quote.customer_address ? `<div style="font-size:11px;color:#666">${quote.customer_address}</div>` : ''}
-    ${quote.sales_rep_name ? `<div style="font-size:11px;color:#666">Consultant: ${quote.sales_rep_name}</div>` : ''}
-    ${poStoreInfo ? `<div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: #${poStoreInfo.store_number} — ${poStoreInfo.store_name}</div>` : ''}
-  </div>
-</div>
-<table>
-  <thead>
-    <tr>
-      <th>Qty</th>
-      <th>Item</th>
-      <th>SKU</th>
-      <th>Description</th>
-      <th style="text-align:right">Total</th>
-    </tr>
-  </thead>
-  <tbody>${itemsHtml}</tbody>
-  <tfoot>
-    <tr class="total-row">
-      <td colspan="4">Total</td>
-      <td style="text-align:right">$${totalAmount.toFixed(2)}</td>
-    </tr>
-  </tfoot>
-</table>
-</body>
-</html>`;
+      const poHtml = generateFinishedPOHtml(quote, itemsToSend, poStoreInfo);
 
       const messageBlock = sendMessage.trim() ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${sendMessage.trim()}</p>` : '';
       const body = `
