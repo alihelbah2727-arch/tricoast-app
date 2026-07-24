@@ -12,7 +12,6 @@ import { Search, Package, Download, Eye, Plus, Edit, Send, Trash2, Loader2, Chev
 import { Textarea } from '@/components/ui/textarea';
 import SendPODialog from '@/components/materialorders/SendPODialog';
 import SourceBadge from '@/components/materialorders/SourceBadge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import MaterialOrderActivitySummary from '@/components/materialorders/MaterialOrderActivitySummary';
 import MaterialETATimeline from '@/components/materialorders/MaterialETATimeline';
@@ -261,7 +260,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
   const [sendingPO, setSendingPO] = useState(false);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
   const [showSelectedSendDialog, setShowSelectedSendDialog] = useState(false);
-  const [sendSelectedEmail, setSendSelectedEmail] = useState('');
   const [sendingSelected, setSendingSelected] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
   const navigate = useNavigate();
@@ -316,17 +314,18 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     setSelectedMaterialIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
 
-  const handleSendSelected = async () => {
-    if (!sendSelectedEmail.trim()) { toast.error('Please enter recipient email'); return; }
+  const handleSendSelected = async (toEmail, ccEmails) => {
+    if (!toEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingSelected(true);
     const chosen = materials.filter(m => selectedMaterialIds.has(m.id));
     const total = chosen.reduce((s, m) => s + (m.total_allowance || 0), 0);
     const rows = chosen.map((m, i) => `<tr style="background:${i%2===0?'#fff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity||1}</td><td style="padding:8px 12px;border:1px solid #ddd"><strong>${m.material}</strong>${m.sku?`<br/><span style="color:#888;font-size:11px">${m.sku}</span>`:''}</td><td style="padding:8px 12px;border:1px solid #ddd;color:#555">${m.description||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right;font-weight:600">$${(m.total_allowance||0).toFixed(2)}</td></tr>`).join('');
     const body = `<p style="font-family:sans-serif">Please find the selected materials for quote <strong>${quote.quote_number}</strong> — <strong>${quote.customer_name}</strong>:</p><table style="width:100%;border-collapse:collapse;margin:16px 0"><thead><tr style="background:#1B2A4A;color:white"><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Qty</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Material/SKU</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:left">Description</th><th style="padding:8px 12px;border:1px solid #ddd;text-align:right">Total</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#1B2A4A;color:white"><td colspan="3" style="padding:8px 12px;font-weight:700">Total Allowance</td><td style="padding:8px 12px;text-align:right;font-weight:700">$${total.toFixed(2)}</td></tr></tfoot></table><p style="font-family:sans-serif;font-size:13px;color:#555">Best regards,<br/>Tri Coast Renovations</p>`;
+    const recipients = [toEmail, ...ccEmails.filter(e => e.trim())];
     try {
-      await base44.functions.invoke('sendEmail', { to: [sendSelectedEmail], subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body });
-      toast.success(`Sent ${chosen.length} item${chosen.length!==1?'s':''} to ${sendSelectedEmail}`);
-      setShowSelectedSendDialog(false); setSendSelectedEmail(''); setSelectedMaterialIds(new Set());
+      await base44.functions.invoke('sendEmail', { to: recipients, subject: `Materials Ready to Order — ${quote.quote_number} (${quote.customer_name})`, body });
+      toast.success(`Sent ${chosen.length} item${chosen.length!==1?'s':''} to ${toEmail}`);
+      setShowSelectedSendDialog(false); setSelectedMaterialIds(new Set());
     } catch { toast.error('Failed to send'); } finally { setSendingSelected(false); }
   };
 
@@ -457,33 +456,15 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
       )}
 
       {/* Dialogs */}
-      <Dialog open={showSelectedSendDialog} onOpenChange={setShowSelectedSendDialog}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Send Selected Materials to Vendor</DialogTitle></DialogHeader>
-          <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">{selectedMaterialIds.size} item{selectedMaterialIds.size!==1?'s':''} selected from <strong>{quote.quote_number}</strong></p>
-            <div>
-              <Label className="text-xs text-muted-foreground mb-1.5 block">Vendor Email</Label>
-              <Input placeholder="vendor@example.com" value={sendSelectedEmail} onChange={e => setSendSelectedEmail(e.target.value)} type="email" />
-            </div>
-            <div className="bg-muted/50 rounded-lg p-3 max-h-40 overflow-y-auto space-y-1">
-              {materials.filter(m => selectedMaterialIds.has(m.id)).map(m => (
-                <div key={m.id} className="text-xs flex justify-between">
-                  <span className="font-medium">{m.material}</span>
-                  <span className="text-muted-foreground">×{m.quantity||1} · ${(m.total_allowance||0).toFixed(2)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSelectedSendDialog(false)}>Cancel</Button>
-            <Button onClick={handleSendSelected} disabled={sendingSelected || !sendSelectedEmail.trim()} className="gap-2">
-              {sendingSelected ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {sendingSelected ? 'Sending...' : 'Send'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SendPODialog
+        open={showSelectedSendDialog}
+        onClose={() => setShowSelectedSendDialog(false)}
+        onSend={handleSendSelected}
+        sending={sendingSelected}
+        vendors={Object.values(vendorMap).filter(v => v.id)}
+        poDetails={{ quoteNumber: quote.quote_number, customerName: quote.customer_name, total: materials.filter(m => selectedMaterialIds.has(m.id)).reduce((s, m) => s + (m.total_allowance || 0), 0), itemCount: selectedMaterialIds.size }}
+        poNumber={quote.quote_number}
+      />
 
       <JobAttachmentsDialog
         open={showAttachments}
