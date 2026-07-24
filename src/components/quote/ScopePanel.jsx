@@ -780,17 +780,18 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                       return (
                         <div key={idx} className={`rounded-lg p-2 border space-y-1.5 w-full min-w-0 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
                           {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
-                          <div className="grid grid-cols-12 gap-1 items-center min-w-0 w-full">
+                          <div className="grid grid-cols-12 gap-1 items-start min-w-0 w-full">
                             <div className="col-span-5 min-w-0 overflow-hidden">
-                              <Input
+                              <textarea
                                 value={item.line_item_name}
                                 onChange={e => updateItem(trade, idx, 'line_item_name', e.target.value)}
                                 placeholder="Line item name"
-                                className="h-7 text-xs w-full min-w-0"
+                                rows={2}
+                                className="w-full min-h-[2.25rem] px-2 py-1 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                               />
                             </div>
                             <div className="col-span-4 min-w-0 overflow-hidden">
-                              <Input
+                              <textarea
                                 value={parseScopeDesc(item)[trade] ?? (getScopeDesc(item, trade))}
                                 onChange={e => {
                                   const parsed = parseScopeDesc(item);
@@ -798,7 +799,8 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                                   updateItem(trade, idx, 'scope_description', JSON.stringify(parsed));
                                 }}
                                 placeholder="Scope description"
-                                className="h-7 text-xs w-full min-w-0"
+                                rows={2}
+                                className="w-full min-h-[2.25rem] px-2 py-1 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                               />
                             </div>
                             <div className="col-span-1 min-w-0">
