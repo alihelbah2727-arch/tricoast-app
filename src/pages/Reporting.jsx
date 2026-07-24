@@ -299,13 +299,15 @@ export default function Reporting() {
     
     const scopeTotal = sc.total || (labour + plumbing + electrical + hvac);
     const material = q.material_total || 0;
+    const materialsMarkup = q.materials_markup_pct || 55;
+    const materialCostPreMarkup = material > 0 ? material / (1 + materialsMarkup / 100) : 0;
     const totalCosts = scopeTotal + material;
     const hdFee = (q.subtotal || 0) * 0.12;
     const additionalHdFee = (q.subtotal || 0) * 0.0125;
     const profit = (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
     const addOnTotal = addOnTotalMap[q.id] || 0;
-    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal };
+    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, materialCostPreMarkup, materialsMarkup, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal };
   }, [scopeCostMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);

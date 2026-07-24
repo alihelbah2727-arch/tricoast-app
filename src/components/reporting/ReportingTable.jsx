@@ -60,7 +60,8 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
             <TH right>Final Profit</TH>
             <TH>Profit %</TH>
             <TH right>Disposal Fee</TH>
-            <TH right>Material Cost</TH>
+            <TH right>Material Cost (Pre-Markup)</TH>
+            <TH right>Material Cost (w/ Markup)</TH>
             <TH right>1st Payment</TH>
             <TH>Date Paid</TH>
             <TH right>2nd Payment</TH>
@@ -121,6 +122,7 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                   {row.profitPct}%
                 </TD>
                 <TD right className="text-orange-600">{formatCurrency(report.disposal_fee != null ? report.disposal_fee : 350)}</TD>
+                <TD right className="text-muted-foreground">{row.materialCostPreMarkup > 0 ? formatCurrency(row.materialCostPreMarkup) : '—'}</TD>
                 <TD right>{formatCurrency(row.material)}</TD>
                 <TD right>{report.payment_1_amount ? formatCurrency(report.payment_1_amount) : '—'}</TD>
                 <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(report.payment_1_date)}</TD>
