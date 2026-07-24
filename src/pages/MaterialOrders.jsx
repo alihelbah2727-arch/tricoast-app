@@ -621,8 +621,13 @@ export default function MaterialOrders() {
   });
 
   const { data: materials = [], isLoading: loadingMaterials } = useQuery({
-    queryKey: ['allMaterials'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 10000),
+    queryKey: ['allMaterials', quotes.map(q => q.id).join(',')],
+    queryFn: async () => {
+      if (!quotes.length) return [];
+      const quoteIds = quotes.map(q => q.id);
+      return base44.entities.MaterialLineItem.filter({ quote_id: { $in: quoteIds } }, '-created_date', 5000);
+    },
+    enabled: quotes.length > 0,
   });
 
   const { data: materialOrders = [], isLoading: loadingPOs } = useQuery({
