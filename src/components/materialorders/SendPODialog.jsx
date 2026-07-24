@@ -9,13 +9,11 @@ import { Textarea } from '@/components/ui/textarea';
 
 // vendors: optional array of {id, name, trade, email} for vendor picker
 // poDetails: optional {quoteNumber, customerName, total, itemCount} for summary block
-// materials: optional array of {id, material, sku} for material selection
-export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], poDetails = null, materials = [] }) {
+export default function SendPODialog({ open, onClose, onSend, sending, defaultEmail = '', poNumber = '', vendors = [], poDetails = null }) {
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [toEmail, setToEmail] = useState('');
   const [ccEmails, setCcEmails] = useState(['']);
   const [message, setMessage] = useState('');
-  const [selectedMaterialIds, setSelectedMaterialIds] = useState(new Set());
 
   useEffect(() => {
     if (open) {
@@ -23,7 +21,6 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
       setCcEmails(['']);
       setSelectedVendorId('');
       setMessage('');
-      setSelectedMaterialIds(new Set());
     }
   }, [open, defaultEmail]);
 
@@ -37,19 +34,10 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
   const updateCc = (idx, val) => setCcEmails(prev => prev.map((e, i) => i === idx ? val : e));
   const removeCc = (idx) => setCcEmails(prev => prev.filter((_, i) => i !== idx));
 
-  const toggleMaterial = (id) => {
-    setSelectedMaterialIds(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
-
   const handleSend = (e) => {
     e.preventDefault();
     const validCcs = ccEmails.filter(cc => cc.trim());
-    const selectedIds = selectedMaterialIds.size > 0 ? Array.from(selectedMaterialIds) : null;
-    onSend(toEmail.trim(), validCcs, message.trim(), selectedIds);
+    onSend(toEmail.trim(), validCcs, message.trim());
   };
 
   return (
@@ -123,36 +111,6 @@ export default function SendPODialog({ open, onClose, onSend, sending, defaultEm
               className="min-h-[80px] resize-none text-sm"
             />
           </div>
-
-          {materials.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <Label className="text-xs text-muted-foreground">Select Materials (optional — all sent if none selected)</Label>
-                {selectedMaterialIds.size > 0 && (
-                  <button onClick={() => setSelectedMaterialIds(new Set())} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
-                )}
-              </div>
-              <div className="max-h-40 overflow-y-auto border rounded-md divide-y">
-                {materials.map(m => (
-                  <label key={m.id} className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors ${selectedMaterialIds.has(m.id) ? 'bg-primary/5' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={selectedMaterialIds.has(m.id)}
-                      onChange={() => toggleMaterial(m.id)}
-                      className="w-4 h-4 rounded border-gray-300 text-primary"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{m.material}</p>
-                      {m.sku && <p className="text-xs text-muted-foreground font-mono">{m.sku}</p>}
-                    </div>
-                  </label>
-                ))}
-              </div>
-              {selectedMaterialIds.size > 0 && (
-                <p className="text-xs text-primary mt-1">{selectedMaterialIds.size} of {materials.length} selected</p>
-              )}
-            </div>
-          )}
 
           {poDetails && (
             <div className="bg-muted/50 p-3 rounded-lg">

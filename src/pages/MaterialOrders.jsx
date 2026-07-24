@@ -294,12 +294,11 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     navigate(`/material-order-edit/${created.id}`);
   };
 
-  const handleSendPO = async (toEmail, ccEmails, message, selectedIds) => {
+  const handleSendPO = async (toEmail, ccEmails, message) => {
     if (!toEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingPO(true);
     try {
-      const allItems = materials.filter(m => m.material);
-      const itemsToSend = selectedIds ? allItems.filter(m => selectedIds.includes(m.id)) : allItems;
+      const itemsToSend = materials.filter(m => m.material);
       const totalAmount = itemsToSend.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
       const subject = `Finished Materials PO - ${quote.quote_number}`;
       const itemsHtml = itemsToSend.map((m, i) => `<tr style="background:${i%2===0?'#ffffff':'#f8f9fa'}"><td style="padding:8px 12px;border:1px solid #ddd">${m.quantity||1}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.material}</td><td style="padding:8px 12px;border:1px solid #ddd">${m.sku||m.description||'—'}</td><td style="padding:8px 12px;border:1px solid #ddd;text-align:right">$${((m.unit_price||0)*(m.quantity||1)).toFixed(2)}</td></tr>`).join('');
@@ -316,7 +315,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
     setSelectedMaterialIds(prev => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
   };
 
-  const handleSendSelected = async (toEmail, ccEmails, message, selectedIds) => {
+  const handleSendSelected = async (toEmail, ccEmails, message) => {
     if (!toEmail.trim()) { toast.error('Please enter recipient email'); return; }
     setSendingSelected(true);
     const chosen = materials.filter(m => selectedMaterialIds.has(m.id));
@@ -467,7 +466,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         vendors={Object.values(vendorMap).filter(v => v.id)}
         poDetails={{ quoteNumber: quote.quote_number, customerName: quote.customer_name, total: materials.filter(m => selectedMaterialIds.has(m.id)).reduce((s, m) => s + (m.total_allowance || 0), 0), itemCount: selectedMaterialIds.size }}
         poNumber={quote.quote_number}
-        materials={materials.filter(m => m.material)}
       />
 
       <JobAttachmentsDialog
@@ -485,7 +483,6 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         vendors={Object.values(vendorMap).filter(v => v.id)}
         poDetails={{ quoteNumber: quote.quote_number, customerName: quote.customer_name, total: totalAllowance, itemCount: materials.filter(m => m.material).length }}
         poNumber={quote.quote_number}
-        materials={materials.filter(m => m.material)}
       />
     </div>
   );
