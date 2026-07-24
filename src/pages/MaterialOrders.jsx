@@ -391,16 +391,10 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             </Button>
           </Link>
           {!isSalesRep && (
-            <>
-              <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={() => setShowSendDialog(true)} disabled={sendingPO}>
-                {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">Vendor</span>
-              </Button>
-              <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={handleEditPO} disabled={creatingPO}>
-                {creatingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">Edit</span>
-              </Button>
-            </>
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-xs" onClick={handleEditPO} disabled={creatingPO}>
+              {creatingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Edit className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">Edit</span>
+            </Button>
           )}
           <PurchasingActionMenu quote={quote} materialOrder={materialOrders.find(po => po.quote_id === quote.id || po.order_number === quote.quote_number)} compact />
           <button onClick={() => setExpanded(e => !e)} className="p-1 rounded hover:bg-muted transition-colors ml-1">
