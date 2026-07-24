@@ -56,6 +56,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [selectedStoreNumber, setSelectedStoreNumber] = useState('');
   const [poMessage, setPoMessage] = useState('');
   const [previewHtml, setPreviewHtml] = useState(null); // null = form, string = preview
+  const [roughDoneOpen, setRoughDoneOpen] = useState(false);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
@@ -101,7 +102,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setBusy('rough');
     try {
       await base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quote.id });
-      toast.success('Rough materials generation started — check the PO page in a moment');
+      setRoughDoneOpen(true);
     } catch { toast.error('Failed to trigger rough materials generation'); }
     setBusy(null);
   };
@@ -331,6 +332,29 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
               {busy === 'onlineDate' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
               Set Date
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Rough Materials Done Dialog */}
+      <Dialog open={roughDoneOpen} onOpenChange={setRoughDoneOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+              Rough Materials Generated
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-3 space-y-2">
+            <p className="text-sm text-muted-foreground">
+              Rough materials have been successfully generated for quote <strong>{quote.quote_number}</strong>.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              You can view them by opening the PO page for this quote.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button size="sm" onClick={() => setRoughDoneOpen(false)}>Done</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
