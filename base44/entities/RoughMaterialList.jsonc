@@ -53,17 +53,7 @@
   ],
   "rls": {
     "create": true,
-    "read": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "po_orderer",
-            "project_manager"
-          ]
-        }
-      }
-    },
+    "read": true,
     "update": {
       "user_condition": {
         "role": {
