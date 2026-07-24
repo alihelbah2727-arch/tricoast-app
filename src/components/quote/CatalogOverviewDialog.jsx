@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Search, Wrench, Hammer, Wind, Zap, Plus, ChevronDown, ChevronRight } from 'lucide-react';
+import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
 
 const TRADE_COLORS = {
   Labour: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -75,9 +76,14 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         const renoA = a.renovation_type || 'zzz';
         const renoB = b.renovation_type || 'zzz';
         if (renoA !== renoB) return renoA.localeCompare(renoB);
+        // Sort by title using CONSTRUCTION_ORDER (same order as QuoteBuilder service dropdown)
         const titleA = a.title || '';
         const titleB = b.title || '';
-        if (titleA !== titleB) return titleA.localeCompare(titleB);
+        const idxA = CONSTRUCTION_ORDER.indexOf(titleA);
+        const idxB = CONSTRUCTION_ORDER.indexOf(titleB);
+        const sortA = idxA === -1 ? 999 : idxA;
+        const sortB = idxB === -1 ? 999 : idxB;
+        if (sortA !== sortB) return sortA - sortB;
         return (a.line_item || '').localeCompare(b.line_item || '');
       });
   }, [services, search, tradeFilter, renoFilter]);
