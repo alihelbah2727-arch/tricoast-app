@@ -128,7 +128,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
               <TableRow className="bg-muted/30">
                 <TableHead>Service Name</TableHead>
                 <TableHead>Renovation Type</TableHead>
-                <TableHead>Trade</TableHead>
+                {isAdmin && <TableHead>Trade</TableHead>}
                 <TableHead className="max-w-xs">Description</TableHead>
                 {isAdmin && (
                   <>
@@ -158,12 +158,14 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
                     <TableCell className="text-xs text-muted-foreground">
                       {service.renovation_type || '—'}
                     </TableCell>
-                    <TableCell>
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${colorClass}`}>
-                        <Icon className="w-3 h-3" />
-                        {type}
-                      </span>
-                    </TableCell>
+                    {isAdmin && (
+                      <TableCell>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${colorClass}`}>
+                          <Icon className="w-3 h-3" />
+                          {type}
+                        </span>
+                      </TableCell>
+                    )}
                     <TableCell className="max-w-xs text-xs text-muted-foreground whitespace-normal break-words">
                       {service.description || '—'}
                     </TableCell>
