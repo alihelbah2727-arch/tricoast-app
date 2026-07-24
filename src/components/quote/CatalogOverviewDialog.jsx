@@ -5,7 +5,6 @@ import { useAuth } from '@/lib/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Search, Wrench, Hammer, Wind, Zap, Plus, ChevronDown, ChevronRight } from 'lucide-react';
 
@@ -83,11 +82,11 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
       });
   }, [services, search, tradeFilter, renoFilter]);
 
-  const totalCols = isAdmin ? 8 : 4; // expand btn + name + reno + [trade] + desc + [labour/plumbing/elec/hvac] + price
+  const totalCols = isAdmin ? 8 : 4;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-6xl h-[85vh] flex flex-col gap-3">
         <DialogHeader>
           <DialogTitle>Service Catalog Overview</DialogTitle>
           <DialogDescription>
@@ -96,7 +95,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         </DialogHeader>
 
         {/* Filters */}
-        <div className="flex gap-3 flex-wrap">
+        <div className="flex gap-3 flex-wrap flex-shrink-0">
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -131,13 +130,13 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
           </Select>
         </div>
 
-        <p className="text-xs text-muted-foreground">{filtered.length} of {services.length} services</p>
+        <p className="text-xs text-muted-foreground flex-shrink-0">{filtered.length} of {services.length} services</p>
 
         {/* Table */}
-        <ScrollArea className="flex-1 border rounded-lg">
+        <div className="flex-1 border rounded-lg overflow-y-auto min-h-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/30">
+              <TableRow className="bg-muted/30 sticky top-0 z-10">
                 <TableHead className="w-8" />
                 <TableHead>Service Name</TableHead>
                 <TableHead>Renovation Type</TableHead>
@@ -163,7 +162,6 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
                 const Icon = TRADE_ICONS[type] || Plus;
                 const colorClass = TRADE_COLORS[type];
                 const isExpanded = expandedRows.has(service.id);
-
                 const hasDetails = service.description || service.labour_description ||
                   service.plumbing_description || service.electrical_description || service.hvac_description;
 
@@ -250,7 +248,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
               })}
             </TableBody>
           </Table>
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   );
