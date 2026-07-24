@@ -57,6 +57,8 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [poMessage, setPoMessage] = useState('');
   const [previewHtml, setPreviewHtml] = useState(null); // null = form, string = preview
   const [roughDoneOpen, setRoughDoneOpen] = useState(false);
+  const [roughItemCount, setRoughItemCount] = useState(0);
+  const [roughPolling, setRoughPolling] = useState(false);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
@@ -97,12 +99,45 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setBusy(null);
   };
 
+  // Poll for RoughMaterialList completion after triggering generation
+  useEffect(() => {
+    if (!roughPolling || !quote?.quote_number) return;
+    let attempts = 0;
+    const maxAttempts = 60; // ~5 minutes at 5s intervals
+    const interval = setInterval(async () => {
+      attempts++;
+      try {
+        const lists = await base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number });
+        const latest = lists.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
+        if (latest) {
+          const items = await base44.entities.RoughMaterialItem.filter({ list_id: latest.id });
+          if (items.length > 0) {
+            clearInterval(interval);
+            setRoughPolling(false);
+            setRoughItemCount(items.length);
+            setRoughDoneOpen(true);
+            queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote.quote_number] });
+            queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latest.id] });
+            return;
+          }
+        }
+      } catch { /* ignore polling errors */ }
+      if (attempts >= maxAttempts) {
+        clearInterval(interval);
+        setRoughPolling(false);
+        toast.error('Rough materials generation timed out — check the PO page manually');
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [roughPolling, quote?.quote_number]);
+
   // --- Generate Rough Materials ---
   const handleGenerateRough = async () => {
     setBusy('rough');
     try {
       await base44.functions.invoke('generateRoughMaterialsOnP1', { quote_id: quote.id });
-      setRoughDoneOpen(true);
+      toast.info('Rough materials generation started — this may take a few minutes…');
+      setRoughPolling(true);
     } catch { toast.error('Failed to trigger rough materials generation'); }
     setBusy(null);
   };
@@ -341,20 +376,29 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-purple-600" />
-              Rough Materials Generation Started
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+              Rough Materials Ready
             </DialogTitle>
           </DialogHeader>
-          <div className="py-3 space-y-2">
-            <p className="text-sm text-muted-foreground">
-              The Rough Materials Advisor has been triggered for quote <strong>{quote.quote_number}</strong>.
-            </p>
+          <div className="py-3 space-y-3">
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+              <CheckCircle2 className="w-8 h-8 text-emerald-600 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-emerald-800">Successfully Generated</p>
+                <p className="text-xs text-emerald-700">
+                  {roughItemCount} material item{roughItemCount !== 1 ? 's' : ''} added to the Rough Materials PO for <strong>{quote.quote_number}</strong>.
+                </p>
+              </div>
+            </div>
             <p className="text-xs text-muted-foreground">
-              The AI agent is now analyzing the scope and building the materials list in the background. This may take a minute or two. You can check the Rough Materials Advisor page to monitor progress.
+              Open the PO page for this quote and select <strong>Rough Materials PO</strong> to review and print the list.
             </p>
           </div>
-          <DialogFooter>
-            <Button size="sm" onClick={() => setRoughDoneOpen(false)}>Got it</Button>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => setRoughDoneOpen(false)}>Close</Button>
+            <Button size="sm" className="gap-1.5" onClick={() => { setRoughDoneOpen(false); navigate(`/material-order/${quote.id}`); }}>
+              <ExternalLink className="w-3.5 h-3.5" /> Open PO Page
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
