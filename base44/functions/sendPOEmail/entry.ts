@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+const DOCRAPTOR_API_KEY = Deno.env.get('DOCRAPTOR_API_KEY');
 
 Deno.serve(async (req) => {
   try {
@@ -41,14 +42,36 @@ Deno.serve(async (req) => {
       html: emailHtml,
     };
 
-    // Attach PO as an HTML file (renders as a printable document)
-    if (po_html) {
-      const encoded = btoa(unescape(encodeURIComponent(po_html)));
+    // Generate PDF via DocRaptor and attach it
+    if (po_html && DOCRAPTOR_API_KEY) {
+      const docRes = await fetch('https://docraptor.com/docs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_credentials: DOCRAPTOR_API_KEY,
+          doc: {
+            document_content: po_html,
+            type: 'pdf',
+            test: false,
+            prince_options: { media: 'print' },
+          },
+        }),
+      });
+
+      if (!docRes.ok) {
+        const err = await docRes.text();
+        console.error('DocRaptor error:', err);
+        throw new Error(`DocRaptor error: ${err}`);
+      }
+
+      const pdfBuffer = await docRes.arrayBuffer();
+      const pdfBase64 = btoa(String.fromCharCode(...new Uint8Array(pdfBuffer)));
+
       payload.attachments = [
         {
-          filename: po_filename || `PO-${quote_number || 'order'}.html`,
-          content: encoded,
-          content_type: 'text/html',
+          filename: po_filename ? po_filename.replace('.html', '.pdf') : `PO-${quote_number || 'order'}.pdf`,
+          content: pdfBase64,
+          content_type: 'application/pdf',
         },
       ];
     }
