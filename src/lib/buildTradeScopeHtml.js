@@ -104,16 +104,20 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
   // For "Totals Only" mode: show total + tax but NOT management fee
   const showMgmtFee = !showMgmtFeeOnly && !hideMgmtFeeFromItems && mgmtFeeTotal > 0;
 
+  const condoLabel = condoChargeFixed > 0 ? `Condo Surcharge ($${condoChargeFixed.toFixed(2)})` : 'Condo Surcharge (10%)';
+
   const totalsHtml = showTotalsEffective && !showMgmtFeeOnly ? `
     <div class="totals-box">
       ${showPrices ? `<div class="totals-row"><span>Subtotal</span><span>${fmt(baseTotal)}</span></div>` : ''}
       ${showMgmtFee ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
-      ${condoCharge > 0 ? `<div class="totals-row"><span>Condo Charge (10%)</span><span>${fmt(condoCharge)}</span></div>` : ''}
+      ${condoCharge > 0 ? `<div class="totals-row"><span>${condoLabel}</span><span>${fmt(condoCharge)}</span></div>` : ''}
       <div class="totals-row"><span>${taxLabel} (${hstRate}%)</span><span>${fmt(hstAmount)}</span></div>
       <div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>
-    </div>` : showMgmtFeeOnly && mgmtFeeTotal > 0 ? `
+    </div>` : showMgmtFeeOnly ? `
     <div class="totals-box">
-      <div class="totals-row grand"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>
+      ${mgmtFeeTotal > 0 ? `<div class="totals-row"><span>Management Fee (25%)</span><span>${fmt(mgmtFeeTotal)}</span></div>` : ''}
+      ${condoCharge > 0 ? `<div class="totals-row"><span>${condoLabel}</span><span>${fmt(condoCharge)}</span></div>` : ''}
+      ${(mgmtFeeTotal > 0 || condoCharge > 0) ? `<div class="totals-row grand"><span>Total – ${trade}</span><span>${fmt(grandTotal)}</span></div>` : ''}
     </div>` : '';
 
   return `<!DOCTYPE html>
