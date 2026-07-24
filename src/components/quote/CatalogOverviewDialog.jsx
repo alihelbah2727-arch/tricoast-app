@@ -65,9 +65,14 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         return true;
       })
       .sort((a, b) => {
-        const numA = a.service_number || '';
-        const numB = b.service_number || '';
-        return numA.localeCompare(numB, undefined, { numeric: true });
+        // Sort by renovation_type, then title/section, then line_item
+        const renoA = a.renovation_type || 'zzz';
+        const renoB = b.renovation_type || 'zzz';
+        if (renoA !== renoB) return renoA.localeCompare(renoB);
+        const titleA = a.title || '';
+        const titleB = b.title || '';
+        if (titleA !== titleB) return titleA.localeCompare(titleB);
+        return (a.line_item || '').localeCompare(b.line_item || '');
       });
   }, [services, search, tradeFilter, renoFilter]);
 
