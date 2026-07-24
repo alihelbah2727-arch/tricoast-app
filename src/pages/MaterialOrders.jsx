@@ -622,7 +622,7 @@ export default function MaterialOrders() {
 
   const { data: materials = [], isLoading: loadingMaterials } = useQuery({
     queryKey: ['allMaterials'],
-    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 5000),
+    queryFn: () => base44.entities.MaterialLineItem.list('-created_date', 10000),
   });
 
   const { data: materialOrders = [], isLoading: loadingPOs } = useQuery({
