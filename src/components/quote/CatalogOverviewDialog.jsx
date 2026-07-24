@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Search, Wrench, Hammer, Wind, Zap, Plus } from 'lucide-react';
@@ -28,6 +28,9 @@ function getServiceType(service) {
 }
 
 export default function CatalogOverviewDialog({ open, onOpenChange }) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [search, setSearch] = useState('');
   const [tradeFilter, setTradeFilter] = useState('all');
   const [renoFilter, setRenoFilter] = useState('all');
@@ -67,6 +70,9 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
       .sort((a, b) => (a.service_number || '').localeCompare(b.service_number || '', undefined, { numeric: true }));
   }, [services, search, tradeFilter, renoFilter]);
 
+  // Admin sees trade cost columns; non-admins only see unit price
+  const colSpan = isAdmin ? 9 : 5;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[85vh] flex flex-col">
@@ -88,17 +94,19 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
               className="pl-10"
             />
           </div>
-          <Select value={tradeFilter} onValueChange={setTradeFilter}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Trade" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Trades</SelectItem>
-              {['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'].map(t => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {isAdmin && (
+            <Select value={tradeFilter} onValueChange={setTradeFilter}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Trade" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Trades</SelectItem>
+                {['Labour', 'Plumbing', 'Electrical', 'HVAC', 'Custom'].map(t => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Select value={renoFilter} onValueChange={setRenoFilter}>
             <SelectTrigger className="w-52">
               <SelectValue placeholder="Renovation Type" />
@@ -118,32 +126,32 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/30">
-                <TableHead className="w-24">Service #</TableHead>
                 <TableHead>Service Name</TableHead>
                 <TableHead>Renovation Type</TableHead>
                 <TableHead>Trade</TableHead>
                 <TableHead className="max-w-xs">Description</TableHead>
-                <TableHead className="text-right">Labour</TableHead>
-                <TableHead className="text-right">Plumbing</TableHead>
-                <TableHead className="text-right">Electrical</TableHead>
-                <TableHead className="text-right">HVAC</TableHead>
+                {isAdmin && (
+                  <>
+                    <TableHead className="text-right">Labour</TableHead>
+                    <TableHead className="text-right">Plumbing</TableHead>
+                    <TableHead className="text-right">Electrical</TableHead>
+                    <TableHead className="text-right">HVAC</TableHead>
+                  </>
+                )}
                 <TableHead className="text-right">Unit Price</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <tr><td colSpan={10} className="text-center py-8 text-muted-foreground text-sm">Loading catalog...</td></tr>
+                <tr><td colSpan={colSpan} className="text-center py-8 text-muted-foreground text-sm">Loading catalog...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={10} className="text-center py-8 text-muted-foreground text-sm">No services found</td></tr>
+                <tr><td colSpan={colSpan} className="text-center py-8 text-muted-foreground text-sm">No services found</td></tr>
               ) : filtered.map(service => {
                 const type = getServiceType(service);
                 const Icon = TRADE_ICONS[type] || Plus;
                 const colorClass = TRADE_COLORS[type];
                 return (
                   <TableRow key={service.id} className="hover:bg-muted/20">
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {service.service_number || '—'}
-                    </TableCell>
                     <TableCell className="font-medium text-sm">
                       {service.title || service.line_item}
                     </TableCell>
@@ -159,10 +167,14 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
                     <TableCell className="max-w-xs text-xs text-muted-foreground whitespace-normal break-words">
                       {service.description || '—'}
                     </TableCell>
-                    <TableCell className="text-right text-xs">{service.labour > 0 ? `$${service.labour.toFixed(2)}` : '—'}</TableCell>
-                    <TableCell className="text-right text-xs">{service.plumbing > 0 ? `$${service.plumbing.toFixed(2)}` : '—'}</TableCell>
-                    <TableCell className="text-right text-xs">{service.electrical > 0 ? `$${service.electrical.toFixed(2)}` : '—'}</TableCell>
-                    <TableCell className="text-right text-xs">{service.hvac > 0 ? `$${service.hvac.toFixed(2)}` : '—'}</TableCell>
+                    {isAdmin && (
+                      <>
+                        <TableCell className="text-right text-xs">{service.labour > 0 ? `$${service.labour.toFixed(2)}` : '—'}</TableCell>
+                        <TableCell className="text-right text-xs">{service.plumbing > 0 ? `$${service.plumbing.toFixed(2)}` : '—'}</TableCell>
+                        <TableCell className="text-right text-xs">{service.electrical > 0 ? `$${service.electrical.toFixed(2)}` : '—'}</TableCell>
+                        <TableCell className="text-right text-xs">{service.hvac > 0 ? `$${service.hvac.toFixed(2)}` : '—'}</TableCell>
+                      </>
+                    )}
                     <TableCell className="text-right font-semibold text-sm">
                       ${(service.unit_price || 0).toFixed(2)}
                     </TableCell>
