@@ -67,16 +67,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         }
         return true;
       })
-      .sort((a, b) => {
-        const parse = (n) => (n || '').split('.').map(p => parseInt(p, 10) || 0);
-        const aParts = parse(a.service_number);
-        const bParts = parse(b.service_number);
-        for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
-          const diff = (aParts[i] || 0) - (bParts[i] || 0);
-          if (diff !== 0) return diff;
-        }
-        return 0;
-      });
+      .sort((a, b) => (a.service_number || '').localeCompare(b.service_number || '', undefined, { numeric: true }));
   }, [services, search, tradeFilter, renoFilter]);
 
   // Admin sees trade cost columns; non-admins only see unit price
@@ -135,7 +126,6 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/30">
-                {isAdmin && <TableHead className="w-24">Service #</TableHead>}
                 <TableHead>Service Name</TableHead>
                 <TableHead>Renovation Type</TableHead>
                 {isAdmin && <TableHead>Trade</TableHead>}
@@ -162,9 +152,6 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
                 const colorClass = TRADE_COLORS[type];
                 return (
                   <TableRow key={service.id} className="hover:bg-muted/20">
-                    {isAdmin && (
-                      <TableCell className="font-mono text-xs text-muted-foreground">{service.service_number || '—'}</TableCell>
-                    )}
                     <TableCell className="font-medium text-sm">
                       {service.title || service.line_item}
                     </TableCell>
