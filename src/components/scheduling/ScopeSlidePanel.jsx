@@ -49,8 +49,14 @@ function CostBreakdown({ quote, services = [] }) {
     }, 0);
   }, [quote, services]);
 
+  const materialsMarkup = quote.materials_markup_pct || 55;
+  const materialsCost = quote.material_total > 0
+    ? quote.material_total / (1 + materialsMarkup / 100)
+    : 0;
+
   const rows = [
     { label: 'Services Total', value: quote.service_total },
+    materialsCost > 0 && { label: `Materials Cost (pre ${materialsMarkup}% markup)`, value: materialsCost, sub: true },
     { label: 'Materials Total', value: quote.material_total },
     { label: 'Disposal Fee', value: disposalFee, editable: true },
     quote.management_fee_enabled && { label: '25% Management Fee', value: computedManagementFee },
@@ -77,8 +83,8 @@ function CostBreakdown({ quote, services = [] }) {
       {open && (
         <div className="border-t px-4 py-3 space-y-1.5">
           {rows.map((row, i) => (
-            <div key={i} className={`flex justify-between text-sm items-center ${row.border ? 'border-t pt-2 mt-1' : ''}`}>
-              <span className={row.bold ? 'font-semibold' : 'text-muted-foreground'}>{row.label}</span>
+            <div key={i} className={`flex justify-between text-sm items-center ${row.border ? 'border-t pt-2 mt-1' : ''} ${row.sub ? 'pl-3' : ''}`}>
+              <span className={row.bold ? 'font-semibold' : row.sub ? 'text-muted-foreground/70 text-xs italic' : 'text-muted-foreground'}>{row.label}</span>
               {row.editable ? (
                 <input
                   type="number"
@@ -88,7 +94,7 @@ function CostBreakdown({ quote, services = [] }) {
                   onBlur={e => saveDisposalFee(parseFloat(e.target.value) || 0)}
                 />
               ) : (
-                <span className={row.large ? 'text-base font-bold text-primary' : row.bold ? 'font-semibold' : 'font-medium'}>
+                <span className={row.large ? 'text-base font-bold text-primary' : row.bold ? 'font-semibold' : row.sub ? 'text-xs text-muted-foreground/70' : 'font-medium'}>
                   {formatCurrency(row.value || 0)}
                 </span>
               )}
