@@ -99,7 +99,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     setBusy(null);
   };
 
-  // Poll for RoughMaterialList completion after triggering generation
+  // Poll for RoughMaterialList + MaterialLineItem linkage completion after triggering generation
   useEffect(() => {
     if (!roughPolling || !quote?.quote_number) return;
     let attempts = 0;
@@ -107,6 +107,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
     const interval = setInterval(async () => {
       attempts++;
       try {
+        // Check RoughMaterialList for this quote
         const lists = await base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number });
         const latest = lists.sort((a, b) => new Date(b.created_date) - new Date(a.created_date))[0];
         if (latest) {
@@ -116,9 +117,19 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
             setRoughPolling(false);
             setRoughItemCount(items.length);
             setRoughDoneOpen(true);
+
+            // Invalidate all relevant queries so PO page reflects the new linked items immediately
             queryClient.invalidateQueries({ queryKey: ['roughMaterialLists', quote.quote_number] });
             queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latest.id] });
-            return;
+            queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+            queryClient.invalidateQueries({ queryKey: ['materialLines', quote.id] });
+            // Also invalidate by material_order_id if we can find it
+            const orders = await base44.entities.MaterialOrder.filter({ quote_id: quote.id });
+            if (orders.length > 0) {
+              queryClient.invalidateQueries({ queryKey: ['materialLines', orders[0].id] });
+              queryClient.invalidateQueries({ queryKey: ['roughLines', orders[0].id] });
+            }
+            onRefresh?.();
           }
         }
       } catch { /* ignore polling errors */ }
