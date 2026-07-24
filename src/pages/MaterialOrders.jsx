@@ -1259,6 +1259,7 @@ export default function MaterialOrders() {
         sending={!!sendingEmail}
         defaultEmail={sendDialogPO?.customer_email || ''}
         poNumber={sendDialogPO?.order_number || ''}
+        vendors={vendors}
       />
       <SendPODialog
         open={showBatchDialog}
@@ -1267,6 +1268,7 @@ export default function MaterialOrders() {
         sending={batchSending}
         defaultEmail=""
         poNumber={`${selectedIds.size} selected PO${selectedIds.size !== 1 ? 's' : ''}`}
+        vendors={vendors}
       />
     </div>
   );
