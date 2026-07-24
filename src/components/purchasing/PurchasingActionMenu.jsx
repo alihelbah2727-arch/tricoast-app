@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import {
   ChevronDown, Package, ExternalLink, Sparkles, CheckCircle2,
-  CalendarDays, Loader2, Send, Lock,
+  CalendarDays, Loader2, Send, Lock, Eye, ArrowLeft,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -43,6 +43,7 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
   const [onlineDateOpen, setOnlineDateOpen] = useState(false);
   const [onlineDateValue, setOnlineDateValue] = useState('');
   const [sendPoOpen, setSendPoOpen] = useState(false);
+  const [sendPoStep, setSendPoStep] = useState('compose'); // 'compose' | 'preview'
   const [sendToEmail, setSendToEmail] = useState('');
   const [ccEmail, setCcEmail] = useState('');
   const [sendingPO, setSendingPO] = useState(false);
@@ -330,109 +331,171 @@ export default function PurchasingActionMenu({ quote, materialOrder, onRefresh, 
       </Dialog>
 
       {/* Send PO Dialog */}
-      <Dialog open={sendPoOpen} onOpenChange={open => { setSendPoOpen(open); if (!open) { setSendToEmail(''); setCcEmail(''); } }}>
+      <Dialog open={sendPoOpen} onOpenChange={open => { setSendPoOpen(open); if (!open) { setSendToEmail(''); setCcEmail(''); setSendPoStep('compose'); } }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
-              <Send className="w-4 h-4" />
-              Send PO to Vendor — {quote.quote_number}
+              {sendPoStep === 'preview' ? <Eye className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+              {sendPoStep === 'preview' ? `PO Preview — ${quote.quote_number}` : `Send PO to Vendor — ${quote.quote_number}`}
             </DialogTitle>
           </DialogHeader>
-          <div className="py-2 space-y-4">
-            {/* Recipient + CC */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground block">To (Vendor) <span className="text-destructive">*</span></Label>
-                {vendors.filter(v => v.email).length > 0 && (
-                  <Select onValueChange={val => setSendToEmail(val)}>
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="Select a vendor…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {vendors.filter(v => v.email).map(v => (
-                        <SelectItem key={v.id} value={v.email} className="text-xs">
-                          {v.name} — {v.email}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                <Input
-                  type="email"
-                  placeholder="Or enter email manually…"
-                  value={sendToEmail}
-                  onChange={e => setSendToEmail(e.target.value)}
-                  className="h-9"
-                />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional)</Label>
-                <Input
-                  type="email"
-                  placeholder="cc@example.com"
-                  value={ccEmail}
-                  onChange={e => setCcEmail(e.target.value)}
-                  className="h-9"
-                />
-              </div>
-            </div>
 
-            {/* Material item selection */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <Label className="text-xs text-muted-foreground">Select Items to Include</Label>
-                <div className="flex gap-2 text-xs">
-                  <button type="button" className="text-primary underline-offset-2 hover:underline"
-                    onClick={() => setSelectedItemIds(new Set(allMaterials.map(m => m.id)))}>
-                    All
-                  </button>
-                  <button type="button" className="text-muted-foreground underline-offset-2 hover:underline"
-                    onClick={() => setSelectedItemIds(new Set())}>
-                    None
-                  </button>
+          {sendPoStep === 'compose' ? (
+            <div className="py-2 space-y-4">
+              {/* Recipient + CC */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground block">To (Vendor) <span className="text-destructive">*</span></Label>
+                  {vendors.filter(v => v.email).length > 0 && (
+                    <Select onValueChange={val => setSendToEmail(val)}>
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="Select a vendor…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {vendors.filter(v => v.email).map(v => (
+                          <SelectItem key={v.id} value={v.email} className="text-xs">
+                            {v.name} — {v.email}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <Input
+                    type="email"
+                    placeholder="Or enter email manually…"
+                    value={sendToEmail}
+                    onChange={e => setSendToEmail(e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground mb-1.5 block">CC (optional)</Label>
+                  <Input
+                    type="email"
+                    placeholder="cc@example.com"
+                    value={ccEmail}
+                    onChange={e => setCcEmail(e.target.value)}
+                    className="h-9"
+                  />
                 </div>
               </div>
-              {loadingMaterials ? (
-                <div className="flex items-center gap-2 py-4 justify-center text-sm text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Loading materials…
+
+              {/* Material item selection */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label className="text-xs text-muted-foreground">Select Items to Include</Label>
+                  <div className="flex gap-2 text-xs">
+                    <button type="button" className="text-primary underline-offset-2 hover:underline"
+                      onClick={() => setSelectedItemIds(new Set(allMaterials.map(m => m.id)))}>
+                      All
+                    </button>
+                    <button type="button" className="text-muted-foreground underline-offset-2 hover:underline"
+                      onClick={() => setSelectedItemIds(new Set())}>
+                      None
+                    </button>
+                  </div>
                 </div>
-              ) : allMaterials.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-2 text-center">No materials found for this quote.</p>
-              ) : (
-                <div className="border rounded-md max-h-52 overflow-y-auto divide-y">
-                  {allMaterials.map(m => (
-                    <label key={m.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/40 cursor-pointer">
-                      <Checkbox
-                        checked={selectedItemIds.has(m.id)}
-                        onCheckedChange={checked => {
-                          setSelectedItemIds(prev => {
-                            const next = new Set(prev);
-                            checked ? next.add(m.id) : next.delete(m.id);
-                            return next;
-                          });
-                        }}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium truncate">{m.material}</div>
-                        <div className="text-[10px] text-muted-foreground">{m.sku ? `SKU: ${m.sku}` : ''}{m.sku && m.store ? ' · ' : ''}{m.store || ''}</div>
-                      </div>
-                      <div className="text-xs text-right shrink-0">
-                        <div>Qty: {m.quantity || 1}</div>
-                        <div className="text-muted-foreground">${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</div>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              )}
-              <p className="text-[11px] text-muted-foreground mt-1">{selectedItemIds.size} of {allMaterials.length} item(s) selected</p>
+                {loadingMaterials ? (
+                  <div className="flex items-center gap-2 py-4 justify-center text-sm text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading materials…
+                  </div>
+                ) : allMaterials.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-2 text-center">No materials found for this quote.</p>
+                ) : (
+                  <div className="border rounded-md max-h-52 overflow-y-auto divide-y">
+                    {allMaterials.map(m => (
+                      <label key={m.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/40 cursor-pointer">
+                        <Checkbox
+                          checked={selectedItemIds.has(m.id)}
+                          onCheckedChange={checked => {
+                            setSelectedItemIds(prev => {
+                              const next = new Set(prev);
+                              checked ? next.add(m.id) : next.delete(m.id);
+                              return next;
+                            });
+                          }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-medium truncate">{m.material}</div>
+                          <div className="text-[10px] text-muted-foreground">{m.sku ? `SKU: ${m.sku}` : ''}{m.sku && m.store ? ' · ' : ''}{m.store || ''}</div>
+                        </div>
+                        <div className="text-xs text-right shrink-0">
+                          <div>Qty: {m.quantity || 1}</div>
+                          <div className="text-muted-foreground">${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</div>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <p className="text-[11px] text-muted-foreground mt-1">{selectedItemIds.size} of {allMaterials.length} item(s) selected</p>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* ── Preview step ── */
+            (() => {
+              const selectedItems = allMaterials.filter(m => selectedItemIds.has(m.id));
+              const total = selectedItems.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
+              return (
+                <div className="py-2 space-y-3">
+                  <div className="bg-muted/50 rounded-lg p-3 text-xs space-y-1">
+                    <div><span className="text-muted-foreground">To:</span> <strong>{sendToEmail}</strong></div>
+                    {ccEmail.trim() && <div><span className="text-muted-foreground">CC:</span> {ccEmail}</div>}
+                    <div><span className="text-muted-foreground">Quote:</span> {quote.quote_number} — {quote.customer_name}</div>
+                  </div>
+                  <div className="border rounded-md overflow-hidden max-h-72 overflow-y-auto">
+                    <table className="w-full text-xs border-collapse">
+                      <thead>
+                        <tr style={{ background: '#1B2A4A', color: 'white' }}>
+                          <th className="text-left px-3 py-2">Item</th>
+                          <th className="text-left px-3 py-2">SKU</th>
+                          <th className="text-center px-3 py-2">Qty</th>
+                          <th className="text-right px-3 py-2">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedItems.map((m, i) => (
+                          <tr key={m.id} style={{ background: i % 2 === 0 ? 'white' : '#f8f9fa' }}>
+                            <td className="px-3 py-2 font-medium">{m.material}</td>
+                            <td className="px-3 py-2 text-muted-foreground font-mono">{m.sku || '—'}</td>
+                            <td className="px-3 py-2 text-center">{m.quantity || 1}</td>
+                            <td className="px-3 py-2 text-right font-semibold">${((m.unit_price || 0) * (m.quantity || 1)).toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr style={{ background: '#1B2A4A', color: 'white' }}>
+                          <td colSpan={3} className="px-3 py-2 font-bold">Total</td>
+                          <td className="px-3 py-2 text-right font-bold">${total.toFixed(2)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">This PO will be sent as a PDF attachment.</p>
+                </div>
+              );
+            })()
+          )}
+
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setSendPoOpen(false)}>Cancel</Button>
-            <Button size="sm" disabled={sendingPO || !sendToEmail.trim() || selectedItemIds.size === 0} onClick={handleSendPO} className="gap-1.5">
-              {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              {sendingPO ? 'Sending…' : `Send PO (${selectedItemIds.size} items)`}
-            </Button>
+            {sendPoStep === 'compose' ? (
+              <>
+                <Button variant="outline" size="sm" onClick={() => setSendPoOpen(false)}>Cancel</Button>
+                <Button size="sm" disabled={!sendToEmail.trim() || selectedItemIds.size === 0} onClick={() => setSendPoStep('preview')} className="gap-1.5">
+                  <Eye className="w-3.5 h-3.5" />
+                  Preview PO
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" size="sm" onClick={() => setSendPoStep('compose')} className="gap-1.5">
+                  <ArrowLeft className="w-3.5 h-3.5" /> Back
+                </Button>
+                <Button size="sm" disabled={sendingPO} onClick={handleSendPO} className="gap-1.5">
+                  {sendingPO ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  {sendingPO ? 'Sending…' : `Send PO (${selectedItemIds.size} items)`}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
