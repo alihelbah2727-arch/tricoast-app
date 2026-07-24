@@ -251,7 +251,7 @@ function QuoteDiscussionSection({ quoteId, comments = [], currentUser }) {
   );
 }
 
-function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, vendors = [], quoteReport, currentUser, onSaveComments, quoteComments = [], onCommentOpen }) {
+function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, isPurchasing, onQuoteStatusChange, materialOrders, allPoMaterials, vendorMap, quoteReport, currentUser, onSaveComments, quoteComments = [], onCommentOpen }) {
   const validationIssues = useMemo(() => getQuoteValidationIssues(quote, materials), [quote, materials]);
   const linkedPO = useMemo(() => materialOrders.find(po => po.order_number === quote.quote_number), [materialOrders, quote.quote_number]);
   const [expanded, setExpanded] = useState(false);
@@ -461,7 +461,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         onClose={() => setShowSelectedSendDialog(false)}
         onSend={handleSendSelected}
         sending={sendingSelected}
-        vendors={vendors}
+        vendors={Object.values(vendorMap).filter(v => v.id)}
         poDetails={{ quoteNumber: quote.quote_number, customerName: quote.customer_name, total: materials.filter(m => selectedMaterialIds.has(m.id)).reduce((s, m) => s + (m.total_allowance || 0), 0), itemCount: selectedMaterialIds.size }}
         poNumber={quote.quote_number}
       />
@@ -478,7 +478,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
         onClose={() => setShowSendDialog(false)}
         onSend={handleSendPO}
         sending={sendingPO}
-        vendors={vendors}
+        vendors={Object.values(vendorMap).filter(v => v.id)}
         poDetails={{ quoteNumber: quote.quote_number, customerName: quote.customer_name, total: totalAllowance, itemCount: materials.filter(m => m.material).length }}
         poNumber={quote.quote_number}
       />
@@ -1150,7 +1150,6 @@ export default function MaterialOrders() {
                 materialOrders={materialOrders}
                 allPoMaterials={materials}
                 vendorMap={vendorMap}
-                vendors={vendors}
                 quoteReport={payment1ByQuote[quote.id]}
                 currentUser={user}
                 onSaveComments={saveComments}
@@ -1260,7 +1259,6 @@ export default function MaterialOrders() {
         sending={!!sendingEmail}
         defaultEmail={sendDialogPO?.customer_email || ''}
         poNumber={sendDialogPO?.order_number || ''}
-        vendors={vendors}
       />
       <SendPODialog
         open={showBatchDialog}
@@ -1269,7 +1267,6 @@ export default function MaterialOrders() {
         sending={batchSending}
         defaultEmail=""
         poNumber={`${selectedIds.size} selected PO${selectedIds.size !== 1 ? 's' : ''}`}
-        vendors={vendors}
       />
     </div>
   );
