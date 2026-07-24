@@ -49,9 +49,6 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
   const filtered = useMemo(() => {
     return services
       .filter(s => {
-        const serviceNum = s.service_number || '';
-        if (serviceNum && serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) < 0) return false;
-
         const type = getServiceType(s);
         if (tradeFilter !== 'all' && type !== tradeFilter) return false;
         if (renoFilter !== 'all' && s.renovation_type !== renoFilter) return false;
@@ -67,7 +64,16 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         }
         return true;
       })
-      .sort((a, b) => (a.service_number || '').localeCompare(b.service_number || '', undefined, { numeric: true }));
+      .sort((a, b) => {
+        // Sort by renovation_type, then title/section, then line_item
+        const renoA = a.renovation_type || 'zzz';
+        const renoB = b.renovation_type || 'zzz';
+        if (renoA !== renoB) return renoA.localeCompare(renoB);
+        const titleA = a.title || '';
+        const titleB = b.title || '';
+        if (titleA !== titleB) return titleA.localeCompare(titleB);
+        return (a.line_item || '').localeCompare(b.line_item || '');
+      });
   }, [services, search, tradeFilter, renoFilter]);
 
   // Admin sees trade cost columns; non-admins only see unit price
