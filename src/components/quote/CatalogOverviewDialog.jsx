@@ -75,7 +75,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-6xl h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Service Catalog Overview</DialogTitle>
           <DialogDescription>
@@ -122,7 +122,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         <p className="text-xs text-muted-foreground">{filtered.length} of {services.length} services</p>
 
         {/* Table */}
-        <ScrollArea className="flex-1 border rounded-lg">
+        <ScrollArea className="flex-1 min-h-0 border rounded-lg">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/30">
