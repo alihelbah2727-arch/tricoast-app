@@ -521,17 +521,36 @@ export default function MaterialOrderEdit() {
               </div>
               <div className="space-y-2">
                 {(po.finished_sub_orders || []).map((sub, idx) => (
-                  <div key={idx} className="flex gap-2 items-start">
-                    <Input
-                      value={sub.order_number}
-                      onChange={e => {
-                        const updated = [...(po.finished_sub_orders || [])];
-                        updated[idx] = { ...updated[idx], order_number: e.target.value };
-                        setPO(p => ({ ...p, finished_sub_orders: updated }));
-                      }}
-                      placeholder="Sub-order number"
-                      className="h-8 text-sm flex-1"
-                    />
+                  <div key={idx} className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-2">
+                    <div className="flex gap-2 items-center">
+                      <Input
+                        value={sub.order_number}
+                        onChange={e => {
+                          const updated = [...(po.finished_sub_orders || [])];
+                          updated[idx] = { ...updated[idx], order_number: e.target.value };
+                          setPO(p => ({ ...p, finished_sub_orders: updated }));
+                        }}
+                        placeholder="Sub-order number"
+                        className="h-8 text-sm flex-1"
+                      />
+                      <input
+                        type="date"
+                        value={sub.confirmed_date || ''}
+                        onChange={e => {
+                          const updated = [...(po.finished_sub_orders || [])];
+                          updated[idx] = { ...updated[idx], confirmed_date: e.target.value };
+                          setPO(p => ({ ...p, finished_sub_orders: updated }));
+                        }}
+                        className="h-8 text-sm border border-input rounded-md px-2 bg-transparent flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPO(p => ({ ...p, finished_sub_orders: (p.finished_sub_orders || []).filter((_, i) => i !== idx) }))}
+                        className="text-destructive hover:text-destructive/80"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                     <Input
                       value={sub.notes}
                       onChange={e => {
@@ -540,15 +559,8 @@ export default function MaterialOrderEdit() {
                         setPO(p => ({ ...p, finished_sub_orders: updated }));
                       }}
                       placeholder="Notes (optional)"
-                      className="h-8 text-sm flex-1"
+                      className="h-8 text-sm"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setPO(p => ({ ...p, finished_sub_orders: (p.finished_sub_orders || []).filter((_, i) => i !== idx) }))}
-                      className="text-destructive hover:text-destructive/80 mt-1"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
                 ))}
               </div>
@@ -590,17 +602,36 @@ export default function MaterialOrderEdit() {
               </div>
               <div className="space-y-2">
                 {(po.rough_sub_orders || []).map((sub, idx) => (
-                  <div key={idx} className="flex gap-2 items-start">
-                    <Input
-                      value={sub.order_number}
-                      onChange={e => {
-                        const updated = [...(po.rough_sub_orders || [])];
-                        updated[idx] = { ...updated[idx], order_number: e.target.value };
-                        setPO(p => ({ ...p, rough_sub_orders: updated }));
-                      }}
-                      placeholder="Sub-order number"
-                      className="h-8 text-sm flex-1"
-                    />
+                  <div key={idx} className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-2">
+                    <div className="flex gap-2 items-center">
+                      <Input
+                        value={sub.order_number}
+                        onChange={e => {
+                          const updated = [...(po.rough_sub_orders || [])];
+                          updated[idx] = { ...updated[idx], order_number: e.target.value };
+                          setPO(p => ({ ...p, rough_sub_orders: updated }));
+                        }}
+                        placeholder="Sub-order number"
+                        className="h-8 text-sm flex-1"
+                      />
+                      <input
+                        type="date"
+                        value={sub.confirmed_date || ''}
+                        onChange={e => {
+                          const updated = [...(po.rough_sub_orders || [])];
+                          updated[idx] = { ...updated[idx], confirmed_date: e.target.value };
+                          setPO(p => ({ ...p, rough_sub_orders: updated }));
+                        }}
+                        className="h-8 text-sm border border-input rounded-md px-2 bg-transparent flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPO(p => ({ ...p, rough_sub_orders: (p.rough_sub_orders || []).filter((_, i) => i !== idx) }))}
+                        className="text-destructive hover:text-destructive/80"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                     <Input
                       value={sub.notes}
                       onChange={e => {
@@ -609,15 +640,8 @@ export default function MaterialOrderEdit() {
                         setPO(p => ({ ...p, rough_sub_orders: updated }));
                       }}
                       placeholder="Notes (optional)"
-                      className="h-8 text-sm flex-1"
+                      className="h-8 text-sm"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setPO(p => ({ ...p, rough_sub_orders: (p.rough_sub_orders || []).filter((_, i) => i !== idx) }))}
-                      className="text-destructive hover:text-destructive/80 mt-1"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
                 ))}
               </div>
