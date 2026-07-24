@@ -19,17 +19,6 @@ const TRADE_COLORS = {
 
 const TRADE_ICONS = { Labour: Hammer, Plumbing: Wrench, Electrical: Zap, HVAC: Wind, Custom: Plus };
 
-const RENO_ORDER = [
-  '3PC Bathroom',
-  '4 Piece Bathroom',
-  'Powder Room',
-  'Basement Bath New Build',
-  'Tub to Shower Conversion',
-  'Tile Install',
-  'Full Kitchen Renovation',
-  'Miscellaneous Fees',
-];
-
 function getServiceType(service) {
   if (service.plumbing > 0) return 'Plumbing';
   if (service.electrical > 0) return 'Electrical';
@@ -52,63 +41,45 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
     enabled: open,
   });
 
-  // All reno types in construction order, then any extras alphabetically
   const renoTypes = useMemo(() => {
-    const inData = new Set(services.map(s => s.renovation_type).filter(Boolean));
-    const ordered = RENO_ORDER.filter(r => inData.has(r));
-    const extras = [...inData].filter(r => !RENO_ORDER.includes(r)).sort();
-    return ['all', ...ordered, ...extras];
+    const types = new Set(services.map(s => s.renovation_type).filter(Boolean));
+    return ['all', ...Array.from(types).sort()];
   }, [services]);
 
   const filtered = useMemo(() => {
-    return services.filter(s => {
-      const serviceNum = s.service_number || '';
-      if (serviceNum && serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) < 0) return false;
+    return services
+      .filter(s => {
+        const serviceNum = s.service_number || '';
+        if (serviceNum && serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) < 0) return false;
 
-      const type = getServiceType(s);
-      if (tradeFilter !== 'all' && type !== tradeFilter) return false;
-      if (renoFilter !== 'all' && s.renovation_type !== renoFilter) return false;
+        const type = getServiceType(s);
+        if (tradeFilter !== 'all' && type !== tradeFilter) return false;
+        if (renoFilter !== 'all' && s.renovation_type !== renoFilter) return false;
 
-      if (search) {
-        const q = search.toLowerCase();
-        return (
-          s.line_item?.toLowerCase().includes(q) ||
-          s.description?.toLowerCase().includes(q) ||
-          s.service_number?.toString().includes(q) ||
-          s.title?.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
+        if (search) {
+          const q = search.toLowerCase();
+          return (
+            s.line_item?.toLowerCase().includes(q) ||
+            s.description?.toLowerCase().includes(q) ||
+            s.service_number?.toString().includes(q) ||
+            s.title?.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => (a.service_number || '').localeCompare(b.service_number || '', undefined, { numeric: true }));
   }, [services, search, tradeFilter, renoFilter]);
 
-  // Group by renovation type in construction order
-  const grouped = useMemo(() => {
-    const groups = {};
-    filtered.forEach(s => {
-      const reno = s.renovation_type || 'Other';
-      if (!groups[reno]) groups[reno] = [];
-      groups[reno].push(s);
-    });
-    // Sort each group by service_number
-    Object.values(groups).forEach(arr =>
-      arr.sort((a, b) => (a.service_number || '').localeCompare(b.service_number || '', undefined, { numeric: true }))
-    );
-    // Return groups in construction order
-    const orderedKeys = RENO_ORDER.filter(r => groups[r]);
-    const extraKeys = Object.keys(groups).filter(r => !RENO_ORDER.includes(r)).sort();
-    return [...orderedKeys, ...extraKeys].map(key => ({ reno: key, items: groups[key] }));
-  }, [filtered]);
-
-  const colSpan = isAdmin ? 8 : 3;
+  // Admin sees trade cost columns; non-admins only see unit price
+  const colSpan = isAdmin ? 9 : 5;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-6xl max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Service Catalog Overview</DialogTitle>
           <DialogDescription>
-            Browse all available services grouped by renovation type in construction order.
+            Browse all available services across trades and renovation types.
           </DialogDescription>
         </DialogHeader>
 
@@ -117,7 +88,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search by name or description..."
+              placeholder="Search by name, description, or number..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-10"
@@ -150,72 +121,70 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
 
         <p className="text-xs text-muted-foreground">{filtered.length} of {services.length} services</p>
 
-        {/* Grouped Table */}
+        {/* Table */}
         <ScrollArea className="flex-1 border rounded-lg">
-          {isLoading ? (
-            <div className="text-center py-12 text-muted-foreground text-sm">Loading catalog...</div>
-          ) : grouped.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground text-sm">No services found</div>
-          ) : grouped.map(({ reno, items }) => (
-            <div key={reno}>
-              {/* Section header */}
-              <div className="sticky top-0 z-10 bg-secondary text-secondary-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider flex items-center justify-between">
-                <span>{reno}</span>
-                <span className="font-normal opacity-70">{items.length} services</span>
-              </div>
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/20">
-                    <TableHead>Service Name</TableHead>
-                    <TableHead className="max-w-xs">Description</TableHead>
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/30">
+                <TableHead>Service Name</TableHead>
+                <TableHead>Renovation Type</TableHead>
+                {isAdmin && <TableHead>Trade</TableHead>}
+                <TableHead className="max-w-xs">Description</TableHead>
+                {isAdmin && (
+                  <>
+                    <TableHead className="text-right">Labour</TableHead>
+                    <TableHead className="text-right">Plumbing</TableHead>
+                    <TableHead className="text-right">Electrical</TableHead>
+                    <TableHead className="text-right">HVAC</TableHead>
+                  </>
+                )}
+                <TableHead className="text-right">Unit Price</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <tr><td colSpan={colSpan} className="text-center py-8 text-muted-foreground text-sm">Loading catalog...</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={colSpan} className="text-center py-8 text-muted-foreground text-sm">No services found</td></tr>
+              ) : filtered.map(service => {
+                const type = getServiceType(service);
+                const Icon = TRADE_ICONS[type] || Plus;
+                const colorClass = TRADE_COLORS[type];
+                return (
+                  <TableRow key={service.id} className="hover:bg-muted/20">
+                    <TableCell className="font-medium text-sm">
+                      {service.title || service.line_item}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {service.renovation_type || '—'}
+                    </TableCell>
+                    {isAdmin && (
+                      <TableCell>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${colorClass}`}>
+                          <Icon className="w-3 h-3" />
+                          {type}
+                        </span>
+                      </TableCell>
+                    )}
+                    <TableCell className="max-w-xs text-xs text-muted-foreground whitespace-normal break-words">
+                      {service.description || '—'}
+                    </TableCell>
                     {isAdmin && (
                       <>
-                        <TableHead>Trade</TableHead>
-                        <TableHead className="text-right">Labour</TableHead>
-                        <TableHead className="text-right">Plumbing</TableHead>
-                        <TableHead className="text-right">Electrical</TableHead>
-                        <TableHead className="text-right">HVAC</TableHead>
+                        <TableCell className="text-right text-xs">{service.labour > 0 ? `$${service.labour.toFixed(2)}` : '—'}</TableCell>
+                        <TableCell className="text-right text-xs">{service.plumbing > 0 ? `$${service.plumbing.toFixed(2)}` : '—'}</TableCell>
+                        <TableCell className="text-right text-xs">{service.electrical > 0 ? `$${service.electrical.toFixed(2)}` : '—'}</TableCell>
+                        <TableCell className="text-right text-xs">{service.hvac > 0 ? `$${service.hvac.toFixed(2)}` : '—'}</TableCell>
                       </>
                     )}
-                    <TableHead className="text-right">Unit Price</TableHead>
+                    <TableCell className="text-right font-semibold text-sm">
+                      ${(service.unit_price || 0).toFixed(2)}
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map(service => {
-                    const type = getServiceType(service);
-                    const Icon = TRADE_ICONS[type] || Plus;
-                    const colorClass = TRADE_COLORS[type];
-                    return (
-                      <TableRow key={service.id} className="hover:bg-muted/20">
-                        <TableCell className="font-medium text-sm">
-                          {service.title || service.line_item}
-                        </TableCell>
-                        <TableCell className="max-w-xs text-xs text-muted-foreground whitespace-normal break-words">
-                          {service.description || '—'}
-                        </TableCell>
-                        {isAdmin && (
-                          <>
-                            <TableCell>
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium ${colorClass}`}>
-                                <Icon className="w-3 h-3" />{type}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right text-xs">{service.labour > 0 ? `$${service.labour.toFixed(2)}` : '—'}</TableCell>
-                            <TableCell className="text-right text-xs">{service.plumbing > 0 ? `$${service.plumbing.toFixed(2)}` : '—'}</TableCell>
-                            <TableCell className="text-right text-xs">{service.electrical > 0 ? `$${service.electrical.toFixed(2)}` : '—'}</TableCell>
-                            <TableCell className="text-right text-xs">{service.hvac > 0 ? `$${service.hvac.toFixed(2)}` : '—'}</TableCell>
-                          </>
-                        )}
-                        <TableCell className="text-right font-semibold text-sm">
-                          ${(service.unit_price || 0).toFixed(2)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          ))}
+                );
+              })}
+            </TableBody>
+          </Table>
         </ScrollArea>
       </DialogContent>
     </Dialog>
