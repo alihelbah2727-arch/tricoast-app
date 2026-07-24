@@ -639,7 +639,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                   {showFinancials && showTotals && total > 0 && (
                     <span className="text-xs font-semibold text-foreground shrink-0">
                       {formatCurrency(total)}
-                      {localMgmtFeeEnabled && !isSalesRep && <span className="ml-1 text-muted-foreground font-normal">(+25% mgmt)</span>}
+                      {localMgmtFeeEnabled && !isSalesRep && <span className="ml-1 text-muted-foreground font-normal">includes 25% MGMT</span>}
                     </span>
                   )}
                   {tradeAttachments.length > 0 && (
