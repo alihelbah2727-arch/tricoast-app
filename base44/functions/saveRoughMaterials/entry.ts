@@ -54,9 +54,15 @@ Deno.serve(async (req) => {
     // 3. If we have a quote_id, find or create the MaterialOrder for this quote,
     //    then save rough materials as MaterialLineItem records linked to it.
     if (quote_id && quote_number) {
-      // Find existing MaterialOrder for this quote
-      let materialOrders = await base44.asServiceRole.entities.MaterialOrder.filter({ order_number: quote_number });
+      // Find existing MaterialOrder by quote_id first (most reliable), then fall back to order_number
+      let materialOrders = await base44.asServiceRole.entities.MaterialOrder.filter({ quote_id });
       let materialOrder = materialOrders[0] || null;
+
+      if (!materialOrder) {
+        // Also try matching by order_number as fallback
+        const byOrderNumber = await base44.asServiceRole.entities.MaterialOrder.filter({ order_number: quote_number });
+        materialOrder = byOrderNumber[0] || null;
+      }
 
       if (!materialOrder) {
         // Create a new MaterialOrder linked to the quote
@@ -73,19 +79,21 @@ Deno.serve(async (req) => {
 
       // Remove previously saved rough material items for this order to avoid duplication
       const existingItems = await base44.asServiceRole.entities.MaterialLineItem.filter({ material_order_id: materialOrder.id });
-      const roughExisting = existingItems.filter(item => item.description && item.description.startsWith('[Rough]'));
+      const roughExisting = existingItems.filter(item => item.material_type === 'Rough');
       for (const item of roughExisting) {
         await base44.asServiceRole.entities.MaterialLineItem.delete(item.id);
       }
 
-      // Save rough materials as MaterialLineItem records
+      // Save rough materials as MaterialLineItem records with material_type: 'Rough'
       // NOTE: do NOT set quote_id here — that would cause them to appear in the finished materials tab.
       // They are linked only via material_order_id (the rough materials section).
       const lineItems = materials.map((m, idx) => ({
         material_order_id: materialOrder.id,
+        material_type: 'Rough',
         material: m.description || '',
-        description: `[Rough] ${m.notes || ''}`.trim(),
+        description: m.notes || '',
         sku: m.sku || '',
+        colour: m.colour || '',
         quantity: (typeof m.store_qty === 'number' ? m.store_qty : 0) + (typeof m.shop_qty === 'number' ? m.shop_qty : 0) || 1,
         unit_price: typeof m.unit_price === 'number' ? m.unit_price : 0,
         material_allowance: typeof m.unit_price === 'number' ? m.unit_price : 0,
@@ -97,14 +105,23 @@ Deno.serve(async (req) => {
         await base44.asServiceRole.entities.MaterialLineItem.bulkCreate(lineItems.slice(i, i + 25));
       }
 
-      console.log(`Saved ${lineItems.length} MaterialLineItems to MaterialOrder ${materialOrder.id}`);
+      console.log(`Saved ${lineItems.length} Rough MaterialLineItems to MaterialOrder ${materialOrder.id}`);
+
+      // Return the material order id so callers can reference it
+      return Response.json({
+        success: true,
+        list_id: list.id,
+        material_order_id: materialOrder.id,
+        materials_written: materials.length,
+        message: `Saved ${materials.length} rough material items for ${customer_name}`,
+      });
     }
 
     return Response.json({
       success: true,
       list_id: list.id,
       materials_written: materials.length,
-      message: `Saved ${materials.length} rough material items for ${customer_name}`,
+      message: `Saved ${materials.length} rough material items for ${customer_name} (no MaterialOrder linked)`,
     });
   } catch (error) {
     console.error('saveRoughMaterials error:', error);
