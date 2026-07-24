@@ -75,42 +75,9 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         const renoA = a.renovation_type || 'zzz';
         const renoB = b.renovation_type || 'zzz';
         if (renoA !== renoB) return renoA.localeCompare(renoB);
-
-        // Construction phase order for section titles
-        const TITLE_ORDER = [
-          'Demolition',
-          'Disposal',
-          'Structural / Door Install',
-          'Framing / drywall',
-          'Plumbing',
-          'Plummbing - Existing',
-          'Electrical',
-          'HVAC',
-          'Drywall / Tape',
-          'Tub / Shower Area',
-          'Tub/Shower Area 3Pc',
-          'Tub/Shower Area 4Pc',
-          'Tub to Shower Conversion',
-          'Floor and Wall Install',
-          'Flooring / Trim / Doors',
-          'Backsplash',
-          'Kitchen Installation',
-          'Appliances',
-          'Laundry room',
-          'Stairs',
-          'Painting',
-          'Powder Room',
-          'Shower Glass Options',
-          'Add ons / Custom Finishes',
-          'Add ons / custom finishes',
-          'Miscellaneous Fees',
-          'Permits',
-        ];
-        const idxA = TITLE_ORDER.indexOf(a.title || '');
-        const idxB = TITLE_ORDER.indexOf(b.title || '');
-        const orderA = idxA === -1 ? 999 : idxA;
-        const orderB = idxB === -1 ? 999 : idxB;
-        if (orderA !== orderB) return orderA - orderB;
+        const titleA = a.title || '';
+        const titleB = b.title || '';
+        if (titleA !== titleB) return titleA.localeCompare(titleB);
         return (a.line_item || '').localeCompare(b.line_item || '');
       });
   }, [services, search, tradeFilter, renoFilter]);
