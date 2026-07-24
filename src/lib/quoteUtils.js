@@ -43,6 +43,8 @@ export const CONSTRUCTION_ORDER = [
   'Structural / Door Install',
   // Tub/Shower
   'Tub / Shower Area',
+  'Tub/Shower Area 3Pc',
+  'Tub/Shower Area 4Pc',
   // Flooring & Walls
   'Flooring and Wall Install',
   'Floor and Wall Install',
@@ -57,11 +59,14 @@ export const CONSTRUCTION_ORDER = [
   'Drywall / Tape',
   // Painting
   'Painting',
-  // Kitchen specific
+  // Disposal
   'Disposal ',
+  'Disposal',
+  // Kitchen specific
   'Powder Room',
   'Flooring / Trim / Doors',
   'Kitchen Installation ',
+  'Kitchen Installation',
   'Backsplash',
   'Stairs',
   'Appliances',
@@ -71,9 +76,11 @@ export const CONSTRUCTION_ORDER = [
   'Add ons / custom finishes',
   'Add ons / Custom Finishes',
   'Shower Glass Options',
-  // Custom / Tub-to-shower
-  'Custom',
+  // Tub-to-shower conversion
+  'Tub to Shower Conversion',
   'Tub-To-Shower',
+  // Custom
+  'Custom',
 ];
 
 export function calculateQuoteTotals(serviceItems, materialItems, managementFeeEnabled, markupPct, taxRate, condoChargeEnabled, scopeLineItems = [], contingencyEnabled = false, contingencyAmount = 0, permitEnabled = false, permitAmount = 0) {
