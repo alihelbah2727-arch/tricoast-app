@@ -1,13 +1,18 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
-import { Hammer, ExternalLink } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
+import { toast } from 'sonner';
 
 export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [edits, setEdits] = useState({}); // { [itemId]: { store_qty, shop_qty } }
+  const [saving, setSaving] = useState(false);
 
   const { data: roughLists = [], isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
@@ -22,6 +27,47 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
     queryFn: () => base44.entities.RoughMaterialItem.filter({ list_id: latestList.id }),
     enabled: !!latestList?.id,
   });
+
+  const getVal = (item, field) => {
+    if (edits[item.id] && edits[item.id][field] !== undefined) return edits[item.id][field];
+    return item[field] ?? 0;
+  };
+
+  const handleChange = (itemId, field, value) => {
+    const num = Math.max(0, parseInt(value) || 0);
+    setEdits(prev => ({ ...prev, [itemId]: { ...prev[itemId], [itemId]: itemId, [field]: num } }));
+  };
+
+  const handleSwap = (item) => {
+    const storeQty = getVal(item, 'store_qty');
+    const shopQty = getVal(item, 'shop_qty');
+    setEdits(prev => ({
+      ...prev,
+      [item.id]: { ...prev[item.id], store_qty: shopQty, shop_qty: storeQty },
+    }));
+  };
+
+  const hasChanges = Object.keys(edits).length > 0;
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const updates = Object.entries(edits).map(([itemId, changes]) =>
+        base44.entities.RoughMaterialItem.update(itemId, {
+          store_qty: changes.store_qty ?? roughItems.find(i => i.id === itemId)?.store_qty ?? 0,
+          shop_qty: changes.shop_qty ?? roughItems.find(i => i.id === itemId)?.shop_qty ?? 0,
+        })
+      );
+      await Promise.all(updates);
+      setEdits({});
+      queryClient.invalidateQueries({ queryKey: ['roughMaterialItems', latestList?.id] });
+      toast.success('Quantities saved');
+    } catch {
+      toast.error('Failed to save quantities');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (isLoading) {
     return <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" /></div>;
@@ -47,27 +93,38 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
   }
 
   const totalAmount = roughItems.reduce((sum, item) => {
-    const qty = (item.store_qty || 0) + (item.shop_qty || 0);
+    const qty = (getVal(item, 'store_qty')) + (getVal(item, 'shop_qty'));
     return sum + qty * (item.unit_price || 0);
   }, 0);
 
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <div>
-          <p className="text-xs text-muted-foreground">
-            Generated {new Date(latestList.created_date).toLocaleDateString()} · {roughItems.length} items
-            {roughLists.length > 1 && ` · ${roughLists.length} versions`}
-          </p>
+        <p className="text-xs text-muted-foreground">
+          Generated {new Date(latestList.created_date).toLocaleDateString()} · {roughItems.length} items
+          {roughLists.length > 1 && ` · ${roughLists.length} versions`}
+        </p>
+        <div className="flex items-center gap-2">
+          {hasChanges && (
+            <Button
+              size="sm"
+              className="gap-1.5 text-xs h-7"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              Save
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
+            onClick={() => navigate(`/rough-materials-advisor`)}
+          >
+            <ExternalLink className="w-3.5 h-3.5" /> View in Advisor
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
-          onClick={() => navigate(`/rough-materials-advisor`)}
-        >
-          <ExternalLink className="w-3.5 h-3.5" /> View in Advisor
-        </Button>
       </div>
 
       {loadingItems ? (
@@ -80,6 +137,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
                 <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium">Description</th>
                 <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium">SKU</th>
                 <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium">Store Qty</th>
+                <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium w-8"></th>
                 <th className="text-center py-2 px-2 text-xs text-muted-foreground font-medium">Shop Qty</th>
                 <th className="text-left py-2 px-2 text-xs text-muted-foreground font-medium">Unit</th>
                 <th className="text-right py-2 px-2 text-xs text-muted-foreground font-medium">Unit Price</th>
@@ -88,13 +146,41 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
             </thead>
             <tbody>
               {roughItems.map((item, i) => {
-                const qty = (item.store_qty || 0) + (item.shop_qty || 0);
+                const storeQty = getVal(item, 'store_qty');
+                const shopQty = getVal(item, 'shop_qty');
+                const qty = storeQty + shopQty;
+                const isDirty = !!edits[item.id];
                 return (
-                  <tr key={item.id || i} className={`border-b border-border/50 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                  <tr key={item.id || i} className={`border-b border-border/50 ${isDirty ? 'bg-amber-50/60' : i % 2 === 0 ? '' : 'bg-muted/20'}`}>
                     <td className="py-2 px-2 font-medium">{item.description || '—'}</td>
                     <td className="py-2 px-2 text-muted-foreground font-mono text-xs">{item.sku || '—'}</td>
-                    <td className="py-2 px-2 text-center">{item.store_qty || 0}</td>
-                    <td className="py-2 px-2 text-center">{item.shop_qty || 0}</td>
+                    <td className="py-1.5 px-2 text-center">
+                      <Input
+                        type="number"
+                        value={storeQty}
+                        onChange={e => handleChange(item.id, 'store_qty', e.target.value)}
+                        className="h-7 w-16 text-center text-xs mx-auto"
+                        min={0}
+                      />
+                    </td>
+                    <td className="py-1.5 px-1 text-center">
+                      <button
+                        onClick={() => handleSwap(item)}
+                        className="p-1 rounded hover:bg-amber-100 text-amber-600 transition-colors"
+                        title="Swap Store ↔ Shop"
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                    <td className="py-1.5 px-2 text-center">
+                      <Input
+                        type="number"
+                        value={shopQty}
+                        onChange={e => handleChange(item.id, 'shop_qty', e.target.value)}
+                        className="h-7 w-16 text-center text-xs mx-auto"
+                        min={0}
+                      />
+                    </td>
                     <td className="py-2 px-2 text-muted-foreground">{item.unit || '—'}</td>
                     <td className="py-2 px-2 text-right">{item.unit_price ? formatCurrency(item.unit_price) : '—'}</td>
                     <td className="py-2 px-2 text-right font-semibold">{item.unit_price ? formatCurrency(qty * item.unit_price) : '—'}</td>
@@ -105,7 +191,7 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
             {totalAmount > 0 && (
               <tfoot>
                 <tr className="border-t border-border">
-                  <td colSpan={6} className="py-2 px-2 text-sm font-semibold text-right">Total</td>
+                  <td colSpan={7} className="py-2 px-2 text-sm font-semibold text-right">Total</td>
                   <td className="py-2 px-2 text-right font-bold">{formatCurrency(totalAmount)}</td>
                 </tr>
               </tfoot>
