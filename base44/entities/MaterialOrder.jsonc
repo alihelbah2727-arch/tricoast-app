@@ -47,6 +47,16 @@
       "default": "Incomplete",
       "description": "Current status of the material order"
     },
+    "po_status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "Ordered",
+        "Received"
+      ],
+      "default": "Pending",
+      "description": "Procurement status of this PO \u2014 tracks whether materials are still outstanding"
+    },
     "order_date": {
       "type": "string",
       "format": "date",

@@ -316,6 +316,19 @@ export default function MaterialOrderEdit() {
                 <Input type="date" value={po.materials_arrived_date || ''} onChange={e => setPO(p => ({ ...p, materials_arrived_date: e.target.value }))} />
               </div>
               <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">PO Status</Label>
+                <Select value={po.po_status || 'Pending'} onValueChange={val => setPO(p => ({ ...p, po_status: val }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Pending">🟡 Pending</SelectItem>
+                    <SelectItem value="Ordered">🔵 Ordered</SelectItem>
+                    <SelectItem value="Received">🟢 Received</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Target Store</Label>
                 <Select value={po.target_store_number || ''} onValueChange={val => {
                   const store = storeCatalog.find(s => s.store_number === val);
