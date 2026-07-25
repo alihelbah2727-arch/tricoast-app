@@ -58,7 +58,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
   const filtered = useMemo(() => {
     return services
       .filter(s => {
-        const serviceNum = s.service_number || '';
+        const serviceNum = s.service_number;
         if (serviceNum && serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) < 0) return false;
 
         const type = getServiceType(s);
