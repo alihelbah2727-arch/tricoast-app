@@ -58,8 +58,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
   const filtered = useMemo(() => {
     return services
       .filter(s => {
-        const serviceNum = s.service_number || '';
-        if (serviceNum && serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) < 0) return false;
+
 
         const type = getServiceType(s);
         if (tradeFilter !== 'all' && type !== tradeFilter) return false;
@@ -82,7 +81,13 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         if (!aNum && !bNum) return 0;
         if (!aNum) return 1;
         if (!bNum) return -1;
-        return aNum.localeCompare(bNum, undefined, { numeric: true });
+        const aParts = aNum.split('.').map(Number);
+        const bParts = bNum.split('.').map(Number);
+        for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
+          const diff = (aParts[i] || 0) - (bParts[i] || 0);
+          if (diff !== 0) return diff;
+        }
+        return 0;
       });
   }, [services, search, tradeFilter, renoFilter]);
 
