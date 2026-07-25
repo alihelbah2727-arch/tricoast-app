@@ -60,6 +60,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
       .filter(s => {
         const serviceNum = s.service_number || '';
         if (serviceNum && serviceNum.localeCompare('10.10.13', undefined, { numeric: true }) < 0) return false;
+        if (!serviceNum && !(s.title?.toLowerCase().includes('demolition'))) return false;
 
         const type = getServiceType(s);
         if (tradeFilter !== 'all' && type !== tradeFilter) return false;
