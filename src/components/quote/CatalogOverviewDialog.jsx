@@ -59,7 +59,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
     return services
       .filter(s => {
         const serviceNum = s.service_number || '';
-        if (serviceNum && serviceNum.localeCompare('10.10.11', undefined, { numeric: true }) < 0) return false;
+        if (serviceNum && serviceNum.localeCompare('10.10.13', undefined, { numeric: true }) < 0) return false;
 
         const type = getServiceType(s);
         if (tradeFilter !== 'all' && type !== tradeFilter) return false;
