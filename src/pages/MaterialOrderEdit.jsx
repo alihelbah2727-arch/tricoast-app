@@ -528,6 +528,22 @@ export default function MaterialOrderEdit() {
               <span className="text-xs text-muted-foreground ml-1">— Record order details received from Home Depot</span>
             </div>
 
+            {/* Purchasing Milestone Dates */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 pb-6 border-b">
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Quotes Received Date</Label>
+                <Input type="date" value={po.quotes_received_date || ''} onChange={e => setPO(p => ({ ...p, quotes_received_date: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Final Order Sent Date</Label>
+                <Input type="date" value={po.final_order_sent_date || ''} onChange={e => setPO(p => ({ ...p, final_order_sent_date: e.target.value }))} />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1.5 block">Order Confirmation Received</Label>
+                <Input type="date" value={po.order_confirmation_received_date || ''} onChange={e => setPO(p => ({ ...p, order_confirmation_received_date: e.target.value }))} />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Finished Materials Order */}
               <div className="space-y-3">
