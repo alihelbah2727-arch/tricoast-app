@@ -58,12 +58,9 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
   const filtered = useMemo(() => {
     return services
       .filter(s => {
-        // For 3PC Bathroom: only show services from 10.10.13 onwards, plus Demolition items
-        if (renoFilter === '3PC Bathroom' || (renoFilter === 'all' && s.renovation_type === '3PC Bathroom')) {
-          const serviceNum = s.service_number || '';
-          if (serviceNum && serviceNum.localeCompare('10.10.13', undefined, { numeric: true }) < 0) return false;
-          if (!serviceNum && !(s.title?.toLowerCase().includes('demolition'))) return false;
-        }
+        const serviceNum = s.service_number || '';
+        if (serviceNum && serviceNum.localeCompare('10.10.13', undefined, { numeric: true }) < 0) return false;
+        if (!serviceNum && !(s.title?.toLowerCase().includes('demolition'))) return false;
 
         const type = getServiceType(s);
         if (tradeFilter !== 'all' && type !== tradeFilter) return false;
