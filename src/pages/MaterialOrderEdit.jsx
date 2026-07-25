@@ -10,9 +10,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink, PlusCircle, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink, PlusCircle, ShoppingCart, CheckCircle2 } from 'lucide-react';
 import { Combobox } from '@/components/ui/combobox';
-import { toast } from 'sonner';
+import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
@@ -21,7 +21,9 @@ export default function MaterialOrderEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const [savedBanner, setSavedBanner] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
   const [etaChangeDialog, setEtaChangeDialog] = useState(null);
 
@@ -119,9 +121,11 @@ export default function MaterialOrderEdit() {
       queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
       queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
       queryClient.invalidateQueries({ queryKey: ['poMaterials', id] });
-      toast.success('Changes saved successfully');
+      toast({ title: 'Changes saved', description: 'Purchase order updated successfully.', variant: 'default' });
+      setSavedBanner(true);
+      setTimeout(() => setSavedBanner(false), 4000);
     } catch (error) {
-      toast.error('Failed to update purchase order');
+      toast({ title: 'Save failed', description: 'Failed to update purchase order.', variant: 'destructive' });
       console.error(error);
     } finally {
       setSaving(false);
@@ -522,10 +526,18 @@ export default function MaterialOrderEdit() {
         {/* ── Tab: HD Order Info ── */}
         <TabsContent value="hd" className="mt-4">
           <Card className="p-6">
-            <div className="flex items-center gap-2 mb-5">
-              <PackageCheck className="w-4 h-4 text-primary" />
-              <h3 className="text-sm font-semibold text-foreground">Home Depot Order Info</h3>
-              <span className="text-xs text-muted-foreground ml-1">— Record order details received from Home Depot</span>
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-2">
+                <PackageCheck className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Home Depot Order Info</h3>
+                <span className="text-xs text-muted-foreground ml-1">— Record order details received from Home Depot</span>
+              </div>
+              {savedBanner && (
+                <div className="flex items-center gap-1.5 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 animate-in fade-in slide-in-from-right-2 duration-300">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Saved successfully
+                </div>
+              )}
             </div>
 
             {/* Purchasing Milestone Dates */}
