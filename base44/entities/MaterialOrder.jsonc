@@ -183,15 +183,27 @@
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "po_orderer",
-                "sales_manager",
-                "scheduling",
-                "finance"
-              ]
-            }
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "sales_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
           }
         }
       ]
@@ -202,19 +214,21 @@
           "data.customer_email": "{{user.email}}"
         },
         {
-          "data.quote_id": {
-            "$exists": true
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
           }
         },
         {
           "user_condition": {
-            "role": {
-              "$in": [
-                "admin",
-                "po_orderer",
-                "scheduling"
-              ]
-            }
+            "role": "po_orderer"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
           }
         }
       ]
