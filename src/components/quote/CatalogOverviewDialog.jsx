@@ -176,7 +176,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
                         </button>
                       </TableCell>
                       <TableCell className="font-medium text-sm">
-                        {service.line_item || service.title}
+                        {service.title || service.line_item}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {service.renovation_type || '—'}
