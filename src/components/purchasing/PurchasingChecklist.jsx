@@ -16,6 +16,7 @@ const CHECKLIST_STEPS = [
   { key: 'rough_approved',         label: 'Rough Materials Approved',                description: 'PM has reviewed and approved the rough materials list' },
   { key: 'final_order_sent',       label: 'Final Order Sent to Home Depot / Vendor', description: 'Final order submitted to Home Depot or vendor' },
   { key: 'order_confirmation',     label: 'Confirmation Received',                   description: 'Vendor/HD confirmed they received the order' },
+  { key: 'materials_delivered',    label: 'Materials Delivered to Site',              description: 'Materials arrived date has been recorded' },
 ];
 
 function StepBadge({ done }) {
@@ -49,6 +50,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
       rough_approved:      roughApproved,
       final_order_sent:    !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
       order_confirmation:  !!materialOrder?.order_confirmation_received_date,
+      materials_delivered: !!materialOrder?.materials_arrived_date,
     };
   }, [quote, report, materialOrder, materialLineItems, roughMaterialLists]); // eslint-disable-line
 
@@ -210,6 +212,7 @@ export default function PurchasingChecklist() {
       roughApproved,
       !!materialOrder?.final_order_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date,
       !!materialOrder?.order_confirmation_received_date,
+      !!materialOrder?.materials_arrived_date,
     ].filter(Boolean).length;
   };
 
