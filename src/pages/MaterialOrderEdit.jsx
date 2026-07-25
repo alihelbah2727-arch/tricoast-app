@@ -125,8 +125,8 @@ export default function MaterialOrderEdit() {
       setSavedBanner(true);
       setTimeout(() => setSavedBanner(false), 4000);
     } catch (error) {
-      toast({ title: 'Save failed', description: 'Failed to update purchase order.', variant: 'destructive' });
-      console.error(error);
+      console.error('Save failed:', error, JSON.stringify(error?.response || error?.message || error));
+      toast({ title: 'Save failed', description: error?.message || 'Failed to update purchase order.', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
