@@ -46,7 +46,7 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
 
   const { data: services = [], isLoading } = useQuery({
     queryKey: ['serviceCatalog'],
-    queryFn: () => base44.entities.Services.list(null, 1000),
+    queryFn: () => base44.entities.Services.list(null, 5000),
     enabled: open,
   });
 
