@@ -536,15 +536,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
         </div>
         <div className="flex items-center gap-2">
           {buildGeneralLabourHtml && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50" disabled={generatingPdfTrade === 'General Labour'}>
-                  {generatingPdfTrade === 'General Labour' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <HardHat className="w-3.5 h-3.5" />}
-                  General Labour <ChevronDown className="w-3 h-3 ml-0.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={async () => {
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
+                onClick={async () => {
                   const html = buildGeneralLabourHtml();
                   setGeneratingPdfTrade('General Labour');
                   try {
@@ -553,15 +547,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                     else toast.error('Failed to generate PDF');
                   } catch { toast.error('PDF generation failed'); } finally { setGeneratingPdfTrade(null); }
                 }}>
-                  <FileText className="w-3.5 h-3.5 mr-1.5" /> Download PDF
-                </DropdownMenuItem>
-                {onSendGeneralLabour && (
-                  <DropdownMenuItem onClick={onSendGeneralLabour}>
-                    <Send className="w-3.5 h-3.5 mr-1.5" /> Send
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                <HardHat className="w-3.5 h-3.5" /> General Labour
+              </Button>
+              {onSendGeneralLabour && (
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50" onClick={onSendGeneralLabour}>
+                  <Send className="w-3.5 h-3.5" /> Send
+                </Button>
+              )}
+            </div>
           )}
           <Button size="sm" className="gap-1.5 text-xs h-8 bg-teal-600 hover:bg-teal-700 text-white border-0" onClick={() => setScheduleAllOpen(true)}>
             <CalendarDays className="w-3.5 h-3.5" /> Schedule Job
