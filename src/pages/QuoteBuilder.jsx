@@ -1591,7 +1591,7 @@ export default function QuoteBuilder() {
                     <MaterialLines materialItems={materialItems} setMaterialItems={setMaterialItems} hidePrices={hideprices} quoteId={id} readOnly={false} parentQuote={quote} />
                   </TabsContent>
                   <TabsContent value="rough" className="mt-0">
-                    {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} />}
+                    {!isNew && <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={id} customerName={quote.customer_name} />}
                   </TabsContent>
                 </Tabs>
               )}

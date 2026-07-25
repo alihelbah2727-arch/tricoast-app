@@ -3,16 +3,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2 } from 'lucide-react';
+import { Hammer, ExternalLink, ArrowLeftRight, Save, Loader2, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/lib/quoteUtils';
 import { toast } from 'sonner';
+import SendRoughMaterialsDialog from '@/components/roughmaterials/SendRoughMaterialsDialog';
 
-export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
+export default function RoughMaterialsTab({ quoteNumber, quoteId, customerName }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [edits, setEdits] = useState({}); // { [itemId]: { store_qty, shop_qty } }
   const [saving, setSaving] = useState(false);
+  const [sendDialog, setSendDialog] = useState(null); // 'store' | 'shop' | null
 
   const { data: roughLists = [], isLoading } = useQuery({
     queryKey: ['roughMaterialLists', quoteNumber],
@@ -117,6 +119,22 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
             </Button>
           )}
           <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-xs h-7 border-blue-200 text-blue-700 hover:bg-blue-50"
+            onClick={() => setSendDialog('store')}
+          >
+            <Send className="w-3.5 h-3.5" /> Send Store
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-xs h-7 border-purple-200 text-purple-700 hover:bg-purple-50"
+            onClick={() => setSendDialog('shop')}
+          >
+            <Send className="w-3.5 h-3.5" /> Send Shop
+          </Button>
+          <Button
             variant="ghost"
             size="sm"
             className="gap-1.5 text-xs text-amber-700 hover:bg-amber-50"
@@ -201,6 +219,21 @@ export default function RoughMaterialsTab({ quoteNumber, quoteId }) {
             <p className="text-center text-sm text-muted-foreground py-6">No items in this rough materials list.</p>
           )}
         </div>
+      )}
+
+      {sendDialog && (
+        <SendRoughMaterialsDialog
+          open={!!sendDialog}
+          onClose={() => setSendDialog(null)}
+          type={sendDialog}
+          items={roughItems.map(item => ({
+            ...item,
+            store_qty: edits[item.id]?.store_qty ?? item.store_qty ?? 0,
+            shop_qty: edits[item.id]?.shop_qty ?? item.shop_qty ?? 0,
+          }))}
+          quoteNumber={quoteNumber}
+          customerName={customerName}
+        />
       )}
     </div>
   );

@@ -430,7 +430,7 @@ function QuoteMaterialCard({ quote, materials, selected, onSelect, isSalesRep, i
             <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
               <HardHat className="w-3.5 h-3.5" /> Rough Materials
             </p>
-            <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={quote.id} />
+            <RoughMaterialsTab quoteNumber={quote.quote_number} quoteId={quote.id} customerName={quote.customer_name} />
           </div>
           <QuoteDiscussionSection
             quoteId={quote.id}
