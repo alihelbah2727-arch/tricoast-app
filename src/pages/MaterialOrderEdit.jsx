@@ -74,8 +74,7 @@ export default function MaterialOrderEdit() {
     mutationFn: (data) => base44.entities.MaterialOrder.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
-      toast.success('Purchase order updated');
-      navigate('/material-orders');
+      queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
     },
   });
 
@@ -119,7 +118,10 @@ export default function MaterialOrderEdit() {
       }
 
       queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
       queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
+      queryClient.invalidateQueries({ queryKey: ['poMaterials', id] });
+      toast.success('Changes saved successfully');
     } catch (error) {
       toast.error('Failed to update purchase order');
       console.error(error);
