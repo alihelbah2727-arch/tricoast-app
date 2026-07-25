@@ -32,7 +32,7 @@ function QuoteChecklistRow({ quote, report, materialOrder, materialLineItems, ro
   const steps = useMemo(() => {
     const items = materialLineItems.filter(m => m.quote_id === quote.id);
     const onlineItems = items.filter(m => m.source === 'Online');
-    const hasOnlineOrderDate = onlineItems.length > 0 && onlineItems.every(m => m.online_order_date);
+    const hasOnlineOrderDate = onlineItems.length > 0 && onlineItems.every(m => m.eta);
     const anyOrdered = !!materialOrder?.po_email_sent_date
       || !!materialOrder?.finished_vendor_order_date
       || !!materialOrder?.rough_vendor_order_date;
@@ -198,7 +198,7 @@ export default function PurchasingChecklist() {
     const materialOrder = materialOrderMap[q.id];
     const items = materialLineItems.filter(m => m.quote_id === q.id);
     const onlineItems = items.filter(m => m.source === 'Online');
-    const hasOnlineOrderDate = onlineItems.length === 0 || (onlineItems.length > 0 && onlineItems.every(m => m.online_order_date));
+    const hasOnlineOrderDate = onlineItems.length === 0 || (onlineItems.length > 0 && onlineItems.every(m => m.eta));
     const anyOrdered = !!materialOrder?.po_email_sent_date || !!materialOrder?.finished_vendor_order_date || !!materialOrder?.rough_vendor_order_date;
     const hasRoughMaterials = roughMaterialLists.some(r => r.quote_id === q.id);
     const allArrived = items.length > 0 && items.every(m => m.received_on_site);
