@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel } = await req.json();
+    const { quoteId, trade, toEmail, attachQuotePdf = false, photoAttachments = [], htmlContent, versionLabel, message = '' } = await req.json();
 
     if (!quoteId || !trade || !toEmail || !htmlContent) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
@@ -172,6 +172,7 @@ ${scopeGroupsHtml}${materialsHtml}
         <p>Please find the <strong>${tradeTitle}</strong> for quote <strong>${escapeHtml(quote.quote_number || quoteId)}</strong> attached.</p>
         <p style="margin-top:12px;color:#555;">Customer: ${escapeHtml(quote.customer_name || '')}</p>
         ${quote.customer_address ? `<p style="color:#555;">Address: ${escapeHtml(quote.customer_address)}</p>` : ''}
+        ${message ? `<div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-left:3px solid #F26522;border-radius:4px;font-size:13px;color:#333;white-space:pre-wrap;">${escapeHtml(message)}</div>` : ''}
         <hr style="margin:24px 0;border:none;border-top:1px solid #eee;"/>
         <p style="font-size:12px;color:#999;">Tri Coast Renovations &bull; 1-888-510-RENO (7366)</p>
       </div>`;

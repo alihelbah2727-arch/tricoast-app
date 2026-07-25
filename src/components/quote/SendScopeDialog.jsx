@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,6 +26,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
   const [recipientType, setRecipientType] = useState('contractor'); // 'contractor' or 'manual'
   const [selectedContractorId, setSelectedContractorId] = useState('');
   const [manualEmail, setManualEmail] = useState('');
+  const [message, setMessage] = useState('');
   const [selectedAttachmentIds, setSelectedAttachmentIds] = useState(new Set());
   // Extra trade scopes to append: { [trade]: priceMode config label }
   const [extraTrades, setExtraTrades] = useState({});
@@ -71,6 +73,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
         attachQuotePdf: attachQuotePdf ?? false,
         photoAttachments: selectedUrls,
         htmlContent,
+        message: message.trim(),
       });
 
       if (response.data.success) {
@@ -98,6 +101,7 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
       setRecipientType('contractor');
       setSelectedContractorId('');
       setManualEmail('');
+      setMessage('');
       setSelectedAttachmentIds(new Set());
       setStep('form');
       setPreviewHtml('');
@@ -210,6 +214,17 @@ export default function SendScopeDialog({ open, onOpenChange, trade, quoteId, co
               />
             </div>
           )}
+
+          {/* Message */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-2 block">Message (optional)</Label>
+            <Textarea
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              placeholder="Add a note to include in the email body..."
+              className="text-sm min-h-[80px] resize-none"
+            />
+          </div>
 
           {/* Active send settings summary */}
           <div className="bg-muted/30 rounded-lg p-3 border border-border/50 space-y-2">
