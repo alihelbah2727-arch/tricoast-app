@@ -76,7 +76,14 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
         }
         return true;
       })
-      .sort((a, b) => (a.service_number || '').localeCompare(b.service_number || '', undefined, { numeric: true }));
+      .sort((a, b) => {
+        const aNum = a.service_number || '';
+        const bNum = b.service_number || '';
+        if (!aNum && !bNum) return 0;
+        if (!aNum) return 1;
+        if (!bNum) return -1;
+        return aNum.localeCompare(bNum, undefined, { numeric: true });
+      });
   }, [services, search, tradeFilter, renoFilter]);
 
   const colSpan = isAdmin ? 6 : 3;
@@ -176,7 +183,12 @@ export default function CatalogOverviewDialog({ open, onOpenChange }) {
                         </button>
                       </TableCell>
                       <TableCell className="font-medium text-sm">
-                        {service.title || service.line_item}
+                        <div className="flex items-center gap-2">
+                          {service.service_number && (
+                            <span className="text-[10px] font-mono text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded shrink-0">{service.service_number}</span>
+                          )}
+                          {service.title || service.line_item}
+                        </div>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {service.renovation_type || '—'}
