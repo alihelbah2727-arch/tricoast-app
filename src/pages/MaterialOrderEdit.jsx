@@ -72,11 +72,18 @@ export default function MaterialOrderEdit() {
 
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.MaterialOrder.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+      toast.success('Purchase order updated');
+      navigate('/material-orders');
+    },
   });
 
   const handleSave = async () => {
     const errors = [];
     if (!po.customer_name) errors.push('Customer name is required');
+    if (!po.order_date) errors.push('Order date is required');
+    if (materials.length === 0) errors.push('At least one material is required');
     const blankMaterials = materials.filter(m => !m.material);
     if (blankMaterials.length > 0) errors.push(`${blankMaterials.length} material row(s) are missing a name`);
 
@@ -113,8 +120,6 @@ export default function MaterialOrderEdit() {
 
       queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
       queryClient.invalidateQueries({ queryKey: ['allMaterials'] });
-      toast.success('Purchase order updated');
-      navigate('/material-orders');
     } catch (error) {
       toast.error('Failed to update purchase order');
       console.error(error);
