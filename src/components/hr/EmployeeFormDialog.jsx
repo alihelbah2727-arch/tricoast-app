@@ -42,6 +42,7 @@ function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }) {
     queryKey: ['users-list'],
     queryFn: () => base44.entities.User.list(),
     enabled: open,
+    select: (data) => [...data].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
   });
 
   const { data: stores = [] } = useQuery({

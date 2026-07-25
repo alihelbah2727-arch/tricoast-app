@@ -7,6 +7,7 @@ export default function RepAssignPicker({ repName, repEmail, onSelect }) {
   const { data: employees = [] } = useQuery({
     queryKey: ['employees-sales'],
     queryFn: () => base44.entities.Employee.filter({ department: 'Sales', status: 'Active' }, 'full_name', 200),
+    select: (data) => [...data].sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
     staleTime: 5 * 60 * 1000,
   });
 

@@ -169,7 +169,7 @@ export default function Leads() {
     enabled: isAdmin || isDataAdmin,
   });
 
-  const salesReps = allUsers.filter(u => u.role !== 'admin');
+  const salesReps = allUsers.filter(u => u.role !== 'admin').sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
 
   const selectedLead = selectedLeadId ? (leads.find(l => l.id === selectedLeadId) || null) : null;
 

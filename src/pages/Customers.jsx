@@ -51,7 +51,7 @@ export default function Customers() {
   const { data: salesReps = [] } = useQuery({
     queryKey: ['salesReps'],
     queryFn: () => base44.entities.User.list('-created_date', 200),
-    select: (users) => users.filter(u => u.role === 'user'),
+    select: (users) => users.filter(u => u.role === 'user').sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')),
   });
 
 
