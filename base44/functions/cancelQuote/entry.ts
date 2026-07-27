@@ -8,6 +8,10 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    if (!['admin', 'finance'].includes(user.role)) {
+      return Response.json({ error: 'Only admin and finance roles can cancel quotes' }, { status: 403 });
+    }
+
     const { quote_id, cancellation_reason } = await req.json();
 
     if (!quote_id) {
