@@ -7,26 +7,29 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Search, Loader2 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 
 export default function LoadTemplateDialog({ isOpen, onClose, renovationType, onLoad }) {
   const [search, setSearch] = useState('');
 
-  const { data: templates = [], isLoading } = useQuery({
-    queryKey: ['quote-templates', renovationType],
+  const [filterByReno, setFilterByReno] = useState(true);
+
+  const { data: allTemplates = [], isLoading } = useQuery({
+    queryKey: ['quote-templates-all'],
     queryFn: async () => {
       const user = await base44.auth.me();
-      const allTemplates = await base44.entities.QuoteTemplate.list();
-      
-      // Filter by renovation type (if selected) and visibility (global or created by user)
-      return allTemplates.filter(t => 
-        (!renovationType || t.renovation_type === renovationType) &&
-        (t.is_global || t.created_by_email === user.email)
-      );
+      const templates = await base44.entities.QuoteTemplate.list();
+      return templates.filter(t => t.is_global || t.created_by_email === user.email);
     },
-    enabled: isOpen
+    enabled: isOpen,
+    staleTime: 0,
   });
+
+  const templates = (filterByReno && renovationType)
+    ? allTemplates.filter(t => !t.renovation_type || t.renovation_type === renovationType)
+    : allTemplates;
 
   const filtered = useMemo(() => {
     if (!search.trim()) return templates;
@@ -54,12 +57,21 @@ export default function LoadTemplateDialog({ isOpen, onClose, renovationType, on
         <DialogHeader>
           <DialogTitle>Load Template</DialogTitle>
           <DialogDescription>
-            {renovationType 
-              ? `Showing templates for ${renovationType}`
-              : 'No renovation type selected — showing all templates. Select a renovation type to filter.'}
+            {renovationType
+              ? `${allTemplates.length} template(s) available`
+              : 'No renovation type selected — showing all templates.'}
           </DialogDescription>
         </DialogHeader>
 
+        {renovationType && (
+          <div className="flex items-center gap-2 text-sm">
+            <Switch checked={filterByReno} onCheckedChange={setFilterByReno} id="reno-filter" />
+            <label htmlFor="reno-filter" className="cursor-pointer text-muted-foreground">
+              Only show <span className="font-medium text-foreground">{renovationType}</span> templates
+              <span className="ml-1 text-xs">({templates.length} of {allTemplates.length})</span>
+            </label>
+          </div>
+        )}
         <div className="relative">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
