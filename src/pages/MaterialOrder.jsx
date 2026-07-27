@@ -81,6 +81,20 @@ export default function MaterialOrder() {
 
   const quote = quotes[0];
 
+  const { data: leadData = [] } = useQuery({
+    queryKey: ['lead', quote?.lead_id],
+    queryFn: () => base44.entities.Lead.filter({ id: quote.lead_id }),
+    enabled: !!quote?.lead_id,
+  });
+  const lead = leadData[0];
+
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['allUsers'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: !!quote?.created_by_id,
+  });
+  const creatorUser = allUsers.find(u => u.id === quote?.created_by_id);
+
   const roughListQuery = useQuery({
     queryKey: ['roughMaterialLists', quote?.quote_number],
     queryFn: () => base44.entities.RoughMaterialList.filter({ quote_number: quote.quote_number }),
@@ -243,7 +257,7 @@ export default function MaterialOrder() {
         ? storeCatalog.find(s => s.store_number === targetStoreNumber)
         : null;
 
-      const poHtml = generateFinishedPOHtml(quote, itemsToSend, poStoreInfo, deliveryType);
+      const poHtml = generateFinishedPOHtml(quote, itemsToSend, poStoreInfo, deliveryType, lead?.lead_number, creatorUser?.full_name);
 
       const messageBlock = sendMessage.trim() ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${sendMessage.trim()}</p>` : '';
       const body = `
@@ -414,12 +428,11 @@ export default function MaterialOrder() {
         </div>
         <div style={{ textAlign: 'right' }}>
           <p style={{ fontSize: '12px', fontWeight: '600' }}>{quote.quote_number}</p>
-          {quote.lead_id && <p style={{ fontSize: '11px', color: '#888' }}>Lead ID: {quote.lead_id}</p>}
+          {lead?.lead_number && <p style={{ fontSize: '11px', color: '#888' }}>Lead #: {lead.lead_number}</p>}
           <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_name}</p>
           {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
           <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
-          {quote.sales_rep_name && <p style={{ fontSize: '11px', color: '#666' }}>Consultant: {quote.sales_rep_name}</p>}
-          {quote.created_by && <p style={{ fontSize: '11px', color: '#666' }}>Created by: {quote.created_by}</p>}
+          {creatorUser?.full_name && <p style={{ fontSize: '11px', color: '#666' }}>Created by: {creatorUser.full_name}</p>}
           {poStore && <p style={{ fontSize: '11px', color: '#F26522', fontWeight: '600', marginTop: '4px' }}>PO Store: #{poStore.store_number} — {poStore.store_name}</p>}
         </div>
       </div>

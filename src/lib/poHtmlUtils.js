@@ -2,7 +2,7 @@
  * Generates the full PO HTML document for finished materials.
  * Used by both MaterialOrder (Send to Vendor) and PurchasingActionMenu (Send PO).
  */
-export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryType = 'Delivery') {
+export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryType = 'Delivery', leadNumber = null, creatorName = null) {
   const totalAmount = items.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
 
   const itemsHtml = items.map((m, i) => `
@@ -38,11 +38,10 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryT
   </div>
   <div style="text-align:right">
     <div style="font-size:12px;font-weight:600">${quote.quote_number || ''}</div>
-    ${quote.lead_id ? `<div style="font-size:11px;color:#888">Lead ID: ${quote.lead_id}</div>` : ''}
+    ${leadNumber ? `<div style="font-size:11px;color:#888">Lead #: ${leadNumber}</div>` : ''}
     <div style="font-size:11px;color:#666">${quote.customer_name || ''}</div>
     ${quote.customer_address ? `<div style="font-size:11px;color:#666">${quote.customer_address}</div>` : ''}
-    ${quote.sales_rep_name ? `<div style="font-size:11px;color:#666">Consultant: ${quote.sales_rep_name}</div>` : ''}
-    ${quote.created_by ? `<div style="font-size:11px;color:#666">Created by: ${quote.created_by}</div>` : ''}
+    ${creatorName ? `<div style="font-size:11px;color:#666">Created by: ${creatorName}</div>` : ''}
     ${storeInfo ? `<div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: #${storeInfo.store_number} — ${storeInfo.store_name}</div>` : ''}
   </div>
 </div>
