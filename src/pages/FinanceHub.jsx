@@ -16,7 +16,6 @@ import FinancePulseMetrics from '@/components/finance/FinancePulseMetrics';
 import RegionalRevenueChart from '@/components/finance/RegionalRevenueChart';
 import FinanceActionsActivity from '@/components/finance/FinanceActionsActivity';
 import POAuditReport from '@/components/finance/POAuditReport';
-import POPendingApprovals from '@/components/finance/POPendingApprovals';
 
 const FINANCE_HUB_TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart2 },
@@ -580,7 +579,6 @@ function ReportsTab() {
           <p className="text-xs text-muted-foreground mt-1">Browse and manage receipts</p>
         </Card>
       </div>
-      <POPendingApprovals />
       <POAuditReport />
     </div>
   );

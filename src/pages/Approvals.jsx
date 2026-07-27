@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat } from 'lucide-react';
+import { Search, Check, X, ShieldCheck, Trash2, Paperclip, ExternalLink, ChevronLeft, ChevronRight, ClipboardList, HardHat, Package } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,6 +19,7 @@ import VocPerformanceCard from '@/components/dashboard/VocPerformanceCard';
 import QuoteApprovalsTab from '@/components/approvals/QuoteApprovalsTab';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ScopeSlidePanel from '@/components/scheduling/ScopeSlidePanel';
+import POPendingApprovals from '@/components/finance/POPendingApprovals';
 
 const FILTERS = ['All', 'Pending', 'Approved', 'Rejected'];
 
@@ -52,6 +53,12 @@ export default function Approvals() {
   const { data: pendingQuotes = [] } = useQuery({
     queryKey: ['pendingQuotesCount'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
+  });
+
+  const { data: pendingPOApprovals = [] } = useQuery({
+    queryKey: ['po-pending-approvals-count'],
+    queryFn: () => base44.entities.MaterialOrder.filter({ approval_status: 'pending_approval' }, '-approval_requested_at', 200),
+    staleTime: 60000,
   });
 
   const { data: scopeReviews = [], refetch: refetchScopeReviews, isLoading: scopeReviewsLoading } = useQuery({
@@ -284,7 +291,7 @@ export default function Approvals() {
         <div>
           <h1 className="text-2xl font-bold">Approvals</h1>
           <p className="text-sm text-muted-foreground">
-            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews pending
+            {pendingLineCount} custom line items · {pendingQuotes.length} quotes · {pendingScopeReviews.length} scope reviews · {pendingPOApprovals.length} POs pending
           </p>
         </div>
       </div>
@@ -354,6 +361,15 @@ export default function Approvals() {
               )}
             </TabsTrigger>
           )}
+          <TabsTrigger value="po-approvals" className="gap-2">
+            <Package className="w-4 h-4" />
+            PO Approvals
+            {pendingPOApprovals.length > 0 && (
+              <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full px-1.5 py-0.5 font-bold">
+                {pendingPOApprovals.length}
+              </span>
+            )}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="quotes">
@@ -512,6 +528,10 @@ export default function Approvals() {
             </>
           )}
         </TabsContent>
+        <TabsContent value="po-approvals">
+          <POPendingApprovals />
+        </TabsContent>
+
         <TabsContent value="scope-reviews">
           {scopeReviewsLoading ? (
             <div className="flex justify-center py-20">
