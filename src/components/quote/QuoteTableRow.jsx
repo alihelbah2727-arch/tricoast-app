@@ -98,7 +98,7 @@ export default function QuoteRow({
               <SelectContent>{QUOTE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
             </Select>
           ) : (
-            <Select value={q.status} disabled><SelectTrigger className="w-full h-7 text-xs"><SelectValue /></SelectTrigger></Select>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${q.status === 'Sold Paid in Full' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{q.status}</span>
           )}
           {q.is_active === false && (
             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">Inactive</span>
