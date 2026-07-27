@@ -1179,15 +1179,15 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                         </div>
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                        <Input
-                          className="h-8 text-sm"
-                          value={item.description || ''}
-                          onChange={e => updateRow(idx, 'description', e.target.value)}
-                          placeholder="Description"
-                          readOnly={readOnly}
-                          disabled={readOnly}
-                        />
+                       <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                        <textarea
+                         className="w-full min-h-[4rem] px-3 py-1.5 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+                         value={item.description || ''}
+                         onChange={e => updateRow(idx, 'description', e.target.value)}
+                         placeholder="Description"
+                         readOnly={readOnly}
+                         disabled={readOnly}
+                       />
                       </div>
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
