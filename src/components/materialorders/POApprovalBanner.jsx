@@ -9,11 +9,11 @@ import { toast } from 'sonner';
 const APPROVAL_THRESHOLD = 5000;
 
 /**
- * Shows approval workflow banner for POs >= $5,000.
- * po: the MaterialOrder record
- * onUpdate: callback(updatedFields) after approval action
+ * Shows approval workflow banner.
+ * alwaysRequire=true: requires approval regardless of amount (standalone POs)
+ * Otherwise triggers at >= $5,000.
  */
-export default function POApprovalBanner({ po, totalAmount, onUpdate }) {
+export default function POApprovalBanner({ po, totalAmount, onUpdate, alwaysRequire = false }) {
   const { user } = useAuth();
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
@@ -22,7 +22,7 @@ export default function POApprovalBanner({ po, totalAmount, onUpdate }) {
   const isAdminOrFinance = user?.role === 'admin' || user?.role === 'finance';
   const approvalStatus = po?.approval_status || 'not_required';
   const effectiveTotal = totalAmount ?? po?.total_amount ?? 0;
-  const needsApproval = effectiveTotal >= APPROVAL_THRESHOLD;
+  const needsApproval = alwaysRequire || effectiveTotal >= APPROVAL_THRESHOLD;
 
   if (!needsApproval) return null;
 
@@ -62,8 +62,12 @@ export default function POApprovalBanner({ po, totalAmount, onUpdate }) {
     not_required: {
       bg: 'bg-amber-50 border-amber-200',
       icon: <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />,
-      title: `Approval Required — PO value ${fmt(effectiveTotal)} exceeds $5,000`,
-      subtitle: 'This purchase order must be approved by Finance or Admin before materials can be ordered.',
+      title: alwaysRequire
+        ? 'Approval Required — Standalone Purchase Order'
+        : `Approval Required — PO value ${fmt(effectiveTotal)} exceeds $5,000`,
+      subtitle: alwaysRequire
+        ? 'All standalone purchase orders must be approved by Finance or Admin before they can be submitted.'
+        : 'This purchase order must be approved by Finance or Admin before materials can be ordered.',
     },
     pending_approval: {
       bg: 'bg-blue-50 border-blue-200',
