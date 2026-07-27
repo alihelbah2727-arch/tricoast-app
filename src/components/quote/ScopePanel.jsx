@@ -10,7 +10,7 @@ import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
   Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare
 } from 'lucide-react';
-import { DropdownMenuSeparator, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -673,15 +673,12 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                     {trade === 'Labour' && buildGeneralLabourHtml && (
                       <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuLabel className="text-xs text-muted-foreground px-2 py-1">General Labour</DropdownMenuLabel>
-                        {SEND_CONFIGS.filter(c => !c.isMultiOption).map(cfg => (
-                          <DropdownMenuItem key={`gl-${cfg.label}`} onClick={() => {
-                            setSendGenLabourConfig({ priceMode: cfg.priceMode, showTotals: cfg.showTotals, hideMgmtFee: cfg.hideMgmtFee });
-                            setSendGenLabourOpen(true);
-                          }}>
-                            {cfg.label}
-                          </DropdownMenuItem>
-                        ))}
+                        <DropdownMenuItem onClick={() => {
+                          setSendGenLabourConfig({ priceMode: 'full', showTotals: true, hideMgmtFee: false });
+                          setSendGenLabourOpen(true);
+                        }}>
+                          General Labour
+                        </DropdownMenuItem>
                       </>
                     )}
                   </DropdownMenuContent>
