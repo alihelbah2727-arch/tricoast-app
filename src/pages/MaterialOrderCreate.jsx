@@ -27,6 +27,8 @@ export default function MaterialOrderCreate() {
   const [saving, setSaving] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
 
+  const [deliveryType, setDeliveryType] = useState('Delivery');
+
   const [po, setPO] = useState({
     order_number: generatePONumber(),
     customer_name: '',
@@ -107,7 +109,7 @@ export default function MaterialOrderCreate() {
     const hasLinkedContext = !!po.lead_id || !!po.parent_material_order_id;
     if (!hasLinkedContext && !po.customer_name) errors.push('Customer name is required');
     if (!hasLinkedContext && !po.customer_phone) errors.push('Customer phone is required');
-    if (!hasLinkedContext && !po.customer_address) errors.push('Customer address is required');
+    if (!hasLinkedContext && deliveryType === 'Delivery' && !po.customer_address) errors.push('Customer address is required');
     if (!po.order_date) errors.push('Order date is required');
     if (materials.length === 0) errors.push('At least one material is required');
     const blankMaterials = materials.filter(m => !m.material);
@@ -261,13 +263,32 @@ export default function MaterialOrderCreate() {
             <Input type="date" value={po.order_date} onChange={e => setPO(p => ({ ...p, order_date: e.target.value }))} />
           </div>
           <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Delivery Type</Label>
+            <div className="flex rounded-md overflow-hidden border border-input">
+              {['Delivery', 'Pickup'].map(opt => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setDeliveryType(opt)}
+                  className={`flex-1 py-2 text-sm font-medium transition-colors ${deliveryType === opt ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          </div>
+          {deliveryType === 'Delivery' && (
+          <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Delivery Date</Label>
             <Input type="date" value={po.delivery_date || ''} onChange={e => setPO(p => ({ ...p, delivery_date: e.target.value }))} />
           </div>
+          )}
+          {deliveryType === 'Delivery' && (
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Delivery Time</Label>
             <Input value={po.delivery_time || ''} onChange={e => setPO(p => ({ ...p, delivery_time: e.target.value }))} placeholder="e.g. 9am–12pm" />
           </div>
+          )}
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Buzz Code</Label>
             <Input value={po.buzz_code || ''} onChange={e => setPO(p => ({ ...p, buzz_code: e.target.value }))} placeholder="Building access code" />
@@ -350,10 +371,12 @@ export default function MaterialOrderCreate() {
             <Label className="text-xs text-muted-foreground mb-1.5 block">Phone {!selectedLead && !selectedRelatedPO && <span className="text-destructive">*</span>}</Label>
             <Input value={po.customer_phone} onChange={e => setPO(p => ({ ...p, customer_phone: e.target.value }))} placeholder="(555) 123-4567" />
           </div>
+          {deliveryType === 'Delivery' && (
           <div>
             <Label className="text-xs text-muted-foreground mb-1.5 block">Address {!selectedLead && !selectedRelatedPO && <span className="text-destructive">*</span>}</Label>
             <Input value={po.customer_address} onChange={e => setPO(p => ({ ...p, customer_address: e.target.value }))} placeholder="Street address" />
           </div>
+          )}
         </div>
         <div className="mt-4">
           <Label className="text-xs text-muted-foreground mb-1.5 block">Notes</Label>
