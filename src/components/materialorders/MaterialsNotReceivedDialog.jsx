@@ -79,7 +79,7 @@ export default function MaterialsNotReceivedDialog({ open, onClose, po, material
 
   return (
     <Dialog open={open} onOpenChange={v => { if (!v) handleClose(); }}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-amber-700">
             <AlertTriangle className="w-5 h-5" />
@@ -87,7 +87,7 @@ export default function MaterialsNotReceivedDialog({ open, onClose, po, material
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-5">
+        <div className="space-y-5 overflow-y-auto flex-1 pr-1">
           <p className="text-sm text-muted-foreground">
             Flag materials that were not received to initiate a credit process back to Tri Coast. Select the affected items below.
           </p>
@@ -174,7 +174,7 @@ export default function MaterialsNotReceivedDialog({ open, onClose, po, material
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="pt-4 border-t mt-2 shrink-0">
           <Button variant="outline" onClick={handleClose} disabled={saving}>Cancel</Button>
           <Button
             onClick={handleSubmit}
