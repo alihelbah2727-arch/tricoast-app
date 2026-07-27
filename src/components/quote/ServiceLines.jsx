@@ -1221,83 +1221,192 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             )}
           </div>
           {optionalExpanded && (
-          <div className="space-y-2 border border-dashed border-amber-300 rounded-xl p-3 bg-amber-50/40">
-          {!readOnly && optionalItems.length > 0 && null}
-          {optionalItems.map((item) => {
+          <div className="border border-dashed border-amber-300 rounded-xl bg-amber-50/40 overflow-hidden">
+            <div className="divide-y divide-border/40">
+            {optionalItems.map((item) => {
                 const idx = serviceItems.indexOf(item);
+                const isAutoAdded = item.service_type === 'Electrical' && dependencies.some(d => String(d.depends_on_service_number) === String(item.service_number));
+                const itemServiceNum = item.service_number || catalog.find(c => c.line_item === item.line_item_name)?.service_number;
+                const itemOwnDep = itemServiceNum ? dependencies.find(d => String(d.service_number) === String(itemServiceNum)) : null;
+                const isOwnDepUnmet = itemOwnDep && !serviceItems.some(s => {
+                  const sNum = s.service_number || catalog.find(c => c.line_item === s.line_item_name)?.service_number;
+                  return String(sNum) === String(itemOwnDep.depends_on_service_number);
+                });
+                const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
+                const rowKey = item._key || item.id || idx;
+                const isExpanded = expandedRows.has(rowKey);
+
                 return (
-                  <div key={item._key || item.id || idx} className="bg-white rounded-lg p-3 border border-amber-200 space-y-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-7 gap-2 items-start">
-                      <div className="sm:col-span-3">
-                        <label className="text-xs text-muted-foreground mb-1 block">Name</label>
-                        <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm text-foreground font-medium truncate">
-                          {item.line_item_name || '—'}
+                  <div key={rowKey} className={`transition-colors ${isOwnDepUnmet ? 'bg-red-50/40' : isAutoAdded ? 'bg-blue-50/30' : ''}`}>
+                    {isOwnDepUnmet && (
+                      <div className="flex items-center justify-between gap-2 mx-2 mt-1.5 rounded-md bg-red-50 border border-red-200 px-2.5 py-1">
+                        <div className="flex items-center gap-1.5">
+                          <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />
+                          <span className="text-xs text-red-700">Requires <strong>"{requiredParentName}"</strong></span>
                         </div>
+                        {!readOnly && (
+                          <button type="button" className="text-xs font-semibold text-white bg-red-500 hover:bg-red-600 rounded px-2 py-0.5 shrink-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const permitServiceNum = String(itemOwnDep.depends_on_service_number);
+                              const permitCatalogItem = catalog.find(c => String(c.service_number) === permitServiceNum);
+                              if (!permitCatalogItem) { toast.error('Could not find the required item in catalog.'); return; }
+                              const permitAlreadyExists = serviceItems.some(s => String(s.service_number) === permitServiceNum);
+                              if (permitAlreadyExists) { toast.info('Item is already added.'); return; }
+                              const permitPrice = (permitCatalogItem.unit_price ?? 0) * (1 + salesRepPriceAdjustment / 100);
+                              setServiceItems(prev => [...prev, {
+                                _key: Date.now(), category: permitCatalogItem.service_type, service_type: permitCatalogItem.service_type,
+                                line_item_name: permitCatalogItem.line_item, description: permitCatalogItem.description || '',
+                                labour_description: permitCatalogItem.labour_description || '', plumbing_description: permitCatalogItem.plumbing_description || '',
+                                electrical_description: permitCatalogItem.electrical_description || '', hvac_description: permitCatalogItem.hvac_description || '',
+                                quantity: 1, unit_price: permitPrice, total_price: permitPrice, is_custom: false, is_optional: false,
+                                approval_status: 'N/A', sort_order: CONSTRUCTION_ORDER.indexOf(permitCatalogItem.service_type) + 1,
+                                service_number: permitServiceNum, quote_id: '',
+                                scope_labour_prices: { Labour: permitCatalogItem.labour || 0, Plumbing: permitCatalogItem.plumbing || 0, Electrical: permitCatalogItem.electrical || 0, HVAC: permitCatalogItem.hvac || 0 },
+                              }]);
+                              toast.success(`"${permitCatalogItem.line_item}" added.`);
+                            }}
+                          >{(() => { const d = catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number)); return d?.service_type === 'Electrical' ? '+ Add Permit' : '+ Add Dependant Line'; })()}</button>
+                        )}
                       </div>
-                      <div className="sm:col-span-2">
-                       <label className="text-xs text-muted-foreground mb-1 block">Description</label>
-                        <textarea
-                         className="w-full min-h-[4rem] px-3 py-1.5 rounded-md border border-input bg-transparent text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
-                         value={item.description || ''}
-                         onChange={e => updateRow(idx, 'description', e.target.value)}
-                         placeholder="Description"
-                         readOnly={readOnly}
-                         disabled={readOnly}
-                       />
+                    )}
+                    {isAutoAdded && !isOwnDepUnmet && (
+                      <div className="px-2 pt-1">
+                        <span className="text-xs font-medium text-blue-600 bg-blue-100 rounded-full px-2 py-0.5">⚡ Auto-added permit</span>
                       </div>
-                      <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">Qty</label>
-                        <Input
-                          type="number"
-                          min="1"
-                          className="h-8 text-sm"
-                          value={item.quantity || 1}
-                          onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)}
-                          readOnly={readOnly}
-                          disabled={readOnly}
-                        />
+                    )}
+
+                    <div className="flex items-center gap-2 px-2 py-1.5">
+                      <div className="w-28 shrink-0">
+                        {(item.is_custom || readOnly) ? (
+                          <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs text-muted-foreground truncate">{item.service_type || 'Custom'}</div>
+                        ) : (
+                          <Select value={item.service_type || ''} onValueChange={v => updateRow(idx, 'service_type', v)}>
+                            <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Service" /></SelectTrigger>
+                            <SelectContent>
+                              {availableServiceTypes.map(st => <SelectItem key={st} value={st}>{st}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        {readOnly ? (
+                          <div className="h-7 flex items-center px-2 rounded border border-input bg-muted/40 text-xs truncate">{item.line_item_name || '—'}</div>
+                        ) : item.is_custom ? (
+                          <Input className="h-7 text-xs" defaultValue={item.line_item_name} key={`opt-name-${item._key || item.id}`} onBlur={e => updateRow(idx, 'line_item_name', e.target.value)} placeholder="Custom service name" />
+                        ) : (
+                          <LineItemSearch item={item} idx={idx} />
+                        )}
+                      </div>
+                      <div className="w-12 shrink-0">
+                        <Input type="number" min="1" className="h-7 text-xs text-center px-1" value={item.quantity} onChange={e => updateRow(idx, 'quantity', parseInt(e.target.value) || 1)} readOnly={readOnly} disabled={readOnly} />
                       </div>
                       {!hidePrices && (
-                        <div>
-                          <label className="text-xs text-muted-foreground mb-1 block">Unit Price</label>
-                          <div className="h-8 flex items-center px-3 rounded-md border border-input bg-muted/40 text-sm font-semibold">
-                            ${(item.unit_price || 0).toFixed(2)}
-                          </div>
+                        <div className="w-20 shrink-0 text-right">
+                          {item.is_custom && !readOnly ? (
+                            <Input type="number" min="0" step="0.01" className="h-7 text-xs text-right px-1" value={item.unit_price || 0} onChange={e => updateRow(idx, 'unit_price', parseFloat(e.target.value) || 0)} />
+                          ) : (
+                            <span className="text-xs font-medium">${(item.unit_price || 0).toFixed(2)}</span>
+                          )}
                         </div>
                       )}
-                    </div>
-                    <div className="flex items-center justify-between">
-                      {item.service_type && <span className="text-xs text-muted-foreground bg-muted rounded px-1.5 py-0.5">{item.service_type}</span>}
-                      {!hidePrices && item.unit_price > 0 && (
-                        <div className="flex items-center gap-3 ml-auto mr-2">
-                          <span className="text-xs font-semibold text-amber-700">
-                            Total: ${(item.unit_price * (item.quantity || 1)).toFixed(2)}
-                          </span>
-                          <span className="text-xs text-amber-600 font-medium">
-                            (~${((item.unit_price * (item.quantity || 1)) * 0.00899).toFixed(2)}/mo)
-                          </span>
+                      {!hidePrices && (
+                        <div className="w-20 shrink-0 text-right">
+                          <span className="text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</span>
                         </div>
                       )}
+                      <button type="button"
+                        className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 border ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'bg-muted/60 border-border text-muted-foreground hover:bg-muted hover:border-primary/40 hover:text-foreground'}`}
+                        onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}
+                        title={isExpanded ? 'Hide details' : 'Show details'}
+                      >
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                      </button>
                       {!readOnly && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
-                          onClick={() => removeRow(idx)}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </Button>
+                        <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => removeRow(idx)}>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       )}
                     </div>
+
+                    {isExpanded && (
+                      <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+                            <textarea
+                              className="w-full min-h-[3.5rem] px-3 py-1.5 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 resize-y"
+                              value={item.description || ''}
+                              key={`opt-desc-${item._key || item.id}`}
+                              onChange={e => {
+                                const el = e.target; const val = el.value;
+                                const start = el.selectionStart; const end = el.selectionEnd;
+                                setServiceItems(prev => {
+                                  const updated = [...prev];
+                                  const it = updated[idx];
+                                  const assignedTrades = it.assigned_scopes?.length > 0 ? it.assigned_scopes : Object.entries(it.scope_labour_prices || {}).filter(([, v]) => v > 0).map(([k]) => k);
+                                  const tradeDescUpdates = {};
+                                  if (assignedTrades.includes('Labour')) tradeDescUpdates.labour_description = val;
+                                  if (assignedTrades.includes('Plumbing')) tradeDescUpdates.plumbing_description = val;
+                                  if (assignedTrades.includes('Electrical')) tradeDescUpdates.electrical_description = val;
+                                  if (assignedTrades.includes('HVAC')) tradeDescUpdates.hvac_description = val;
+                                  let scopeDesc = {}; try { scopeDesc = it.scope_description ? JSON.parse(it.scope_description) : {}; } catch {}
+                                  assignedTrades.forEach(t => { delete scopeDesc[t]; });
+                                  updated[idx] = { ...it, description: val, ...tradeDescUpdates, scope_description: Object.keys(scopeDesc).length ? JSON.stringify(scopeDesc) : null };
+                                  return updated;
+                                });
+                                requestAnimationFrame(() => { if (el) { el.selectionStart = start; el.selectionEnd = end; } });
+                              }}
+                              placeholder="Description" readOnly={readOnly} disabled={readOnly}
+                            />
+                          </div>
+                          {item.is_custom && (
+                            <div className="flex items-end gap-2 flex-wrap">
+                              <ApprovalPill status={item.approval_status} />
+                              {canBypassApproval && item.approval_status === 'Approved' && (
+                                <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => updateRow(idx, 'approval_status', 'Pending')}>Send for Approval</Button>
+                              )}
+                              {canBypassApproval && item.approval_status === 'Pending' && (
+                                <Button variant="outline" size="sm" className="h-7 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50" onClick={() => updateRow(idx, 'approval_status', 'Approved')}>Mark as Approved</Button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        {!isSalesRep && !isPOOrderer && (
+                          <div>
+                            <label className="text-xs text-muted-foreground mb-1 block font-semibold">Scope Prices</label>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                              {['Labour', 'Plumbing', 'Electrical', 'HVAC'].map(scope => (
+                                <div key={scope}>
+                                  <label className="text-xs text-muted-foreground mb-0.5 block">{scope}</label>
+                                  <Input type="number" min="0" step="0.01" className="h-7 text-xs"
+                                    value={item.scope_labour_prices?.[scope] || 0}
+                                    onChange={e => {
+                                      const newPrices = { ...item.scope_labour_prices, [scope]: parseFloat(e.target.value) || 0 };
+                                      const totalUnitPrice = Object.values(newPrices).reduce((sum, p) => sum + p, 0);
+                                      setServiceItems(prev => { const updated = [...prev]; updated[idx] = { ...updated[idx], scope_labour_prices: newPrices, unit_price: totalUnitPrice, total_price: totalUnitPrice * (updated[idx].quantity || 1) }; return updated; });
+                                    }}
+                                    placeholder="0.00" readOnly={readOnly} disabled={readOnly}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
-              {!readOnly && (
+            </div>
+            {!readOnly && (
+              <div className="p-2 border-t border-amber-200">
                 <Button variant="outline" size="sm" className="gap-2 text-xs w-full border-dashed border-amber-300 text-amber-700 hover:bg-amber-50" onClick={() => setOptionalGalleryOpen(true)}>
                   <Plus className="w-3.5 h-3.5" /> Add Another Optional Item
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
           )}
         </div>
       )}
