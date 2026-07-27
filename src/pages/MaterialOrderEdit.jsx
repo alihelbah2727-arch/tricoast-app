@@ -18,12 +18,33 @@ import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import POApprovalBanner from '@/components/materialorders/POApprovalBanner';
 import MaterialsNotReceivedDialog from '@/components/materialorders/MaterialsNotReceivedDialog';
+import POAuditLogPanel from '@/components/materialorders/POAuditLog';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function MaterialOrderEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  const logAuditEntry = async (action, description, changes = null, metadata = null) => {
+    try {
+      await base44.entities.POAuditLog.create({
+        po_id: id,
+        order_number: po?.order_number,
+        actor_email: user?.email || '',
+        actor_name: user?.full_name || user?.email || '',
+        action,
+        description,
+        ...(changes ? { changes: JSON.stringify(changes) } : {}),
+        ...(metadata ? { metadata: JSON.stringify(metadata) } : {}),
+      });
+      queryClient.invalidateQueries({ queryKey: ['poAuditLog', id] });
+    } catch (e) {
+      console.error('Audit log failed:', e);
+    }
+  };
   const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
@@ -101,12 +122,34 @@ export default function MaterialOrderEdit() {
       const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
       const poData = { ...po, total_amount: totalAmount };
 
+      // Compute field-level diffs against the persisted snapshot
+      const original = existingPO[0] || {};
+      const TRACKED_FIELDS = ['po_status', 'customer_name', 'customer_email', 'customer_phone',
+        'customer_address', 'delivery_date', 'delivery_time', 'buzz_code', 'notes',
+        'total_amount', 'target_store_number', 'materials_arrived_date'];
+      const fieldChanges = {};
+      for (const field of TRACKED_FIELDS) {
+        const oldVal = original[field] ?? '';
+        const newVal = (field === 'total_amount' ? totalAmount : poData[field]) ?? '';
+        if (String(oldVal) !== String(newVal)) {
+          fieldChanges[field] = { old: oldVal, new: newVal };
+        }
+      }
+
       delete poData.id;
       delete poData.created_date;
       delete poData.updated_date;
       delete poData.created_by;
 
       await updateMutation.mutateAsync(poData);
+
+      // Detect material changes
+      const prevCount = existingMaterials.length;
+      const newCount = materials.length;
+      let materialsAction = null;
+      if (newCount > prevCount) materialsAction = 'materials_added';
+      else if (newCount < prevCount) materialsAction = 'materials_removed';
+      else if (newCount > 0) materialsAction = 'materials_updated';
 
       for (const existing of existingMaterials) {
         await base44.entities.MaterialLineItem.delete(existing.id);
@@ -118,6 +161,23 @@ export default function MaterialOrderEdit() {
           ...mData,
           material_order_id: id,
         });
+      }
+
+      // Write audit entries
+      const hasFieldChanges = Object.keys(fieldChanges).length > 0;
+      if (hasFieldChanges) {
+        const changedFieldNames = Object.keys(fieldChanges).join(', ');
+        await logAuditEntry('updated', `PO updated — fields changed: ${changedFieldNames}`, fieldChanges);
+      }
+      if (materialsAction) {
+        await logAuditEntry(materialsAction,
+          `Materials ${materialsAction === 'materials_added' ? 'added' : materialsAction === 'materials_removed' ? 'removed' : 'updated'} (${newCount} item${newCount !== 1 ? 's' : ''})`,
+          null,
+          { prev_count: prevCount, new_count: newCount }
+        );
+      }
+      if (!hasFieldChanges && !materialsAction) {
+        await logAuditEntry('updated', 'PO saved (no field changes detected)');
       }
 
       queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
@@ -208,8 +268,28 @@ export default function MaterialOrderEdit() {
     setPO(p => ({ ...p, [key]: (p[key] || []).filter((_, i) => i !== idx) }));
   };
 
-  const updatePOApproval = (updatedFields) => {
+  const updatePOApproval = async (updatedFields) => {
     setPO(p => ({ ...p, ...updatedFields }));
+    // Log approval workflow transitions
+    if (updatedFields.approval_status) {
+      const actionMap = {
+        pending_approval: 'approval_requested',
+        approved: 'approved',
+        rejected: 'rejected',
+        not_required: 'updated',
+      };
+      const descMap = {
+        pending_approval: 'Approval requested',
+        approved: `PO approved${updatedFields.approval_notes ? ` — "${updatedFields.approval_notes}"` : ''}`,
+        rejected: `PO rejected${updatedFields.approval_notes ? ` — "${updatedFields.approval_notes}"` : ''}`,
+        not_required: 'Approval requirement removed',
+      };
+      const action = actionMap[updatedFields.approval_status] || 'updated';
+      const description = descMap[updatedFields.approval_status] || 'Approval status updated';
+      await logAuditEntry(action, description, null,
+        updatedFields.approval_notes ? { notes: updatedFields.approval_notes } : null
+      );
+    }
   };
 
   if (!po) {
@@ -652,6 +732,8 @@ export default function MaterialOrderEdit() {
           {po.credit_claim_notes && <span className="ml-2 font-normal text-xs opacity-80 truncate max-w-xs">{po.credit_claim_notes}</span>}
         </div>
       )}
+
+      <POAuditLogPanel poId={id} />
 
       <div className="flex justify-end gap-3 pb-8">
         <Button variant="outline" onClick={() => navigate('/material-orders')}>Cancel</Button>
