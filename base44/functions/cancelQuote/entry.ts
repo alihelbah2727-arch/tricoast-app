@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Only admin and finance roles can cancel quotes' }, { status: 403 });
     }
 
-    const { quote_id, cancellation_reason } = await req.json();
+    const { quote_id, cancellation_reason, cancellation_reason_category } = await req.json();
 
     if (!quote_id) {
       return Response.json({ error: 'Quote ID is required' }, { status: 400 });
@@ -24,13 +24,20 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Quote not found' }, { status: 404 });
     }
 
+    const cancelledAt = new Date().toISOString();
+    const cancelledDate = cancelledAt.split('T')[0];
+
     // Update quote status to cancelled
     await base44.entities.Quote.update(quote_id, {
       status: 'Cancelled',
       is_active: false,
+      cancelled_at: cancelledAt,
+      cancelled_by: user.email,
+      cancellation_reason: cancellation_reason || '',
+      cancellation_reason_category: cancellation_reason_category || '',
       notes: quote.notes 
-        ? `${quote.notes}\n\n[Cancelled on ${new Date().toISOString().split('T')[0]} by ${user.email}]\nReason: ${cancellation_reason || 'Not provided'}`
-        : `[Cancelled on ${new Date().toISOString().split('T')[0]} by ${user.email}]\nReason: ${cancellation_reason || 'Not provided'}`,
+        ? `${quote.notes}\n\n[Cancelled on ${cancelledDate} by ${user.email}]\nReason: ${cancellation_reason || 'Not provided'}`
+        : `[Cancelled on ${cancelledDate} by ${user.email}]\nReason: ${cancellation_reason || 'Not provided'}`,
     });
 
     // Clear any scheduled trade dates

@@ -220,6 +220,33 @@
       ],
       "default": "New"
     },
+    "cancellation_reason": {
+      "type": "string",
+      "description": "Free-text reason provided at time of cancellation"
+    },
+    "cancellation_reason_category": {
+      "type": "string",
+      "enum": [
+        "Customer Request",
+        "Budget / Financing",
+        "Duplicate Quote",
+        "Job Already Done",
+        "No Response",
+        "Scheduling Conflict",
+        "Scope Change",
+        "Other"
+      ],
+      "description": "Structured category for cancellation \u2014 enables reporting and trend analysis"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the job was cancelled"
+    },
+    "cancelled_by": {
+      "type": "string",
+      "description": "Email of the user who cancelled the job"
+    },
     "approval_status": {
       "type": "string",
       "enum": [

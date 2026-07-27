@@ -4,14 +4,31 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { AlertCircle, Loader2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
+const CANCELLATION_CATEGORIES = [
+  'Customer Request',
+  'Budget / Financing',
+  'Duplicate Quote',
+  'Job Already Done',
+  'No Response',
+  'Scheduling Conflict',
+  'Scope Change',
+  'Other',
+];
+
 export function CancelQuoteDialog({ open, onOpenChange, quoteId, quoteNumber, onCancellationComplete }) {
   const [cancellationReason, setCancellationReason] = useState('');
+  const [cancellationCategory, setCancellationCategory] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
   const handleCancel = async () => {
+    if (!cancellationCategory) {
+      toast.error('Please select a cancellation category');
+      return;
+    }
     if (!cancellationReason.trim()) {
       toast.error('Please provide a cancellation reason');
       return;
@@ -22,6 +39,7 @@ export function CancelQuoteDialog({ open, onOpenChange, quoteId, quoteNumber, on
       const res = await base44.functions.invoke('cancelQuote', {
         quote_id: quoteId,
         cancellation_reason: cancellationReason,
+        cancellation_reason_category: cancellationCategory,
       });
 
       if (res.data?.success) {
@@ -29,6 +47,7 @@ export function CancelQuoteDialog({ open, onOpenChange, quoteId, quoteNumber, on
         onCancellationComplete();
         onOpenChange(false);
         setCancellationReason('');
+        setCancellationCategory('');
       } else {
         toast.error(res.data?.error || 'Failed to cancel quote');
       }
@@ -53,15 +72,30 @@ export function CancelQuoteDialog({ open, onOpenChange, quoteId, quoteNumber, on
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2 py-4">
-          <Label className="text-xs text-muted-foreground">Cancellation Reason *</Label>
-          <Textarea
-            placeholder="Please provide a reason for cancelling this quote (e.g., customer decided not to proceed, budget constraints, etc.)"
-            value={cancellationReason}
-            onChange={e => setCancellationReason(e.target.value)}
-            rows={4}
-            className="resize-none"
-          />
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Cancellation Category *</Label>
+            <Select value={cancellationCategory} onValueChange={setCancellationCategory}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a category..." />
+              </SelectTrigger>
+              <SelectContent>
+                {CANCELLATION_CATEGORIES.map(c => (
+                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs text-muted-foreground">Cancellation Notes *</Label>
+            <Textarea
+              placeholder="Please provide additional details about the cancellation..."
+              value={cancellationReason}
+              onChange={e => setCancellationReason(e.target.value)}
+              rows={3}
+              className="resize-none"
+            />
+          </div>
         </div>
 
         <DialogFooter>
