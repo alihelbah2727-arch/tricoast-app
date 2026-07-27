@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight, AlertTriangle, EyeOff } from 'lucide-react';
+import { Plus, Trash2, Search, CheckSquare, X, BookOpen, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ApprovalPill from '@/components/ApprovalPill';
 import { CONSTRUCTION_ORDER } from '@/lib/quoteUtils';
@@ -26,7 +26,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
   const [optionalSearch, setOptionalSearch] = useState('');
   const [optionalServiceType, setOptionalServiceType] = useState('');
   const [optionalExpanded, setOptionalExpanded] = useState(true);
-  const [expandedRows, setExpandedRows] = useState(new Set());
 
   const toggleBulkMode = () => {
     setBulkMode(v => !v);
@@ -942,7 +941,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           });
           const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
           const rowKey = item._key || item.id || idx;
-          const isExpanded = expandedRows.has(rowKey);
 
           return (
             <div key={rowKey} className={`transition-colors ${isOwnDepUnmet ? 'bg-red-50/40' : isAutoAdded ? 'bg-blue-50/30' : ''}`}>
@@ -1060,20 +1058,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                   </div>
                 )}
 
-                {/* Expand toggle */}
-                <button
-                  type="button"
-                  className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 border ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'bg-muted/60 border-border text-muted-foreground hover:bg-muted hover:border-primary/40 hover:text-foreground'}`}
-                  onClick={() => setExpandedRows(prev => {
-                    const next = new Set(prev);
-                    next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey);
-                    return next;
-                  })}
-                  title={isExpanded ? 'Hide details' : 'Show details'}
-                >
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                </button>
-
                 {/* Delete */}
                 {!readOnly && (
                   <button
@@ -1086,9 +1070,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 )}
               </div>
 
-              {/* Expandable details */}
-              {isExpanded && (
-                <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
+              {/* Always-visible details */}
+              <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Description</label>
@@ -1101,11 +1084,9 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           const val = el.value;
                           const start = el.selectionStart;
                           const end = el.selectionEnd;
-                          // Update description and sync trade-specific desc fields so scope docs reflect the edit
                           setServiceItems(prev => {
                             const updated = [...prev];
                             const item = updated[idx];
-                            // Determine which trades this item belongs to
                             const assignedTrades = item.assigned_scopes?.length > 0
                               ? item.assigned_scopes
                               : Object.entries(item.scope_labour_prices || {}).filter(([, v]) => v > 0).map(([k]) => k);
@@ -1114,7 +1095,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             if (assignedTrades.includes('Plumbing')) tradeDescUpdates.plumbing_description = val;
                             if (assignedTrades.includes('Electrical')) tradeDescUpdates.electrical_description = val;
                             if (assignedTrades.includes('HVAC')) tradeDescUpdates.hvac_description = val;
-                            // Clear scope_description overrides for affected trades so the edited description wins
                             let scopeDesc = {};
                             try { scopeDesc = item.scope_description ? JSON.parse(item.scope_description) : {}; } catch {}
                             assignedTrades.forEach(t => { delete scopeDesc[t]; });
@@ -1167,8 +1147,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       </div>
                     </div>
                   )}
-                </div>
-              )}
+              </div>
             </div>
           );
         })}
@@ -1234,7 +1213,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                 });
                 const requiredParentName = isOwnDepUnmet ? (catalog.find(c => String(c.service_number) === String(itemOwnDep.depends_on_service_number))?.line_item || `Service #${itemOwnDep.depends_on_service_number}`) : null;
                 const rowKey = item._key || item.id || idx;
-                const isExpanded = expandedRows.has(rowKey);
 
                 return (
                   <div key={rowKey} className={`transition-colors ${isOwnDepUnmet ? 'bg-red-50/40' : isAutoAdded ? 'bg-blue-50/30' : ''}`}>
@@ -1315,13 +1293,6 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           <span className="text-xs font-semibold">${(item.total_price || 0).toFixed(2)}</span>
                         </div>
                       )}
-                      <button type="button"
-                        className={`w-7 h-7 flex items-center justify-center rounded transition-colors shrink-0 border ${isExpanded ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'bg-muted/60 border-border text-muted-foreground hover:bg-muted hover:border-primary/40 hover:text-foreground'}`}
-                        onClick={() => setExpandedRows(prev => { const next = new Set(prev); next.has(rowKey) ? next.delete(rowKey) : next.add(rowKey); return next; })}
-                        title={isExpanded ? 'Hide details' : 'Show details'}
-                      >
-                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                      </button>
                       {!readOnly && (
                         <button type="button" className="w-7 h-7 flex items-center justify-center rounded hover:bg-red-50 text-muted-foreground hover:text-destructive transition-colors shrink-0" onClick={() => removeRow(idx)}>
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1329,8 +1300,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                       )}
                     </div>
 
-                    {isExpanded && (
-                      <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
+                    <div className="px-2 pb-3 pt-1 bg-muted/20 border-t border-border/30 space-y-2">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
                             <label className="text-xs text-muted-foreground mb-1 block">Description</label>
@@ -1393,8 +1363,7 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                             </div>
                           </div>
                         )}
-                      </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
