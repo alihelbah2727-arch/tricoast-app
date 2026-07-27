@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList, FileText, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, Package, User, ClipboardList, FileText, ExternalLink, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
@@ -179,6 +179,11 @@ export default function MaterialOrderCreate() {
   const totalAmount = materials.reduce((sum, m) => sum + (m.total_allowance || 0), 0);
   const finishedMats = materials.filter(m => m.material_type !== 'Rough');
   const roughMats = materials.filter(m => m.material_type === 'Rough');
+
+  const now = new Date();
+  const hour = now.getHours();
+  const isBusinessHours = hour >= 8 && hour < 17;
+  const isWeekend = now.getDay() === 0 || now.getDay() === 6;
 
   const MaterialRow = ({ m, idx }) => (
     <div key={m._key} className={`rounded-xl p-4 border ${m.material_type === 'Rough' ? 'bg-blue-50/40 border-blue-200' : 'bg-muted/30 border-border/50'}`}>
@@ -388,10 +393,21 @@ export default function MaterialOrderCreate() {
         </div>
       </Card>
 
+      {/* Business Hours Warning */}
+      {(!isBusinessHours || isWeekend) && (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-sm">
+          <Clock className="w-4 h-4 shrink-0" />
+          <span>
+            Purchase Orders can only be created during business hours <strong>(Monday–Friday, 8:00 AM–5:00 PM)</strong>.
+            {isWeekend ? ' Today is a weekend.' : ` Current time is ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}
+          </span>
+        </div>
+      )}
+
       {/* Actions */}
       <div className="flex justify-end gap-3 pb-8">
         <Button variant="outline" onClick={() => navigate('/material-orders')}>Cancel</Button>
-        <Button onClick={handleSave} disabled={saving} className="gap-2">
+        <Button onClick={handleSave} disabled={saving || !isBusinessHours || isWeekend} title={(!isBusinessHours || isWeekend) ? 'PO creation is only allowed Monday–Friday, 8:00 AM–5:00 PM' : undefined} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Creating...' : 'Create PO'}
         </Button>
