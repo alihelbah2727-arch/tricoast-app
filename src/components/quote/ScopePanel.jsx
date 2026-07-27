@@ -549,27 +549,10 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                 }}>
                 <HardHat className="w-3.5 h-3.5" /> General Labour
               </Button>
-              {buildGeneralLabourHtml && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50">
-                      <Send className="w-3.5 h-3.5" /> Send <ChevronDown className="w-3 h-3 ml-0.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {SEND_CONFIGS.filter(cfg => !cfg.isMultiOption).map(cfg => (
-                      <DropdownMenuItem key={cfg.label} onClick={() => {
-                        sendScopeItemsRef.current = [];
-                        setSendScopeItems([]);
-                        setSendScopeTrade('General Labour');
-                        setSendScopeConfig({ ...cfg, hideMgmtFeeFromItems: cfg.hideMgmtFee ?? false, _useGeneralLabour: true });
-                        setSendScopeOpen(true);
-                      }}>
-                        {cfg.label}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              {onSendGeneralLabour && (
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50" onClick={onSendGeneralLabour}>
+                  <Send className="w-3.5 h-3.5" /> Send
+                </Button>
               )}
             </div>
           )}
@@ -1199,9 +1182,6 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           onShowLineAmountsChange={sendScopeConfig.showLineAmounts === undefined ? setSendLineAmounts : undefined}
           showTotals={sendScopeConfig.showTotals}
           getScopeHtml={() => {
-            if (sendScopeConfig._useGeneralLabour && buildGeneralLabourHtml) {
-              return buildGeneralLabourHtml();
-            }
             const items = sendScopeItemsRef.current.length > 0 ? sendScopeItemsRef.current : sendScopeItems;
             const effectiveShowLineAmounts = sendScopeConfig.showLineAmounts !== undefined ? sendScopeConfig.showLineAmounts : sendLineAmounts;
             return buildTradeScopeHtml(quote, items, sendScopeTrade, {
