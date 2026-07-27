@@ -10,6 +10,7 @@ import {
   FileText, HardHat, Plus, Trash2, ChevronDown, ChevronRight,
   Send, Upload, Image as ImageIcon, Loader2, UserCheck, Save, X, CalendarDays, AlertCircle, EyeOff, Download, CheckSquare
 } from 'lucide-react';
+import { DropdownMenuSeparator, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CONSTRUCTION_ORDER, formatCurrency } from '@/lib/quoteUtils';
 import { format } from 'date-fns';
@@ -92,6 +93,9 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
   const sendPriceMode = priceMode;
   const sendHideMgmtFeeFromItems = hideMgmtFeeFromItems;
   const sendAttachQuotePdf = attachQuotePdf;
+
+  const [sendGenLabourOpen, setSendGenLabourOpen] = useState(false);
+  const [sendGenLabourConfig, setSendGenLabourConfig] = useState({ priceMode: 'full', showTotals: true, hideMgmtFee: false });
 
   const [sendingReview, setSendingReview] = useState(null); // trade being sent for review
   const [sentReviews, setSentReviews] = useState(new Set()); // trades that have been sent this session
@@ -666,6 +670,20 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                         {cfg.label}
                       </DropdownMenuItem>
                     ))}
+                    {trade === 'Labour' && buildGeneralLabourHtml && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel className="text-xs text-muted-foreground px-2 py-1">General Labour</DropdownMenuLabel>
+                        {SEND_CONFIGS.filter(c => !c.isMultiOption).map(cfg => (
+                          <DropdownMenuItem key={`gl-${cfg.label}`} onClick={() => {
+                            setSendGenLabourConfig({ priceMode: cfg.priceMode, showTotals: cfg.showTotals, hideMgmtFee: cfg.hideMgmtFee });
+                            setSendGenLabourOpen(true);
+                          }}>
+                            {cfg.label}
+                          </DropdownMenuItem>
+                        ))}
+                      </>
+                    )}
                   </DropdownMenuContent>
                   </DropdownMenu>
                   {(isScheduling || user?.role === 'admin') && (
@@ -1208,6 +1226,22 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
               contractorAssignedAt: contractorAssignedAt[extraTrade] || null,
             });
           }}
+        />
+      )}
+
+      {sendGenLabourOpen && buildGeneralLabourHtml && (
+        <SendScopeDialog
+          open={sendGenLabourOpen}
+          onOpenChange={setSendGenLabourOpen}
+          trade="Labour"
+          quoteId={quote.id}
+          contractors={contractors}
+          priceMode={sendGenLabourConfig.priceMode}
+          hideMgmtFeeFromItems={sendGenLabourConfig.hideMgmtFee ?? false}
+          attachQuotePdf={false}
+          showLineAmounts={false}
+          showTotals={sendGenLabourConfig.showTotals}
+          getScopeHtml={() => buildGeneralLabourHtml()}
         />
       )}
 
