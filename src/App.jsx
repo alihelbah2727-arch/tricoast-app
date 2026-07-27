@@ -183,6 +183,8 @@ function App() {
           <Route path="/sign-contract/:id" element={<SignContract />} />
           <Route path="/public-quote/:id" element={<PublicQuoteView />} />
           <Route path="/voc-response/:id" element={<VocResponse />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/passcode-gate" element={
             <AuthProvider>
               <PasscodeGate />
