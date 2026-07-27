@@ -18,6 +18,7 @@ import MaterialETATimeline from '@/components/materialorders/MaterialETATimeline
 import JobAttachmentsDialog from '@/components/materialorders/JobAttachmentsDialog';
 import RoughMaterialsTab from '@/components/quote/RoughMaterialsTab';
 import PurchasingActionMenu from '@/components/purchasing/PurchasingActionMenu';
+import PODuplicateAlert from '@/components/materialorders/PODuplicateAlert';
 import { format } from 'date-fns';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -920,6 +921,9 @@ export default function MaterialOrders() {
 
   return (
     <div>
+
+      {/* Duplicate PO Alert */}
+      {!isLoading && <PODuplicateAlert materialOrders={materialOrders} />}
 
       {/* Orders by Store */}
       {!isLoading && (

@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
+import POApprovalBanner from '@/components/materialorders/POApprovalBanner';
 
 export default function MaterialOrderEdit() {
   const { id } = useParams();
@@ -205,6 +206,10 @@ export default function MaterialOrderEdit() {
     setPO(p => ({ ...p, [key]: (p[key] || []).filter((_, i) => i !== idx) }));
   };
 
+  const updatePOApproval = (updatedFields) => {
+    setPO(p => ({ ...p, ...updatedFields }));
+  };
+
   if (!po) {
     return (
       <div className="flex justify-center py-20">
@@ -272,6 +277,8 @@ export default function MaterialOrderEdit() {
       </div>
 
       <ValidationErrorBanner errors={validationErrors} onDismiss={() => setValidationErrors([])} />
+
+      <POApprovalBanner po={po} totalAmount={totalAmount} onUpdate={updatePOApproval} />
 
       <Tabs defaultValue="details">
         <TabsList>
