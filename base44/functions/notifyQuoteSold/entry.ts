@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 async function sendResendEmail(to: string[], subject: string, html: string) {
   const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
@@ -27,6 +28,9 @@ Deno.serve(async (req) => {
     if (newStatus !== 'Sold' || oldStatus === 'Sold') {
       return Response.json({ skipped: 'Status not changed to Sold' });
     }
+
+    // Load global CC emails
+    const ccEmails = await getNotificationCCEmails(base44);
 
     // Load notification rule for quote_sold
     const rules = await base44.asServiceRole.entities.NotificationRule.filter({ notification_key: 'quote_sold' });
@@ -399,7 +403,29 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 5. Email to Admins (via Resend for reliability)
+    // 5. CC emails — send a brief summary to all global CC recipients
+    if (ccEmails.length > 0) {
+      try {
+        await sendResendEmail(
+          ccEmails,
+          `[CC] Quote Sold: ${quoteNumber} — ${customerName} ($${totalAmount})`,
+          `<html><body style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+            <h2 style="color: #F26522;">Quote Sold Notification (CC)</h2>
+            <p><strong>Quote:</strong> ${quoteNumber}</p>
+            <p><strong>Customer:</strong> ${customerName}</p>
+            <p><strong>Sales Rep:</strong> ${salesRepName}</p>
+            <p><strong>Renovation:</strong> ${renovationType}</p>
+            <p><strong>Total:</strong> $${totalAmount}</p>
+            <p><strong>Region:</strong> ${data.region || 'N/A'}</p>
+            <p style="color:#888; font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p>
+          </body></html>`
+        );
+      } catch (error) {
+        console.error('Failed to send CC emails:', error.message);
+      }
+    }
+
+    // 6. Email to Admins (via Resend for reliability)
     if (adminEmails.length > 0) {
       try {
         await sendResendEmail(

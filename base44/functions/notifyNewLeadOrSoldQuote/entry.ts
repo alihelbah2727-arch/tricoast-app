@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { Resend } from 'npm:resend@4.0.0';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -8,12 +9,14 @@ Deno.serve(async (req) => {
 
     const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
     const notifyEmail = 'tricoastos@tricoastrenos.com';
+    const ccEmails = await getNotificationCCEmails(base44);
 
     if (event.type === 'create' && event.entity_name === 'Lead') {
       // New lead notification
+      const leadRecipients = [notifyEmail, ...ccEmails.filter(e => e !== notifyEmail)];
       await resend.emails.send({
         from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
-        to: notifyEmail,
+        to: leadRecipients,
         subject: `New Lead Added: ${data.customer_name}`,
         html: `
           <p>A new lead has been added to your system.</p>
@@ -34,9 +37,10 @@ Deno.serve(async (req) => {
       const recipients = [...new Set([...admins, ...financeUsers].map(u => u.email).filter(Boolean))];
 
       if (recipients.length > 0) {
+        const allRecipients = [...new Set([...recipients, ...ccEmails])];
         await resend.emails.send({
           from: 'Tri Coast Renovations <noreply@tricoastrenovations.com>',
-          to: recipients,
+          to: allRecipients,
           subject: `Quote Sold: ${data.quote_number}`,
           html: `
             <p>A quote has been marked as sold.</p>

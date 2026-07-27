@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { getNotificationCCEmails } from '../../shared/getNotificationCCEmails.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -47,6 +48,9 @@ Deno.serve(async (req) => {
     const coordinatorName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
     const coordinatorPhone = coordinator?.data?.phone || '905-669-7298';
     const coordinatorCell = coordinator?.data?.cell || '416-886-7447';
+
+    // Load global CC emails
+    const ccEmails = await getNotificationCCEmails(base44);
 
     // Fetch HD executive emails from AppSettings
     const execSettings = await base44.asServiceRole.entities.AppSettings.filter({ key: 'payment_notification_emails' });
@@ -134,6 +138,16 @@ Deno.serve(async (req) => {
         to: email,
         subject,
         body: `<p>Hi,</p><p>${message}</p><br/><p>— Tri Coast Renovations</p>`,
+      }));
+    }
+
+    // Global CC emails
+    for (const email of ccEmails) {
+      promises.push(base44.asServiceRole.integrations.Core.SendEmail({
+        from_name: 'Tri Coast Renovations',
+        to: email,
+        subject: `[CC] ${subject}`,
+        body: `<p>Hi,</p><p>${message}</p><p style="color:#888;font-size:12px;">This is a CC copy of an automated Tri Coast notification.</p><br/><p>— Tri Coast Renovations</p>`,
       }));
     }
 
