@@ -276,6 +276,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
           };
         }
         updated[idx].total_price = (updated[idx].quantity || 0) * (updated[idx].unit_price || 0);
+        // Auto-expand row when a line item with a description is selected
+        if (updated[idx].description) {
+          const rowKey = updated[idx]._key || updated[idx].id || idx;
+          setExpandedRows(prev => { const next = new Set(prev); next.add(rowKey); return next; });
+        }
       }
 
       // Recalculate total for qty/price changes
@@ -413,6 +418,13 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
       const matchRegion = regionMatches(c.region, region);
       return matchServiceType && matchRenovation && matchRegion;
     });
+  };
+
+  // Auto-expand a row when a line item with a description is selected
+  const autoExpandRow = (rowKey, description) => {
+    if (description) {
+      setExpandedRows(prev => { const next = new Set(prev); next.add(rowKey); return next; });
+    }
   };
 
   // Searchable Line Item component
@@ -596,6 +608,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                         return updated;
                       });
+                      const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
+                      autoExpandRow(rowKey, selectedCatalogItem?.description);
                       setOpen(false);
                       setSearch('');
                     }
@@ -764,6 +778,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           return updated;
                         });
 
+                        const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
+                        autoExpandRow(rowKey, c?.description);
                         setOpen(false);
                         setSearch('');
                       }}
