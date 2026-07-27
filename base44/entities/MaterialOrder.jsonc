@@ -57,6 +57,48 @@
       "default": "Pending",
       "description": "Procurement status of this PO \u2014 tracks whether materials are still outstanding"
     },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "not_required",
+        "pending_approval",
+        "approved",
+        "rejected"
+      ],
+      "default": "not_required",
+      "description": "Approval workflow status \u2014 required for POs \u2265 $5,000"
+    },
+    "approval_requested_by": {
+      "type": "string",
+      "description": "Name/email of user who submitted the PO for approval"
+    },
+    "approval_requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when approval was requested"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "Name/email of the finance/admin user who approved or rejected"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the PO was approved or rejected"
+    },
+    "approval_notes": {
+      "type": "string",
+      "description": "Notes or reason provided when approving or rejecting"
+    },
+    "duplicate_flag": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this PO has been flagged as a potential duplicate"
+    },
+    "duplicate_flag_reason": {
+      "type": "string",
+      "description": "Reason for duplicate flag (e.g. same customer + similar amount)"
+    },
     "order_date": {
       "type": "string",
       "format": "date",
@@ -239,6 +281,11 @@
         {
           "user_condition": {
             "role": "scheduling"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "finance"
           }
         }
       ]
