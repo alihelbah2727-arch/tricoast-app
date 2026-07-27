@@ -10,6 +10,16 @@ import InlineDiscussionCell from '@/components/quote/InlineDiscussionCell';
 
 const QUOTE_STATUSES = ['New', 'Pending', 'Sent', 'Sold', 'Sold Paid in Full', 'Merged', 'Cancelled'];
 
+const STATUS_COLORS = {
+  'New':              'bg-blue-50 text-blue-700 border-blue-200',
+  'Pending':          'bg-amber-50 text-amber-700 border-amber-200',
+  'Sent':             'bg-purple-50 text-purple-700 border-purple-200',
+  'Sold':             'bg-emerald-50 text-emerald-700 border-emerald-200',
+  'Sold Paid in Full':'bg-emerald-100 text-emerald-800 border-emerald-300',
+  'Merged':           'bg-slate-100 text-slate-600 border-slate-200',
+  'Cancelled':        'bg-red-50 text-red-600 border-red-200',
+};
+
 export default function QuoteRow({
   q,
   isPurchaser, isDataAdmin, isAdmin, isSalesManager, isEstimator, isFinance, isSalesRep,
@@ -94,7 +104,7 @@ export default function QuoteRow({
         <div className="flex flex-col gap-1">
           {(isAdmin || isSalesManager || !['Sold', 'Sold Paid in Full'].includes(q.status)) ? (
             <Select value={q.status} onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status })}>
-              <SelectTrigger className="w-full h-7 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className={`w-full h-7 text-xs font-medium border ${STATUS_COLORS[q.status] || 'bg-muted text-foreground border-input'}`}><SelectValue /></SelectTrigger>
               <SelectContent>{QUOTE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
             </Select>
           ) : (
