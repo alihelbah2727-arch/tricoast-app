@@ -539,27 +539,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
           <h3 className="text-base font-bold text-foreground">Scope Documents by Trade</h3>
         </div>
         <div className="flex items-center gap-2">
-          {buildGeneralLabourHtml && (
-            <div className="flex items-center gap-1.5">
-              <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50"
-                onClick={async () => {
-                  const html = buildGeneralLabourHtml();
-                  setGeneratingPdfTrade('General Labour');
-                  try {
-                    const res = await base44.functions.invoke('getTradeScopePdfUrl', { html_content: html, quote_number: quote.quote_number, trade: 'General Labour' });
-                    if (res.data?.file_url) window.open(res.data.file_url, '_blank');
-                    else toast.error('Failed to generate PDF');
-                  } catch { toast.error('PDF generation failed'); } finally { setGeneratingPdfTrade(null); }
-                }}>
-                <HardHat className="w-3.5 h-3.5" /> General Labour
-              </Button>
-              {onSendGeneralLabour && (
-                <Button size="sm" variant="outline" className="gap-1.5 text-xs h-8 border-slate-300 text-slate-600 hover:bg-slate-50" onClick={onSendGeneralLabour}>
-                  <Send className="w-3.5 h-3.5" /> Send
-                </Button>
-              )}
-            </div>
-          )}
+
           <Button size="sm" className="gap-1.5 text-xs h-8 bg-teal-600 hover:bg-teal-700 text-white border-0" onClick={() => setScheduleAllOpen(true)}>
             <CalendarDays className="w-3.5 h-3.5" /> Schedule Job
           </Button>
