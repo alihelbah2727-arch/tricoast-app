@@ -12,7 +12,7 @@ export default function GlobalSearch() {
   const searchRef = useRef(null);
   const navigate = useNavigate();
   const { user } = useAuth();
-  const isSalesRep = user?.role === 'user';
+  const isAdmin = user?.role === 'admin';
 
   // Search customers and quotes
   const handleSearch = async (searchTerm) => {
@@ -34,13 +34,13 @@ export default function GlobalSearch() {
       
       const matchedCustomers = allCustomers.filter(c => {
         const nameMatch = c.name?.toLowerCase().includes(searchLower) || c.email?.toLowerCase().includes(searchLower);
-        if (isSalesRep) return nameMatch && c.assigned_to_email === user.email;
+        if (!isAdmin) return nameMatch && c.assigned_to_email === user?.email;
         return nameMatch;
       });
       
       const matchedQuotes = allQuotes.filter(q => {
         const nameMatch = q.quote_number?.toLowerCase().includes(searchLower) || q.customer_name?.toLowerCase().includes(searchLower);
-        if (isSalesRep) return nameMatch && q.sales_rep_email === user.email;
+        if (!isAdmin) return nameMatch && q.sales_rep_email === user?.email;
         return nameMatch;
       });
       
@@ -49,7 +49,7 @@ export default function GlobalSearch() {
           l.email?.toLowerCase().includes(searchLower) ||
           l.lead_number?.includes(searchLower) ||
           l.booking_id?.includes(searchLower);
-        if (isSalesRep) return nameMatch && l.assigned_to_email === user.email;
+        if (!isAdmin) return nameMatch && l.assigned_to_email === user?.email;
         return nameMatch;
       });
       
