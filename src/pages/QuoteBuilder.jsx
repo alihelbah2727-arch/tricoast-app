@@ -109,6 +109,11 @@ export default function QuoteBuilder() {
   }, []);
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [servicesOpen, setServicesOpen] = useState(true);
+
+  // Auto-expand the services section whenever a service item is added
+  useEffect(() => {
+    if (serviceItems.length > 0) setServicesOpen(true);
+  }, [serviceItems.length]);
   const [materialsOpen, setMaterialsOpen] = useState(true);
   const [reportingOpen, setReportingOpen] = useState(true);
   const [activeSection, setActiveSection] = useState('details');
