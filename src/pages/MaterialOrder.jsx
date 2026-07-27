@@ -41,6 +41,7 @@ export default function MaterialOrder() {
   const [messageBody, setMessageBody] = useState('');
   const [sending, setSending] = useState(false);
   const [highlightedIds, setHighlightedIds] = useState(new Set());
+  const [deliveryType, setDeliveryType] = useState('Delivery'); // 'Pickup' | 'Delivery'
   const [showSendDialog, setShowSendDialog] = useState(false);
   const [selectedVendorId, setSelectedVendorId] = useState('');
   const [sendToEmail, setSendToEmail] = useState('');
@@ -242,7 +243,7 @@ export default function MaterialOrder() {
         ? storeCatalog.find(s => s.store_number === targetStoreNumber)
         : null;
 
-      const poHtml = generateFinishedPOHtml(quote, itemsToSend, poStoreInfo);
+      const poHtml = generateFinishedPOHtml(quote, itemsToSend, poStoreInfo, deliveryType);
 
       const messageBlock = sendMessage.trim() ? `<p style="background:#f8f9fa;border-left:3px solid #F26522;padding:10px 14px;margin:16px 0;font-style:italic;color:#444">${sendMessage.trim()}</p>` : '';
       const body = `
@@ -396,29 +397,34 @@ export default function MaterialOrder() {
   // ─── Shared Header ───────────────────────────────────────────────────────
   const poLabel = poType === 'finished' ? 'Finished Materials PO' : 'Rough Materials PO';
 
-  const PrintHeader = () => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
-      <div>
-        <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#1B2A4A' }}>
-          <span style={{ color: '#F26522' }}>Tri Coast</span> Renovations
-        </h1>
-        <p style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>4 Abacus Rd, Brampton, Ontario L6T 5J6, CA</p>
-        <p style={{ fontSize: '11px', color: '#555' }}>1(905)669-7298</p>
-        <p style={{ fontSize: '11px', color: '#888', marginTop: '4px' }}>{poLabel}</p>
+  const PrintHeader = () => {
+    const poStore = storeCatalog.find(s => s.store_number === targetStoreNumber);
+    return (
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', borderBottom: '3px solid #F26522', paddingBottom: '16px' }}>
+        <div>
+          <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#1B2A4A' }}>
+            <span style={{ color: '#F26522' }}>Tri Coast</span> Renovations
+          </h1>
+          <p style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>4 Abacus Rd, Brampton, Ontario L6T 5J6, CA</p>
+          <p style={{ fontSize: '11px', color: '#555' }}>+1 (888) 510-7366</p>
+          <p style={{ fontSize: '11px', color: '#888', marginTop: '4px' }}>{poLabel}</p>
+          <p style={{ fontSize: '11px', fontWeight: '700', color: deliveryType === 'Pickup' ? '#1B2A4A' : '#F26522', marginTop: '4px' }}>
+            {deliveryType === 'Pickup' ? '📦 Pickup' : '🚚 Delivery'}
+          </p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <p style={{ fontSize: '12px', fontWeight: '600' }}>{quote.quote_number}</p>
+          {quote.lead_id && <p style={{ fontSize: '11px', color: '#888' }}>Lead ID: {quote.lead_id}</p>}
+          <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_name}</p>
+          {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
+          <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
+          {quote.sales_rep_name && <p style={{ fontSize: '11px', color: '#666' }}>Consultant: {quote.sales_rep_name}</p>}
+          {quote.created_by && <p style={{ fontSize: '11px', color: '#666' }}>Created by: {quote.created_by}</p>}
+          {poStore && <p style={{ fontSize: '11px', color: '#F26522', fontWeight: '600', marginTop: '4px' }}>PO Store: #{poStore.store_number} — {poStore.store_name}</p>}
+        </div>
       </div>
-      <div style={{ textAlign: 'right' }}>
-        <p style={{ fontSize: '12px', fontWeight: '600' }}>{quote.quote_number}</p>
-        <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_name}</p>
-        {quote.customer_address && <p style={{ fontSize: '11px', color: '#666' }}>{quote.customer_address}</p>}
-        <p style={{ fontSize: '11px', color: '#888' }}>{quote.quote_date ? format(new Date(quote.quote_date), 'MMM d, yyyy') : ''}</p>
-        {quote.sales_rep_name && <p style={{ fontSize: '11px', color: '#666' }}>Consultant: {quote.sales_rep_name}</p>}
-        {targetStoreNumber && (() => {
-          const s = storeCatalog.find(s => s.store_number === targetStoreNumber);
-          return s ? <p style={{ fontSize: '11px', color: '#F26522', fontWeight: '600', marginTop: '4px' }}>PO Store: #{s.store_number} — {s.store_name}</p> : null;
-        })()}
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div>
@@ -451,8 +457,8 @@ export default function MaterialOrder() {
         </div>
       </div>
 
-      {/* ─── Target Store Selector ──────────────────────────────────────── */}
-      <div className="flex items-center gap-3 mb-4">
+      {/* ─── Target Store Selector + Delivery Type ─────────────────────── */}
+      <div className="flex items-center gap-3 mb-4 flex-wrap">
         <Store className="w-4 h-4 text-muted-foreground shrink-0" />
         <label className="text-sm font-medium whitespace-nowrap">PO Store #</label>
         <Select value={targetStoreNumber} onValueChange={setTargetStoreNumber}>
@@ -468,6 +474,20 @@ export default function MaterialOrder() {
             ))}
           </SelectContent>
         </Select>
+        <div className="flex items-center gap-1 ml-2 border rounded-lg overflow-hidden">
+          <button
+            onClick={() => setDeliveryType('Pickup')}
+            className={`px-3 py-1.5 text-xs font-medium transition-colors ${deliveryType === 'Pickup' ? 'bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
+          >
+            📦 Pickup
+          </button>
+          <button
+            onClick={() => setDeliveryType('Delivery')}
+            className={`px-3 py-1.5 text-xs font-medium transition-colors ${deliveryType === 'Delivery' ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted'}`}
+          >
+            🚚 Delivery
+          </button>
+        </div>
       </div>
 
       {/* ─── Finished Materials PO ─────────────────────────────────────── */}

@@ -2,7 +2,7 @@
  * Generates the full PO HTML document for finished materials.
  * Used by both MaterialOrder (Send to Vendor) and PurchasingActionMenu (Send PO).
  */
-export function generateFinishedPOHtml(quote, items, storeInfo = null) {
+export function generateFinishedPOHtml(quote, items, storeInfo = null, deliveryType = 'Delivery') {
   const totalAmount = items.reduce((sum, m) => sum + ((m.unit_price || 0) * (m.quantity || 1)), 0);
 
   const itemsHtml = items.map((m, i) => `
@@ -32,14 +32,17 @@ export function generateFinishedPOHtml(quote, items, storeInfo = null) {
   <div>
     <div style="font-size:22px;font-weight:800;color:#1B2A4A"><span style="color:#F26522">Tri Coast</span> Renovations</div>
     <div style="font-size:11px;color:#555;margin-top:2px">4 Abacus Rd, Brampton, Ontario L6T 5J6, CA</div>
-    <div style="font-size:11px;color:#555">1(905)669-7298</div>
+    <div style="font-size:11px;color:#555">+1 (888) 510-7366</div>
     <div style="font-size:11px;color:#888;margin-top:4px">Finished Materials PO</div>
+    <div style="font-size:11px;font-weight:700;color:${deliveryType === 'Pickup' ? '#1B2A4A' : '#F26522'};margin-top:4px">${deliveryType === 'Pickup' ? '📦 Pickup' : '🚚 Delivery'}</div>
   </div>
   <div style="text-align:right">
     <div style="font-size:12px;font-weight:600">${quote.quote_number || ''}</div>
+    ${quote.lead_id ? `<div style="font-size:11px;color:#888">Lead ID: ${quote.lead_id}</div>` : ''}
     <div style="font-size:11px;color:#666">${quote.customer_name || ''}</div>
     ${quote.customer_address ? `<div style="font-size:11px;color:#666">${quote.customer_address}</div>` : ''}
     ${quote.sales_rep_name ? `<div style="font-size:11px;color:#666">Consultant: ${quote.sales_rep_name}</div>` : ''}
+    ${quote.created_by ? `<div style="font-size:11px;color:#666">Created by: ${quote.created_by}</div>` : ''}
     ${storeInfo ? `<div style="font-size:11px;color:#F26522;font-weight:600;margin-top:4px">PO Store: #${storeInfo.store_number} — ${storeInfo.store_name}</div>` : ''}
   </div>
 </div>
