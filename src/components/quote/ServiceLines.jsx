@@ -326,6 +326,12 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
     }
   }, [serviceItems, readOnly]);
 
+  const autoExpandRow = (rowKey, description) => {
+    if (description) {
+      setExpandedRows(prev => { const next = new Set(prev); next.add(rowKey); return next; });
+    }
+  };
+
   const addOptionalFromCatalog = (catalogItem) => {
     const basePrice = catalogItem.unit_price ?? 0;
     const computedPrice = basePrice * (1 + salesRepPriceAdjustment / 100);
@@ -596,6 +602,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
 
                         return updated;
                       });
+                      const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
+                      autoExpandRow(rowKey, selectedCatalogItem?.description);
                       setOpen(false);
                       setSearch('');
                     }
@@ -764,6 +772,8 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
                           return updated;
                         });
 
+                        const rowKey = serviceItems[idx]?._key || serviceItems[idx]?.id || idx;
+                        autoExpandRow(rowKey, c?.description);
                         setOpen(false);
                         setSearch('');
                       }}
