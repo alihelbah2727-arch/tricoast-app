@@ -15,8 +15,11 @@ const ALL_ROLES = [
   { value: 'sales_manager', label: 'Sales Manager' },
   { value: 'user', label: 'Sales Rep' },
   { value: 'po_orderer', label: 'PO Orderer' },
-  { value: 'contract_admin', label: 'Contract Admin' },
-  { value: 'estimator', label: 'Estimator' },
+  { value: 'project_manager', label: 'Project Manager' },
+  { value: 'data_admin', label: 'Data Admin' },
+  { value: 'contractor', label: 'Contractor' },
+  { value: 'subcontractor', label: 'Subcontractor' },
+  { value: 'hr', label: 'HR' },
 ];
 
 const DEFAULT_RULES = [
@@ -31,14 +34,14 @@ const DEFAULT_RULES = [
     notification_key: 'custom_line_item_pending',
     label: 'Custom Line Item Pending Approval',
     description: 'Sent when a custom line item is submitted for approval.',
-    enabled_roles: ['admin', 'estimator'],
+    enabled_roles: ['admin', 'sales_manager'],
     enabled: true,
   },
   {
     notification_key: 'custom_line_item_stale',
     label: 'Custom Line Item Overdue (48h)',
     description: 'Sent when a custom line item has been pending approval for over 48 hours.',
-    enabled_roles: ['admin', 'estimator', 'sales_manager'],
+    enabled_roles: ['admin', 'sales_manager'],
     enabled: true,
   },
   {
@@ -171,7 +174,7 @@ const DEFAULT_RULES = [
     notification_key: 'pm_rough_materials_ready',
     label: 'PM — Rough Materials Ready for Review',
     description: 'Sent to the project manager when rough materials are generated and ready to approve.',
-    enabled_roles: ['admin'],
+    enabled_roles: ['admin', 'project_manager'],
     enabled: true,
   },
   {
@@ -199,7 +202,7 @@ const DEFAULT_RULES = [
     notification_key: 'voc_review_request',
     label: 'VOC Review Request',
     description: 'Sent to the project manager when a Voice of Customer review is requested.',
-    enabled_roles: ['admin'],
+    enabled_roles: ['admin', 'project_manager'],
     enabled: true,
   },
   {
