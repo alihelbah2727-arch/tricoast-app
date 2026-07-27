@@ -10,13 +10,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink, PlusCircle, ShoppingCart, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Loader2, Save, PackageCheck, ClipboardList, FileText, ExternalLink, PlusCircle, ShoppingCart, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Combobox } from '@/components/ui/combobox';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrency } from '@/lib/quoteUtils';
 import ValidationErrorBanner from '@/components/ValidationErrorBanner';
 import ETAChangeDialog from '@/components/materialorders/ETAChangeDialog';
 import POApprovalBanner from '@/components/materialorders/POApprovalBanner';
+import MaterialsNotReceivedDialog from '@/components/materialorders/MaterialsNotReceivedDialog';
 
 export default function MaterialOrderEdit() {
   const { id } = useParams();
@@ -27,6 +28,7 @@ export default function MaterialOrderEdit() {
   const [savedBanner, setSavedBanner] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
   const [etaChangeDialog, setEtaChangeDialog] = useState(null);
+  const [showNotReceivedDialog, setShowNotReceivedDialog] = useState(false);
 
   const [po, setPO] = useState(null);
   const [materials, setMaterials] = useState([]);
@@ -632,13 +634,46 @@ export default function MaterialOrderEdit() {
       </Tabs>
 
       {/* Actions */}
+      {/* Credit Claim Badge */}
+      {po.credit_claim_status && (
+        <div className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium ${
+          po.credit_claim_status === 'Resolved' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
+          po.credit_claim_status === 'Rejected' ? 'bg-red-50 border-red-200 text-red-800' :
+          'bg-amber-50 border-amber-200 text-amber-800'
+        }`}>
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          Credit Claim: <strong>{po.credit_claim_status}</strong>
+          {po.credit_claim_amount > 0 && <span className="ml-1">— ${po.credit_claim_amount.toFixed(2)}</span>}
+          {po.credit_claim_notes && <span className="ml-2 font-normal text-xs opacity-80 truncate max-w-xs">{po.credit_claim_notes}</span>}
+        </div>
+      )}
+
       <div className="flex justify-end gap-3 pb-8">
         <Button variant="outline" onClick={() => navigate('/material-orders')}>Cancel</Button>
+        <Button
+          variant="outline"
+          onClick={() => setShowNotReceivedDialog(true)}
+          className="gap-2 text-amber-700 border-amber-300 hover:bg-amber-50"
+        >
+          <AlertTriangle className="w-4 h-4" /> Materials Not Received
+        </Button>
         <Button onClick={handleSave} disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : 'Save Changes'}
         </Button>
       </div>
+
+      <MaterialsNotReceivedDialog
+        open={showNotReceivedDialog}
+        onClose={() => setShowNotReceivedDialog(false)}
+        po={po}
+        materials={materials}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['materialOrder', id] });
+          queryClient.invalidateQueries({ queryKey: ['materialOrders'] });
+          setPO(p => ({ ...p, credit_claim_status: 'Pending' }));
+        }}
+      />
 
       {etaChangeDialog && (
         <ETAChangeDialog

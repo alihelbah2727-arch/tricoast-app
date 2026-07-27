@@ -55,7 +55,7 @@
         "Received"
       ],
       "default": "Pending",
-      "description": "Procurement status of this PO \u2014 tracks whether materials are still outstanding"
+      "description": "Procurement status of this PO"
     },
     "approval_status": {
       "type": "string",
@@ -66,7 +66,7 @@
         "rejected"
       ],
       "default": "not_required",
-      "description": "Approval workflow status \u2014 required for POs \u2265 $5,000"
+      "description": "Approval workflow status \u2014 required for POs >= $5,000"
     },
     "approval_requested_by": {
       "type": "string",
@@ -90,6 +90,46 @@
       "type": "string",
       "description": "Notes or reason provided when approving or rejecting"
     },
+    "credit_claim_status": {
+      "type": "string",
+      "enum": [
+        "Pending",
+        "In Review",
+        "Resolved",
+        "Rejected"
+      ],
+      "description": "Status of a materials-not-received credit claim back to Tri Coast"
+    },
+    "credit_claim_initiated_by": {
+      "type": "string",
+      "description": "Email of the user who initiated the credit claim"
+    },
+    "credit_claim_initiated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the credit claim was initiated"
+    },
+    "credit_claim_amount": {
+      "type": "number",
+      "description": "Claimed credit amount in dollars"
+    },
+    "credit_claim_notes": {
+      "type": "string",
+      "description": "Description of materials not received and reason for credit"
+    },
+    "credit_claim_resolved_by": {
+      "type": "string",
+      "description": "Finance user who resolved the credit claim"
+    },
+    "credit_claim_resolved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the credit claim was resolved"
+    },
+    "credit_claim_resolution_notes": {
+      "type": "string",
+      "description": "Notes from finance when resolving the credit claim"
+    },
     "duplicate_flag": {
       "type": "boolean",
       "default": false,
@@ -97,7 +137,7 @@
     },
     "duplicate_flag_reason": {
       "type": "string",
-      "description": "Reason for duplicate flag (e.g. same customer + similar amount)"
+      "description": "Reason for duplicate flag"
     },
     "order_date": {
       "type": "string",
@@ -111,7 +151,7 @@
     },
     "delivery_time": {
       "type": "string",
-      "description": "Preferred delivery time window (e.g. 9am\u201312pm)"
+      "description": "Preferred delivery time window"
     },
     "buzz_code": {
       "type": "string",
@@ -159,54 +199,43 @@
     },
     "quotes_received_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date quotes were received from Home Depot or vendor"
+      "format": "date"
     },
     "rough_materials_approved_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date rough materials list was approved by PM"
+      "format": "date"
     },
     "final_order_sent_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date the final order was sent to Home Depot or vendor"
+      "format": "date"
     },
     "order_confirmation_received_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date confirmation of order receipt was received from vendor/HD"
+      "format": "date"
     },
     "finished_vendor_order_number": {
-      "type": "string",
-      "description": "Order number received from Home Depot for finished materials"
+      "type": "string"
     },
     "finished_vendor_order_details": {
-      "type": "string",
-      "description": "Additional order details from Home Depot for finished materials"
+      "type": "string"
     },
     "finished_vendor_order_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date the finished materials order was confirmed by Home Depot"
+      "format": "date"
     },
     "rough_vendor_order_number": {
-      "type": "string",
-      "description": "Order number received from Home Depot for rough materials"
+      "type": "string"
     },
     "rough_vendor_order_details": {
-      "type": "string",
-      "description": "Additional order details from Home Depot for rough materials"
+      "type": "string"
     },
     "rough_vendor_order_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date the rough materials order was confirmed by Home Depot"
+      "format": "date"
     },
     "po_email_sent_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date the PO email was sent to a vendor via the purchasing hub"
+      "format": "date"
     },
     "materials_arrived_date": {
       "type": "string",
