@@ -53,15 +53,63 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Notify relevant parties (optional - can be expanded)
-    console.log(`Quote ${quote.quote_number} cancelled by ${user.email}`);
+    // Handle associated Purchase Orders
+    const cancelNote = `Auto-cancelled: linked job ${quote.quote_number} was cancelled on ${new Date().toISOString().split('T')[0]} by ${user.email}. Reason: ${cancellation_reason || 'Not provided'}`;
+    const voidNote = `VOID/CREDIT REQUIRED: linked job ${quote.quote_number} was cancelled but materials were already ordered. Finance approval required. Cancelled by ${user.email} on ${new Date().toISOString().split('T')[0]}. Reason: ${cancellation_reason || 'Not provided'}`;
+
+    let autoCancelledPOs = 0;
+    let voidWorkflowPOs = 0;
+
+    try {
+      const linkedPOs = await base44.entities.MaterialOrder.filter({ quote_id });
+      for (const po of linkedPOs) {
+        if (po.po_status === 'Pending') {
+          // Safe to auto-cancel — nothing has been ordered yet
+          await base44.entities.MaterialOrder.update(po.id, {
+            po_status: 'Pending',
+            status: 'Incomplete',
+            approval_status: 'rejected',
+            approval_notes: cancelNote,
+            notes: po.notes ? `${po.notes}\n\n${cancelNote}` : cancelNote,
+          });
+          autoCancelledPOs++;
+        } else {
+          // Ordered or Received — must go through Finance void/credit workflow
+          await base44.entities.MaterialOrder.update(po.id, {
+            approval_status: 'pending_approval',
+            approval_requested_by: user.email,
+            approval_requested_at: new Date().toISOString(),
+            approval_notes: voidNote,
+            notes: po.notes ? `${po.notes}\n\n${voidNote}` : voidNote,
+          });
+          // Create a POAuditLog entry for the void workflow
+          try {
+            await base44.entities.POAuditLog.create({
+              po_id: po.id,
+              order_number: po.order_number,
+              actor_email: user.email,
+              actor_name: user.full_name || user.email,
+              action: 'approval_requested',
+              description: `Void/credit workflow triggered — job ${quote.quote_number} cancelled. PO was in "${po.po_status}" status.`,
+              metadata: JSON.stringify({ trigger: 'job_cancellation', quote_id, quote_number: quote.quote_number, po_status_at_cancellation: po.po_status }),
+            });
+          } catch (auditErr) {
+            console.error('Failed to log PO audit entry:', auditErr);
+          }
+          voidWorkflowPOs++;
+        }
+      }
+      console.log(`POs processed on job cancellation: ${autoCancelledPOs} auto-cancelled, ${voidWorkflowPOs} flagged for void/credit workflow`);
+    } catch (poErr) {
+      console.error('Failed to process linked POs on cancellation:', poErr);
+    }
 
     // Log the cancellation activity
     try {
       await base44.entities.QuoteActivityLog.create({
         quote_id,
         activity_type: 'status_change',
-        description: `Quote cancelled by ${user.email}. Reason: ${cancellation_reason || 'Not provided'}`,
+        description: `Quote cancelled by ${user.email}. Reason: ${cancellation_reason || 'Not provided'}. POs auto-cancelled: ${autoCancelledPOs}. POs flagged for void/credit: ${voidWorkflowPOs}.`,
         actor_email: user.email,
         actor_name: user.full_name,
       });
@@ -73,6 +121,8 @@ Deno.serve(async (req) => {
       success: true,
       message: 'Quote cancelled successfully',
       quote_number: quote.quote_number,
+      pos_auto_cancelled: autoCancelledPOs,
+      pos_void_workflow: voidWorkflowPOs,
     });
   } catch (error) {
     console.error('Error cancelling quote:', error);
