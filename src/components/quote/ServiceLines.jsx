@@ -1163,6 +1163,11 @@ export default function ServiceLines({ serviceItems, setServiceItems, renovation
             <h4 className="text-sm font-semibold text-muted-foreground">Optional Items</h4>
             <span className="text-xs bg-amber-100 text-amber-700 rounded-full px-2 py-0.5 font-medium">Not included in total</span>
             <span className="text-xs text-muted-foreground">({optionalItems.length} item{optionalItems.length !== 1 ? 's' : ''})</span>
+            {!hidePrices && (
+              <span className="text-xs font-semibold text-amber-700 ml-1">
+                = ${optionalItems.reduce((sum, i) => sum + (i.unit_price || 0) * (i.quantity || 1), 0).toFixed(2)}
+              </span>
+            )}
           </div>
           {optionalExpanded && (
           <div className="space-y-2 border border-dashed border-amber-300 rounded-xl p-3 bg-amber-50/40">
