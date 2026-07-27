@@ -137,10 +137,7 @@ export default function Layout() {
       if (u?.role === 'user' && window.location.pathname === '/') {
         navigate('/sales');
       }
-      // Redirect scheduling role to Scheduling Hub if landing on dashboard
-      if (u?.role === 'scheduling' && window.location.pathname === '/') {
-        navigate('/scheduling');
-      }
+      // scheduling role can see the main dashboard — no redirect
       // Redirect po_orderer role to Purchasing Hub if landing on dashboard
       if (u?.role === 'po_orderer' && window.location.pathname === '/') {
         navigate('/purchasing');
@@ -182,7 +179,7 @@ export default function Layout() {
     if (item.hideFromNonSalesAndAdmin && !isUser && !isAdmin && !isSalesManager) return false;
     if (item.adminOrEstimator && isUser && !isSalesManager && !isScheduling) return false;
     if (isPOOrderer && item.path && !['/', '/purchasing', '/material-orders', '/materials-status', '/subcontractors', '/vendors', '/profile', '/support'].includes(item.path)) return false;
-    if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs'].includes(item.path)) return false;
+    if (isScheduling && item.path && !['/', '/operations', '/scheduling', '/approvals', '/contractor-report', '/sales-reps', '/material-orders', '/customers', '/materials-status', '/profile', '/support', '/email-logs', '/quotes'].includes(item.path)) return false;
     if ((isContractor || isSubcontractor) && item.path && !['/contractor-dashboard', '/profile', '/support'].includes(item.path)) return false;
     if (isFinance && item.path && !['/', '/finance', '/contractor-report', '/subcontractors', '/vendors', '/operations', '/profile', '/reporting', '/support', '/payment-summary', '/payment-alerts', '/payment-holds', '/signed-contracts', '/overdue-payments', '/subcontractor-payments', '/invoice-reconciliation', '/receipts', '/po-tracking', '/email-logs', '/system-docs'].includes(item.path)) return false;
     if (isDataAdmin && item.path && !['/subcontractors', '/vendors', '/leads', '/customers', '/hr', '/profile', '/operations', '/sales', '/support', '/rough-materials-advisor', '/quote-engagement', '/scheduling', '/'].includes(item.path)) return false;

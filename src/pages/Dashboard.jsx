@@ -285,8 +285,8 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Executive KPIs — Admin only */}
-      {isAdmin && (
+      {/* Executive KPIs — Admin only (not scheduling) */}
+      {isAdmin && !isEstimator && (
         <section>
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Executive Pulse</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
