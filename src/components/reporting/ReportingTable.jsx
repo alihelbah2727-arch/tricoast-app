@@ -43,7 +43,8 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
             <TH>Sales Rep</TH>
             <TH>Sold Date</TH>
             <TH right>Total Cost (Pre-Tax)</TH>
-            <TH>Store Number</TH>
+            <TH>Lead Store #</TH>
+            <TH>PO Store #</TH>
             <TH>District</TH>
             <TH>Add On-Contract</TH>
             <TH right>Add-On Total</TH>
@@ -96,6 +97,9 @@ export default function ReportingTable({ rows, reportMap = {}, onMarkPaidInFull,
                  <TD className="text-muted-foreground font-mono text-xs">{formatDateDisplay(row.quote_date)}</TD>
                 <TD right>{formatCurrency(row.subtotal)}</TD>
                 <TD className="text-muted-foreground">{row.store_number || '—'}</TD>
+                <TD className={row.po_store_number && row.po_store_number !== row.store_number ? 'text-amber-600 font-medium' : 'text-muted-foreground'}>
+                  {row.po_store_number || '—'}
+                </TD>
                 <TD className="text-muted-foreground">{row.district || '—'}</TD>
                 <TD>
                   {isAddOn

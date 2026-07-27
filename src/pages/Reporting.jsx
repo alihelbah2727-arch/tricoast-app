@@ -123,6 +123,28 @@ export default function Reporting() {
     staleTime: 120000,
   });
 
+  const { data: allMaterialOrders = [] } = useQuery({
+    queryKey: ['allMaterialOrdersReporting'],
+    queryFn: () => base44.entities.MaterialOrder.list('-created_date', 1000),
+    enabled: isAuthorized,
+    staleTime: 120000,
+  });
+
+  // Map quote_id → PO store info (use first PO that has a store set)
+  const poStoreMap = useMemo(() => {
+    const map = {};
+    allMaterialOrders.forEach(po => {
+      if (!po.quote_id) return;
+      if (!map[po.quote_id] && (po.target_store_number || po.target_store_name)) {
+        map[po.quote_id] = {
+          po_store_number: po.target_store_number || '',
+          po_store_name: po.target_store_name || '',
+        };
+      }
+    });
+    return map;
+  }, [allMaterialOrders]);
+
   const groupedMaterials = useMemo(() => {
     const groups = {};
     allMaterialLines.forEach(m => {
@@ -283,6 +305,7 @@ export default function Reporting() {
   }, [quotes]);
 
   const buildRow = useMemo(() => (q) => {
+    const poStore = poStoreMap[q.id] || {};
     const sc = scopeCostMap[q.id] || {};
     let labour = sc.Labour || 0;
     let plumbing = sc.Plumbing || 0;
@@ -307,8 +330,8 @@ export default function Reporting() {
     const profit = (q.subtotal || 0) - totalCosts - hdFee - additionalHdFee;
     const profitPct = (q.subtotal || 0) > 0 ? ((profit / (q.subtotal || 0)) * 100).toFixed(1) : '0.0';
     const addOnTotal = addOnTotalMap[q.id] || 0;
-    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, materialCostPreMarkup, materialsMarkup, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal };
-  }, [scopeCostMap]);
+    return { ...q, labour, plumbing, electrical, hvac, scopeTotal, material, materialCostPreMarkup, materialsMarkup, totalCosts, hdFee, additionalHdFee, profit, profitPct, addOnTotal, po_store_number: poStore.po_store_number || '', po_store_name: poStore.po_store_name || '' };
+  }, [scopeCostMap, poStoreMap]);
 
   const combinedRows = useMemo(() => soldQuotes.map(buildRow), [soldQuotes, buildRow]);
   const allCombinedRows = useMemo(() => regionFilteredQuotes.map(buildRow), [regionFilteredQuotes, buildRow]);
@@ -412,7 +435,7 @@ export default function Reporting() {
   const exportFilteredCSV = () => {
     const headers = [
       'Quote #', 'Customer', 'Sales Rep', 'Sold Date', 'Total Cost (Pre-Tax)',
-      'Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
+      'Lead Store Number', 'PO Store Number', 'District', 'Add On-Contract', 'Credit', 'Total Project',
       'HD Fee (12%)', 'Additional HD Fee (1.25%)', 'HD %', 'Sales Rep Commission %',
       'Labour Cost', 'Plumbing Cost', 'Electrical Cost', 'HVAC Cost',
       'Disposal Fee', 'Final Profit', 'Profit Percentage', 'Material Cost',
@@ -426,7 +449,7 @@ export default function Reporting() {
       return [
         r.quote_number, r.customer_name, r.sales_rep_name || '', r.quote_date || '',
         (r.subtotal || 0).toFixed(2),
-        r.store_number || '', r.district || '',
+        r.store_number || '', r.po_store_number || '', r.district || '',
         isAddOn ? 'Yes' : 'No',
         '',
         (r.total || 0).toFixed(2),
