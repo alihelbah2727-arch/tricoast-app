@@ -291,167 +291,134 @@ export default function QuoteBuilder() {
     setValidationErrors([]);
 
     setSaving(true);
+    try {
+      // Sanitize status
+      if (quote.status && !VALID_STATUSES.has(quote.status)) {
+        setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
+        toast.warning(`Invalid status "${quote.status}" corrected to "Sold"`);
+      }
 
-    // Sanitize status — reject any value not in the allowed list (defensive guard)
-    if (quote.status && !VALID_STATUSES.has(quote.status)) {
-      setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
-      toast.warning(`Invalid status "${quote.status}" corrected to "Sold"`);
-    }
+      // Auto-promote to Sold if both signatures are present
+      const bothSigned = quote.rep_signature && quote.rep_signature_date && quote.customer_signature && quote.customer_signature_date;
+      const quoteForSave = bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)
+        ? { ...quote, status: 'Sold' }
+        : quote;
+      if (bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)) {
+        setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
+      }
 
-    // Auto-promote to Sold if both signatures are present
-    const bothSigned = quote.rep_signature && quote.rep_signature_date && quote.customer_signature && quote.customer_signature_date;
-    const quoteForSave = bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)
-      ? { ...quote, status: 'Sold' }
-      : quote;
-    if (bothSigned && !['Sold', 'Sold Paid in Full', 'Merged'].includes(quote.status)) {
-      setQuote_raw(prev => ({ ...prev, status: 'Sold' }));
-    }
+      const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
+      const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
+      const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
+      const prevDocStatus = quoteForSave.documentation_status;
 
-    // Compute documentation status — only flag if quote is Sold
-    const hasDrawingOrPhoto = existingAttachments.some(a => a.attachment_type === 'Drawing' || a.attachment_type === 'Photo');
-    const soldStatus = ['Sold', 'Sold Paid in Full'].includes(quoteForSave.status);
-    const newDocStatus = !soldStatus ? 'pending' : (hasDrawingOrPhoto ? 'complete' : 'flagged');
-    const prevDocStatus = quoteForSave.documentation_status;
+      const quoteData = {
+        ...quoteForSave,
+        service_total: totals.serviceTotal,
+        material_total: totals.materialTotal,
+        management_fee: totals.managementFee,
+        condo_charge: totals.condoCharge,
+        subtotal: totals.subtotal,
+        tax_amount: totals.taxAmount,
+        total: totals.total,
+        monthly_loan_estimate: totals.monthlyLoan,
+        commission_slab: commission.slab,
+        commission_amount: commission.amount,
+        documentation_status: newDocStatus,
+      };
 
-    const quoteData = {
-      ...quoteForSave,
-      service_total: totals.serviceTotal,
-      material_total: totals.materialTotal,
-      management_fee: totals.managementFee,
-      condo_charge: totals.condoCharge,
-      subtotal: totals.subtotal,
-      tax_amount: totals.taxAmount,
-      total: totals.total,
-      monthly_loan_estimate: totals.monthlyLoan,
-      commission_slab: commission.slab,
-      commission_amount: commission.amount,
-      documentation_status: newDocStatus,
-    };
+      delete quoteData.id;
+      delete quoteData.created_date;
+      delete quoteData.updated_date;
+      delete quoteData.created_by;
+      delete quoteData.customer_signature;
+      delete quoteData.customer_signature_date;
+      delete quoteData.customer_printed_name;
+      delete quoteData.rep_signature;
+      delete quoteData.rep_signature_date;
+      delete quoteData.signed_contract_url;
+      delete quoteData.signed_contract_uploaded_by;
+      delete quoteData.signed_contract_uploaded_date;
 
-    // Remove internal fields
-    delete quoteData.id;
-    delete quoteData.created_date;
-    delete quoteData.updated_date;
-    delete quoteData.created_by;
+      let quoteId = id;
 
-    // Never overwrite signature fields from the QuoteBuilder save — signatures are
-    // written exclusively by submitCustomerSignature, RepSignatureDialog, and handleUploadSignedContract.
-    // Removing them here prevents a race-condition wipe when the quote is saved after signing.
-    delete quoteData.customer_signature;
-    delete quoteData.customer_signature_date;
-    delete quoteData.customer_printed_name;
-    delete quoteData.rep_signature;
-    delete quoteData.rep_signature_date;
-    delete quoteData.signed_contract_url;
-    delete quoteData.signed_contract_uploaded_by;
-    delete quoteData.signed_contract_uploaded_date;
-
-    let quoteId = id;
-
-    if (isNew) {
-      quoteData.status = 'Pending';
-      const created = await base44.entities.Quote.create(quoteData);
-      quoteId = created.id;
-      // Re-associate any attachments uploaded before save
-      if (tempKey) {
-        const tempAttachments = await base44.entities.QuoteAttachment.filter({ quote_id: tempKey });
-        for (const att of tempAttachments) {
-          await base44.entities.QuoteAttachment.update(att.id, { quote_id: quoteId });
+      if (isNew) {
+        quoteData.status = 'Pending';
+        const created = await base44.entities.Quote.create(quoteData);
+        quoteId = created.id;
+        if (tempKey) {
+          const tempAttachments = await base44.entities.QuoteAttachment.filter({ quote_id: tempKey });
+          await Promise.all(tempAttachments.map(att => base44.entities.QuoteAttachment.update(att.id, { quote_id: quoteId })));
+          queryClient.invalidateQueries({ queryKey: ['attachments', tempKey] });
         }
-        queryClient.invalidateQueries({ queryKey: ['attachments', tempKey] });
+      } else {
+        await base44.entities.Quote.update(id, quoteData);
       }
-    } else {
-      await base44.entities.Quote.update(id, quoteData);
-    }
 
-    // Save service lines - filter blank rows (rows with no line_item_name are considered blank)
-    const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
-
-    // Delete old service lines
-    if (!isNew) {
-      for (const existing of existingServices) {
-        try { await base44.entities.ServiceLineItem.delete(existing.id); } catch {}
+      // Delete old service lines in parallel, then create new ones in parallel
+      const validServices = serviceItems.filter(s => s.line_item_name && s.line_item_name.trim() !== '');
+      if (!isNew) {
+        await Promise.all(existingServices.map(s => base44.entities.ServiceLineItem.delete(s.id).catch(() => {})));
       }
-    }
+      const savedServices = await Promise.all(validServices.map(s => {
+        const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
+        const preservedApprovalStatus = s.is_custom && (s.approval_status === 'Approved' || s.approval_status === 'Rejected')
+          ? s.approval_status : sData.approval_status;
+        return base44.entities.ServiceLineItem.create({ ...sData, approval_status: preservedApprovalStatus, quote_id: quoteId, is_optional: s.is_optional ?? false });
+      }));
 
-    // Create new service lines — preserve approval_status for already-approved/rejected custom items
-    const savedServices = [];
-    for (const s of validServices) {
-      const { _key, id: sid, created_date, updated_date, created_by, ...sData } = s;
-      // If this custom item was already approved or rejected, keep that status so it doesn't re-trigger approval
-      const preservedApprovalStatus = s.is_custom && (s.approval_status === 'Approved' || s.approval_status === 'Rejected')
-        ? s.approval_status
-        : sData.approval_status;
-      const created = await base44.entities.ServiceLineItem.create({ ...sData, approval_status: preservedApprovalStatus, quote_id: quoteId, is_optional: s.is_optional ?? false });
-      savedServices.push(created);
-    }
-
-    // Save material lines - filter blank rows
-    const validMaterials = materialItems.filter(m => m.material);
-
-    // Delete old material lines
-    if (!isNew) {
-      for (const existing of existingMaterials) {
-        try { await base44.entities.MaterialLineItem.delete(existing.id); } catch {}
+      // Delete old material lines in parallel, then create new ones in parallel
+      const validMaterials = materialItems.filter(m => m.material);
+      if (!isNew) {
+        await Promise.all(existingMaterials.map(m => base44.entities.MaterialLineItem.delete(m.id).catch(() => {})));
       }
-    }
+      const savedMaterials = await Promise.all(validMaterials.map(m => {
+        const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
+        return base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
+      }));
 
-    // Create new material lines
-    const savedMaterials = [];
-    for (const m of validMaterials) {
-      const { _key, id: mid, created_date, updated_date, created_by, ...mData } = m;
-      const created = await base44.entities.MaterialLineItem.create({ ...mData, quote_id: quoteId });
-      savedMaterials.push(created);
-    }
-
-    // Save QuoteReport
-    const reportData = { ...report, quote_id: quoteId };
-    if (existingReport.length > 0) {
-      await base44.entities.QuoteReport.update(existingReport[0].id, reportData);
-    } else {
-      await base44.entities.QuoteReport.create(reportData);
-    }
-
-    // Sync site visit date to lead if it exists
-    if (quoteData.lead_id && report.site_visit_date) {
-      try {
-        await base44.entities.Lead.update(quoteData.lead_id, { site_visit_date: report.site_visit_date });
-      } catch (e) {
-        console.log('Could not sync site visit date to lead:', e);
+      // Save QuoteReport
+      const reportData = { ...report, quote_id: quoteId };
+      if (existingReport.length > 0) {
+        await base44.entities.QuoteReport.update(existingReport[0].id, reportData);
+      } else {
+        await base44.entities.QuoteReport.create(reportData);
       }
+
+      // Sync site visit date to lead (fire-and-forget)
+      if (quoteData.lead_id && report.site_visit_date) {
+        base44.entities.Lead.update(quoteData.lead_id, { site_visit_date: report.site_visit_date }).catch(() => {});
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
+      queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
+      queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
+      queryClient.setQueryData(['serviceLines', quoteId], savedServices);
+      queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
+
+      if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
+        base44.functions.invoke('notifyDocumentationFlagged', {
+          quote_id: quoteId,
+          documentation_status: 'flagged',
+          documentation_notes: quote.documentation_notes || '',
+        }).catch(() => {});
+      }
+
+      setHasUnsavedChanges(false);
+      toast.success('Quote saved successfully');
+
+      if (isNew) {
+        navigate(`/quote/${quoteId}`, { replace: true });
+      }
+      return true;
+    } catch (e) {
+      console.error('Save failed:', e);
+      toast.error('Save failed — please try again');
+      return false;
+    } finally {
+      setSaving(false);
     }
-
-    queryClient.invalidateQueries({ queryKey: ['quotes'] });
-    queryClient.invalidateQueries({ queryKey: ['quote', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['quoteReport', quoteId] });
-    queryClient.invalidateQueries({ queryKey: ['attachments', quoteId] });
-
-    // Update service/material line caches with freshly saved records so that the
-    // existingServices/existingMaterials closures in the next save call are always
-    // in sync — preventing double-deletes from stale data on rapid saves.
-    queryClient.setQueryData(['serviceLines', quoteId], savedServices);
-    queryClient.setQueryData(['materialLines', quoteId], savedMaterials);
-
-    // Keep load guards active — state is already correct after save; don't reload from DB
-    // which can cause a race condition between the refetch and the auto-append blank row effect
-
-    // Send documentation flagged notification if status just became flagged (Sold quotes only)
-    if (!isNew && soldStatus && newDocStatus === 'flagged' && prevDocStatus !== 'flagged') {
-      base44.functions.invoke('notifyDocumentationFlagged', {
-        quote_id: quoteId,
-        documentation_status: 'flagged',
-        documentation_notes: quote.documentation_notes || '',
-      }).catch(() => {}); // fire-and-forget
-    }
-
-    setSaving(false);
-    setHasUnsavedChanges(false);
-    toast.success('Quote saved successfully');
-
-    if (isNew) {
-      navigate(`/quote/${quoteId}`, { replace: true });
-    }
-    return true;
   }, [quote, serviceItems, materialItems, report, totals, commission, existingAttachments, existingServices, existingReport, id, isNew, tempKey, queryClient, navigate]);
 
   const safeNavigate = useCallback((path) => {
