@@ -539,25 +539,15 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                   {!hidePrices && (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">
-                          AFS Unit Price
-                          {creatingAddon && <span className="ml-1 text-amber-600 text-xs font-normal">Creating...</span>}
-                        </label>
+                        <label className="text-xs text-muted-foreground mb-1 block">AFS Unit Price</label>
                         <Input
                           className="h-8 text-xs"
                           inputMode="decimal"
                           value={item.price_per_unit_sold}
                           onChange={e => updateRow(idx, 'price_per_unit_sold', e.target.value)}
                           onBlur={e => {
-                            const val = parseFloat(e.target.value) || 0;
-                            updateRow(idx, 'price_per_unit_sold', val);
-                            if (val > 0) {
-                              // Pass updated items (with this row's new AFS value) to the consolidator
-                              const updated = materialItems.map((m, i) =>
-                                i === idx ? { ...m, price_per_unit_sold: val } : m
-                              );
-                              createAfsAddonQuote(updated);
-                            }
+                           const val = parseFloat(e.target.value) || 0;
+                           updateRow(idx, 'price_per_unit_sold', val);
                           }}
                           readOnly={readOnly} disabled={readOnly}
                         />
@@ -582,10 +572,21 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
       </div>
 
       {!readOnly && (
-        <div className="mt-4">
+        <div className="mt-4 flex items-center gap-3 flex-wrap">
           <Button variant="outline" size="sm" onClick={addRow} className="gap-2">
             <Plus className="w-4 h-4" /> Add Material Line
           </Button>
+          {parentQuote && quoteId && quoteId !== 'new' && materialItems.some(m => parseFloat(m.price_per_unit_sold) > 0) && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!!creatingAddon}
+              onClick={() => createAfsAddonQuote(materialItems)}
+              className="gap-2 border-amber-400 text-amber-700 hover:bg-amber-50"
+            >
+              {creatingAddon ? 'Creating AFS Add-on...' : 'Create AFS Add-on Contract'}
+            </Button>
+          )}
         </div>
       )}
 
