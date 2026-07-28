@@ -75,21 +75,45 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     ? format(new Date(quote.quote_date), 'MMMM d, yyyy')
     : '';
 
-  const itemRowsHtml = filteredItems.map(s => {
-    const scopeDesc = getScopeDesc(s, trade);
-    const qty = s.quantity || 1;
-    const basePrice = getTradePrice(s, trade) * qty;
-    return `<div class="item">
-      <div class="item-header">
-        <div class="item-left">
-          ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
-          ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
+  // Group by source_renovation_type for merged quotes
+  const isMerged = Array.isArray(quote.merged_from_quote_ids) && quote.merged_from_quote_ids.length > 0;
+  const groups = [];
+  if (isMerged) {
+    const grouped = {};
+    filteredItems.forEach(s => {
+      const key = s.source_renovation_type || quote.renovation_type || 'General';
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(s);
+    });
+    Object.entries(grouped).forEach(([label, items]) => groups.push({ label, items }));
+  } else {
+    groups.push({ label: null, items: filteredItems });
+  }
+
+  function renderItems(groupItems) {
+    return groupItems.map(s => {
+      const scopeDesc = getScopeDesc(s, trade);
+      const qty = s.quantity || 1;
+      const basePrice = getTradePrice(s, trade) * qty;
+      return `<div class="item">
+        <div class="item-header">
+          <div class="item-left">
+            ${scopeDesc ? `<div class="item-desc">${scopeDesc}</div>` : ''}
+            ${qty > 1 ? `<div class="item-qty">Quantity: ${qty}</div>` : ''}
+          </div>
+          ${showLineAmountsEffective && basePrice > 0 ? `<div class="item-price">
+            <div class="item-price-main">${fmt(basePrice)}</div>
+          </div>` : ''}
         </div>
-        ${showLineAmountsEffective && basePrice > 0 ? `<div class="item-price">
-          <div class="item-price-main">${fmt(basePrice)}</div>
-        </div>` : ''}
-      </div>
-    </div>`;
+      </div>`;
+    }).join('');
+  }
+
+  const itemRowsHtml = groups.map(group => {
+    const sectionHeader = group.label
+      ? `<div class="section-header">${group.label}</div>`
+      : '';
+    return sectionHeader + renderItems(group.items);
   }).join('');
 
   const contractorHtml = contractor ? `
@@ -152,6 +176,7 @@ export function buildTradeScopeHtml(quote, items, trade, opts = {}) {
     .item-price { text-align:right; min-width:100px; }
     .item-price-main { font-weight:600; color:#1B2A4A; font-size:12px; }
     .item-price-sub { font-size:10px; color:#888; }
+    .section-header { padding:8px 14px; background:${color}15; border-bottom:1px solid ${color}30; font-size:11px; font-weight:700; color:${color}; text-transform:uppercase; letter-spacing:0.5px; }
     .totals-box { border:1px solid #e5e7eb; border-radius:8px; padding:14px; margin-bottom:24px; background:#f8f9fa; }
     .totals-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; color:#555; }
     .totals-row.grand { font-weight:700; font-size:13px; color:${color}; border-top:1px solid #ddd; margin-top:6px; padding-top:6px; }
