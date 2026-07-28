@@ -224,7 +224,13 @@ export default function QuotesDashboard() {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ quoteId, status }) => base44.entities.Quote.update(quoteId, { status }),
+    mutationFn: ({ quoteId, status, currentStatus }) => {
+      const updates = { status };
+      if ((status === 'Sold' || status === 'Sold Paid in Full') && currentStatus !== 'Sold' && currentStatus !== 'Sold Paid in Full') {
+        updates.sold_date = new Date().toISOString().split('T')[0];
+      }
+      return base44.entities.Quote.update(quoteId, updates);
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quotes'] }),
   });
 

@@ -198,6 +198,11 @@
       "type": "string",
       "format": "date"
     },
+    "sold_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the quote was marked as Sold"
+    },
     "site_visit_date": {
       "type": "string",
       "format": "date"

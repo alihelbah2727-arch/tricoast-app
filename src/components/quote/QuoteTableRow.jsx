@@ -103,7 +103,7 @@ export default function QuoteRow({
       <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
         <div className="flex flex-col gap-1">
           {(isAdmin || isSalesManager || !['Sold', 'Sold Paid in Full'].includes(q.status)) ? (
-            <Select value={q.status} onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status })}>
+            <Select value={q.status} onValueChange={(status) => updateStatusMutation.mutate({ quoteId: q.id, status, currentStatus: q.status })}>
               <SelectTrigger className={`w-full h-7 text-xs font-medium border ${STATUS_COLORS[q.status] || 'bg-muted text-foreground border-input'}`}><SelectValue /></SelectTrigger>
               <SelectContent>{QUOTE_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
             </Select>
@@ -139,7 +139,18 @@ export default function QuoteRow({
           );
         })() : <span className="text-xs text-muted-foreground">—</span>}
       </td>
-      <td className="px-2 py-3 text-xs text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d yy') : '—'}</td>
+      <td className="px-2 py-3 text-xs text-muted-foreground">
+        {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (
+          q.sold_date ? (
+            <div>
+              <div className="font-medium text-emerald-700">{format(new Date(q.sold_date + 'T12:00:00'), 'MMM d yy')}</div>
+              <div className="text-[10px] text-muted-foreground/60">sold</div>
+            </div>
+          ) : q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—'
+        ) : (
+          q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—'
+        )}
+      </td>
     </tr>
   );
 }
