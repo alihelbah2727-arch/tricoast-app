@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
                   if (isImage) {
                     return `<div style="margin-bottom:12px;"><img src="${a.url}" alt="${a.name}" style="max-width:100%;border-radius:8px;border:1px solid #2a2a2a;" /></div>`;
                   }
-                  return `<div style="margin-bottom:8px;"><a href="${a.url}" style="color:#60a5fa;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:6px;">📎 ${a.name}</a></div>`;
+                  return `<div style="margin-bottom:8px;"><a href="${a.url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#1e3a5f;color:#60a5fa;text-decoration:none;font-size:13px;padding:10px 18px;border-radius:6px;border:1px solid #2563eb;font-weight:600;">📎 ${a.name}</a></div>`;
                 }).join('')}
               </div>
             ` : ''}
