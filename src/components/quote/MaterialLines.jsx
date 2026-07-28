@@ -133,31 +133,12 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const handleCreateMaterial = async () => {
     if (!newMaterialName.trim()) return;
-    const name = newMaterialName.trim();
-    const rowIdx = addingFor;
+    const created = await base44.entities.Material.create({ name: newMaterialName.trim(), material_type: 'Finished' });
+    queryClient.invalidateQueries({ queryKey: ['materials'] });
+    if (addingFor !== null) updateRow(addingFor, 'material', created.name);
     setNewMaterialName('');
     setShowAddDialog(false);
     setAddingFor(null);
-    try {
-      const created = await base44.entities.Material.create({ name, material_type: 'Finished' });
-      // Add to cache immediately so the dropdown reflects it right away
-      queryClient.setQueryData(['materials'], (old = []) => [...old, created]);
-      // Then also refetch in background
-      queryClient.invalidateQueries({ queryKey: ['materials'] });
-      // Set the material name on the row
-      if (rowIdx !== null) {
-        setMaterialItems(prev => {
-          const updated = [...prev];
-          if (updated[rowIdx]) {
-            updated[rowIdx] = { ...updated[rowIdx], material: created.name };
-          }
-          return updated;
-        });
-      }
-      toast.success(`Material "${created.name}" added`);
-    } catch (e) {
-      toast.error('Failed to create material: ' + (e?.message || 'Unknown error'));
-    }
   };
 
   const addRow = () => {
@@ -574,7 +555,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         </div>
       )}
 
-      <Dialog open={showAddDialog} onOpenChange={open => { if (!open) { setShowAddDialog(false); setNewMaterialName(''); setAddingFor(null); } }}>
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Add New Material</DialogTitle></DialogHeader>
           <Input
