@@ -1073,7 +1073,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                 key={action.key}
                 disabled={action.disabled || isLocked || sending === action.key}
                 onClick={isLocked ? undefined : action.send}
-                className={`text-xs flex items-center gap-2 cursor-pointer ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : action.done && !action.isCall ? 'bg-teal-50/40' : ''}`}
+                className={`text-xs flex items-start gap-2 cursor-pointer h-auto py-2 ${isLocked ? 'opacity-50' : ''} ${action.isCall && action.done ? 'bg-teal-50/60' : action.sent ? 'bg-emerald-50/50' : action.done && !action.isCall ? 'bg-teal-50/40' : ''}`}
                 title={action.lockedBy || action.tooltip}
               >
                 {sending === action.key
@@ -1088,17 +1088,17 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>
                 )}
                 {!isLocked && action.isCall && (
-                  <span className="ml-auto flex flex-col items-end gap-0.5 shrink-0">
-                    <span className={`text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
+                  <div className="ml-auto flex flex-col items-end gap-0.5 shrink-0 min-w-0">
+                    <span className={`text-xs px-1.5 py-0.5 rounded whitespace-nowrap ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
                       {action.done ? 'Done ✓' : 'Action'}
                     </span>
                     {action.done && actionTimestamps[action.key]?.at && (
-                      <span className="text-[10px] text-muted-foreground leading-tight">
+                      <span className="text-[10px] text-muted-foreground whitespace-nowrap">
                         {format(new Date(actionTimestamps[action.key].at), 'MMM d, h:mm a')}
                         {actionTimestamps[action.key].by ? ` · ${actionTimestamps[action.key].by.split('@')[0]}` : ''}
                       </span>
                     )}
-                  </span>
+                  </div>
                 )}
                 {!isLocked && !action.isCall && action.done && action.key === 'assign_pm' && (
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-teal-700 bg-teal-100">Assigned ✓</span>
