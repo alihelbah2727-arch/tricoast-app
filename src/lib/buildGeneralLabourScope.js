@@ -18,7 +18,7 @@ const getDesc = (s) =>
  */
 export function buildGeneralLabourScopeHtml(quote, services = [], materials = [], sourceQuotes = []) {
   const validServices = services
-    .filter(s => s.line_item_name && !s.is_optional)
+    .filter(s => s.line_item_name && !s.is_optional && (s.category || s.service_type || s.is_custom))
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -34,32 +34,24 @@ export function buildGeneralLabourScopeHtml(quote, services = [], materials = []
 
   const validMats = materials.filter(m => m.material);
   const mergedSources = (sourceQuotes || []).filter(Boolean);
-  // Only treat as merged if source quotes exist AND at least some services have source_renovation_type set
-  const hasSourceTypes = validServices.some(s => s.source_renovation_type);
-  const isMergedQuote = mergedSources.length > 0 && hasSourceTypes;
+  const isMergedQuote = mergedSources.length > 0;
 
   let serviceGroupsHtml = '';
   if (isMergedQuote) {
-    // Group services by their source_renovation_type (set during merge)
-    // Each merged source quote gets its own labeled section
-    const sourceQuoteIds = mergedSources.map(sq => sq.id);
-    // Build ordered sections using source quote order
-    const usedServiceIds = new Set();
-    serviceGroupsHtml = mergedSources.map((sq, sqIdx) => {
-      const renoType = sq.renovation_type || '';
-      const isDuplicate = mergedSources.filter(s => s.renovation_type === renoType).length > 1;
-      const headerLabel = isDuplicate ? `${renoType} #${sqIdx + 1}` : renoType;
-      // Match services by source_renovation_type, excluding already-used ones
-      const renoServices = validServices.filter(s => {
-        if (usedServiceIds.has(s.id)) return false;
-        return (s.source_renovation_type || '') === renoType || (!s.source_renovation_type && sqIdx === 0);
-      });
-      // If no source_renovation_type match, fall back to proportional allocation (legacy)
-      const servicesForSection = renoServices.length > 0 ? renoServices : [];
-      servicesForSection.forEach(s => usedServiceIds.add(s.id));
+    const typeCount = mergedSources.reduce((acc, sq) => { acc[sq.renovation_type] = (acc[sq.renovation_type] || 0) + 1; return acc; }, {});
+    const typeIndex = {};
+    serviceGroupsHtml = mergedSources.map(sq => {
+      const renoType = sq.renovation_type || quote.renovation_type || '';
+      typeIndex[renoType] = (typeIndex[renoType] || 0) + 1;
+      const isDuplicate = typeCount[renoType] > 1;
+      const headerLabel = isDuplicate ? `${renoType} #${typeIndex[renoType]}` : renoType;
+      const allForType = validServices.filter(s => (s.source_renovation_type || quote.renovation_type || '') === renoType);
+      const chunkSize = Math.ceil(allForType.length / typeCount[renoType]);
+      const chunkIndex = typeIndex[renoType] - 1;
+      const renoServices = allForType.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
       const renoGrouped = {};
-      servicesForSection.forEach(s => {
-        const key = s.service_type || s.category || 'General';
+      renoServices.forEach(s => {
+        const key = s.service_type || s.category;
         if (!renoGrouped[key]) renoGrouped[key] = [];
         renoGrouped[key].push(s);
       });
@@ -72,24 +64,6 @@ export function buildGeneralLabourScopeHtml(quote, services = [], materials = []
         }).join('');
       return `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">${headerLabel}</div>${innerHtml}`;
     }).join('');
-    // Append any remaining services not matched to a source quote
-    const remaining = validServices.filter(s => !usedServiceIds.has(s.id));
-    if (remaining.length > 0) {
-      const remGrouped = {};
-      remaining.forEach(s => {
-        const key = s.service_type || s.category || 'General';
-        if (!remGrouped[key]) remGrouped[key] = [];
-        remGrouped[key].push(s);
-      });
-      const remHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(remGrouped)])]
-        .filter(key => remGrouped[key])
-        .map(key => {
-          const items = remGrouped[key];
-          const itemsHtml = items.map(s => `<li>${getDesc(s)}</li>`).join('');
-          return `<div style="font-weight:700; margin:10px 0 4px 0;">${key}</div><ul style="margin:0 0 8px 18px; padding:0;">${itemsHtml}</ul>`;
-        }).join('');
-      serviceGroupsHtml += `<div style="font-weight:800; font-size:13px; margin:16px 0 6px 0; padding:4px 8px; background:#f0f0f0; border-left:3px solid #F26522;">Additional Items</div>${remHtml}`;
-    }
   } else {
     serviceGroupsHtml = [...new Set([...CONSTRUCTION_ORDER, ...Object.keys(grouped)])]
       .filter(key => grouped[key])

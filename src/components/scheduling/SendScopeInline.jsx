@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Send, Loader2, ChevronDown, UserCheck, Eye, EyeOff } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
-import { buildGeneralLabourScopeHtml } from '@/lib/buildGeneralLabourScope';
 import { toast } from 'sonner';
 
 const TRADES = ['Labour', 'Plumbing', 'Electrical', 'HVAC'];
@@ -64,23 +63,6 @@ export default function SendScopeInline({ quote }) {
     staleTime: 60000,
   });
 
-  const { data: materialLineItems = [] } = useQuery({
-    queryKey: ['material-line-items', quote.id],
-    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
-    enabled: !!quote.id,
-  });
-
-  const mergedIds = quote.merged_from_quote_ids || [];
-  const { data: sourceQuotes = [] } = useQuery({
-    queryKey: ['source-quotes-gl', quote.id],
-    queryFn: async () => {
-      if (!mergedIds.length) return [];
-      const results = await Promise.all(mergedIds.map(id => base44.entities.Quote.get(id)));
-      return results.filter(Boolean);
-    },
-    staleTime: 60000,
-  });
-
   const tradeItems = getTradeItems(services, scopeLineItems, selectedTrade);
 
   // Sync selected contractor from items when trade changes
@@ -114,38 +96,6 @@ export default function SendScopeInline({ quote }) {
       toast.error('Failed to assign contractor');
     } finally {
       setSavingContractor(false);
-    }
-  };
-
-  const handleSendGeneralLabour = async () => {
-    const contractor = contractors.find(c => c.name === selectedContractorName) || null;
-    const toEmail = email.trim() || contractor?.email;
-    if (!toEmail || !toEmail.includes('@')) {
-      toast.error('Enter a valid email address or assign a contractor with an email');
-      return;
-    }
-    const htmlContent = buildGeneralLabourScopeHtml(quote, services, materialLineItems, sourceQuotes);
-    setSending(true);
-    try {
-      const res = await base44.functions.invoke('sendScopePDF', {
-        quoteId: quote.id,
-        trade: 'Labour',
-        toEmail,
-        attachQuotePdf: false,
-        photoAttachments: [],
-        htmlContent,
-        subject: `${quote.quote_number} - General Labour Scope`,
-      });
-      if (res.data?.success) {
-        toast.success(`General Labour scope sent to ${toEmail}`);
-        setEmail('');
-      } else {
-        toast.error(res.data?.error || 'Failed to send scope');
-      }
-    } catch {
-      toast.error('Failed to send scope');
-    } finally {
-      setSending(false);
     }
   };
 
@@ -273,12 +223,6 @@ export default function SendScopeInline({ quote }) {
               {opt.label}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuItem
-            onClick={handleSendGeneralLabour}
-            className="font-semibold text-orange-700 bg-orange-50 focus:bg-orange-100"
-          >
-            General Labour (All Scopes)
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
