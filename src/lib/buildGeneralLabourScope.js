@@ -18,7 +18,7 @@ const getDesc = (s) =>
  */
 export function buildGeneralLabourScopeHtml(quote, services = [], materials = [], sourceQuotes = []) {
   const validServices = services
-    .filter(s => s.line_item_name && !s.is_optional && (s.category || s.service_type || s.is_custom))
+    .filter(s => s.line_item_name && !s.is_optional)
     .sort((a, b) => {
       const aIdx = CONSTRUCTION_ORDER.indexOf(a.service_type || a.category);
       const bIdx = CONSTRUCTION_ORDER.indexOf(b.service_type || b.category);
@@ -34,7 +34,9 @@ export function buildGeneralLabourScopeHtml(quote, services = [], materials = []
 
   const validMats = materials.filter(m => m.material);
   const mergedSources = (sourceQuotes || []).filter(Boolean);
-  const isMergedQuote = mergedSources.length > 0;
+  // Only treat as merged if source quotes exist AND at least some services have source_renovation_type set
+  const hasSourceTypes = validServices.some(s => s.source_renovation_type);
+  const isMergedQuote = mergedSources.length > 0 && hasSourceTypes;
 
   let serviceGroupsHtml = '';
   if (isMergedQuote) {
