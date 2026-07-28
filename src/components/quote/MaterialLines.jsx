@@ -133,16 +133,19 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const handleCreateMaterial = async () => {
     if (!newMaterialName.trim()) return;
+    const name = newMaterialName.trim();
+    const rowIdx = addingFor;
     try {
-      const created = await base44.entities.Material.create({ name: newMaterialName.trim(), material_type: 'Finished' });
+      const created = await base44.entities.Material.create({ name, material_type: 'Finished' });
       queryClient.invalidateQueries({ queryKey: ['materials'] });
-      if (addingFor !== null) updateRow(addingFor, 'material', created.name);
-      setNewMaterialName('');
-      setShowAddDialog(false);
-      setAddingFor(null);
+      if (rowIdx !== null) updateRow(rowIdx, 'material', created.name);
       toast.success(`Material "${created.name}" added`);
     } catch (e) {
       toast.error('Failed to create material: ' + (e?.message || 'Unknown error'));
+    } finally {
+      setNewMaterialName('');
+      setShowAddDialog(false);
+      setAddingFor(null);
     }
   };
 
@@ -560,7 +563,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         </div>
       )}
 
-      <Dialog open={showAddDialog} onOpenChange={open => { setShowAddDialog(open); if (!open) { setNewMaterialName(''); setAddingFor(null); } }}>
+      <Dialog open={showAddDialog} onOpenChange={open => { if (!open) { setShowAddDialog(false); setNewMaterialName(''); setAddingFor(null); } }}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Add New Material</DialogTitle></DialogHeader>
           <Input
