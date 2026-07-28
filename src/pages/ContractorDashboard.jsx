@@ -10,7 +10,6 @@ import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Packa
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
-import InstallerAssignPicker from '@/components/contractors/InstallerAssignPicker';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -52,23 +51,29 @@ export default function ContractorDashboard() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // The name to search for on service line items — prefer the company name
+  // The name to search for — prefer the company name from the resolved subcontractor record
   const contractorLookupName = resolvedSubcontractor?.name || user?.full_name;
 
-  // Fetch all service line items assigned to this contractor
-  const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
-    queryKey: ['contractorItems', contractorLookupName],
-    queryFn: () => base44.entities.ServiceLineItem.filter({ assigned_contractor_name: contractorLookupName }),
+  // Fetch all sold quotes that have this contractor assigned to any trade
+  const { data: allSoldQuotes = [], isLoading: loadingQuotes } = useQuery({
+    queryKey: ['contractorAllQuotes', contractorLookupName],
+    queryFn: () => base44.entities.Quote.filter({ status: { $in: ['Sold', 'Sold Paid in Full'] } }, '-updated_date', 500),
     enabled: !!contractorLookupName,
+    staleTime: 60000,
   });
 
-  // Get unique quote IDs
-  const quoteIds = [...new Set(assignedItems.map(i => i.quote_id).filter(Boolean))];
+  // Filter to only quotes where this contractor is assigned to at least one trade
+  const quotes = allSoldQuotes.filter(q => {
+    const tc = q.trade_contractors || {};
+    return Object.values(tc).some(name => name && name.toLowerCase() === contractorLookupName?.toLowerCase());
+  });
 
-  // Fetch quote details for each unique quote
-  const { data: quotes = [], isLoading: loadingQuotes } = useQuery({
-    queryKey: ['contractorQuotes', quoteIds.join(',')],
-    queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.Quote.filter({ id: qid }).then(r => r[0]))),
+  const quoteIds = quotes.map(q => q.id);
+
+  // Keep assignedItems for backward compatibility (scope display) — fetch service lines for matched quotes
+  const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
+    queryKey: ['contractorServiceLines', quoteIds.join(',')],
+    queryFn: () => Promise.all(quoteIds.map(qid => base44.entities.ServiceLineItem.filter({ quote_id: qid }))).then(r => r.flat()),
     enabled: quoteIds.length > 0,
   });
 
@@ -132,13 +137,14 @@ export default function ContractorDashboard() {
     toast.success('Photo removed');
   };
 
-  const quotesMap = Object.fromEntries(quotes.filter(Boolean).map(q => [q.id, q]));
-
-  // Group items by quote
-  const groupedByQuote = quoteIds.map(qid => ({
-    quote: quotesMap[qid],
-    items: assignedItems.filter(i => i.quote_id === qid),
-  })).filter(g => g.quote);
+  // Group service line items by quote
+  const groupedByQuote = quotes.map(quote => ({
+    quote,
+    items: assignedItems.filter(i => i.quote_id === quote.id),
+    assignedTrades: Object.entries(quote.trade_contractors || {})
+      .filter(([, name]) => name && name.toLowerCase() === contractorLookupName?.toLowerCase())
+      .map(([trade]) => trade),
+  }));
 
   const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
@@ -210,7 +216,7 @@ export default function ContractorDashboard() {
           <p className="text-sm text-muted-foreground mt-1">You have no scope items assigned to you at this time.</p>
         </Card>
       ) : (
-        groupedByQuote.map(({ quote, items }) => {
+        groupedByQuote.map(({ quote, items, assignedTrades }) => {
           const statusConfig = STATUS_CONFIG[quote.status] || STATUS_CONFIG['In-progress'];
           const StatusIcon = statusConfig.icon;
           return (
@@ -222,6 +228,14 @@ export default function ContractorDashboard() {
                     <span className="font-mono text-sm font-semibold text-primary">{quote.quote_number}</span>
                     <span className="text-muted-foreground">·</span>
                     <span className="font-semibold text-foreground">{quote.renovation_type}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    {assignedTrades.map(trade => (
+                      <span key={trade} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${SCOPE_COLORS[trade]?.bg || 'bg-muted'} ${SCOPE_COLORS[trade]?.text || 'text-foreground'} ${SCOPE_COLORS[trade]?.border || 'border-border'}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${SCOPE_COLORS[trade]?.dot || 'bg-gray-400'}`} />
+                        {trade}
+                      </span>
+                    ))}
                   </div>
                   <div className="flex items-center gap-4 mt-1 flex-wrap">
                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -248,56 +262,47 @@ export default function ContractorDashboard() {
                 </div>
               </div>
 
-              {/* Scope Items */}
+              {/* Scope Items — grouped by assigned trade */}
               <div className="divide-y">
-                {items.map((item, i) => {
-                  const tradeColor = SCOPE_COLORS[item.assigned_contractor_trade] || SCOPE_COLORS['Labour'];
+                {assignedTrades.map(trade => {
+                  const tradeColor = SCOPE_COLORS[trade] || SCOPE_COLORS['Labour'];
+                  const tradeItems = items.filter(s => {
+                    const cat = s.service_type || s.category || '';
+                    if (trade === 'Labour') return !['Plumbing', 'Electrical', 'HVAC'].includes(cat);
+                    return cat === trade;
+                  });
+                  const descField = trade === 'Labour' ? 'labour_description' : trade === 'Plumbing' ? 'plumbing_description' : trade === 'Electrical' ? 'electrical_description' : 'hvac_description';
                   return (
-                    <div key={item.id || i} className="px-6 py-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="font-semibold text-sm text-foreground">{item.line_item_name}</span>
-                            {item.assigned_contractor_trade && (
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
-                                {item.assigned_contractor_trade}
-                              </span>
-                            )}
-                          </div>
-                          {/* Trade-specific description */}
-                          {(() => {
-                            const trade = item.assigned_contractor_trade;
-                            const tradeDesc =
-                              trade === 'Labour' ? item.labour_description :
-                              trade === 'Plumbing' ? item.plumbing_description :
-                              trade === 'Electrical' ? item.electrical_description :
-                              trade === 'HVAC' ? item.hvac_description :
-                              item.description;
-                            const desc = tradeDesc || item.scope_description || item.description;
-                            return desc ? <p className="text-sm text-muted-foreground leading-relaxed">{desc}</p> : null;
-                          })()}
-                          {item.contractor_notes && (
-                            <div className="mt-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-                              <span className="font-semibold">Notes: </span>{item.contractor_notes}
-                            </div>
-                          )}
-                          <InstallerAssignPicker
-                            serviceLineItemId={item.id}
-                            currentAssigneeName={item.assigned_contractor_name}
-                            userFullName={user?.full_name}
-                            userEmail={user?.email}
-                            onAssigned={() => {
-                              queryClient.invalidateQueries({ queryKey: ['contractorItems', user?.email] });
-                            }}
-                          />
-                        </div>
-                        <div className="text-right shrink-0">
-                          {item.quantity > 1 && (
-                            <span className="text-xs text-muted-foreground">Qty: {item.quantity}</span>
-                          )}
-                        </div>
+                    <div key={trade} className="px-6 py-4">
+                      <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border mb-3 ${tradeColor.bg} ${tradeColor.text} ${tradeColor.border}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${tradeColor.dot}`} />
+                        {trade} Scope
                       </div>
+                      {tradeItems.length === 0 ? (
+                        <p className="text-sm text-muted-foreground italic">No scope items for this trade.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {tradeItems.map((item, i) => {
+                            const desc = item[descField] || item.description || item.scope_description;
+                            return (
+                              <div key={item.id || i} className="flex items-start justify-between gap-3">
+                                <div className="flex-1 min-w-0">
+                                  <span className="font-medium text-sm text-foreground">{item.line_item_name}</span>
+                                  {desc && <p className="text-sm text-muted-foreground leading-relaxed mt-0.5">{desc}</p>}
+                                  {item.contractor_notes && (
+                                    <div className="mt-1 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
+                                      <span className="font-semibold">Notes: </span>{item.contractor_notes}
+                                    </div>
+                                  )}
+                                </div>
+                                {item.quantity > 1 && (
+                                  <span className="text-xs text-muted-foreground shrink-0">Qty: {item.quantity}</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -428,6 +428,14 @@
       "type": "object",
       "default": {}
     },
+    "trade_contractors": {
+      "type": "object",
+      "default": {},
+      "description": "Map of trade name to assigned contractor/subcontractor name. e.g. { Labour: 'ABC Contractors', Plumbing: 'XYZ Plumbing' }",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "materials_completion_notified": {
       "type": "boolean",
       "default": false
@@ -515,23 +523,19 @@
     },
     "voc_review_requested_at": {
       "type": "string",
-      "format": "date-time",
-      "description": "When the VOC review was requested"
+      "format": "date-time"
     },
     "voc_review_responded_at": {
       "type": "string",
-      "format": "date-time",
-      "description": "When the PM responded to the VOC review request"
+      "format": "date-time"
     },
     "voc_customer_email_sent": {
       "type": "boolean",
-      "default": false,
-      "description": "Whether the VOC survey email has been sent to the customer"
+      "default": false
     },
     "voc_customer_email_sent_at": {
       "type": "string",
-      "format": "date-time",
-      "description": "When the VOC survey email was sent to the customer"
+      "format": "date-time"
     }
   },
   "required": [

@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format, formatDistanceToNow } from 'date-fns';
 import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList } from 'lucide-react';
+import TradeContractorAssigner from '@/components/scheduling/TradeContractorAssigner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -669,22 +670,29 @@ export default function JobDetailDrawer({ quote, onClose }) {
             )}
           </Section>
 
-          {/* Assigned Contractors */}
-          <Section title={`Assigned Contractors (${contractorList.length})`} icon={Wrench} defaultOpen={true}>
-            {contractorList.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic">No contractors assigned to this job.</p>
+          {/* Trade Contractor Assignments */}
+          <Section title="Assigned Contractors (by Trade)" icon={Wrench} defaultOpen={true}>
+            {(user?.role === 'admin' || user?.role === 'scheduling') ? (
+              <TradeContractorAssigner
+                quote={quote}
+                onSaved={() => queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] })}
+              />
             ) : (
-              <div className="space-y-2">
-                {contractorList.map((c, i) => (
-                  <div key={i} className="text-xs bg-teal-50 border border-teal-200 rounded-lg p-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-teal-800">{c.name}</span>
-                      {c.trade && <span className="px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-700 text-xs">{c.trade}</span>}
-                    </div>
-                    <p className="text-teal-600 mt-1 leading-relaxed">{c.items.join(', ')}</p>
+              (() => {
+                const tc = quote?.trade_contractors || {};
+                const entries = Object.entries(tc).filter(([, v]) => v);
+                if (entries.length === 0) return <p className="text-xs text-muted-foreground italic">No contractors assigned yet.</p>;
+                return (
+                  <div className="space-y-2">
+                    {entries.map(([trade, name]) => (
+                      <div key={trade} className="text-xs bg-teal-50 border border-teal-200 rounded-lg p-2.5 flex items-center justify-between">
+                        <span className="font-semibold text-teal-800">{name}</span>
+                        <span className="px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-700 text-xs">{trade}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                );
+              })()
             )}
           </Section>
 
