@@ -140,16 +140,14 @@ export default function QuoteRow({
         })() : <span className="text-xs text-muted-foreground">—</span>}
       </td>
       <td className="px-2 py-3 text-xs text-muted-foreground">
-        {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (
-          q.sold_date ? (
-            <div>
-              <div className="font-medium text-emerald-700">{format(new Date(q.sold_date + 'T12:00:00'), 'MMM d yy')}</div>
-              <div className="text-[10px] text-muted-foreground/60">sold</div>
-            </div>
-          ) : q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—'
-        ) : (
-          q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—'
-        )}
+        {(q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.sold_date ? (
+          <div>
+            <div className="font-medium text-emerald-700">{format(new Date(q.sold_date + 'T12:00:00'), 'MMM d yy')}</div>
+            <div className="text-[10px] text-muted-foreground/60">sold</div>
+          </div>
+        ) : q.quote_date ? (
+          format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy')
+        ) : '—'}
       </td>
     </tr>
   );

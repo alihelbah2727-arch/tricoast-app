@@ -502,7 +502,7 @@ export default function QuotesDashboard() {
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[130px]">Status</th>
                   {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-2 py-3 w-[90px]">Total</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[100px]">Payments</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[85px]">Date</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[95px]">Date</th>
                 </tr>
               </thead>
               <tbody>
