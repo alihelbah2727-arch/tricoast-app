@@ -640,7 +640,8 @@ Your project manager will meet with you on start date, to go over the job and an
       send: async () => {
         if (!tentativeDone && onScheduleOpen) onScheduleOpen(quote);
         await toggleCallAction('tentative', 'called_tentative_start', tentativeDone, 'Tentative call');
-        if (!tentativeDone && customerEmail) openTentativeDialog();
+        // Don't auto-open email dialog here — user should set the date in the schedule panel first,
+        // then use "Send Tentative Start Email" which opens the compose dialog with the fresh date.
       },
     },
     {
@@ -670,7 +671,8 @@ Your project manager will meet with you on start date, to go over the job and an
       send: async () => {
         if (!confirmedDone && onScheduleOpen) onScheduleOpen(quote);
         await toggleCallAction('confirmed', 'called_confirmed_start', confirmedDone, 'Confirmed call');
-        if (!confirmedDone && customerEmail) openConfirmDialog();
+        // Don't auto-open email dialog here — user should set the date in the schedule panel first,
+        // then use "Send Confirmation Email" which opens the compose dialog with the fresh date.
       },
     },
     {
