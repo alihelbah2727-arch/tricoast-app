@@ -653,12 +653,14 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                     {trade === 'Labour' && buildGeneralLabourHtml && (
                       <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => {
-                          setSendGenLabourConfig({ priceMode: 'full', showTotals: true, hideMgmtFee: false });
-                          setSendGenLabourOpen(true);
-                        }}>
-                          General Labour
-                        </DropdownMenuItem>
+                        {SEND_CONFIGS.filter(cfg => !cfg.isMultiOption).map(cfg => (
+                          <DropdownMenuItem key={`gl-${cfg.label}`} onClick={() => {
+                            setSendGenLabourConfig({ priceMode: cfg.priceMode, showTotals: cfg.showTotals, hideMgmtFee: cfg.hideMgmtFee ?? false });
+                            setSendGenLabourOpen(true);
+                          }}>
+                            General Labour — {cfg.label}
+                          </DropdownMenuItem>
+                        ))}
                       </>
                     )}
                   </DropdownMenuContent>
