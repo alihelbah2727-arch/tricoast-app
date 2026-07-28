@@ -37,6 +37,7 @@ const TRADE_COLORS = {
 export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved }) {
   const [applyAllDate, setApplyAllDate] = useState(suggestedDate || '');
   const [tradeDates, setTradeDates] = useState({});
+  const [tradeTimes, setTradeTimes] = useState({});
   const [dateType, setDateType] = useState('tentative');
   const [saving, setSaving] = useState(false);
   const [selectedTrades, setSelectedTrades] = useState(['Labour']);
@@ -122,7 +123,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       const existing = quote?.trade_start_dates || {};
       const newDates = { ...existing };
       selectedTrades.forEach(t => {
-        newDates[t] = { date: tradeDates[t], type: dateType, ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
+        newDates[t] = { date: tradeDates[t], type: dateType, ...(tradeTimes[t] ? { time: tradeTimes[t] } : {}), ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
       });
 
       // Auto-check the appropriate scheduling action checkbox
@@ -299,6 +300,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     if (!val) {
       setApplyAllDate(suggestedDate || '');
       setTradeDates({});
+      setTradeTimes({});
       setDateType('tentative');
       setSelectedTrades(['Labour']);
       setContractorAssignments({});
@@ -532,15 +534,23 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
                 return (
                   <div key={trade} className={`rounded-lg border p-3 space-y-2 ${tradeBlocked ? 'border-red-200 bg-red-50/30' : 'border-border bg-muted/10'}`}>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
-                    {/* Date input */}
-                    <Input
-                      type="date"
-                      value={tradeDate}
-                      onChange={e => handleTradeDate(trade, e.target.value)}
-                      className={`h-8 text-xs ${tradeBlocked ? 'border-red-300' : ''}`}
-                      min={format(new Date(), 'yyyy-MM-dd')}
-                      placeholder="Start date"
-                    />
+                    {/* Date + Time inputs */}
+                    <div className="flex gap-2">
+                      <Input
+                        type="date"
+                        value={tradeDate}
+                        onChange={e => handleTradeDate(trade, e.target.value)}
+                        className={`h-8 text-xs flex-1 ${tradeBlocked ? 'border-red-300' : ''}`}
+                        min={format(new Date(), 'yyyy-MM-dd')}
+                      />
+                      <Input
+                        type="time"
+                        value={tradeTimes[trade] || ''}
+                        onChange={e => setTradeTimes(prev => ({ ...prev, [trade]: e.target.value }))}
+                        className="h-8 text-xs w-28"
+                        placeholder="Time"
+                      />
+                    </div>
                     {tradeBlocked && (
                       <p className="text-xs text-red-600">⛔ {tradeBlocked}</p>
                     )}
