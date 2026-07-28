@@ -149,6 +149,17 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     enabled: sendScopeOpen && !!quote.id,
   });
 
+  const mergedFromIds = quote.merged_from_quote_ids || [];
+  const { data: sourceQuotes = [] } = useQuery({
+    queryKey: ['source-quotes-for-general-labour', quote.id],
+    queryFn: async () => {
+      if (!mergedFromIds.length) return [];
+      const results = await Promise.all(mergedFromIds.map(id => base44.entities.Quote.get(id)));
+      return results.filter(Boolean);
+    },
+    enabled: sendScopeOpen && mergedFromIds.length > 0,
+  });
+
   const KNOWN_TRADES_SCOPE = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
   function getTradeItems(services, slItems, trade) {
     const fromServices = (services || []).filter(s => {
@@ -254,7 +265,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     }
     setSendingGeneralLabour(true);
     try {
-      const htmlContent = buildGeneralLabourScopeHtml(quote, scopeServices, scopeMaterials);
+      const htmlContent = buildGeneralLabourScopeHtml(quote, scopeServices, scopeMaterials, sourceQuotes);
       const res = await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade: 'Labour',

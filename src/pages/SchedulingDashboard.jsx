@@ -359,6 +359,43 @@ function PurchasingTab() {
   );
 }
 
+// ─── General Labour Send Wrapper ──────────────────────────────────────────────
+function GeneralLabourSendDialogWrapper({ quote, contractors, onClose }) {
+  const { data: services = [] } = useQuery({
+    queryKey: ['service-line-items', quote.id],
+    queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
+    enabled: !!quote.id,
+  });
+
+  const { data: materialLineItemsForGL = [] } = useQuery({
+    queryKey: ['material-line-items', quote.id],
+    queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
+    enabled: !!quote.id,
+  });
+
+  const mergedIds = quote.merged_from_quote_ids || [];
+  const { data: sourceQuotes = [] } = useQuery({
+    queryKey: ['source-quotes-gl', quote.id],
+    queryFn: async () => {
+      if (!mergedIds.length) return [];
+      const results = await Promise.all(mergedIds.map(id => base44.entities.Quote.get(id)));
+      return results.filter(Boolean);
+    },
+    enabled: mergedIds.length > 0,
+  });
+
+  return (
+    <SendScopeDialog
+      open={true}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      trade="General Labour"
+      quoteId={quote.id}
+      contractors={contractors}
+      getScopeHtml={() => buildGeneralLabourScopeHtml(quote, services, materialLineItemsForGL, sourceQuotes)}
+    />
+  );
+}
+
 // ─── Main Hub ─────────────────────────────────────────────────────────────────
 export default function SchedulingDashboard() {
   const [hubTab, setHubTab] = useState('scheduling');
@@ -840,13 +877,10 @@ export default function SchedulingDashboard() {
       )}
 
       {generalLabourSendQuote && (
-        <SendScopeDialog
-          open={!!generalLabourSendQuote}
-          onOpenChange={(open) => { if (!open) setGeneralLabourSendQuote(null); }}
-          trade="General Labour"
-          quoteId={generalLabourSendQuote.id}
+        <GeneralLabourSendDialogWrapper
+          quote={generalLabourSendQuote}
           contractors={contractors}
-          getScopeHtml={() => buildGeneralLabourScopeHtml(generalLabourSendQuote, servicesByQuote[generalLabourSendQuote.id] || [], [])}
+          onClose={() => setGeneralLabourSendQuote(null)}
         />
       )}
     </div>
