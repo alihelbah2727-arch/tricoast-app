@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock, Truck, FileText, ClipboardList
+  Package, CalendarClock, Truck, FileText, ClipboardList, BadgeCheck, Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -76,9 +77,43 @@ export default function SchedulingDataGrid({
   const [expandedId, setExpandedId] = useState(null);
   const [togglingId, setTogglingId] = useState(null); // kept for compat but unused
   const [sortCol, setSortCol] = useState(null);
+  const [completingId, setCompletingId] = useState(null);
+  const [confirmCompleteId, setConfirmCompleteId] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
   const queryClient = useQueryClient();
   const now = new Date();
+
+  const handleMarkComplete = async (q) => {
+    setCompletingId(q.id);
+    try {
+      // 1. Set quote status to Sold Paid in Full
+      await base44.entities.Quote.update(q.id, { status: 'Sold Paid in Full' });
+
+      // 2. Find or create QuoteReport and verify all payments
+      const reports = await base44.entities.QuoteReport.filter({ quote_id: q.id });
+      const today = new Date().toISOString().split('T')[0];
+      if (reports.length > 0) {
+        await base44.entities.QuoteReport.update(reports[0].id, {
+          payment_3_verified: true,
+          payment_3_date: reports[0].payment_3_date || today,
+        });
+      } else {
+        await base44.entities.QuoteReport.create({
+          quote_id: q.id,
+          payment_3_verified: true,
+          payment_3_date: today,
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quote-reports'] });
+      toast.success(`${q.customer_name} marked as complete`);
+      setConfirmCompleteId(null);
+    } catch (e) {
+      toast.error('Failed to mark as complete');
+    }
+    setCompletingId(null);
+  };
 
   const toggleSort = (col) => {
     if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -318,6 +353,36 @@ export default function SchedulingDataGrid({
                               onScheduleOpen={() => onScheduleOpen?.(q)}
                               onScopeOpen={() => onScopeOpen?.(q)}
                             />
+                          </div>
+
+                          {/* Override: Mark Job Complete */}
+                          <div className="mb-4">
+                            {confirmCompleteId === q.id ? (
+                              <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+                                <BadgeCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <span className="text-xs text-emerald-800 font-medium flex-1">Mark as complete? This sets status to "Sold Paid in Full" and verifies P3.</span>
+                                <Button
+                                  size="sm"
+                                  className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                                  disabled={completingId === q.id}
+                                  onClick={() => handleMarkComplete(q)}
+                                >
+                                  {completingId === q.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <BadgeCheck className="w-3 h-3" />}
+                                  Confirm
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setConfirmCompleteId(null)}>Cancel</Button>
+                              </div>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                                onClick={() => setConfirmCompleteId(q.id)}
+                              >
+                                <BadgeCheck className="w-3.5 h-3.5" />
+                                Override — Mark Job Complete
+                              </Button>
+                            )}
                           </div>
 
                           {/* Pending Scope Reviews */}
