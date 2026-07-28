@@ -207,9 +207,11 @@ export default function Dashboard() {
   const conversionRate = useMemo(() => {
     const total = allLeadsForConversion.length;
     if (!total) return 0;
-    const sold = allLeadsForConversion.filter(l => l.status === 'Sold').length;
-    return Math.round((sold / total) * 100);
-  }, [allLeadsForConversion]);
+    // Count leads that are linked to a sold quote (via lead_id on soldQuotes)
+    const soldLeadIds = new Set(soldQuotes.map(q => q.lead_id).filter(Boolean));
+    const converted = allLeadsForConversion.filter(l => soldLeadIds.has(l.id)).length;
+    return Math.round((converted / total) * 100);
+  }, [allLeadsForConversion, soldQuotes]);
 
   const avgMarginPct = useMemo(() => {
     const withMargin = filteredSold.filter(q => q.total > 0 && q.service_total > 0);
@@ -293,7 +295,7 @@ export default function Dashboard() {
             <StatCard
               label="Lead Conversion"
               value={`${conversionRate}%`}
-              sub={`${allLeadsForConversion.filter(l => l.status === 'Sold').length} of ${allLeadsForConversion.length} leads`}
+              sub={`${soldQuotes.filter(q => q.lead_id).map(q => q.lead_id).filter((v, i, a) => a.indexOf(v) === i).length} of ${allLeadsForConversion.length} leads`}
               icon={Target}
               color="bg-emerald-100 text-emerald-700"
               to="/leads"
