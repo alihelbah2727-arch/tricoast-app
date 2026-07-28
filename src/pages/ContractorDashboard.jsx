@@ -10,6 +10,7 @@ import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Packa
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
+import JobNotesThread from '@/components/contractors/JobNotesThread';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -98,6 +99,7 @@ export default function ContractorDashboard() {
 
   const [uploadingQuoteId, setUploadingQuoteId] = useState(null);
   const [previewScope, setPreviewScope] = useState(null); // { html, title }
+  const [quoteNotesMap, setQuoteNotesMap] = useState({}); // quoteId -> updated scheduling_notes
 
   // Fetch scope email logs sent to this contractor
   const contractorEmail = resolvedSubcontractor?.email || resolvedSubcontractor?.contacts?.[0]?.email || user?.email;
@@ -457,6 +459,12 @@ export default function ContractorDashboard() {
                   </div>
                 );
               })()}
+
+              {/* Job Notes Thread */}
+              <JobNotesThread
+                quote={{ ...quote, scheduling_notes: quoteNotesMap[quote.id] ?? quote.scheduling_notes }}
+                onNoteAdded={(updatedNotes) => setQuoteNotesMap(prev => ({ ...prev, [quote.id]: updatedNotes }))}
+              />
 
               {/* Store/Rep Info Footer */}
               <div className="px-6 py-3 bg-muted/20 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
