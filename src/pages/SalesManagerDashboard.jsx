@@ -16,7 +16,7 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import {
   TrendingUp, Users, DollarSign, Target, Calendar, Filter,
   ArrowRight, Clock, FileSignature, FileClock, Package, Truck,
-  CheckCircle2, ChevronDown, X, BarChart2, Percent
+  CheckCircle2, ChevronDown, X, BarChart2, Percent, Send
 } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
@@ -233,6 +233,13 @@ export default function SalesManagerDashboard() {
     .filter(q => !q.customer_signature || !q.rep_signature)
     .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
 
+  // Contracts sent = rep has signed but customer hasn't yet (awaiting customer signature)
+  const sentContractQuotes = useMemo(() => quotes
+    .filter(q => ['Sold', 'Sold Paid in Full'].includes(q.status))
+    .filter(q => inManagerRegion(q.region))
+    .filter(q => q.rep_signature && !q.customer_signature && !q.signed_contract_url)
+    .sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date)), [quotes, isSalesManagerWithRegions, user]);
+
   const activeFiltersCount = [selectedRep, selectedRegion, selectedDistrict, dateRange !== 'month' ? dateRange : null].filter(Boolean).length;
 
   const dateRangeLabel = { '7d': 'Last 7 Days', mtd: 'MTD', qtd: 'QTD', ytd: 'YTD', month: 'This Month', quarter: 'This Quarter', year: 'This Year', all: 'All Time', custom: 'Custom' }[dateRange] || dateRange;
@@ -374,6 +381,7 @@ export default function SalesManagerDashboard() {
               { value: 'pipeline', label: 'Pipeline', icon: Target },
               { value: 'analytics', label: 'Analytics', icon: BarChart2 },
               { value: 'contracts', label: 'Contracts', icon: FileSignature, badge: quotes.filter(q => q.customer_signature && inManagerRegion(q.region)).length, badgeColor: 'bg-emerald-500' },
+              { value: 'sent', label: 'Sent', icon: Send, badge: sentContractQuotes.length, badgeColor: 'bg-blue-500' },
               { value: 'unsigned', label: 'Unsigned', icon: FileClock, badge: unsignedContractQuotes.length, badgeColor: 'bg-red-500' },
               { value: 'materials', label: 'Materials', icon: Package, badge: materialOrders.filter(o => o.status !== 'Complete').length, badgeColor: 'bg-amber-500' },
               { value: 'commissions', label: 'Commissions', icon: DollarSign },
@@ -843,6 +851,88 @@ export default function SalesManagerDashboard() {
               </table>
             </div>
           </Card>
+        </TabsContent>
+
+        {/* Sent Contracts Tab */}
+        <TabsContent value="sent" className="mt-0">
+          {(() => {
+            const filtered = sentContractQuotes
+              .filter(q => !selectedRep || q.sales_rep_email === selectedRep)
+              .filter(q => selectedRegion ? q.region === selectedRegion : true)
+              .filter(q => !selectedDistrict || q.district === selectedDistrict);
+            return (
+              <Card className="overflow-hidden">
+                <div className="px-5 py-3.5 border-b flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Send className="w-4 h-4 text-blue-600" />
+                    <h2 className="font-semibold text-sm">Contracts Sent — Awaiting Customer Signature</h2>
+                    {filtered.length > 0 && (
+                      <span className="text-xs bg-blue-100 text-blue-700 font-medium px-2 py-0.5 rounded-full">{filtered.length} pending</span>
+                    )}
+                  </div>
+                </div>
+                {filtered.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                    <p className="text-sm font-medium text-emerald-700">No contracts awaiting customer signature.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/40">
+                        <tr>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Consultant</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Region</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Rep Signed</th>
+                          <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
+                          <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Days Waiting</th>
+                          <th className="px-4 py-3" />
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {filtered.map(q => {
+                          const repSignedDate = q.rep_signature_date ? new Date(q.rep_signature_date) : null;
+                          const daysWaiting = repSignedDate
+                            ? Math.floor((new Date() - repSignedDate) / (1000 * 60 * 60 * 24))
+                            : null;
+                          return (
+                            <tr key={q.id} className="hover:bg-muted/20 transition-colors">
+                              <td className="px-5 py-2.5 font-medium">{q.customer_name}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground">{q.sales_rep_name || '—'}</td>
+                              <td className="px-5 py-2.5 text-muted-foreground">{q.region || '—'}</td>
+                              <td className="px-5 py-2.5 text-xs text-emerald-600 font-medium">
+                                {q.rep_signature_date ? new Date(q.rep_signature_date).toLocaleDateString() : '✓ Signed'}
+                              </td>
+                              <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(q.total || 0)}</td>
+                              <td className="px-5 py-2.5">
+                                {daysWaiting !== null ? (
+                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                                    daysWaiting >= 7 ? 'bg-red-100 text-red-700' :
+                                    daysWaiting >= 3 ? 'bg-amber-100 text-amber-700' :
+                                    'bg-blue-100 text-blue-700'
+                                  }`}>
+                                    <Clock className="w-3 h-3" /> {daysWaiting}d
+                                  </span>
+                                ) : '—'}
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                <Button variant="ghost" size="sm" onClick={() => navigate(`/quote/${q.id}`)} className="h-7 text-xs gap-1">
+                                  Open <ArrowRight className="w-3 h-3" />
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
         </TabsContent>
 
         {/* Unsigned Tab */}
