@@ -16,13 +16,14 @@ import { formatCurrency } from '@/lib/quoteUtils';
 import {
   TrendingUp, Users, DollarSign, Target, Calendar, Filter,
   ArrowRight, Clock, FileSignature, FileClock, Package, Truck,
-  CheckCircle2, ChevronDown, X, BarChart2, Percent, Send
+  CheckCircle2, ChevronDown, X, BarChart2, Percent, Send, GitCompare
 } from 'lucide-react';
 import RepTargetTracker from '@/components/sales/RepTargetTracker';
 import CommissionBreakdown from '@/components/sales/CommissionBreakdown';
 import MonthlySalesTrendChart from '@/components/sales/MonthlySalesTrendChart';
 import QuotesDashboard from '@/pages/QuotesDashboard';
 import MaterialsStatus from '@/pages/MaterialsStatus';
+import ComparisonView from '@/components/sales/ComparisonView';
 
 const BAR_COLORS = ['#ea580c', '#1e3a5f', '#0d9488', '#7c3aed', '#db2777', '#ca8a04', '#16a34a'];
 
@@ -389,6 +390,7 @@ export default function SalesManagerDashboard() {
               { value: 'unsigned', label: 'Unsigned', icon: FileClock, badge: unsignedContractQuotes.length, badgeColor: 'bg-red-500' },
               { value: 'materials', label: 'Materials', icon: Package, badge: materialOrders.filter(o => o.status !== 'Complete').length, badgeColor: 'bg-amber-500' },
               { value: 'commissions', label: 'Commissions', icon: DollarSign },
+              { value: 'compare', label: 'Compare Periods', icon: GitCompare },
             ].map(tab => (
               <TabsTrigger
                 key={tab.value}
@@ -1019,6 +1021,11 @@ export default function SalesManagerDashboard() {
         {/* Commissions Tab */}
         <TabsContent value="commissions" className="mt-0">
           <CommissionBreakdown quotes={filteredQuotes} reports={reports} salesReps={salesReps} selectedRep={selectedRep} selectedRegion={selectedRegion} selectedDistrict={selectedDistrict} />
+        </TabsContent>
+
+        {/* Compare Periods Tab */}
+        <TabsContent value="compare" className="mt-0">
+          <ComparisonView />
         </TabsContent>
       </Tabs>
     </div>
