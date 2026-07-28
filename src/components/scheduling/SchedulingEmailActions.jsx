@@ -126,6 +126,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [sendingScopeOption, setSendingScopeOption] = useState(null);
   const [savingContractor, setSavingContractor] = useState(false);
   const [sendingGeneralLabour, setSendingGeneralLabour] = useState(false);
+  const [scopeMessage, setScopeMessage] = useState('');
 
   const { data: scopeServices = [] } = useQuery({
     queryKey: ['service-line-items', quote.id],
@@ -232,6 +233,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         photoAttachments: [],
         htmlContent,
         subject: `${quote.quote_number} - ${scopeTrade} Scope (${option.label})`,
+        message: scopeMessage.trim() || undefined,
       });
       if (res.data?.success) {
         toast.success(`${scopeTrade} scope sent to ${toEmail}`);
@@ -261,6 +263,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
         photoAttachments: [],
         htmlContent,
         subject: `${quote.quote_number} - General Labour Scope`,
+        message: scopeMessage.trim() || undefined,
       });
       if (res.data?.success) {
         toast.success(`General Labour scope sent to ${toEmail}`);
@@ -891,7 +894,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
         </DialogContent>
       </Dialog>
       {/* Send Scope Dialog */}
-      <Dialog open={sendScopeOpen} onOpenChange={open => { setSendScopeOpen(open); if (!open) { setScopeEmail(''); } }}>
+      <Dialog open={sendScopeOpen} onOpenChange={open => { setSendScopeOpen(open); if (!open) { setScopeEmail(''); setScopeMessage(''); } }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-base flex items-center gap-2">
@@ -965,6 +968,18 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
               {scopeShowLineAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               Line amounts: {scopeShowLineAmounts ? 'Shown' : 'Hidden'}
             </button>
+
+            {/* Optional message */}
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">Message (optional)</Label>
+              <textarea
+                className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+                rows={3}
+                placeholder="Add a note or message to include in the email..."
+                value={scopeMessage}
+                onChange={e => setScopeMessage(e.target.value)}
+              />
+            </div>
 
             {/* Version / price mode selection */}
             <div>
