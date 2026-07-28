@@ -139,11 +139,7 @@ export default function QuoteRow({
           );
         })() : <span className="text-xs text-muted-foreground">—</span>}
       </td>
-      <td className="px-2 py-3 text-xs text-muted-foreground">
-        {(q.status === 'Sold' || q.status === 'Sold Paid in Full')
-          ? (q.updated_date ? format(new Date(q.updated_date), 'MMM d yy') : '—')
-          : (q.quote_date ? format(new Date(q.quote_date), 'MMM d yy') : '—')}
-      </td>
+      <td className="px-2 py-3 text-xs text-muted-foreground">{q.quote_date ? format(new Date(q.quote_date), 'MMM d yy') : '—'}</td>
     </tr>
   );
 }
