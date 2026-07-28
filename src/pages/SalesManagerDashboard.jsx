@@ -158,8 +158,9 @@ export default function SalesManagerDashboard() {
   }), [quotes, filterStart, filterEnd, selectedRep, selectedRegion, selectedDistrict, selectedStore, isSalesManagerWithRegions, user]);
 
   // All sold quotes filtered by rep/region/district/store AND date
+  // Use customer_signature_date > sold_date > updated_date for most accurate "when it was sold"
   const filteredAllSold = useMemo(() => allSoldQuotes.filter(q => {
-    const d = new Date(q.quote_date || q.updated_date || 0);
+    const d = new Date(q.customer_signature_date || q.sold_date || q.updated_date || 0);
     return d >= filterStart && d <= filterEnd
       && (!selectedRep || q.sales_rep_email === selectedRep)
       && (selectedRegion ? q.region === selectedRegion : inManagerRegion(q.region))
@@ -188,32 +189,49 @@ export default function SalesManagerDashboard() {
 
   const repPerformanceData = useMemo(() => {
     return salesReps.map(rep => {
+      // Leads assigned to this rep in the date range
       const repLeads = filteredLeads.filter(l => l.assigned_to_email === rep.email);
-      const repQuotes = filteredQuotes.filter(q => q.sales_rep_email === rep.email);
-      // Use all sold quotes (not date-filtered) for revenue/sold counts
+      // All quotes created for this rep in the date range (excluding Merged/Cancelled)
+      const repQuotes = filteredQuotes.filter(q =>
+        q.sales_rep_email === rep.email &&
+        !['Merged', 'Cancelled'].includes(q.status)
+      );
+      // Sold quotes in the date range for this rep
       const repSold = filteredAllSold.filter(q => q.sales_rep_email === rep.email);
       const repRevenue = repSold.reduce((s, q) => s + (q.total || 0), 0);
-      const linkedLeadsFromQuotes = repQuotes.filter(q => q.lead_id).length;
+      const avgDeal = repSold.length > 0 ? repRevenue / repSold.length : 0;
+
+      // Conversion = sold / active quotes (quote-to-close rate — most reliable metric)
+      const repConversion = repQuotes.length > 0
+        ? Math.round((repSold.length / repQuotes.length) * 100)
+        : 0;
+
+      // Lead conversion = leads that have a linked sold quote
       const repSoldLeadIds = new Set(repSold.map(q => q.lead_id).filter(Boolean));
       const repConvertedLeads = repLeads.filter(l => repSoldLeadIds.has(l.id)).length;
-      const repConversion = repLeads.length > 0 ? Math.round((repConvertedLeads / repLeads.length) * 100) : 0;
+      const leadConversion = repLeads.length > 0
+        ? Math.round((repConvertedLeads / repLeads.length) * 100)
+        : 0;
+
       const repCommissionTotal = repSold.reduce((s, q) => {
         const r = reports.find(r => r.quote_id === q.id);
         return s + (r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0);
       }, 0);
+
       return {
         name: rep.full_name?.split(' ')[0] || rep.email?.split('@')[0] || '?',
         fullName: rep.full_name || rep.email,
         email: rep.email,
         leads: repLeads.length,
-        linkedLeadsFromQuotes,
         quotes: repQuotes.length,
         sold: repSold.length,
         revenue: repRevenue,
-        conversion: repConversion,
+        avgDeal,
+        conversion: repConversion,       // quote-to-close %
+        leadConversion,                   // lead-to-sold %
         commissionTotal: repCommissionTotal,
       };
-    }).filter(r => r.leads > 0 || r.quotes > 0 || r.sold > 0).sort((a, b) => b.revenue - a.revenue);
+    }).filter(r => r.quotes > 0 || r.sold > 0).sort((a, b) => b.revenue - a.revenue);
   }, [salesReps, filteredLeads, filteredQuotes, filteredAllSold, reports]);
 
   const leadPipelineData = useMemo(() => {
@@ -491,7 +509,8 @@ export default function SalesManagerDashboard() {
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Leads</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Quotes</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Sold</th>
-                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Conversion</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground" title="Sold ÷ Quotes (quote-to-close rate)">Close Rate</th>
+                    <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Avg Deal</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Revenue</th>
                     <th className="text-right px-4 py-3 font-medium text-xs text-muted-foreground">Commission</th>
                     <th className="px-4 py-3" />
@@ -499,7 +518,7 @@ export default function SalesManagerDashboard() {
                 </thead>
                 <tbody className="divide-y">
                   {repPerformanceData.length === 0 && (
-                    <tr><td colSpan={8} className="px-5 py-10 text-center text-sm text-muted-foreground">No data for selected period</td></tr>
+                    <tr><td colSpan={9} className="px-5 py-10 text-center text-sm text-muted-foreground">No data for selected period</td></tr>
                   )}
                   {repPerformanceData.map(rep => (
                     <tr key={rep.email} className="hover:bg-muted/20 transition-colors">
@@ -511,11 +530,12 @@ export default function SalesManagerDashboard() {
                       <td className="text-right px-4 py-3 text-sm">{rep.leads}</td>
                       <td className="text-right px-4 py-3 text-sm">{rep.quotes}</td>
                       <td className="text-right px-4 py-3 text-sm font-semibold text-emerald-600">{rep.sold}</td>
-                      <td className="text-right px-4 py-3">
+                      <td className="text-right px-4 py-3" title={`${rep.sold} sold of ${rep.quotes} quotes`}>
                         <span className={`text-sm font-semibold ${rep.conversion >= 40 ? 'text-emerald-600' : rep.conversion >= 20 ? 'text-amber-600' : 'text-red-500'}`}>
                           {rep.conversion}%
                         </span>
                       </td>
+                      <td className="text-right px-4 py-3 text-sm text-muted-foreground">{formatCurrency(rep.avgDeal)}</td>
                       <td className="text-right px-4 py-3 text-sm font-semibold">{formatCurrency(rep.revenue)}</td>
                       <td className="text-right px-4 py-3 text-sm text-emerald-600">{formatCurrency(rep.commissionTotal)}</td>
                       <td className="px-4 py-3 text-right">
