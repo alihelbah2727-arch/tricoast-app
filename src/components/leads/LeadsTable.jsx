@@ -117,6 +117,11 @@ function LeadRow({ lead, isChild, isAdmin, allQuotes, allReports, allMaterialOrd
         <td className="px-2 py-3 text-xs text-muted-foreground">
           {lead.created_date ? format(new Date(lead.created_date), 'MMM d yy') : '—'}
         </td>
+        <td className="px-2 py-3 text-xs text-muted-foreground max-w-[160px]">
+          {lead.notes ? (
+            <span className="line-clamp-2 break-words" title={lead.notes}>{lead.notes}</span>
+          ) : '—'}
+        </td>
         <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
           <div className="flex items-center gap-0.5">
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onEdit(lead)}>
@@ -251,6 +256,7 @@ export default function LeadsTable({ leads, allChildren = [], allQuotes, allRepo
               <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('status')}><div className="flex items-center gap-1">Progress<SortIcon column="status" sortCol={sortCol} sortDir={sortDir} /></div></th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quote</th>
               <th className="w-[90px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider cursor-pointer hover:text-foreground select-none" onClick={() => handleSort('created_date')}><div className="flex items-center gap-1">Created<SortIcon column="created_date" sortCol={sortCol} sortDir={sortDir} /></div></th>
+              <th className="w-[160px] px-2 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Notes</th>
               <th className="w-[80px] px-2 py-3" />
             </tr>
           </thead>
