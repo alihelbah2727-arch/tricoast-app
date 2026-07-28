@@ -361,28 +361,41 @@ function PurchasingTab() {
 
 // ─── General Labour Send Wrapper ──────────────────────────────────────────────
 function GeneralLabourSendDialogWrapper({ quote, contractors, onClose }) {
-  const { data: services = [] } = useQuery({
+  const mergedIds = quote.merged_from_quote_ids || [];
+
+  const { data: services = [], isLoading: loadingServices } = useQuery({
     queryKey: ['service-line-items', quote.id],
     queryFn: () => base44.entities.ServiceLineItem.filter({ quote_id: quote.id }),
     enabled: !!quote.id,
   });
 
-  const { data: materialLineItemsForGL = [] } = useQuery({
+  const { data: materialLineItemsForGL = [], isLoading: loadingMaterials } = useQuery({
     queryKey: ['material-line-items', quote.id],
     queryFn: () => base44.entities.MaterialLineItem.filter({ quote_id: quote.id }),
     enabled: !!quote.id,
   });
 
-  const mergedIds = quote.merged_from_quote_ids || [];
-  const { data: sourceQuotes = [] } = useQuery({
+  const { data: sourceQuotes = [], isLoading: loadingSourceQuotes } = useQuery({
     queryKey: ['source-quotes-gl', quote.id],
     queryFn: async () => {
       if (!mergedIds.length) return [];
       const results = await Promise.all(mergedIds.map(id => base44.entities.Quote.get(id)));
       return results.filter(Boolean);
     },
-    enabled: mergedIds.length > 0,
+    // always run so the result is [] for non-merged quotes immediately
+    staleTime: 60000,
   });
+
+  const isReady = !loadingServices && !loadingMaterials && !loadingSourceQuotes;
+
+  if (!isReady) return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div className="bg-card rounded-xl p-8 flex items-center gap-3 shadow-xl">
+        <div className="w-5 h-5 border-2 border-muted border-t-primary rounded-full animate-spin" />
+        <span className="text-sm text-muted-foreground">Loading scope data…</span>
+      </div>
+    </div>
+  );
 
   return (
     <SendScopeDialog
