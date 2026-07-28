@@ -50,6 +50,11 @@
           "user_condition": {
             "role": "hr"
           }
+        },
+        {
+          "user_condition": {
+            "role": "subcontractor"
+          }
         }
       ]
     },
