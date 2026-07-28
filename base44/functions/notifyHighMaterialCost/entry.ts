@@ -26,14 +26,16 @@ Deno.serve(async (req) => {
     }
 
     const materialTotal = data.material_total || 0;
-    const subtotal = data.subtotal || 0;
+    const materialsMarkup = data.materials_markup || 0;
+    // Use subtotal before markup so the 30% threshold applies to raw material cost only
+    const subtotalBeforeMarkup = (data.subtotal || 0) - materialsMarkup;
 
     // Skip if subtotal is zero (avoid division by zero / unset quotes)
-    if (subtotal <= 0) {
-      return Response.json({ skipped: 'Subtotal is zero' });
+    if (subtotalBeforeMarkup <= 0) {
+      return Response.json({ skipped: 'Subtotal (before markup) is zero' });
     }
 
-    const ratio = materialTotal / subtotal;
+    const ratio = materialTotal / subtotalBeforeMarkup;
 
     // Only flag if ratio exceeds threshold
     if (ratio <= MATERIAL_COST_THRESHOLD) {
@@ -42,7 +44,7 @@ Deno.serve(async (req) => {
 
     // Avoid re-flagging if already flagged (documentation_status already 'flagged' and ratio hasn't changed)
     if (data.documentation_status === 'flagged' && old_data?.documentation_status === 'flagged') {
-      const oldRatio = (old_data?.material_total || 0) / (old_data?.subtotal || 1);
+      const oldRatio = (old_data?.material_total || 0) / Math.max(((old_data?.subtotal || 0) - (old_data?.materials_markup || 0)), 1);
       // Only re-notify if the material total or subtotal actually changed
       if (
         old_data?.material_total === data.material_total &&
@@ -58,13 +60,13 @@ Deno.serve(async (req) => {
     const renovationType = data.renovation_type || 'N/A';
     const pct = (ratio * 100).toFixed(1);
     const materialFmt = `$${materialTotal.toFixed(2)}`;
-    const subtotalFmt = `$${subtotal.toFixed(2)}`;
+    const subtotalFmt = `$${subtotalBeforeMarkup.toFixed(2)}`;
     const totalFmt = `$${(data.total || 0).toFixed(2)}`;
 
     // Flag the quote
     await base44.asServiceRole.entities.Quote.update(data.id, {
       documentation_status: 'flagged',
-      documentation_notes: `⚠️ Auto-flagged: Material/product cost (${materialFmt}) is ${pct}% of subtotal (${subtotalFmt}), exceeding the 30% threshold. Finance & Admin review required.`,
+      documentation_notes: `⚠️ Auto-flagged: Material/product cost (${materialFmt}) is ${pct}% of subtotal excl. markup (${subtotalFmt}), exceeding the 30% threshold. Finance & Admin review required.`,
     });
 
     // Get Finance and Admin users
@@ -122,7 +124,7 @@ Deno.serve(async (req) => {
                     <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${renovationType}</td>
                   </tr>
                   <tr>
-                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Job Subtotal:</strong></td>
+                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Job Subtotal (excl. markup):</strong></td>
                     <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee;">${subtotalFmt}</td>
                   </tr>
                   <tr>
@@ -130,7 +132,7 @@ Deno.serve(async (req) => {
                     <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; color: #dc2626; font-weight: bold;">${materialFmt}</td>
                   </tr>
                   <tr>
-                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Material % of Subtotal:</strong></td>
+                    <td style="padding: 10px 0; color: #666; border-bottom: 1px solid #eee;"><strong>Material % of Subtotal (excl. markup):</strong></td>
                     <td style="padding: 10px 0; text-align: right; border-bottom: 1px solid #eee; color: #dc2626; font-weight: bold; font-size: 18px;">${pct}%</td>
                   </tr>
                   <tr>
