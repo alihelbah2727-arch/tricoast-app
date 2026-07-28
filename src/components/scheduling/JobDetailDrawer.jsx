@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { format, formatDistanceToNow } from 'date-fns';
-import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight } from 'lucide-react';
+import { X, User, Wrench, FileText, DollarSign, CheckCircle2, Clock, Package, CalendarDays, Activity, HardHat, AlertTriangle, ChevronDown, ChevronRight, ShieldCheck, AlertCircle, MessageSquare, Send, Loader2, Image, ExternalLink, PenLine, UserCog, Save, PhoneCall, CalendarClock, Mail, ArrowRight, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/quoteUtils';
@@ -170,6 +170,12 @@ export default function JobDetailDrawer({ quote, onClose }) {
   const { data: escalations = [] } = useQuery({
     queryKey: ['drawer-escalations', quoteId],
     queryFn: () => base44.entities.Escalation.filter({ linked_quote_id: quoteId }),
+    enabled: !!quoteId,
+  });
+
+  const { data: scopeReviews = [] } = useQuery({
+    queryKey: ['drawer-scope-reviews', quoteId],
+    queryFn: () => base44.entities.ScopeReview.filter({ quote_id: quoteId }),
     enabled: !!quoteId,
   });
 
@@ -494,6 +500,33 @@ export default function JobDetailDrawer({ quote, onClose }) {
               </div>
             )}
           </Section>
+
+          {/* Pending Scope Reviews */}
+          {scopeReviews.length > 0 && (
+            <Section title={`Scope Reviews (${scopeReviews.length})`} icon={ClipboardList} defaultOpen={true}>
+              <div className="space-y-2">
+                {scopeReviews.map(r => (
+                  <div key={r.id} className={`text-xs rounded-lg p-2.5 border ${
+                    r.status === 'Pending' ? 'bg-orange-50 border-orange-200' :
+                    r.status === 'Approved' ? 'bg-emerald-50 border-emerald-200' :
+                    'bg-red-50 border-red-200'
+                  }`}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-semibold">{r.trade} Scope</span>
+                      <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${
+                        r.status === 'Pending' ? 'bg-orange-100 text-orange-700' :
+                        r.status === 'Approved' ? 'bg-emerald-100 text-emerald-700' :
+                        'bg-red-100 text-red-700'
+                      }`}>{r.status}</span>
+                    </div>
+                    {r.requested_by_name && <p className="text-muted-foreground">Requested by {r.requested_by_name}</p>}
+                    {r.admin_notes && <p className="mt-1 italic text-muted-foreground">Notes: {r.admin_notes}</p>}
+                    {r.reviewed_by_email && <p className="mt-0.5 text-muted-foreground/70">Reviewed by {r.reviewed_by_email}</p>}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
 
           {/* Service Line Items */}
           <Section title={`Scope of Work (${nonOptionalServices.length} items)`} icon={HardHat} defaultOpen={false}>

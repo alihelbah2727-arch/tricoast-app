@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import {
   ChevronDown, ChevronRight, CheckCircle2, Clock, AlertTriangle,
   Wrench, User, UserCog, MessageSquare, Eye, HardHat, ArrowUpDown, CalendarCheck, ExternalLink,
-  Package, CalendarClock, Truck, FileText
+  Package, CalendarClock, Truck, FileText, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -42,6 +42,22 @@ export default function SchedulingDataGrid({
   quoteReports = [],
   materialOrders = [],
 }) {
+  // Fetch pending scope reviews
+  const { data: scopeReviews = [] } = useQuery({
+    queryKey: ['scope-reviews-pending'],
+    queryFn: () => base44.entities.ScopeReview.filter({ status: 'Pending' }),
+    staleTime: 60000,
+  });
+
+  const pendingReviewsByQuote = React.useMemo(() => {
+    const map = {};
+    scopeReviews.forEach(r => {
+      if (!map[r.quote_id]) map[r.quote_id] = [];
+      map[r.quote_id].push(r);
+    });
+    return map;
+  }, [scopeReviews]);
+
   // Fetch leads to get human-readable lead numbers
   const { data: leads = [] } = useQuery({
     queryKey: ['leads-for-scheduling-grid'],
@@ -213,6 +229,11 @@ export default function SchedulingDataGrid({
                         {hasScheduled && (
                           <span className="inline-flex items-center gap-1 text-xs text-teal-700"><CheckCircle2 className="w-3 h-3" />Scheduled</span>
                         )}
+                        {pendingReviewsByQuote[q.id]?.length > 0 && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-xs font-medium">
+                            <ClipboardList className="w-3 h-3" />{pendingReviewsByQuote[q.id].length} Scope Review{pendingReviewsByQuote[q.id].length > 1 ? 's' : ''} Pending
+                          </span>
+                        )}
                       </div>
                     </td>
 
@@ -298,6 +319,26 @@ export default function SchedulingDataGrid({
                               onScopeOpen={() => onScopeOpen?.(q)}
                             />
                           </div>
+
+                          {/* Pending Scope Reviews */}
+                          {pendingReviewsByQuote[q.id]?.length > 0 && (
+                            <div className="mb-4 p-3 rounded-lg bg-orange-50 border border-orange-200">
+                              <p className="text-xs font-semibold text-orange-700 flex items-center gap-1.5 mb-2">
+                                <ClipboardList className="w-3.5 h-3.5" />Pending Scope Reviews ({pendingReviewsByQuote[q.id].length})
+                              </p>
+                              <div className="space-y-1.5">
+                                {pendingReviewsByQuote[q.id].map(review => (
+                                  <div key={review.id} className="flex items-center justify-between text-xs bg-white/60 rounded px-2 py-1.5 border border-orange-100">
+                                    <div>
+                                      <span className="font-medium text-orange-800">{review.trade} Scope</span>
+                                      {review.requested_by_name && <span className="text-orange-600 ml-1.5">· Requested by {review.requested_by_name}</span>}
+                                    </div>
+                                    <span className="px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">Pending Review</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
 
                           {/* Material Order Notes */}
                           {(() => {
