@@ -341,6 +341,10 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [confirmCustomMessage, setConfirmCustomMessage] = useState('');
 
+  // Tentative email compose dialog
+  const [tentativeDialogOpen, setTentativeDialogOpen] = useState(false);
+  const [tentativeCustomMessage, setTentativeCustomMessage] = useState('');
+
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users-for-pm-assign'],
     queryFn: () => base44.entities.User.list(),
@@ -438,6 +442,79 @@ olivia@tricoastrenos.com<br/>
 PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are intended for the named addressee only. It contains information which may be confidential and legally privileged and protected by copyright. Unless you are authorized by the addressee, you may not copy this email or any attached files, use them or disclose them to anyone else. If you received this in error, please notify the sender by replying to this email immediately and delete this message.
 </p>
 </div>`;
+  };
+
+  const buildTentativeEmailBody = (customMessage) => {
+    const freshStartDate = getStartDate(quote);
+    const freshStartDateStr = formatDate(freshStartDate);
+    const intro = customMessage || `We have you as a tentative start for the week of **${freshStartDateStr}**.\n\nTriCoast Renovations will confirm your start date the week before your tentative start date. We will be contacting you Thursday **${freshStartDateStr}**, to confirm exactly which day the week we will be starting.\n\nYour salesperson will email you the below renovation package with all details and selected materials for your project — please review and share your feedback and/or approval in a timely manner.`;
+    const htmlIntro = intro.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
+    return `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222;line-height:1.6;">
+<p>Hello ${customerName},</p>
+<p>${htmlIntro}</p>
+<p><strong>Package includes:</strong></p>
+<ol style="padding-left:20px;">
+  <li>Final Project Scope</li>
+  <li>Material List</li>
+  <li>Drawings</li>
+</ol>
+<p><em>If you have already reviewed and approved the above listed items with your salesperson, please disregard this portion of the email.</em></p>
+<p>Please review the following customer home, installation, and washroom access guidelines prior to the start of your project:</p>
+<h3 style="color:#333;margin-top:20px;">Customer Home Guideline:</h3>
+<ul style="padding-left:20px;">
+  <li>If possible, please empty the room being renovated of its contents prior to the start date of your project.</li>
+  <li>Please remove any paintings/mirrors/pictures from any opposite walls as well as hallways prior to your start date and for the duration of your project.</li>
+  <li>Animals must be kept in a separate room or a blocked off area away from contractors. Please note contractors will be using doors frequently and may leave them open for small periods of time.</li>
+</ul>
+<h3 style="color:#333;margin-top:20px;">Installation Service:</h3>
+<ul style="padding-left:20px;">
+  <li>A project manager along with our installer will arrive between <strong>9:00 AM – 10:00 AM</strong>.</li>
+  <li>On the first day of your project, a TriCoast project manager will provide you with their contact information and review the scope of work with you. This same project manager will visit the site as needed throughout your project duration.</li>
+  <li>Day 1–2 will be the loudest due to demolition. Please notify other parties as necessary.</li>
+  <li><strong>PLEASE</strong> be mindful when walking on floor coverings as they tend to be slippery on hardwood or tile and tend to bunch up on stairs.</li>
+  <li>We will be working / cutting / prepping materials in your garage or other work areas. We will do our best to contain the dust in our designated work areas. Please close any doors, cover, or remove anything that you do not want exposed to dust.</li>
+  <li>Installers will work from around <strong>9:00 AM – 4:00 PM, Monday – Friday</strong>.</li>
+  <li>Please note that your project manager will be installing a lockbox on start date. Kindly ensure that you have an extra key available at that time. If you are not comfortable with the use of a lockbox, you will be required to be home each day during your renovation to ensure that all trades have access to your property when needed. Please be advised that if you are not home and a trade is unable to enter, a trip charge fee will apply.</li>
+</ul>
+<p><em>NOTE: If you are in a condominium, not all the above may apply.</em></p>
+<h3 style="color:#333;margin-top:20px;">Washroom Access</h3>
+<p>During the period of work on your home, we will require a functional bathroom for our contractors to access and use. We recognize that not all homeowners will be comfortable having contractors use their personal bathrooms, and therefore offer the following solutions:</p>
+<ul style="padding-left:20px;">
+  <li><strong>No Fee:</strong> If you live in a condo, you can contact your property management to ensure that our contractors have access to the public washroom on your condo property.</li>
+  <li><strong>Fee: $395.00.</strong> If you live in either a condo or a home and do not offer access to a bathroom, we will charge a fee of $395.00 to cover the cost of either a porta potty rental, or cover the time required for our contractors to travel to the closest public washroom.</li>
+</ul>
+<p>Please contact your sales representative or project manager with any issues or concerns.</p>
+<p>Thank you once again for the opportunity to work in your home.</p>
+<br/>
+<p style="color:#444;"><strong>TRICOAST RENOVATIONS LTD.</strong><br/>10 – 4 Abacus Road<br/>Brampton, ON L6T 5J6<br/>Tel: (905) 669-7298<br/>Email: admin@tricoastrenos.com<br/><a href="http://www.tricoastrenos.com" style="color:#e05c20;">www.tricoastrenos.com</a></p>
+</div>`;
+  };
+
+  const openTentativeDialog = () => {
+    const freshStartDate = getStartDate(quote);
+    const freshStartDateStr = formatDate(freshStartDate);
+    const defaultMessage = `We have you as a tentative start for the week of **${freshStartDateStr}**.\n\nTriCoast Renovations will confirm your start date the week before your tentative start date. We will be contacting you Thursday **${freshStartDateStr}**, to confirm exactly which day the week we will be starting.\n\nYour salesperson will email you the below renovation package with all details and selected materials for your project — please review and share your feedback and/or approval in a timely manner.`;
+    setTentativeCustomMessage(defaultMessage);
+    setTentativeDialogOpen(true);
+  };
+
+  const sendTentativeEmail = async (customMessage) => {
+    if (!customerEmail) { toast.error('No customer email on file.'); return; }
+    setSending('tentative_email');
+    setTentativeDialogOpen(false);
+    try {
+      await base44.integrations.Core.SendEmail({
+        to: customerEmail,
+        subject: `Tentative Start Date — Your ${renovationType} Project (${quoteNumber})`,
+        body: buildTentativeEmailBody(customMessage),
+      });
+      setTentativeEmailSent(true);
+      toast.success('Tentative start email sent to customer');
+    } catch (err) {
+      toast.error('Tentative email failed: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setSending(null);
+    }
   };
 
   const openConfirmDialog = () => {
@@ -561,87 +638,9 @@ Your project manager will meet with you on start date, to go over the job and an
       done: tentativeDone,
       lockedBy: null,
       send: async () => {
-        // Open the schedule panel to book the start date
-        if (!tentativeDone && onScheduleOpen) {
-          onScheduleOpen(quote);
-        }
+        if (!tentativeDone && onScheduleOpen) onScheduleOpen(quote);
         await toggleCallAction('tentative', 'called_tentative_start', tentativeDone, 'Tentative call');
-        if (!tentativeDone && customerEmail) {
-          setSending('tentative_email');
-          try {
-            await base44.integrations.Core.SendEmail({
-              to: customerEmail,
-              subject: `Tentative Start Date — Your ${renovationType} Project (${quoteNumber})`,
-              body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222;line-height:1.6;">
-<p>Hello ${customerName},</p>
-
-<p>We have you as a tentative start for the week of <strong>${startDateStr}</strong>.</p>
-
-<p>TriCoast Renovations will confirm your start date the week before your tentative start date. We will be contacting you Thursday <strong>${startDateStr}</strong>, to confirm exactly which day the week we will be starting.</p>
-
-<p>Your salesperson will email you the below renovation package with all details and selected materials for your project — please review and share your feedback and/or approval in a timely manner.</p>
-
-<p><strong>Package includes:</strong></p>
-<ol style="padding-left:20px;">
-  <li>Final Project Scope</li>
-  <li>Material List</li>
-  <li>Drawings</li>
-</ol>
-
-<p><em>If you have already reviewed and approved the above listed items with your salesperson, please disregard this portion of the email.</em></p>
-
-<p>Please review the following customer home, installation, and washroom access guidelines prior to the start of your project:</p>
-
-<h3 style="color:#333;margin-top:20px;">Customer Home Guideline:</h3>
-<ul style="padding-left:20px;">
-  <li>If possible, please empty the room being renovated of its contents prior to the start date of your project.</li>
-  <li>Please remove any paintings/mirrors/pictures from any opposite walls as well as hallways prior to your start date and for the duration of your project.</li>
-  <li>Animals must be kept in a separate room or a blocked off area away from contractors. Please note contractors will be using doors frequently and may leave them open for small periods of time.</li>
-</ul>
-
-<h3 style="color:#333;margin-top:20px;">Installation Service:</h3>
-<ul style="padding-left:20px;">
-  <li>A project manager along with our installer will arrive between <strong>9:00 AM – 10:00 AM</strong>.</li>
-  <li>On the first day of your project, a TriCoast project manager will provide you with their contact information and review the scope of work with you. This same project manager will visit the site as needed throughout your project duration.</li>
-  <li>Day 1–2 will be the loudest due to demolition. Please notify other parties as necessary.</li>
-  <li><strong>PLEASE</strong> be mindful when walking on floor coverings as they tend to be slippery on hardwood or tile and tend to bunch up on stairs.</li>
-  <li>We will be working / cutting / prepping materials in your garage or other work areas. We will do our best to contain the dust in our designated work areas. Please close any doors, cover, or remove anything that you do not want exposed to dust.</li>
-  <li>Installers will work from around <strong>9:00 AM – 4:00 PM, Monday – Friday</strong>.</li>
-  <li>Please note that your project manager will be installing a lockbox on start date. Kindly ensure that you have an extra key available at that time. If you are not comfortable with the use of a lockbox, you will be required to be home each day during your renovation to ensure that all trades have access to your property when needed. Please be advised that if you are not home and a trade is unable to enter, a trip charge fee will apply.</li>
-</ul>
-
-<p><em>NOTE: If you are in a condominium, not all the above may apply.</em></p>
-
-<h3 style="color:#333;margin-top:20px;">Washroom Access</h3>
-<p>During the period of work on your home, we will require a functional bathroom for our contractors to access and use. We recognize that not all homeowners will be comfortable having contractors use their personal bathrooms, and therefore offer the following solutions:</p>
-<ul style="padding-left:20px;">
-  <li><strong>No Fee:</strong> If you live in a condo, you can contact your property management to ensure that our contractors have access to the public washroom on your condo property.</li>
-  <li><strong>Fee: $395.00.</strong> If you live in either a condo or a home and do not offer access to a bathroom, we will charge a fee of $395.00 to cover the cost of either a porta potty rental, or cover the time required for our contractors to travel to the closest public washroom.</li>
-</ul>
-
-<p>Please contact your sales representative or project manager with any issues or concerns.</p>
-
-<p>Thank you once again for the opportunity to work in your home.</p>
-
-<br/>
-<p style="color:#444;">
-<strong>TRICOAST RENOVATIONS LTD.</strong><br/>
-10 – 4 Abacus Road<br/>
-Brampton, ON L6T 5J6<br/>
-Tel: (905) 669-7298<br/>
-Email: admin@tricoastrenos.com<br/>
-<a href="http://www.tricoastrenos.com" style="color:#e05c20;">www.tricoastrenos.com</a>
-</p>
-</div>`,
-            });
-            setTentativeEmailSent(true);
-            toast.success('Tentative start email sent to customer');
-          } catch (err) {
-            toast.error('Tentative email failed: ' + (err?.message || 'Unknown error'));
-          } finally {
-            setSending(null);
-          }
-        }
+        if (!tentativeDone && customerEmail) openTentativeDialog();
       },
     },
     {
@@ -652,71 +651,7 @@ Email: admin@tricoastrenos.com<br/>
       disabled: !customerEmail || !tentativeDone,
       lockedBy: !tentativeDone ? 'Complete "Contact Customer — Tentative Start Date" first' : null,
       tooltip: !customerEmail ? 'No customer email on file' : null,
-      send: () => sendEmail('tentative_email', {
-        to: customerEmail,
-        subject: `Tentative Start Date — Your ${renovationType} Project (${quoteNumber})`,
-        body: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#222;line-height:1.6;">
-<p>Hello ${customerName},</p>
-
-<p>We have you as a tentative start for the week of <strong>${startDateStr}</strong>.</p>
-
-<p>TriCoast Renovations will confirm your start date the week before your tentative start date. We will be contacting you Thursday <strong>${startDateStr}</strong>, to confirm exactly which day the week we will be starting.</p>
-
-<p>Your salesperson will email you the below renovation package with all details and selected materials for your project — please review and share your feedback and/or approval in a timely manner.</p>
-
-<p><strong>Package includes:</strong></p>
-<ol style="padding-left:20px;">
-  <li>Final Project Scope</li>
-  <li>Material List</li>
-  <li>Drawings</li>
-</ol>
-
-<p><em>If you have already reviewed and approved the above listed items with your salesperson, please disregard this portion of the email.</em></p>
-
-<p>Please review the following customer home, installation, and washroom access guidelines prior to the start of your project:</p>
-
-<h3 style="color:#333;margin-top:20px;">Customer Home Guideline:</h3>
-<ul style="padding-left:20px;">
-  <li>If possible, please empty the room being renovated of its contents prior to the start date of your project.</li>
-  <li>Please remove any paintings/mirrors/pictures from any opposite walls as well as hallways prior to your start date and for the duration of your project.</li>
-  <li>Animals must be kept in a separate room or a blocked off area away from contractors. Please note contractors will be using doors frequently and may leave them open for small periods of time.</li>
-</ul>
-
-<h3 style="color:#333;margin-top:20px;">Installation Service:</h3>
-<ul style="padding-left:20px;">
-  <li>A project manager along with our installer will arrive between <strong>9:00 AM – 10:00 AM</strong>.</li>
-  <li>On the first day of your project, a TriCoast project manager will provide you with their contact information and review the scope of work with you. This same project manager will visit the site as needed throughout your project duration.</li>
-  <li>Day 1–2 will be the loudest due to demolition. Please notify other parties as necessary.</li>
-  <li><strong>PLEASE</strong> be mindful when walking on floor coverings as they tend to be slippery on hardwood or tile and tend to bunch up on stairs.</li>
-  <li>We will be working / cutting / prepping materials in your garage or other work areas. We will do our best to contain the dust in our designated work areas. Please close any doors, cover, or remove anything that you do not want exposed to dust.</li>
-  <li>Installers will work from around <strong>9:00 AM – 4:00 PM, Monday – Friday</strong>.</li>
-  <li>Please note that your project manager will be installing a lockbox on start date. Kindly ensure that you have an extra key available at that time. If you are not comfortable with the use of a lockbox, you will be required to be home each day during your renovation to ensure that all trades have access to your property when needed. Please be advised that if you are not home and a trade is unable to enter, a trip charge fee will apply.</li>
-</ul>
-
-<p><em>NOTE: If you are in a condominium, not all the above may apply.</em></p>
-
-<h3 style="color:#333;margin-top:20px;">Washroom Access</h3>
-<p>During the period of work on your home, we will require a functional bathroom for our contractors to access and use. We recognize that not all homeowners will be comfortable having contractors use their personal bathrooms, and therefore offer the following solutions:</p>
-<ul style="padding-left:20px;">
-  <li><strong>No Fee:</strong> If you live in a condo, you can contact your property management to ensure that our contractors have access to the public washroom on your condo property.</li>
-  <li><strong>Fee: $395.00.</strong> If you live in either a condo or a home and do not offer access to a bathroom, we will charge a fee of $395.00 to cover the cost of either a porta potty rental, or cover the time required for our contractors to travel to the closest public washroom.</li>
-</ul>
-
-<p>Please contact your sales representative or project manager with any issues or concerns.</p>
-
-<p>Thank you once again for the opportunity to work in your home.</p>
-
-<br/>
-<p style="color:#444;">
-<strong>TRICOAST RENOVATIONS LTD.</strong><br/>
-10 – 4 Abacus Road<br/>
-Brampton, ON L6T 5J6<br/>
-Tel: (905) 669-7298<br/>
-Email: admin@tricoastrenos.com<br/>
-<a href="http://www.tricoastrenos.com" style="color:#e05c20;">www.tricoastrenos.com</a>
-</p>
-</div>`,
-      }),
+      send: () => openTentativeDialog(),
     },
     {
       key: 'assign_pm',
@@ -1020,6 +955,51 @@ Email: admin@tricoastrenos.com<br/>
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setSendScopeOpen(false)}>Cancel</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Tentative Email Compose Dialog */}
+      <Dialog open={tentativeDialogOpen} onOpenChange={setTentativeDialogOpen}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Mail className="w-4 h-4 text-primary" />
+              Send Tentative Start Email — {quote.customer_name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <div className="flex items-center justify-between text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-2">
+              <span>To: <strong className="text-foreground">{customerEmail}</strong></span>
+              <span>Subject: Tentative Start Date — {renovationType} ({quoteNumber})</span>
+            </div>
+            <div>
+              <Label className="text-xs text-muted-foreground mb-1.5 block">
+                Opening paragraph — edit before sending
+              </Label>
+              <Textarea
+                value={tentativeCustomMessage}
+                onChange={e => setTentativeCustomMessage(e.target.value)}
+                rows={6}
+                className="text-sm resize-none font-mono"
+                placeholder="Edit the opening message..."
+              />
+              <p className="text-xs text-muted-foreground mt-1.5">
+                The standard package list, home guidelines, and washroom access section will be appended automatically.
+              </p>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => setTentativeDialogOpen(false)}>Cancel</Button>
+            <Button
+              size="sm"
+              className="gap-1.5"
+              disabled={sending === 'tentative_email'}
+              onClick={() => sendTentativeEmail(tentativeCustomMessage)}
+            >
+              {sending === 'tentative_email' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              Send Email
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
