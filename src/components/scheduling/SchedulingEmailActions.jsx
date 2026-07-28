@@ -371,7 +371,9 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   };
 
   const buildConfirmationEmailBody = (customMessage) => {
-    const intro = customMessage || `We have you as a confirmed start for **${startDateStr}**.
+    const freshStartDate = getStartDate(quote);
+    const freshStartDateStr = formatDate(freshStartDate);
+    const intro = customMessage || `We have you as a confirmed start for **${freshStartDateStr}**.
 
 We have scheduled delivery for **${startDateStr}** between [TIME INTERVAL].
 
@@ -438,16 +440,18 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
 </div>`;
   };
 
-  const defaultConfirmMessage = `We have you as a confirmed start for **${startDateStr}**.
+  const openConfirmDialog = () => {
+    // Re-derive the start date at open time so it picks up any freshly scheduled date
+    const freshStartDate = getStartDate(quote);
+    const freshStartDateStr = formatDate(freshStartDate);
+    const defaultMessage = `We have you as a confirmed start for **${freshStartDateStr}**.
 
-We have scheduled delivery for **${startDateStr}** between [TIME INTERVAL].
+We have scheduled delivery for **${freshStartDateStr}** between [TIME INTERVAL].
 
 Kindly book the elevator for [DATES/TIMES] for disposal/pick up. Please advise that this is booked and the time the elevator is blocked for us.
 
 Your project manager will meet with you on start date, to go over the job and answer any questions you may have. He will also set up the Bagster garbage bag which I will schedule to be picked up once the job is complete. Please remember that this bag will be picked up within a 5-day window of my selected date.`;
-
-  const openConfirmDialog = () => {
-    setConfirmCustomMessage(defaultConfirmMessage);
+    setConfirmCustomMessage(defaultMessage);
     setConfirmDialogOpen(true);
   };
 
