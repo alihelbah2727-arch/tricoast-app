@@ -36,16 +36,7 @@
     "name"
   ],
   "rls": {
-    "create": {
-      "user_condition": {
-        "role": {
-          "$in": [
-            "admin",
-            "po_orderer"
-          ]
-        }
-      }
-    },
+    "create": true,
     "read": true,
     "update": {
       "user_condition": {
