@@ -134,6 +134,8 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const handleCreateMaterial = async () => {
     if (!newMaterialName.trim()) return;
     const created = await base44.entities.Material.create({ name: newMaterialName.trim(), material_type: 'Finished' });
+    // Update the cache immediately so the new material appears in the dropdown
+    queryClient.setQueryData(['materials'], (old = []) => [...old, created]);
     queryClient.invalidateQueries({ queryKey: ['materials'] });
     if (addingFor !== null) updateRow(addingFor, 'material', created.name);
     setNewMaterialName('');
