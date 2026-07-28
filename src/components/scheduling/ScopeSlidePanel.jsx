@@ -177,6 +177,17 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
     staleTime: 30000,
   });
 
+  const mergedFromIds = quote.merged_from_quote_ids || [];
+  const { data: sourceQuotes = [] } = useQuery({
+    queryKey: ['source-quotes', quote.id],
+    queryFn: async () => {
+      const results = await Promise.all(mergedFromIds.map(id => base44.entities.Quote.get(id)));
+      return results.filter(Boolean);
+    },
+    enabled: mergedFromIds.length > 0,
+    staleTime: 60000,
+  });
+
   const suggestedScheduleDate = (() => {
     const onlineItems = materialLineItems.filter(m => m.quote_id === quote.id && m.source === 'Online' && m.eta);
     if (onlineItems.length === 0) return undefined;
@@ -189,7 +200,7 @@ function ScopePanelContent({ quote, materialLineItems, onSendGeneralLabour, auto
       <ScopePanel
         quote={quote}
         services={services}
-        buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, [])}
+        buildGeneralLabourHtml={() => buildGeneralLabourScopeHtml(quote, services, [], sourceQuotes)}
         onSendGeneralLabour={() => onSendGeneralLabour(quote)}
         onServicesSaved={() => queryClient.invalidateQueries({ queryKey: ['serviceLines', quote.id] })}
         onQuoteUpdate={async (data) => {
