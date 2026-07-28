@@ -52,14 +52,17 @@ export default function ContractorDashboard() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // The name to search for on service line items — prefer the company name
-  const contractorLookupName = resolvedSubcontractor?.name || user?.full_name;
+  // Wait for subcontractor resolution before determining lookup name.
+  // If resolvedSubcontractor is still loading (undefined), hold off — don't fall back to full_name prematurely.
+  const subcontractorResolved = resolvedSubcontractor !== undefined;
+  const contractorLookupName = resolvedSubcontractor?.name || (subcontractorResolved ? user?.full_name : null);
 
   // Fetch all service line items assigned to this contractor
   const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
     queryKey: ['contractorItems', contractorLookupName],
     queryFn: () => base44.entities.ServiceLineItem.filter({ assigned_contractor_name: contractorLookupName }),
-    enabled: !!contractorLookupName,
+    // Only run after subcontractor lookup has resolved, so we use the right name
+    enabled: !!contractorLookupName && subcontractorResolved,
   });
 
   // Get unique quote IDs
@@ -157,7 +160,7 @@ export default function ContractorDashboard() {
     return dates[0] || null;
   };
 
-  const isLoading = loadingItems || loadingQuotes || loadingMaterials;
+  const isLoading = !subcontractorResolved || loadingItems || loadingQuotes || loadingMaterials;
 
   if (isLoading) {
     return (
@@ -255,10 +258,17 @@ export default function ContractorDashboard() {
       {activeTab === 'availability' ? (
         <ContractorAvailability subcontractor={resolvedSubcontractor} />
       ) : groupedByQuote.length === 0 ? (
-        <Card className="p-12 text-center">
-          <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-          <p className="font-semibold text-foreground">No assignments yet</p>
-          <p className="text-sm text-muted-foreground mt-1">You have no scope items assigned to you at this time.</p>
+        <Card className="p-10 text-center space-y-3">
+          <Wrench className="w-10 h-10 text-muted-foreground mx-auto" />
+          <p className="font-semibold text-foreground">No assignments found</p>
+          <p className="text-sm text-muted-foreground">No scope items are currently assigned to your account.</p>
+          <div className="mt-4 text-left bg-muted/50 rounded-lg p-4 text-xs text-muted-foreground space-y-1 max-w-sm mx-auto">
+            <p className="font-semibold text-foreground text-sm mb-2">Diagnostic Info</p>
+            <p><span className="font-medium">Logged in as:</span> {user?.full_name} ({user?.email})</p>
+            <p><span className="font-medium">Matched subcontractor:</span> {resolvedSubcontractor?.name || <span className="text-destructive">None found</span>}</p>
+            <p><span className="font-medium">Looking up assignments for:</span> <span className="font-mono bg-muted px-1 rounded">{contractorLookupName || '—'}</span></p>
+            <p className="pt-1 text-muted-foreground">Make sure the service line item's "Assigned Contractor" name exactly matches the subcontractor company name above.</p>
+          </div>
         </Card>
       ) : (
         groupedByQuote.map(({ quote, items, materials }) => {
