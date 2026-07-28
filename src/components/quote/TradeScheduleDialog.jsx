@@ -7,6 +7,7 @@ import { CalendarDays, Loader2, Bell, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { format, subDays } from 'date-fns';
+import { isBlockedDate, getBlockedReason } from '@/lib/canadianHolidays';
 
 const TRADE_COLORS = {
   Labour:     { bg: 'bg-slate-50',   text: 'text-slate-700',   border: 'border-slate-200' },
@@ -31,9 +32,15 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
   const colors = TRADE_COLORS[trade] || {};
   const materialOrderDate = startDate ? format(subDays(new Date(startDate + 'T12:00:00'), 2), 'MMMM d, yyyy') : null;
 
+  const blockedReason = getBlockedReason(startDate);
+
   const handleSave = async () => {
     if (!startDate) {
       toast.error('Please select a start date');
+      return;
+    }
+    if (isBlockedDate(startDate)) {
+      toast.error(`Cannot schedule on this date: ${blockedReason}`);
       return;
     }
     setSaving(true);
@@ -120,6 +127,13 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
             />
           </div>
 
+          {blockedReason && (
+            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-xs text-red-700">
+              <span className="shrink-0 mt-0.5">⛔</span>
+              <span><strong>Not a working day:</strong> {blockedReason}. Please choose a weekday that is not a statutory holiday.</span>
+            </div>
+          )}
+
           {materialOrderDate && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5 text-xs min-w-0">
               <div className="font-semibold text-amber-800 flex items-center gap-1.5">
@@ -162,7 +176,7 @@ export default function TradeScheduleDialog({ open, onOpenChange, trade, quote, 
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => handleOpenChange(false)}>Cancel</Button>
-          <Button size="sm" onClick={handleSave} disabled={saving || !startDate} className="gap-2">
+          <Button size="sm" onClick={handleSave} disabled={saving || !startDate || !!blockedReason} className="gap-2">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
             {saving ? 'Saving...' : 'Save & Notify'}
           </Button>
