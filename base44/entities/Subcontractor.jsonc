@@ -343,9 +343,6 @@
           "data.email": "{{user.email}}"
         },
         {
-          "data.installer_email": "{{user.email}}"
-        },
-        {
           "user_condition": {
             "role": "admin"
           }
@@ -378,11 +375,6 @@
         {
           "user_condition": {
             "role": "data_admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
           }
         }
       ]
