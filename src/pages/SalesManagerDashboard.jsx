@@ -722,24 +722,28 @@ export default function SalesManagerDashboard() {
                     <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Quote #</th>
                     <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground">Customer</th>
                     <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Total</th>
-                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Cost</th>
-                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Margin</th>
-                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">%</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Est. Cost</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Profit</th>
+                    <th className="text-right px-4 py-3 text-xs font-medium text-muted-foreground">Margin %</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {filteredQuotes.filter(q => q.status === 'Sold' || q.status === 'Sold Paid in Full').map(q => {
                     const report = reports.find(r => r.quote_id === q.id);
-                    const cost = (report?.labour_cost || 0) + (report?.plumbing_cost || 0) + (report?.electrical_cost || 0) + (report?.hvac_cost || 0);
-                    const margin = (q.total || 0) - cost;
-                    const pct = (q.total || 0) > 0 ? ((margin / q.total) * 100).toFixed(1) : 0;
+                    const tradeCosts = (report?.labour_cost || 0) + (report?.plumbing_cost || 0) + (report?.electrical_cost || 0) + (report?.hvac_cost || 0);
+                    const hdFee = ((report?.hd_fee_pct ?? 12.5) / 100) * (q.total || 0);
+                    const disposalFee = report?.disposal_fee ?? 350;
+                    const materialCost = q.material_total || 0;
+                    const cost = tradeCosts + hdFee + disposalFee + materialCost;
+                    const margin = (q.subtotal || q.total || 0) - materialCost - hdFee - disposalFee - tradeCosts;
+                    const pct = (q.subtotal || q.total || 0) > 0 ? ((margin / (q.subtotal || q.total)) * 100).toFixed(1) : 0;
                     return (
                       <tr key={q.id} className="hover:bg-muted/20 transition-colors">
                         <td className="px-5 py-2.5 font-medium">{q.sales_rep_name || '—'}</td>
                         <td className="px-5 py-2.5 text-muted-foreground">{q.quote_number || '—'}</td>
                         <td className="px-5 py-2.5">{q.customer_name}</td>
                         <td className="text-right px-4 py-2.5 font-medium">{formatCurrency(q.total || 0)}</td>
-                        <td className="text-right px-4 py-2.5 text-muted-foreground">{formatCurrency(cost)}</td>
+                        <td className="text-right px-4 py-2.5 text-muted-foreground" title={`Materials: ${formatCurrency(materialCost)} + HD Fee: ${formatCurrency(hdFee)} + Disposal: ${formatCurrency(disposalFee)} + Trade: ${formatCurrency(tradeCosts)}`}>{formatCurrency(cost)}</td>
                         <td className="text-right px-4 py-2.5 font-medium text-emerald-600">{formatCurrency(margin)}</td>
                         <td className="text-right px-4 py-2.5 font-bold">
                           <span className={pct >= 30 ? 'text-emerald-600' : pct >= 15 ? 'text-amber-600' : 'text-red-500'}>{pct}%</span>
