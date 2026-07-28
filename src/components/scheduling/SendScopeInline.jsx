@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Send, Loader2, ChevronDown, UserCheck, Eye, EyeOff } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { buildTradeScopeHtml } from '@/lib/buildTradeScopeHtml';
@@ -43,7 +44,15 @@ export default function SendScopeInline({ quote }) {
   const [savingContractor, setSavingContractor] = useState(false);
   const [selectedContractorName, setSelectedContractorName] = useState('');
   const [showLineAmounts, setShowLineAmounts] = useState(false);
+  const [customMessage, setCustomMessage] = useState('');
   const queryClient = useQueryClient();
+
+  const getDefaultMessage = (trade, quote) => {
+    const startDate = quote.job_start_date
+      ? new Date(quote.job_start_date).toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+      : '[START DATE TBD]';
+    return `Hi,\n\nPlease find the ${trade} scope of work attached for ${quote.customer_name} at ${quote.customer_address || 'the above address'}.\n\nConfirmed start date: ${startDate}\n\nPlease review and confirm your availability for this job.\n\nThank you,\nTri Coast Renovations`;
+  };
 
   const { data: services = [] } = useQuery({
     queryKey: ['service-line-items', quote.id],
@@ -70,6 +79,11 @@ export default function SendScopeInline({ quote }) {
     const withContractor = tradeItems.find(s => s.assigned_contractor_name);
     setSelectedContractorName(withContractor?.assigned_contractor_name || '');
   }, [selectedTrade, services, scopeLineItems]);
+
+  // Reset custom message when trade changes so it reflects the new trade
+  useEffect(() => {
+    setCustomMessage(getDefaultMessage(selectedTrade, quote));
+  }, [selectedTrade, quote.id]);
 
   const tradeContractors = contractors.filter(c => c.trade === selectedTrade || c.trade === 'Multiple');
   const assignedContractor = contractors.find(c => c.name === selectedContractorName) || 
@@ -128,6 +142,7 @@ export default function SendScopeInline({ quote }) {
         attachQuotePdf: false,
         photoAttachments: [],
         htmlContent,
+        message: customMessage,
         subject: `${quote.quote_number} - ${selectedTrade} Scope (${option.label})`,
       });
       if (res.data?.success) {
@@ -193,6 +208,18 @@ export default function SendScopeInline({ quote }) {
         onChange={e => setEmail(e.target.value)}
         className="h-8 text-xs"
       />
+
+      {/* Custom message */}
+      <div className="space-y-1">
+        <label className="text-xs text-muted-foreground">Message to contractor</label>
+        <Textarea
+          value={customMessage}
+          onChange={e => setCustomMessage(e.target.value)}
+          rows={5}
+          className="text-xs resize-none"
+          placeholder="Enter a message to include in the email..."
+        />
+      </div>
 
       {/* Line amounts toggle (applies to Totals & Mgmt Fee) */}
       <button
