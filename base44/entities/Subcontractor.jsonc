@@ -343,6 +343,9 @@
           "data.email": "{{user.email}}"
         },
         {
+          "data.installer_email": "{{user.email}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -383,6 +386,9 @@
       "$or": [
         {
           "data.email": "{{user.email}}"
+        },
+        {
+          "data.installer_email": "{{user.email}}"
         },
         {
           "user_condition": {
