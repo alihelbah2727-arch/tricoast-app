@@ -265,7 +265,7 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{greeting()}, {user?.full_name ? user.full_name.split(' ')[0].charAt(0).toUpperCase() + user.full_name.split(' ')[0].slice(1) : 'there'} 👋</h1>
+          <h1 className="text-2xl font-bold">{greeting()}, {user?.full_name ? user.full_name.split(' ')[0].replace(/[._]/g, ' ').trim().split(' ')[0].charAt(0).toUpperCase() + user.full_name.split(' ')[0].replace(/[._]/g, ' ').trim().split(' ')[0].slice(1) : 'there'} 👋</h1>
           <p className="text-sm text-muted-foreground mt-1">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
           {isSalesManager && managerRegion && (
             <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 mt-1 inline-block">Region: {managerRegion}</span>
