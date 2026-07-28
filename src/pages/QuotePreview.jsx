@@ -740,19 +740,10 @@ export default function QuotePreview() {
 
       const emailBody = `${formattedVerbiage}${viewButtonHtml}${attachmentLinksHtml}`;
 
-      // Generate and store a PDF snapshot at send time so Email Logs can show the exact version sent
-      let snapshotPdfUrl = '';
-      try {
-        const pdfRes = await base44.functions.invoke('getQuotePdfUrl', { quote_id: quote.id });
-        snapshotPdfUrl = pdfRes.data?.file_url || '';
-      } catch {}
-
       await base44.functions.invoke('sendQuoteEmail', {
         recipients,
         subject: `Your Quote from Tri Coast Renovations — ${quote.quote_number}`,
         body: emailBody,
-        attachment_url: snapshotPdfUrl || undefined,
-        attachment_name: snapshotPdfUrl ? `quote-${quote.quote_number}.pdf` : undefined,
         quote_id: quote.id,
         quote_number: quote.quote_number,
         customer_name: quote.customer_name,
