@@ -114,7 +114,7 @@ export default function Dashboard() {
   const { data: approvals = [] } = useQuery({
     queryKey: ['approvals-home-kpi'],
     queryFn: () => base44.entities.Quote.filter({ approval_status: 'pending_approval' }, '-created_date', 100),
-    enabled: !!user && isAdmin,
+    enabled: !!user && (isAdmin || isSalesManager),
     staleTime: 60000,
   });
 
@@ -357,7 +357,7 @@ export default function Dashboard() {
               color="bg-amber-100 text-amber-700"
               onClick={() => setSoldDrilldownOpen(true)}
             />
-            {isAdmin && (
+            {(isAdmin || isSalesManager) && (
               <StatCard
                 label="Pending Approvals"
                 value={approvals.length}
@@ -365,16 +365,6 @@ export default function Dashboard() {
                 icon={ShieldCheck}
                 color={approvals.length > 0 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}
                 onClick={() => setApprovalsDrilldownOpen(true)}
-              />
-            )}
-            {isSalesManager && !isAdmin && (
-              <StatCard
-                label="Incomplete POs"
-                value={kpis.incompleteOrders.length}
-                sub="Material orders pending"
-                icon={PackageSearch}
-                color="bg-purple-100 text-purple-700"
-                to="/purchasing"
               />
             )}
           </div>
