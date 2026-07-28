@@ -262,7 +262,7 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
     if (!quoteId) return;
     setCallingCustomer(quoteId);
     try {
-      const updates = { called_tentative_start: true };
+      const updates = { called_customer: true };
       if (note?.trim()) {
         const q = quotes.find(q => q.id === quoteId);
         const existingNotes = q?.scheduling_notes || [];
@@ -274,7 +274,7 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
       }
       await base44.entities.Quote.update(quoteId, updates);
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
-      toast.success('Marked as called — tentative start');
+      toast.success('Marked as called — customer contacted');
     } catch { toast.error('Failed to update'); }
     setCallingCustomer(null);
     setCallDialogQuote(null);
