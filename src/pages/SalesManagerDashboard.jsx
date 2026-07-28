@@ -171,7 +171,9 @@ export default function SalesManagerDashboard() {
   const soldQuotes = filteredAllSold.length;
   const totalRevenue = filteredAllSold.reduce((s, q) => s + (q.total || 0), 0);
   const avgDealSize = soldQuotes > 0 ? totalRevenue / soldQuotes : 0;
-  const conversionRate = totalLeads > 0 ? Math.round((soldQuotes / totalLeads) * 100) : 0;
+  const soldLeadIds = useMemo(() => new Set(filteredAllSold.map(q => q.lead_id).filter(Boolean)), [filteredAllSold]);
+  const convertedLeads = filteredLeads.filter(l => soldLeadIds.has(l.id)).length;
+  const conversionRate = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 100) : 0;
   const activeQuoteValue = filteredQuotes.filter(q => !['Sold', 'Sold Paid in Full', 'Merged'].includes(q.status)).reduce((s, q) => s + (q.total || 0), 0);
   const pipelineCoverage = totalRevenue > 0 ? (activeQuoteValue / totalRevenue).toFixed(1) : '—';
 
@@ -191,7 +193,9 @@ export default function SalesManagerDashboard() {
       const repSold = filteredAllSold.filter(q => q.sales_rep_email === rep.email);
       const repRevenue = repSold.reduce((s, q) => s + (q.total || 0), 0);
       const linkedLeadsFromQuotes = repQuotes.filter(q => q.lead_id).length;
-      const repConversion = repLeads.length > 0 ? Math.round((repSold.length / repLeads.length) * 100) : 0;
+      const repSoldLeadIds = new Set(repSold.map(q => q.lead_id).filter(Boolean));
+      const repConvertedLeads = repLeads.filter(l => repSoldLeadIds.has(l.id)).length;
+      const repConversion = repLeads.length > 0 ? Math.round((repConvertedLeads / repLeads.length) * 100) : 0;
       const repCommissionTotal = repSold.reduce((s, q) => {
         const r = reports.find(r => r.quote_id === q.id);
         return s + (r ? (r.commission_paid_1 || 0) + (r.commission_paid_2 || 0) + (r.commission_paid_3 || 0) : 0);
@@ -358,7 +362,7 @@ export default function SalesManagerDashboard() {
         <KPICard icon={Users} label="Total Leads" value={totalLeads} sub={`${pipelineStats.sold} sold`} color="text-blue-600" bgColor="bg-blue-50" />
         <KPICard icon={FileSignature} label="Total Quotes" value={totalQuotes} sub={`${soldQuotes} closed`} color="text-indigo-600" bgColor="bg-indigo-50" />
         <KPICard icon={DollarSign} label="Revenue" value={formatCurrency(totalRevenue)} sub="from sold quotes" color="text-emerald-600" bgColor="bg-emerald-50" />
-        <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub="lead to sold" color="text-blue-600" bgColor="bg-blue-50" />
+        <KPICard icon={Percent} label="Conversion" value={`${conversionRate}%`} sub={`${convertedLeads} of ${totalLeads} leads`} color="text-blue-600" bgColor="bg-blue-50" />
         <KPICard icon={TrendingUp} label="Avg Deal" value={formatCurrency(avgDealSize)} sub="per sold quote" color="text-purple-600" bgColor="bg-purple-50" />
         <KPICard icon={BarChart2} label="Pipeline" value={`${pipelineCoverage}x`} sub="open vs closed" color="text-amber-600" bgColor="bg-amber-50" />
         <KPICard
