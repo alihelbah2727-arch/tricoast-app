@@ -3,7 +3,7 @@ import { format, isToday, parseISO, isThisWeek } from 'date-fns';
 import {
   CalendarDays, CheckCircle2, Clock, AlertTriangle, Package,
   ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText,
-  ArrowRight, Loader2
+  ArrowRight, Loader2, Phone
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
@@ -185,6 +185,7 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
+  const [callingCustomer, setCallingCustomer] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: leads = [] } = useQuery({
@@ -209,6 +210,16 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
     setMarkingActioned(null);
   };
 
+  const markCalledTentative = async (quoteId) => {
+    setCallingCustomer(quoteId);
+    try {
+      await base44.entities.Quote.update(quoteId, { called_tentative_start: true });
+      queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
+      toast.success('Marked as called — tentative start');
+    } catch { toast.error('Failed to update'); }
+    setCallingCustomer(null);
+  };
+
   const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
   const rawPending = buildPendingItems({ quotes, payment1VerifiedByQuote, materialEtaByQuote, leadByQuoteId });
 
@@ -223,8 +234,9 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
       ]};
     }
     if (item.id.startsWith('schedule-')) {
+      const quoteId = item.id.replace('schedule-', '');
       return { ...item, actions: [
-        { label: 'View in Actions', icon: ArrowRight, onClick: () => onFilterNeedsAction?.(), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        { label: 'Call Customer', icon: Phone, loading: callingCustomer === quoteId, onClick: () => markCalledTentative(quoteId), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
       ]};
     }
     if (item.id.startsWith('eta-')) {
