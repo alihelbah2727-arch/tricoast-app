@@ -32,7 +32,8 @@ Deno.serve(async (req) => {
       });
 
       // Send email to rep
-      const emailBody = generateEmailHTML(rep.full_name, pendingQuotes, deadlineAlerts);
+      const repDisplayName = rep.full_name || rep.email.split('@')[0];
+      const emailBody = generateEmailHTML(repDisplayName, pendingQuotes, deadlineAlerts);
       
       try {
         await base44.integrations.Core.SendEmail({
