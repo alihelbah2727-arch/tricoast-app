@@ -761,8 +761,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                 <div className="border-t bg-muted/10 p-4 space-y-4 overflow-hidden w-full">
                   <div className="space-y-2 w-full">
                     <div className="grid grid-cols-12 gap-1 text-xs font-semibold text-muted-foreground px-1 min-w-0">
-                      <div className="col-span-5 min-w-0 truncate">Line Item</div>
-                      <div className="col-span-4 min-w-0 truncate">Description</div>
+                      <div className="col-span-9 min-w-0 truncate">Description</div>
                       <div className="col-span-1 text-center truncate">Qty</div>
                       {showFinancials && <div className="col-span-1 text-center truncate">Price</div>}
                       {showFinancials && showLineAmounts && <div className="col-span-1 text-right truncate">Total</div>}
@@ -778,7 +777,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                         <div key={idx} className={`rounded-lg p-2 border space-y-1.5 w-full min-w-0 ${item._scopeOnly ? 'bg-amber-50 border-amber-200' : 'bg-white border-border/50'}`}>
                           {item._scopeOnly && <div className="text-xs text-amber-600 font-medium">Reporting only — not in quote builder</div>}
                           <div className="grid grid-cols-12 gap-1 items-start min-w-0 w-full">
-                            <div className="col-span-5 min-w-0 overflow-hidden">
+                            <div className="hidden">
                               <textarea
                                 value={item.line_item_name}
                                 onChange={e => updateItem(trade, idx, 'line_item_name', e.target.value)}
@@ -787,7 +786,7 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
                                 className="w-full min-h-[2.25rem] px-2 py-1 rounded-md border border-input bg-transparent text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none"
                               />
                             </div>
-                            <div className="col-span-4 min-w-0 overflow-hidden">
+                            <div className="col-span-9 min-w-0 overflow-hidden">
                               <textarea
                                 value={parseScopeDesc(item)[trade] ?? (getScopeDesc(item, trade))}
                                 onChange={e => {
