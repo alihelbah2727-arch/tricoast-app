@@ -115,7 +115,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newMaterialName, setNewMaterialName] = useState('');
   const [addingFor, setAddingFor] = useState(null);
-  const [creatingAddon, setCreatingAddon] = useState(null);
+  const [creatingAddon, setCreatingAddon] = useState(false);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [etaChangeDialog, setEtaChangeDialog] = useState(null); // { idx, oldEta, newEta, materialName }
 
@@ -172,23 +172,42 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
 
   const removeRow = (idx) => setMaterialItems(prev => prev.filter((_, i) => i !== idx));
 
-  const createAfsAddonQuote = async (idx, afsValue) => {
-    const item = materialItems[idx];
-    if (!afsValue || afsValue <= 0 || !parentQuote || !quoteId || quoteId === 'new') return;
-    const qty = item.quantity || 1;
-    const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
-    const afsTotal = afsValue * qty;
-    const diff = Math.abs(afsTotal - originalVal);
-    if (diff <= 0) return;
+  const createAfsAddonQuote = async (updatedItems) => {
+    if (!parentQuote || !quoteId || quoteId === 'new') return;
+
+    // Collect all items that have an AFS price set with a non-zero diff
+    const afsItems = updatedItems.filter(item => {
+      const afsVal = parseFloat(item.price_per_unit_sold) || 0;
+      if (afsVal <= 0) return false;
+      const qty = item.quantity || 1;
+      const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+      const diff = Math.abs(afsVal * qty - originalVal);
+      return diff > 0;
+    });
+    if (afsItems.length === 0) return;
+
+    // Check if an AFS Add-on already exists for this quote
     const existingAddons = await base44.entities.Quote.filter({ parent_quote_id: quoteId });
-    const alreadyExists = existingAddons.some(q => q.renovation_type === 'AFS Add-on' && q.notes?.includes(item.material));
-    if (alreadyExists) return;
-    setCreatingAddon(idx);
+    const existingAfsAddon = existingAddons.find(q => q.renovation_type === 'AFS Add-on');
+    if (existingAfsAddon) return; // already created, don't duplicate
+
+    setCreatingAddon(true);
     try {
       const taxRate = parentQuote.tax_rate || 13;
-      const subtotal = diff;
-      const taxAmount = subtotal * (taxRate / 100);
-      const total = subtotal + taxAmount;
+      const totalDiff = afsItems.reduce((sum, item) => {
+        const qty = item.quantity || 1;
+        const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+        return sum + Math.abs((parseFloat(item.price_per_unit_sold) || 0) * qty - originalVal);
+      }, 0);
+      const taxAmount = totalDiff * (taxRate / 100);
+      const total = totalDiff + taxAmount;
+      const notesLines = afsItems.map(item => {
+        const qty = item.quantity || 1;
+        const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+        const afsTotal = (parseFloat(item.price_per_unit_sold) || 0) * qty;
+        const diff = Math.abs(afsTotal - originalVal);
+        return `${item.material} (${item.sku || ''}): Original $${originalVal.toFixed(2)}, AFS $${afsTotal.toFixed(2)}, Diff $${diff.toFixed(2)}`;
+      });
       const addonQuote = await base44.entities.Quote.create({
         quote_number: generateQuoteNumber(),
         parent_quote_id: quoteId,
@@ -207,28 +226,35 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
         quote_date: new Date().toISOString().split('T')[0],
         status: 'Pending',
         tax_rate: taxRate,
-        service_total: diff,
+        service_total: totalDiff,
         material_total: 0,
-        subtotal,
+        subtotal: totalDiff,
         tax_amount: taxAmount,
         total,
-        notes: `AFS Add-on for material: ${item.material} (${item.sku || ''}). Original value: $${originalVal.toFixed(2)}, AFS price: $${afsTotal.toFixed(2)}, Difference: $${diff.toFixed(2)}.`,
+        notes: `AFS Add-on:\n${notesLines.join('\n')}`,
       });
-      await base44.entities.ServiceLineItem.create({
-        quote_id: addonQuote.id,
-        category: 'AFS Adjustment',
-        service_type: 'AFS Adjustment',
-        line_item_name: `AFS Adjustment — ${item.material}`,
-        description: `Price after signing adjustment for ${item.material} (SKU: ${item.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}.`,
-        quantity: 1,
-        unit_price: diff,
-        total_price: diff,
-        is_custom: false,
-        is_optional: false,
-        approval_status: 'N/A',
-      });
+      // Create one service line item per AFS material
+      await Promise.all(afsItems.map(item => {
+        const qty = item.quantity || 1;
+        const originalVal = (item.retail || 0) > 0 ? item.retail : (item.total_allowance || 0);
+        const afsTotal = (parseFloat(item.price_per_unit_sold) || 0) * qty;
+        const diff = Math.abs(afsTotal - originalVal);
+        return base44.entities.ServiceLineItem.create({
+          quote_id: addonQuote.id,
+          category: 'AFS Adjustment',
+          service_type: 'AFS Adjustment',
+          line_item_name: `AFS Adjustment — ${item.material}`,
+          description: `Price after signing adjustment for ${item.material} (SKU: ${item.sku || 'N/A'}). Original: $${originalVal.toFixed(2)}, AFS: $${afsTotal.toFixed(2)}.`,
+          quantity: 1,
+          unit_price: diff,
+          total_price: diff,
+          is_custom: false,
+          is_optional: false,
+          approval_status: 'N/A',
+        });
+      }));
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      toast.success(`Add-on contract created for AFS adjustment on "${item.material}"`, {
+      toast.success(`AFS add-on contract created (${afsItems.length} item${afsItems.length > 1 ? 's' : ''})`, {
         action: { label: 'View', onClick: () => window.open(`/quote/${addonQuote.id}`, '_blank') },
       });
     } catch (e) {
@@ -515,7 +541,7 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                       <div>
                         <label className="text-xs text-muted-foreground mb-1 block">
                           AFS Unit Price
-                          {creatingAddon === idx && <span className="ml-1 text-amber-600 text-xs font-normal">Creating...</span>}
+                          {creatingAddon && <span className="ml-1 text-amber-600 text-xs font-normal">Creating...</span>}
                         </label>
                         <Input
                           className="h-8 text-xs"
@@ -525,7 +551,13 @@ export default function MaterialLines({ materialItems, setMaterialItems, hidePri
                           onBlur={e => {
                             const val = parseFloat(e.target.value) || 0;
                             updateRow(idx, 'price_per_unit_sold', val);
-                            if (val > 0) createAfsAddonQuote(idx, val);
+                            if (val > 0) {
+                              // Pass updated items (with this row's new AFS value) to the consolidator
+                              const updated = materialItems.map((m, i) =>
+                                i === idx ? { ...m, price_per_unit_sold: val } : m
+                              );
+                              createAfsAddonQuote(updated);
+                            }
                           }}
                           readOnly={readOnly} disabled={readOnly}
                         />
