@@ -497,6 +497,7 @@ export default function QuotesDashboard() {
                   {!isPurchaser && <th className="text-right text-xs font-semibold text-muted-foreground px-2 py-3 w-[90px]">Total</th>}
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[100px]">Payments</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground px-2 py-3 w-[85px]">Date</th>
+                  {/* Date = Sold date for Sold quotes, Quote date otherwise */}
                 </tr>
               </thead>
               <tbody>
