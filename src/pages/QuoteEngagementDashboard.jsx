@@ -41,7 +41,7 @@ export default function QuoteEngagementDashboard() {
 
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
-  const [filterEngagement, setFilterEngagement] = useState('opened');
+  const [filterEngagement, setFilterEngagement] = useState('all');
   const [sortCol, setSortCol] = useState('lastView');
   const [sortDir, setSortDir] = useState('desc');
 
@@ -59,7 +59,7 @@ export default function QuoteEngagementDashboard() {
   });
 
   const activeQuotes = useMemo(() =>
-    quotes.filter(q => q.status === 'Sent'),
+    quotes.filter(q => !['Cancelled', 'Merged'].includes(q.status)),
     [quotes]
   );
 
