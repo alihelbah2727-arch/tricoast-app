@@ -287,8 +287,7 @@ export default function ContractorDashboard() {
                             return (
                               <div key={item.id || i} className="flex items-start justify-between gap-3">
                                 <div className="flex-1 min-w-0">
-                                  <span className="font-medium text-sm text-foreground">{item.line_item_name}</span>
-                                  {desc && <p className="text-sm text-muted-foreground leading-relaxed mt-0.5">{desc}</p>}
+                                  {desc && <p className="text-sm text-foreground leading-relaxed">{desc}</p>}
                                   {item.contractor_notes && (
                                     <div className="mt-1 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
                                       <span className="font-semibold">Notes: </span>{item.contractor_notes}
