@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText, X, ClipboardList, TrendingUp } from 'lucide-react';
+import { Wrench, MapPin, Calendar, User, CheckCircle2, Clock, AlertCircle, Package, Camera, Loader2, ExternalLink, Trash2, BarChart3, FileText, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import ContractorAvailability from '@/components/contractors/ContractorAvailability';
@@ -52,17 +52,14 @@ export default function ContractorDashboard() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Wait for subcontractor resolution before determining lookup name.
-  // If resolvedSubcontractor is still loading (undefined), hold off — don't fall back to full_name prematurely.
-  const subcontractorResolved = resolvedSubcontractor !== undefined;
-  const contractorLookupName = resolvedSubcontractor?.name || (subcontractorResolved ? user?.full_name : null);
+  // The name to search for on service line items — prefer the company name
+  const contractorLookupName = resolvedSubcontractor?.name || user?.full_name;
 
   // Fetch all service line items assigned to this contractor
   const { data: assignedItems = [], isLoading: loadingItems } = useQuery({
     queryKey: ['contractorItems', contractorLookupName],
     queryFn: () => base44.entities.ServiceLineItem.filter({ assigned_contractor_name: contractorLookupName }),
-    // Only run after subcontractor lookup has resolved, so we use the right name
-    enabled: !!contractorLookupName && subcontractorResolved,
+    enabled: !!contractorLookupName,
   });
 
   // Get unique quote IDs
@@ -141,26 +138,9 @@ export default function ContractorDashboard() {
   const groupedByQuote = quoteIds.map(qid => ({
     quote: quotesMap[qid],
     items: assignedItems.filter(i => i.quote_id === qid),
-    materials: allMaterials.filter(m => m.quote_id === qid && m.material),
   })).filter(g => g.quote);
 
-  // Active = Sold or Sold Paid in Full
-  const activeProjects = groupedByQuote.filter(g => g.quote.status === 'Sold' || g.quote.status === 'Sold Paid in Full');
-  const totalMaterials = allMaterials.filter(m => m.material).length;
-  const receivedMaterials = allMaterials.filter(m => m.material && m.received_on_site).length;
-
-  // Helper: get job start date for a quote
-  const getJobStartDate = (quote) => {
-    if (quote.job_start_date) return quote.job_start_date;
-    const tradeDates = quote.trade_start_dates || {};
-    const dates = Object.values(tradeDates)
-      .map(v => (typeof v === 'object' && v?.date ? v.date : v))
-      .filter(Boolean)
-      .sort();
-    return dates[0] || null;
-  };
-
-  const isLoading = !subcontractorResolved || loadingItems || loadingQuotes || loadingMaterials;
+  const isLoading = loadingItems || loadingQuotes || loadingMaterials;
 
   if (isLoading) {
     return (
@@ -221,120 +201,50 @@ export default function ContractorDashboard() {
         </div>
       </div>
 
-      {/* Summary KPI Bar — only show on work tab */}
-      {activeTab === 'work' && groupedByQuote.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-xl border bg-card p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10"><ClipboardList className="w-4 h-4 text-primary" /></div>
-            <div>
-              <p className="text-xs text-muted-foreground">Total Projects</p>
-              <p className="text-xl font-bold">{groupedByQuote.length}</p>
-            </div>
-          </div>
-          <div className="rounded-xl border bg-card p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-emerald-100"><CheckCircle2 className="w-4 h-4 text-emerald-600" /></div>
-            <div>
-              <p className="text-xs text-muted-foreground">Active Jobs</p>
-              <p className="text-xl font-bold">{activeProjects.length}</p>
-            </div>
-          </div>
-          <div className="rounded-xl border bg-card p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-100"><Package className="w-4 h-4 text-blue-600" /></div>
-            <div>
-              <p className="text-xs text-muted-foreground">Scope Items</p>
-              <p className="text-xl font-bold">{assignedItems.length}</p>
-            </div>
-          </div>
-          <div className="rounded-xl border bg-card p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-amber-100"><TrendingUp className="w-4 h-4 text-amber-600" /></div>
-            <div>
-              <p className="text-xs text-muted-foreground">Materials Received</p>
-              <p className="text-xl font-bold">{totalMaterials > 0 ? `${receivedMaterials}/${totalMaterials}` : '—'}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {activeTab === 'availability' ? (
         <ContractorAvailability subcontractor={resolvedSubcontractor} />
       ) : groupedByQuote.length === 0 ? (
-        <Card className="p-10 text-center space-y-3">
-          <Wrench className="w-10 h-10 text-muted-foreground mx-auto" />
-          <p className="font-semibold text-foreground">No assignments found</p>
-          <p className="text-sm text-muted-foreground">No scope items are currently assigned to your account.</p>
-          <div className="mt-4 text-left bg-muted/50 rounded-lg p-4 text-xs text-muted-foreground space-y-1 max-w-sm mx-auto">
-            <p className="font-semibold text-foreground text-sm mb-2">Diagnostic Info</p>
-            <p><span className="font-medium">Logged in as:</span> {user?.full_name} ({user?.email})</p>
-            <p><span className="font-medium">Matched subcontractor:</span> {resolvedSubcontractor?.name || <span className="text-destructive">None found</span>}</p>
-            <p><span className="font-medium">Looking up assignments for:</span> <span className="font-mono bg-muted px-1 rounded">{contractorLookupName || '—'}</span></p>
-            <p className="pt-1 text-muted-foreground">Make sure the service line item's "Assigned Contractor" name exactly matches the subcontractor company name above.</p>
-          </div>
+        <Card className="p-12 text-center">
+          <Wrench className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+          <p className="font-semibold text-foreground">No assignments yet</p>
+          <p className="text-sm text-muted-foreground mt-1">You have no scope items assigned to you at this time.</p>
         </Card>
       ) : (
-        groupedByQuote.map(({ quote, items, materials }) => {
+        groupedByQuote.map(({ quote, items }) => {
           const statusConfig = STATUS_CONFIG[quote.status] || STATUS_CONFIG['In-progress'];
           const StatusIcon = statusConfig.icon;
-          const jobStartDate = getJobStartDate(quote);
-          const trades = [...new Set(items.map(i => i.assigned_contractor_trade).filter(Boolean))];
-          const matReceived = materials.filter(m => m.received_on_site).length;
-          const matTotal = materials.length;
-          const matPct = matTotal > 0 ? Math.round((matReceived / matTotal) * 100) : null;
           return (
             <Card key={quote.id} className="overflow-hidden">
               {/* Project Header */}
-              <div className="px-6 py-4 border-b bg-muted/30">
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-sm font-semibold text-primary">{quote.quote_number}</span>
-                      <span className="text-muted-foreground">·</span>
-                      <span className="font-semibold text-foreground">{quote.renovation_type}</span>
+              <div className="px-6 py-4 border-b bg-muted/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-sm font-semibold text-primary">{quote.quote_number}</span>
+                    <span className="text-muted-foreground">·</span>
+                    <span className="font-semibold text-foreground">{quote.renovation_type}</span>
+                  </div>
+                  <div className="flex items-center gap-4 mt-1 flex-wrap">
+                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <User className="w-3.5 h-3.5" />
+                      {quote.customer_name}
                     </div>
-                    <div className="flex items-center gap-4 mt-1 flex-wrap">
+                    {quote.customer_address && (
                       <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                        <User className="w-3.5 h-3.5" />
-                        {quote.customer_name}
+                        <MapPin className="w-3.5 h-3.5" />
+                        {quote.customer_address}
                       </div>
-                      {quote.customer_address && (
-                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {quote.customer_address}
-                        </div>
-                      )}
-                      {jobStartDate && (
-                        <div className="flex items-center gap-1.5 text-sm font-medium text-primary">
-                          <Calendar className="w-3.5 h-3.5" />
-                          Start: {format(new Date(jobStartDate + 'T12:00:00'), 'MMM d, yyyy')}
-                        </div>
-                      )}
-                    </div>
-                    {/* Scope + Materials summary row */}
-                    <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-                      {trades.map(trade => {
-                        const tc = SCOPE_COLORS[trade] || SCOPE_COLORS['Labour'];
-                        const count = items.filter(i => i.assigned_contractor_trade === trade).length;
-                        return (
-                          <span key={trade} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${tc.bg} ${tc.text} ${tc.border}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${tc.dot}`} />
-                            {trade} · {count} item{count !== 1 ? 's' : ''}
-                          </span>
-                        );
-                      })}
-                      {matTotal > 0 && (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                          <Package className="w-3 h-3" />
-                          {matReceived}/{matTotal} materials received
-                          {matPct !== null && (
-                            <span className={`font-bold ${matPct === 100 ? 'text-emerald-600' : 'text-amber-600'}`}>({matPct}%)</span>
-                          )}
-                        </span>
-                      )}
-                    </div>
+                    )}
+                    {quote.quote_date && (
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {format(new Date(quote.quote_date), 'MMM d, yyyy')}
+                      </div>
+                    )}
                   </div>
-                  <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${statusConfig.bg} ${statusConfig.color} shrink-0`}>
-                    <StatusIcon className="w-3.5 h-3.5" />
-                    {statusConfig.label}
-                  </div>
+                </div>
+                <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${statusConfig.bg} ${statusConfig.color} shrink-0`}>
+                  <StatusIcon className="w-3.5 h-3.5" />
+                  {statusConfig.label}
                 </div>
               </div>
 
@@ -395,7 +305,7 @@ export default function ContractorDashboard() {
 
               {/* Materials Section */}
               {(() => {
-                const quoteMaterials = materials;
+                const quoteMaterials = allMaterials.filter(m => m.quote_id === quote.id && m.material);
                 if (quoteMaterials.length === 0) return null;
                 return (
                   <div className="px-6 py-4 border-t bg-slate-50/60">
