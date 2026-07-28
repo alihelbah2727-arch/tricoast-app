@@ -553,12 +553,12 @@ export default function QuotePreview() {
   ${mergedBreakdownHtml}
 
   <!-- Totals -->
-  ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:280px; margin-left:auto;">
-    <table style="width:100%; border-collapse:collapse; font-size:12px;">
-      <tr><td style="color:#666; padding:3px 0;">Subtotal:</td><td style="text-align:right; font-weight:600;">${subtotal.toFixed(2)} <span style="font-weight:400; color:#888;">(+${taxLabel})</span></td></tr>
-    </table>
+  ${!hideTotals ? `<div style="margin-top:16px; border-top:1px solid #d9d9d9; padding-top:12px; max-width:300px; margin-left:auto;">
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">Subtotal (pre-tax)</span><span style="font-weight:600;">$${subtotal.toFixed(2)}</span></div>
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f0f0;font-size:12px;"><span style="color:#666;">${taxLabel} (${taxRate}%)</span><span style="font-weight:600;">$${taxAmount.toFixed(2)}</span></div>
+    <div style="background:#F47920;color:white;padding:10px 14px;border-radius:6px;margin-top:8px;display:flex;justify-content:space-between;font-size:14px;font-weight:800;"><span>TOTAL (incl. ${taxLabel})</span><span>$${total.toFixed(2)}</span></div>
   </div>
-  <div style="color:#666; font-size:11px; margin-top:8px; text-align:right;">Low monthly cost on The Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>` : ''}
+  <div style="margin-top:10px;padding:10px 14px;background:#f0f7ff;border:1px solid #b3d4f5;border-radius:6px;font-size:11px;color:#1B2A4A;">💳 Home Depot Project Loan: <strong>$${monthly.toFixed(2)} per month for 60 months at 8.99% APR</strong> — <a href="https://www.financeit.ca/s/2XdDYg" target="_blank" rel="noopener noreferrer" style="color:#F26522;">Apply here</a></div>` : ''}
 
   ${notesHtml}
   ${afterSoldNotesHtml}
