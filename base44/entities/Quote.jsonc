@@ -428,11 +428,6 @@
       "type": "object",
       "default": {}
     },
-    "trade_contractors": {
-      "type": "object",
-      "default": {},
-      "description": "Assigned contractor per trade \u2014 keys are Labour, Plumbing, Electrical, HVAC; values are {name, email, trade}"
-    },
     "materials_completion_notified": {
       "type": "boolean",
       "default": false

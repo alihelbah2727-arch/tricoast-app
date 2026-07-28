@@ -200,11 +200,16 @@ export default function JobDetailDrawer({ quote, onClose }) {
     enabled: !!quoteId,
   });
 
-  // Trade contractors assigned at the quote level (new system)
-  const tradeContractors = quote?.trade_contractors || {};
-  const contractorList = Object.entries(tradeContractors)
-    .filter(([, c]) => c?.name)
-    .map(([trade, c]) => ({ trade, name: c.name, email: c.email || '' }));
+  // Unique contractors assigned across all service line items
+  const assignedContractors = services
+    .filter(s => s.assigned_contractor_name)
+    .reduce((acc, s) => {
+      const key = `${s.assigned_contractor_name}-${s.assigned_contractor_trade || ''}`;
+      if (!acc[key]) acc[key] = { name: s.assigned_contractor_name, trade: s.assigned_contractor_trade, items: [] };
+      acc[key].items.push(s.line_item_name);
+      return acc;
+    }, {});
+  const contractorList = Object.values(assignedContractors);
 
   if (!quote) return null;
 
@@ -665,16 +670,18 @@ export default function JobDetailDrawer({ quote, onClose }) {
           </Section>
 
           {/* Assigned Contractors */}
-          <Section title={`Trade Contractors (${contractorList.length})`} icon={Wrench} defaultOpen={true}>
+          <Section title={`Assigned Contractors (${contractorList.length})`} icon={Wrench} defaultOpen={true}>
             {contractorList.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic">No contractors assigned. Assign them from the Quote Builder → Services section.</p>
+              <p className="text-xs text-muted-foreground italic">No contractors assigned to this job.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2">
                 {contractorList.map((c, i) => (
                   <div key={i} className="text-xs bg-teal-50 border border-teal-200 rounded-lg p-2.5">
-                    <div className="text-[10px] font-bold text-teal-500 uppercase tracking-wide mb-1">{c.trade}</div>
-                    <div className="font-semibold text-teal-800">{c.name}</div>
-                    {c.email && <div className="text-teal-600 mt-0.5 truncate">{c.email}</div>}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-teal-800">{c.name}</span>
+                      {c.trade && <span className="px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-700 text-xs">{c.trade}</span>}
+                    </div>
+                    <p className="text-teal-600 mt-1 leading-relaxed">{c.items.join(', ')}</p>
                   </div>
                 ))}
               </div>
