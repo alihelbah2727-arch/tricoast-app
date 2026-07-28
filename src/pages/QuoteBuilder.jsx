@@ -49,6 +49,7 @@ import MergeQuotesDialog from '@/components/MergeQuotesDialog';
 import QuoteLabelEditor from '@/components/quote/QuoteLabelEditor';
 import RepAssignPicker from '@/components/quote/RepAssignPicker';
 import CatalogOverviewDialog from '@/components/quote/CatalogOverviewDialog';
+import TradeContractorCards from '@/components/quote/TradeContractorCards';
 
 
 const DEFAULT_RENO_TYPES = ['3PC Bathroom', '4 Piece Bathroom', 'Powder Room', 'Basement Bath New Build', 'Full Kitchen Renovation', 'Miscellaneous Fees', 'Tub to Shower Conversion', 'Tile Install'];
@@ -1518,6 +1519,13 @@ export default function QuoteBuilder() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
+              {!isSalesRep && !isPOOrderer && (
+                <TradeContractorCards
+                  tradeContractors={quote.trade_contractors || {}}
+                  onChange={val => setQuote(p => ({ ...p, trade_contractors: val }))}
+                  readOnly={isSold && !isAdmin}
+                />
+              )}
               <ServiceLines serviceItems={serviceItems} setServiceItems={setServiceItems} renovationType={quote.renovation_type} region={quote.region} isSalesRep={isSalesRep} isPOOrderer={isPOOrderer} hidePrices={hideprices} salesRepPriceAdjustment={salesRepUser?.service_price_adjustment_pct || 0} readOnly={isSold && !isAdmin} canBypassApproval={isAdmin || !!salesRepUser?.can_bypass_custom_approval || !!currentUserProfile?.can_bypass_custom_approval} />
             </div>
           </CollapsibleContent>
