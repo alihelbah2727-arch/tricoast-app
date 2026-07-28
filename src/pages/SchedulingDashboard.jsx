@@ -408,6 +408,9 @@ export default function SchedulingDashboard() {
   const allDistricts = useMemo(() => ['All', ...new Set(statusQuotes.map(q => q.district).filter(Boolean))].sort(), [statusQuotes]);
 
   const isActioned = (q) => {
+    if (q.status === 'Sold Paid in Full') return true;
+    const r = quoteReports.find(r => r.quote_id === q.id);
+    if (r?.payment_3_verified) return true;
     const dates = q.trade_start_dates || {};
     const vals = Object.values(dates).filter(v => v);
     return vals.length > 0;
