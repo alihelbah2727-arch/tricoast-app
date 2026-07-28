@@ -49,7 +49,10 @@ Deno.serve(async (req) => {
     if (!recipients.length) return Response.json({ error: 'No recipients provided' }, { status: 400 });
 
     const emailSubject = subject || `Contract for Signing – ${quoteNumber}`;
-    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: user.full_name, replyTo: user.email });
+    const displayName = user.full_name
+      ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim()
+      : 'Tri Coast Renovations';
+    await sendViaResend({ recipients, subject: emailSubject, verbiage, fromName: displayName, replyTo: user.email });
 
     await base44.asServiceRole.entities.EmailLog.create({
       type: 'contract',

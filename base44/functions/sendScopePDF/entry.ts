@@ -178,7 +178,7 @@ ${scopeGroupsHtml}${materialsHtml}
       </div>`;
 
     const resendPayload = {
-      from: `${user.full_name || 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
+      from: `${user.full_name ? user.full_name.replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim() : 'Tri Coast Renovations'} <noreply@tricoast-os.com>`,
       to: [toEmail],
       reply_to: user.email,
       subject: `${tradeTitle} – ${quote.quote_number || quoteId}`,
