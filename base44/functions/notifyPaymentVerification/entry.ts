@@ -74,13 +74,12 @@ Deno.serve(async (req) => {
         message,
         read: false,
       }));
-      const recipientName = user.full_name || user.email.split('@')[0];
       promises.push(base44.asServiceRole.integrations.Core.SendEmail({
-      from_name: 'Tri Coast Renovations',
-      to: user.email,
-      subject,
-      body: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-        <p style="margin-bottom: 16px;">Hi ${recipientName},</p>
+        from_name: 'Tri Coast Renovations',
+        to: user.email,
+        subject,
+        body: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+          <p style="margin-bottom: 16px;">Hi ${user.full_name || user.email},</p>
           <p style="margin-bottom: 16px;">Your initial 40% deposit has been successfully verified for Quote ${quoteNumber} — ${customerName}. The TriCoast Renovations team will be confirming and scheduling your project start date. Projects begin within 6-8 weeks from the time we have a finalized finish materials list.</p>
           <p style="margin-bottom: 16px;">If you have any questions, please reach out to your project coordinator:</p>
           <p style="margin-bottom: 16px; margin-left: 20px;">
