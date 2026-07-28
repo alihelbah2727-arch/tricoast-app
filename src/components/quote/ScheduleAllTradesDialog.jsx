@@ -35,7 +35,8 @@ const TRADE_COLORS = {
 };
 
 export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, suggestedDate, onSaved }) {
-  const [startDate, setStartDate] = useState(suggestedDate || '');
+  const [applyAllDate, setApplyAllDate] = useState(suggestedDate || '');
+  const [tradeDates, setTradeDates] = useState({});
   const [dateType, setDateType] = useState('tentative');
   const [saving, setSaving] = useState(false);
   const [selectedTrades, setSelectedTrades] = useState(['Labour']);
@@ -63,10 +64,25 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     enabled: !!quote?.id && open,
   });
 
+  // When applyAllDate changes, push it to all currently selected trades
+  const handleApplyAllDate = (date) => {
+    setApplyAllDate(date);
+    setTradeDates(prev => {
+      const next = { ...prev };
+      selectedTrades.forEach(t => { next[t] = date; });
+      return next;
+    });
+  };
+
   const toggleTrade = (trade) => {
-    setSelectedTrades(prev =>
-      prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade]
-    );
+    setSelectedTrades(prev => {
+      const next = prev.includes(trade) ? prev.filter(t => t !== trade) : [...prev, trade];
+      // Seed the new trade's date with applyAllDate if set
+      if (!prev.includes(trade) && applyAllDate) {
+        setTradeDates(d => ({ ...d, [trade]: applyAllDate }));
+      }
+      return next;
+    });
   };
 
   const handleContractorChange = (trade, contractorName) => {
@@ -76,32 +92,37 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
     }));
   };
 
-  const materialOrderDate = startDate
-    ? format(subDays(new Date(startDate + 'T12:00:00'), 2), 'MMMM d, yyyy')
+  const handleTradeDate = (trade, date) => {
+    setTradeDates(prev => ({ ...prev, [trade]: date }));
+  };
+
+  // For the Labour trade (first selected), use for material order date hint
+  const firstTradeDate = tradeDates[selectedTrades[0]] || '';
+  const materialOrderDate = firstTradeDate
+    ? format(subDays(new Date(firstTradeDate + 'T12:00:00'), 2), 'MMMM d, yyyy')
     : null;
 
-  const blockedReason = getBlockedReason(startDate);
-
   const handleSave = async () => {
-    if (!startDate) {
-      toast.error('Please select a start date');
-      return;
-    }
-    if (isBlockedDate(startDate)) {
-      toast.error(`Cannot schedule on this date: ${blockedReason}`);
-      return;
-    }
     if (selectedTrades.length === 0) {
       toast.error('Please select at least one trade');
       return;
     }
+    const missingDate = selectedTrades.find(t => !tradeDates[t]);
+    if (missingDate) {
+      toast.error(`Please set a start date for ${missingDate}`);
+      return;
+    }
+    const blockedTrade = selectedTrades.find(t => isBlockedDate(tradeDates[t]));
+    if (blockedTrade) {
+      toast.error(`${blockedTrade}: ${getBlockedReason(tradeDates[blockedTrade])}`);
+      return;
+    }
     setSaving(true);
     try {
-      const entry = { date: startDate, type: dateType };
       const existing = quote?.trade_start_dates || {};
       const newDates = { ...existing };
       selectedTrades.forEach(t => {
-        newDates[t] = { ...entry, ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
+        newDates[t] = { date: tradeDates[t], type: dateType, ...(tradeDurations[t] ? { duration_days: tradeDurations[t] } : {}) };
       });
 
       // Auto-check the appropriate scheduling action checkbox
@@ -135,12 +156,12 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
         await Promise.all(contractorUpdates);
       }
 
-      // Notify for each selected trade
+      // Notify for each selected trade with its own date
       await Promise.all(selectedTrades.map(trade =>
         base44.functions.invoke('notifyTradeScheduled', {
           quoteId: quote.id,
           trade,
-          startDate,
+          startDate: tradeDates[trade],
           dateType,
         })
       ));
@@ -148,7 +169,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       const label = dateType === 'tentative' ? 'tentative' : 'confirmed';
       const tradeLabel = selectedTrades.length === 4 ? 'All trades' : selectedTrades.join(', ');
       const assignedCount = Object.values(contractorAssignments).filter(Boolean).length;
-      let successMsg = `${tradeLabel} ${label} start set to ${format(new Date(startDate + 'T12:00:00'), 'MMM d, yyyy')}`;
+      let successMsg = `${tradeLabel} ${label} start dates saved`;
       if (assignedCount > 0) {
         successMsg += ` • ${assignedCount} contractor${assignedCount !== 1 ? 's' : ''} assigned`;
       }
@@ -156,9 +177,10 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
       onSaved?.(newDates);
       setSavedDates(newDates);
 
-      // If tentative date booked, send tentative start email to customer
+      // Use the first trade's date for the tentative customer email
+      const firstDate = tradeDates[selectedTrades[0]];
       if (dateType === 'tentative' && quote?.customer_email) {
-        const startDateStr = format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy');
+        const startDateStr = format(new Date(firstDate + 'T12:00:00'), 'MMMM d, yyyy');
         try {
           await base44.integrations.Core.SendEmail({
             to: quote.customer_email,
@@ -275,7 +297,8 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
 
   const handleOpenChange = (val) => {
     if (!val) {
-      setStartDate(suggestedDate || '');
+      setApplyAllDate(suggestedDate || '');
+      setTradeDates({});
       setDateType('tentative');
       setSelectedTrades(['Labour']);
       setContractorAssignments({});
@@ -309,7 +332,7 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
           </DialogHeader>
           <div className="py-2 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Confirmed start date set to <strong>{format(new Date(startDate + 'T12:00:00'), 'MMMM d, yyyy')}</strong>. Send scope documents to assigned subcontractors:
+              Confirmed start dates saved. Send scope documents to assigned subcontractors:
             </p>
 
             {/* Trades with contractors — ready to send */}
@@ -469,41 +492,77 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             </div>
           </div>
 
-          {/* Contractor assignments for selected trades */}
+          {/* Tentative / Confirmed toggle */}
+          <div className="flex rounded-lg border border-input overflow-hidden text-xs font-medium">
+            <button type="button" onClick={() => setDateType('tentative')}
+              className={`flex-1 py-2 transition-colors ${dateType === 'tentative' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}>
+              Tentative
+            </button>
+            <button type="button" onClick={() => setDateType('confirmed')}
+              className={`flex-1 py-2 border-l border-input transition-colors ${dateType === 'confirmed' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}>
+              Confirmed
+            </button>
+          </div>
+
+          {/* Apply-all date shortcut */}
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">
+              Apply one date to all selected trades (optional)
+            </Label>
+            <Input
+              type="date"
+              value={applyAllDate}
+              onChange={e => handleApplyAllDate(e.target.value)}
+              className="h-9 text-sm"
+              min={format(new Date(), 'yyyy-MM-dd')}
+            />
+          </div>
+
+          {/* Per-trade date + contractor */}
           {selectedTrades.length > 0 && (
-            <div className="space-y-3 pt-3 border-t">
+            <div className="space-y-3 pt-1 border-t">
               <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5" /> Assign Contractors
+                <UserCheck className="w-3.5 h-3.5" /> Date, Contractor & Duration per Trade
               </p>
               {selectedTrades.map(trade => {
-                const c = TRADE_COLORS[trade];
-                const tradeContractors = contractors.filter(
-                  con => (con.trade === trade || con.trade === 'Multiple') && con.is_active
-                );
+                const c = TRADE_COLORS[trade] || { bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
+                const tradeContractors = contractors.filter(con => (con.trade === trade || con.trade === 'Multiple') && con.is_active);
+                const tradeDate = tradeDates[trade] || '';
+                const tradeBlocked = getBlockedReason(tradeDate);
                 return (
-                  <div key={trade} className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
-                    </div>
+                  <div key={trade} className={`rounded-lg border p-3 space-y-2 ${tradeBlocked ? 'border-red-200 bg-red-50/30' : 'border-border bg-muted/10'}`}>
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded ${c.bg} ${c.text}`}>{trade}</span>
+                    {/* Date input */}
+                    <Input
+                      type="date"
+                      value={tradeDate}
+                      onChange={e => handleTradeDate(trade, e.target.value)}
+                      className={`h-8 text-xs ${tradeBlocked ? 'border-red-300' : ''}`}
+                      min={format(new Date(), 'yyyy-MM-dd')}
+                      placeholder="Start date"
+                    />
+                    {tradeBlocked && (
+                      <p className="text-xs text-red-600">⛔ {tradeBlocked}</p>
+                    )}
+                    {/* Contractor */}
                     <Select
                       value={contractorAssignments[trade] || 'none'}
                       onValueChange={(val) => handleContractorChange(trade, val === 'none' ? null : val)}
                     >
                       <SelectTrigger className="h-8 text-xs">
-                        <SelectValue placeholder="Select contractor (optional)" />
+                        <SelectValue placeholder="Contractor (optional)" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">— No contractor —</SelectItem>
                         {tradeContractors.map(con => (
-                          <SelectItem key={con.name} value={con.name}>
-                            {con.name}
-                          </SelectItem>
+                          <SelectItem key={con.name} value={con.name}>{con.name}</SelectItem>
                         ))}
                         {tradeContractors.length === 0 && (
                           <SelectItem disabled value="unavailable">No contractors available</SelectItem>
                         )}
                       </SelectContent>
                     </Select>
+                    {/* Duration */}
                     <div className="flex items-center gap-2">
                       <Input
                         type="number"
@@ -529,57 +588,19 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             </div>
           )}
 
-          {/* Tentative / Confirmed toggle */}
-          <div className="flex rounded-lg border border-input overflow-hidden text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setDateType('tentative')}
-              className={`flex-1 py-2 transition-colors ${dateType === 'tentative' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}
-            >
-              Tentative
-            </button>
-            <button
-              type="button"
-              onClick={() => setDateType('confirmed')}
-              className={`flex-1 py-2 border-l border-input transition-colors ${dateType === 'confirmed' ? 'bg-secondary text-secondary-foreground' : 'bg-transparent text-muted-foreground hover:bg-muted/40'}`}
-            >
-              Confirmed
-            </button>
-          </div>
-
-          <div>
-            <Label className="text-xs text-muted-foreground mb-1.5 block">
-              {dateType === 'tentative' ? 'Tentative' : 'Confirmed'} Start Date
-            </Label>
-            <Input
-              type="date"
-              value={startDate}
-              onChange={e => setStartDate(e.target.value)}
-              className="h-9 text-sm"
-              min={format(new Date(), 'yyyy-MM-dd')}
-            />
-          </div>
-
-          {blockedReason && (
-            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-xs text-red-700">
-              <span className="shrink-0 mt-0.5">⛔</span>
-              <span><strong>Not a working day:</strong> {blockedReason}. Please choose a weekday that is not a statutory holiday.</span>
-            </div>
-          )}
-
           {materialOrderDate && dateType === 'confirmed' && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5 text-xs">
               <div className="font-semibold text-amber-800 flex items-center gap-1.5">
                 <Bell className="w-3.5 h-3.5" /> Notifications that will be sent:
               </div>
               <ul className="space-y-1 text-amber-700 pl-5 list-disc">
-                 {selectedTrades.includes('Labour') && (
-                   <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before start)</li>
-                 )}
-                 {selectedTrades.includes('Labour') && (
-                   <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
-                 )}
-               </ul>
+                {selectedTrades.includes('Labour') && (
+                  <li><strong>PO Orderer:</strong> Order materials by <strong>{materialOrderDate}</strong> (2 days before Labour start)</li>
+                )}
+                {selectedTrades.includes('Labour') && (
+                  <li><strong>Finance:</strong> Verify 2nd payment for quote <strong>{quote?.quote_number}</strong></li>
+                )}
+              </ul>
             </div>
           )}
         </div>
@@ -594,7 +615,6 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
               if (!quote?.id) return;
               setSaving(true);
               try {
-                // Remove dates for the selected trades only
                 const existing = { ...(quote.trade_start_dates || {}) };
                 selectedTrades.forEach(t => delete existing[t]);
                 await base44.entities.Quote.update(quote.id, { trade_start_dates: existing });
@@ -610,9 +630,14 @@ export default function ScheduleAllTradesDialog({ open, onOpenChange, quote, sug
             <Trash2 className="w-3.5 h-3.5" /> Delete Schedule
           </Button>
           <Button variant="outline" size="sm" onClick={() => handleOpenChange(false)}>Cancel</Button>
-          <Button size="sm" onClick={handleSave} disabled={saving || !startDate || selectedTrades.length === 0 || !!blockedReason} className="gap-2 bg-teal-600 hover:bg-teal-700 text-white border-0">
+          <Button
+            size="sm"
+            onClick={handleSave}
+            disabled={saving || selectedTrades.length === 0 || selectedTrades.some(t => !tradeDates[t] || isBlockedDate(tradeDates[t]))}
+            className="gap-2 bg-teal-600 hover:bg-teal-700 text-white border-0"
+          >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarDays className="w-3.5 h-3.5" />}
-            {saving ? 'Saving...' : selectedTrades.length === 4 ? 'Schedule All Trades' : `Schedule ${selectedTrades.length} Trade${selectedTrades.length !== 1 ? 's' : ''}`}
+            {saving ? 'Saving...' : `Schedule ${selectedTrades.length} Trade${selectedTrades.length !== 1 ? 's' : ''}`}
           </Button>
         </DialogFooter>
       </DialogContent>
