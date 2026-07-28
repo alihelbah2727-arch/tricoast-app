@@ -432,15 +432,42 @@
       "default": false,
       "description": "Whether scheduling has called the customer (initial contact)"
     },
+    "called_customer_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when Call Customer was marked done"
+    },
+    "called_customer_by": {
+      "type": "string",
+      "description": "Name/email of user who marked Call Customer done"
+    },
     "called_tentative_start": {
       "type": "boolean",
       "default": false,
       "description": "Whether scheduling has called the customer to communicate a tentative start date"
     },
+    "called_tentative_start_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when Tentative call was marked done"
+    },
+    "called_tentative_start_by": {
+      "type": "string",
+      "description": "Name/email of user who marked Tentative call done"
+    },
     "called_confirmed_start": {
       "type": "boolean",
       "default": false,
       "description": "Whether scheduling has called the customer to communicate a confirmed start date"
+    },
+    "called_confirmed_start_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when Confirmed call was marked done"
+    },
+    "called_confirmed_start_by": {
+      "type": "string",
+      "description": "Name/email of user who marked Confirmed call done"
     },
     "scheduling_notes": {
       "type": "array",

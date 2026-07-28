@@ -354,10 +354,28 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
   const tentativeDone = !!quote.called_tentative_start;
   const confirmedDone = !!quote.called_confirmed_start;
 
+  const actionTimestamps = {
+    call_customer:  { at: quote.called_customer_at,        by: quote.called_customer_by },
+    tentative:      { at: quote.called_tentative_start_at, by: quote.called_tentative_start_by },
+    confirmed:      { at: quote.called_confirmed_start_at, by: quote.called_confirmed_start_by },
+  };
+
   const toggleCallAction = async (key, field, currentValue, label) => {
     setSending(key);
     try {
-      await base44.entities.Quote.update(quote.id, { [field]: !currentValue });
+      const nowIso = new Date().toISOString();
+      const actorName = user?.full_name || user?.email || 'Unknown';
+      const updates = { [field]: !currentValue };
+      if (!currentValue) {
+        // marking done — save timestamp + who
+        updates[`${field}_at`] = nowIso;
+        updates[`${field}_by`] = actorName;
+      } else {
+        // unmarking — clear timestamp
+        updates[`${field}_at`] = null;
+        updates[`${field}_by`] = null;
+      }
+      await base44.entities.Quote.update(quote.id, updates);
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success(currentValue ? `${label} unmarked` : `${label} marked as done`);
@@ -1070,8 +1088,16 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                   <span className="ml-auto text-xs px-1.5 py-0.5 rounded text-amber-700 bg-amber-100">Locked</span>
                 )}
                 {!isLocked && action.isCall && (
-                  <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
-                    {action.done ? 'Done ✓' : 'Action'}
+                  <span className="ml-auto flex flex-col items-end gap-0.5 shrink-0">
+                    <span className={`text-xs px-1.5 py-0.5 rounded ${action.done ? 'text-teal-700 bg-teal-100' : 'text-muted-foreground bg-muted'}`}>
+                      {action.done ? 'Done ✓' : 'Action'}
+                    </span>
+                    {action.done && actionTimestamps[action.key]?.at && (
+                      <span className="text-[10px] text-muted-foreground leading-tight">
+                        {format(new Date(actionTimestamps[action.key].at), 'MMM d, h:mm a')}
+                        {actionTimestamps[action.key].by ? ` · ${actionTimestamps[action.key].by.split('@')[0]}` : ''}
+                      </span>
+                    )}
                   </span>
                 )}
                 {!isLocked && !action.isCall && action.done && action.key === 'assign_pm' && (
