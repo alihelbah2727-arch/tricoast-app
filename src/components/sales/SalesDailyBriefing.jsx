@@ -41,10 +41,13 @@ export default function SalesDailyBriefing() {
     const siteVisitsToday = leads.filter(l => l.site_visit_date && isToday(parseISO(l.site_visit_date)));
     const pendingQuotes = quotes.filter(q => q.status === 'Pending' || q.status === 'Sent');
     const pendingApproval = quotes.filter(q => q.approval_status === 'pending_approval');
-    const soldThisWeek = quotes.filter(q =>
-      (q.status === 'Sold' || q.status === 'Sold Paid in Full') &&
-      q.updated_date && isThisWeek(parseISO(q.updated_date), { weekStartsOn: 1 })
-    );
+    const soldThisWeek = quotes.filter(q => {
+      if (q.status !== 'Sold' && q.status !== 'Sold Paid in Full') return false;
+      const signedDate = q.customer_signature_date || q.sold_date;
+      if (!signedDate) return false;
+      const d = signedDate.length === 10 ? signedDate + 'T12:00:00' : signedDate;
+      return isThisWeek(parseISO(d), { weekStartsOn: 1 });
+    });
     const soldWeekRevenue = soldThisWeek.reduce((sum, q) => sum + (q.total || 0), 0);
     const inProgressLeads = leads.filter(l => l.status === 'In Progress' || l.status === 'Pending');
     const staleLeads = leads.filter(l => {
