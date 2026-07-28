@@ -37,13 +37,19 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
   const [newLead, setNewLead] = useState({
     customer_name: '', phone: '', email: '', address: '',
     region: user?.region || '', renovation_type: '', site_visit_date: '',
-    booking_id: '',
+    booking_id: '', store_number: '', store_name: '',
   });
 
   const generatePrivateLeadNumber = () => {
     const num = Math.floor(100000 + Math.random() * 900000);
     return `PL-${num}`;
   };
+
+  const { data: stores = [] } = useQuery({
+    queryKey: ['store-catalog'],
+    queryFn: () => base44.entities.StoreCatalog.list(),
+    enabled: open && mode === 'new',
+  });
 
   const { data: leads = [], isLoading: leadsLoading } = useQuery({
     queryKey: ['leads-for-quote-dialog', user?.email, user?.role],
@@ -75,7 +81,7 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
     setSubmitting(false);
     setCreatedQuoteId(null);
     setIsPrivateLead(false);
-    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: user?.region || '', renovation_type: '', site_visit_date: '', booking_id: '' });
+    setNewLead({ customer_name: '', phone: '', email: '', address: '', region: user?.region || '', renovation_type: '', site_visit_date: '', booking_id: '', store_number: '', store_name: '' });
   };
 
   const handleClose = (val) => {
@@ -146,6 +152,8 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
         renovation_type: newLead.renovation_type,
         site_visit_date: newLead.site_visit_date,
         booking_id: bookingIdValue,
+        store_number: newLead.store_number || undefined,
+        store_name: newLead.store_name || undefined,
         source: isPrivateLead ? 'Private Lead' : undefined,
         assigned_to_email: user?.email,
         assigned_to_name: user?.full_name,
@@ -344,6 +352,25 @@ export default function NewQuoteDialog({ open, onOpenChange }) {
                   <SelectTrigger><SelectValue placeholder="Select region" /></SelectTrigger>
                   <SelectContent>
                     {REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Store</Label>
+                <Select
+                  value={newLead.store_number}
+                  onValueChange={v => {
+                    const store = stores.find(s => s.store_number === v);
+                    setNewLead(p => ({ ...p, store_number: v, store_name: store?.store_name || store?.name || '' }));
+                  }}
+                >
+                  <SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger>
+                  <SelectContent>
+                    {stores.sort((a, b) => String(a.store_number).localeCompare(String(b.store_number))).map(s => (
+                      <SelectItem key={s.store_number} value={s.store_number}>
+                        {s.store_number}{s.store_name || s.name ? ` – ${s.store_name || s.name}` : ''}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
