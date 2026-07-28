@@ -149,6 +149,16 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     enabled: sendScopeOpen && !!quote.id,
   });
 
+  const mergedFromIds = quote.merged_from_quote_ids || [];
+  const { data: sourceQuotes = [] } = useQuery({
+    queryKey: ['source-quotes', quote.id],
+    queryFn: async () => {
+      const results = await Promise.all(mergedFromIds.map(id => base44.entities.Quote.get(id)));
+      return results.filter(Boolean);
+    },
+    enabled: sendScopeOpen && mergedFromIds.length > 0,
+  });
+
   const KNOWN_TRADES_SCOPE = ['Plumbing', 'Electrical', 'HVAC', 'Labour'];
   function getTradeItems(services, slItems, trade) {
     const fromServices = (services || []).filter(s => {
@@ -246,6 +256,12 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     finally { setSendingScopeOption(null); }
   };
 
+  const handlePreviewGeneralLabour = () => {
+    const htmlContent = buildGeneralLabourScopeHtml(quote, scopeServices, scopeMaterials, sourceQuotes);
+    const win = window.open('', '_blank');
+    if (win) { win.document.write(htmlContent); win.document.close(); }
+  };
+
   const handleSendGeneralLabour = async () => {
     const toEmail = scopeEmail.trim() || assignedContractor?.email;
     if (!toEmail || !toEmail.includes('@')) {
@@ -254,7 +270,7 @@ export default function SchedulingEmailActions({ quote, allQuotes = [], compact 
     }
     setSendingGeneralLabour(true);
     try {
-      const htmlContent = buildGeneralLabourScopeHtml(quote, scopeServices, scopeMaterials);
+      const htmlContent = buildGeneralLabourScopeHtml(quote, scopeServices, scopeMaterials, sourceQuotes);
       const res = await base44.functions.invoke('sendScopePDF', {
         quoteId: quote.id,
         trade: 'Labour',
@@ -1019,7 +1035,7 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                     {sendingScopeOption === opt.label && <span className="ml-auto text-muted-foreground">Sending…</span>}
                   </Button>
                 ))}
-                <div className="border-t pt-2 mt-1">
+                <div className="border-t pt-2 mt-1 space-y-1.5">
                   <Button
                     size="sm"
                     variant="outline"
@@ -1032,6 +1048,16 @@ PRIVILEGE AND CONFIDENTIALITY NOTICE: This email and any attached files are inte
                       : <FileText className="w-3.5 h-3.5" />}
                     <span className="font-medium">General Labour PDF</span>
                     {sendingGeneralLabour && <span className="ml-auto text-muted-foreground">Sending…</span>}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={!!sendingScopeOption || sendingGeneralLabour}
+                    onClick={handlePreviewGeneralLabour}
+                    className="justify-start gap-2 h-8 text-xs w-full text-muted-foreground hover:text-foreground"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview General Labour Layout</span>
                   </Button>
                 </div>
               </div>
