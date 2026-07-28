@@ -3,12 +3,13 @@ import { format, isToday, parseISO, isThisWeek } from 'date-fns';
 import {
   CalendarDays, CheckCircle2, Clock, AlertTriangle, Package,
   ChevronDown, ChevronRight, Zap, CalendarClock, DollarSign, FileText,
-  ArrowRight, Loader2, Phone
+  ArrowRight, Loader2, Phone, X
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 
 /**
  * Builds a list of notable activity items across all quotes for "today's" overview.
@@ -181,11 +182,57 @@ function ActivityRow({ item }) {
   );
 }
 
+function CallCustomerDialog({ quote, onClose, onConfirm, saving }) {
+  const [note, setNote] = useState('');
+  if (!quote) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+      <div className="bg-card border rounded-xl shadow-xl w-full max-w-sm mx-4 p-5" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-blue-50"><Phone className="w-4 h-4 text-blue-600" /></div>
+            <div>
+              <p className="text-sm font-semibold">Call Customer</p>
+              <p className="text-xs text-muted-foreground">{quote.customer_name}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
+        </div>
+
+        {quote.customer_phone && (
+          <a href={`tel:${quote.customer_phone}`} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-50 text-blue-700 text-sm font-medium mb-4 hover:bg-blue-100 transition-colors w-full">
+            <Phone className="w-4 h-4" />
+            {quote.customer_phone}
+          </a>
+        )}
+
+        <label className="text-xs font-medium text-muted-foreground block mb-1">Call Note (optional)</label>
+        <textarea
+          className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-1 focus:ring-ring mb-4"
+          rows={3}
+          placeholder="e.g. Left voicemail, confirmed tentative start for Aug 5..."
+          value={note}
+          onChange={e => setNote(e.target.value)}
+        />
+
+        <div className="flex gap-2 justify-end">
+          <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+          <Button size="sm" onClick={() => onConfirm(note)} disabled={saving} className="gap-1.5">
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+            Mark as Called
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DailyActivityOverview({ quotes, quoteReports, materialLineItems, payment1VerifiedByQuote, materialEtaByQuote, onScopeOpen, onScheduleOpen, onFilterNeedsAction }) {
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState('pending');
   const [markingActioned, setMarkingActioned] = useState(null);
   const [callingCustomer, setCallingCustomer] = useState(null);
+  const [callDialogQuote, setCallDialogQuote] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: leads = [] } = useQuery({
@@ -210,14 +257,27 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
     setMarkingActioned(null);
   };
 
-  const markCalledTentative = async (quoteId) => {
+  const markCalledTentative = async (note) => {
+    const quoteId = callDialogQuote?.id;
+    if (!quoteId) return;
     setCallingCustomer(quoteId);
     try {
-      await base44.entities.Quote.update(quoteId, { called_tentative_start: true });
+      const updates = { called_tentative_start: true };
+      if (note?.trim()) {
+        const q = quotes.find(q => q.id === quoteId);
+        const existingNotes = q?.scheduling_notes || [];
+        updates.scheduling_notes = [...existingNotes, {
+          text: note.trim(),
+          author: 'Scheduling',
+          timestamp: new Date().toISOString(),
+        }];
+      }
+      await base44.entities.Quote.update(quoteId, updates);
       queryClient.invalidateQueries({ queryKey: ['scheduling-quotes'] });
       toast.success('Marked as called — tentative start');
     } catch { toast.error('Failed to update'); }
     setCallingCustomer(null);
+    setCallDialogQuote(null);
   };
 
   const activity = buildDailyActivity({ quotes, quoteReports, materialLineItems, leadByQuoteId });
@@ -235,8 +295,9 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
     }
     if (item.id.startsWith('schedule-')) {
       const quoteId = item.id.replace('schedule-', '');
+      const q = quotes.find(q => q.id === quoteId);
       return { ...item, actions: [
-        { label: 'Call Customer', icon: Phone, loading: callingCustomer === quoteId, onClick: () => markCalledTentative(quoteId), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+        { label: 'Call Customer', icon: Phone, loading: callingCustomer === quoteId, onClick: () => setCallDialogQuote(q), className: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
       ]};
     }
     if (item.id.startsWith('eta-')) {
@@ -314,6 +375,13 @@ export default function DailyActivityOverview({ quotes, quoteReports, materialLi
           </div>
         </div>
       )}
+
+      <CallCustomerDialog
+        quote={callDialogQuote}
+        onClose={() => setCallDialogQuote(null)}
+        onConfirm={markCalledTentative}
+        saving={!!callingCustomer}
+      />
     </div>
   );
 }
