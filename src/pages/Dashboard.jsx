@@ -157,7 +157,7 @@ export default function Dashboard() {
   const onlineOrderDateByQuote = useMemo(() => {
     const map = {};
     onlineMaterialItems.forEach(item => {
-      if (!item.quote_id || !item.eta || typeof item.eta !== 'string' || item.eta.trim() === '') return;
+      if (!item.quote_id || !item.eta) return;
       if (!map[item.quote_id] || item.eta < map[item.quote_id]) {
         map[item.quote_id] = item.eta;
       }
