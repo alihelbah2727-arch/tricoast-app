@@ -140,14 +140,21 @@ export default function QuoteRow({
         })() : <span className="text-xs text-muted-foreground">—</span>}
       </td>
       <td className="px-2 py-3 text-xs text-muted-foreground">
-        {(q.status === 'Sold' || q.status === 'Sold Paid in Full') && q.sold_date ? (
-          <div>
-            <div className="font-medium text-emerald-700">{format(new Date(q.sold_date + 'T12:00:00'), 'MMM d yy')}</div>
-            <div className="text-[10px] text-muted-foreground/60">sold</div>
-          </div>
-        ) : q.quote_date ? (
-          format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy')
-        ) : '—'}
+        {(q.status === 'Sold' || q.status === 'Sold Paid in Full') ? (() => {
+          const signedDate = q.customer_signature_date || q.sold_date;
+          if (signedDate) {
+            const d = new Date(signedDate.length === 10 ? signedDate + 'T12:00:00' : signedDate);
+            return (
+              <div>
+                <div className="font-medium text-emerald-700">{format(d, 'MMM d yy')}</div>
+                <div className="text-[10px] text-muted-foreground/60">signed</div>
+              </div>
+            );
+          }
+          return q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—';
+        })() : (
+          q.quote_date ? format(new Date(q.quote_date + 'T12:00:00'), 'MMM d yy') : '—'
+        )}
       </td>
     </tr>
   );
