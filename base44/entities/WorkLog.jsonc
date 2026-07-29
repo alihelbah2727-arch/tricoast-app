@@ -1,0 +1,79 @@
+{
+  "name": "WorkLog",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote/job"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "contractor_email": {
+      "type": "string"
+    },
+    "contractor_name": {
+      "type": "string"
+    },
+    "work_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the work was performed"
+    },
+    "hours": {
+      "type": "number",
+      "description": "Hours worked that day"
+    },
+    "trade": {
+      "type": "string",
+      "description": "Trade performed (Labour, Plumbing, etc.)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "What was done that day"
+    }
+  },
+  "required": [
+    "quote_id",
+    "work_date",
+    "hours"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "project_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "scheduling"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

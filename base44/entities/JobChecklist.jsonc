@@ -1,0 +1,53 @@
+{
+  "name": "JobChecklist",
+  "type": "object",
+  "properties": {
+    "quote_id": {
+      "type": "string",
+      "description": "Reference to the Quote/job"
+    },
+    "quote_number": {
+      "type": "string"
+    },
+    "contractor_email": {
+      "type": "string",
+      "description": "Email of the contractor who owns this checklist"
+    },
+    "items": {
+      "type": "array",
+      "default": [],
+      "description": "Checklist items with completion state",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "quote_id"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -16,6 +16,8 @@ import ContractorAvailability from '@/components/contractors/ContractorAvailabil
 import JobNotesThread from '@/components/contractors/JobNotesThread';
 import JobDocuments from '@/components/contractors/JobDocuments';
 import JobInstallerAssigner from '@/components/contractors/JobInstallerAssigner';
+import JobCompletionChecklist from '@/components/contractors/JobCompletionChecklist';
+import DailyWorkLog from '@/components/contractors/DailyWorkLog';
 
 const SCOPE_COLORS = {
   Labour: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-500' },
@@ -264,6 +266,18 @@ function JobCard({ quote, assignedItems, allMaterials, allAttachments, scopeLogs
               </div>
             </div>
           )}
+
+          {/* Job Completion Checklist */}
+          <JobCompletionChecklist quoteId={quote.id} quoteNumber={quote.quote_number} contractorEmail={contractorEmail} />
+
+          {/* Daily Work Log */}
+          <DailyWorkLog
+            quoteId={quote.id}
+            quoteNumber={quote.quote_number}
+            assignedTrades={assignedTrades}
+            contractorEmail={contractorEmail}
+            contractorName={contractorLookupName}
+          />
 
           {/* Installer Assignment */}
           <JobInstallerAssigner quote={quote} assignedTrades={assignedTrades} resolvedSubcontractor={resolvedSubcontractor} />
