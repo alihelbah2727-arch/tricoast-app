@@ -423,12 +423,11 @@ export default function ScopePanel({ quote, services, onQuoteUpdate, onServicesS
     const refetchResult = await refetchScopeLineItems();
     const freshScopeItems = refetchResult?.data || [];
     const freshScopeOnly = freshScopeItems.filter(s => s.trade === trade).map(s => ({ ...s, _scopeOnly: true }));
-    const freshRegular = items.filter(s => !s._scopeOnly && s.id);
-    setEditItems(prev => ({ ...prev, [trade]: [...freshRegular, ...freshScopeOnly] }));
+    // Keep the edited regular items (they already have the saved scope_description values)
+    const editedRegular = items.filter(s => !s._scopeOnly && s.id);
+    setEditItems(prev => ({ ...prev, [trade]: [...editedRegular, ...freshScopeOnly] }));
 
     setSavingTrade(null);
-    // Clear edit state so the panel re-reads from the freshly-saved DB data
-    setEditItems(prev => { const next = { ...prev }; delete next[trade]; return next; });
     toast.success(`${trade} scope saved`);
     if (onServicesSaved) onServicesSaved();
   };
