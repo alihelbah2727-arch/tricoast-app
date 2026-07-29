@@ -42,7 +42,7 @@ export default function SendRoughMaterialsEmailDialog({ open, onOpenChange, list
             <div><span style="color:#888;font-size:11px;font-weight:600;text-transform:uppercase;">Customer</span><br/><strong>${list?.customer_name || ''}</strong></div>
             ${list?.quote_number ? `<div><span style="color:#888;font-size:11px;font-weight:600;text-transform:uppercase;">Quote #</span><br/><strong>${list.quote_number}</strong></div>` : ''}
             <div><span style="color:#888;font-size:11px;font-weight:600;text-transform:uppercase;">Items</span><br/><strong>${items.length}</strong></div>
-            <div><span style="color:#888;font-size:11px;font-weight:600;text-transform:uppercase;">Prepared by</span><br/><strong>${list?.created_by || ''}</strong></div>
+  
           </div>
           ${message ? `<p style="font-size:14px;color:#333;margin:0 0 20px;white-space:pre-wrap;">${message}</p>` : ''}
           <table style="width:100%;border-collapse:collapse;font-size:13px;">

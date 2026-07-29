@@ -51,7 +51,6 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           <div style="text-align:right;font-size:12px;color:#555;">
             <div style="font-size:14px;font-weight:600;color:#111;">Rough Materials List</div>
             ${list?.date_created ? `<div>Date: ${list.date_created}</div>` : ''}
-            ${list?.created_by ? `<div>Prepared by: ${list.created_by}</div>` : ''}
           </div>
         </div>
         <div style="height:3px;background:#f97316;margin-bottom:12px;"></div>
@@ -135,7 +134,6 @@ export default function RoughMaterialDetail({ listId, onBack }) {
             {list.quote_number && (
               <span className="flex items-center gap-1"><FileText className="w-3 h-3" />{list.quote_number}</span>
             )}
-            <span className="flex items-center gap-1"><User className="w-3 h-3" />{list.created_by}</span>
             <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{list.date_created}</span>
           </div>
         </div>
@@ -169,7 +167,6 @@ export default function RoughMaterialDetail({ listId, onBack }) {
           <div className="text-right text-xs text-gray-500">
             <p className="font-semibold text-sm text-gray-800">Rough Materials List</p>
             {list.date_created && <p>Date: {list.date_created}</p>}
-            {list.created_by && <p>Prepared by: {list.created_by}</p>}
           </div>
         </div>
         <div className="h-0.5 bg-orange-500 mb-3" />
